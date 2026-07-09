@@ -1,0 +1,177 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Plus, Search, Pencil, Trash2, Eye, GitBranch } from 'lucide-react'
+import { getErrorMessage } from '@/lib/axios'
+import { useClientBranches } from '../hooks/useClientBranches'
+import { useDeleteClientBranch } from '../hooks/useDeleteClientBranch'
+import { useClients } from '@/features/clients/hooks/useClients'
+import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
+import { Pagination } from '@/components/shared/Pagination'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { EnglishNameCell } from '@/components/shared/EnglishNameCell'
+
+export function ClientBranchesListPage() {
+  const navigate = useNavigate()
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const { data, isLoading, error } = useClientBranches({
+    page,
+    per_page: 10,
+    search: search || undefined,
+  })
+  const { data: clientsData } = useClients({ per_page: 100 })
+  const { mutate: deleteClientBranch } = useDeleteClientBranch()
+
+  const branches = getPaginatedItems(data)
+  const total = getTotalCount(data)
+  const clients = getPaginatedItems(clientsData)
+
+  const clientNameMap = useMemo(() => {
+    const map = new Map<number, string>()
+    for (const client of clients) {
+      map.set(client.id, client.name || client.name_ar)
+    }
+    return map
+  }, [clients])
+
+  const resolveClientName = (clientId: number) =>
+    clientNameMap.get(clientId) ?? `#${clientId}`
+
+  const handleDelete = (id: number, name: string) => {
+    if (confirm(`هل أنت متأكد من حذف الفرع "${name}"؟`)) {
+      deleteClientBranch(id)
+    }
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center text-red-500 animate-slide-up">
+        <p>حدث خطأ في تحميل البيانات</p>
+        <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6 animate-slide-up">
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">العميل الفرعي</h1>
+          <p className="text-slate-500 text-sm mt-0.5">
+            إدارة العملاء الفرعيين — {total} سجل
+          </p>
+        </div>
+        <Link to="/client-branches/create">
+          <button type="button" className="btn-primary">
+            <Plus className="w-4 h-4" />
+            إضافة عميل فرعي
+          </button>
+        </Link>
+      </div>
+
+      <div className="card px-4 py-3">
+        <div className="relative max-w-md">
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input
+            className="input pr-9"
+            placeholder="البحث بالاسم أو العميل..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="table-container">
+        <div className="overflow-x-auto">
+          <table className="w-full" dir="rtl">
+            <thead className="table-header">
+              <tr>
+                <th className="table-header-cell w-16">#</th>
+                <th className="table-header-cell">العميل الرئيسي</th>
+                <th className="table-header-cell">الاسم</th>
+                <th className="table-header-cell">الاسم بالعربية</th>
+                <th className="table-header-cell">الاسم بالإنجليزية</th>
+                <th className="table-header-cell w-28">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <TableSkeleton rows={8} cols={6} />
+              ) : branches.length === 0 ? (
+                <EmptyState
+                  title="لا توجد فروع"
+                  description="أضف عميلاً فرعياً جديداً للبدء"
+                  icon={GitBranch}
+                  colSpan={6}
+                  action={{
+                    label: 'إضافة فرع جديد',
+                    onClick: () => navigate('/client-branches/create'),
+                  }}
+                />
+              ) : (
+                branches.map((branch) => (
+                  <tr key={branch.id} className="table-row">
+                    <td className="table-cell font-mono text-sm text-slate-500">
+                      {branch.id}
+                    </td>
+                    <td className="table-cell">
+                      <Link
+                        to={`/clients/${branch.client_id}`}
+                        className="text-navy-700 hover:underline font-medium"
+                      >
+                        {resolveClientName(branch.client_id)}
+                      </Link>
+                    </td>
+                    <td className="table-cell font-medium">{branch.name}</td>
+                    <td className="table-cell">{branch.name_ar}</td>
+                    <td className="table-cell">
+                      <EnglishNameCell value={branch.name_en} />
+                    </td>
+                    <td className="table-cell">
+                      <div className="flex items-center gap-1">
+                        <Link to={`/client-branches/${branch.id}`}>
+                          <button
+                            type="button"
+                            className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
+                            title="عرض"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                        </Link>
+                        <Link to={`/client-branches/${branch.id}/edit`}>
+                          <button
+                            type="button"
+                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                            title="تعديل"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(branch.id, branch.name)}
+                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                          title="حذف"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {!isLoading && branches.length > 0 && (
+        <Pagination meta={data?.meta} onPageChange={setPage} />
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,121 @@
+import { useState } from 'react'
+import { Plus, Download, Search, Truck } from 'lucide-react'
+import { useDrivers } from '../hooks/useDrivers'
+import { Pagination } from '@/components/shared/Pagination'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
+
+function driverStatusVariant(status: string): 'success' | 'info' | 'neutral' {
+  if (status === 'active') return 'success'
+  if (status === 'on_trip') return 'info'
+  return 'neutral'
+}
+
+function driverStatusLabel(status: string): string {
+  if (status === 'active') return 'متاح'
+  if (status === 'on_trip') return 'في رحلة'
+  return 'غير متاح'
+}
+
+export function DriversPage() {
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const { data, isLoading, error } = useDrivers(page)
+
+  const drivers = getPaginatedItems(data)
+  const total = getTotalCount(data)
+
+  const filteredDrivers = search
+    ? drivers.filter(
+        (d) =>
+          d.name.includes(search) ||
+          d.phone.includes(search) ||
+          d.license_number.includes(search)
+      )
+    : drivers
+
+  if (error) {
+    return (
+      <div className="p-8 text-center text-red-500 animate-slide-up">
+        حدث خطأ في تحميل البيانات
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-5 animate-slide-up">
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">إدارة السائقين</h1>
+          <p className="text-slate-500 text-sm mt-0.5">عدد النتائج: {total} سجل</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" className="btn-secondary btn-sm">
+            <Download className="w-4 h-4" />
+            تصدير
+          </button>
+          <button type="button" className="btn-primary">
+            <Plus className="w-4 h-4" />
+            إضافة جديد
+          </button>
+        </div>
+      </div>
+
+      <div className="card px-4 py-3">
+        <div className="relative flex-1 max-w-xs">
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input
+            className="input pr-9"
+            placeholder="بحث..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="table-container">
+        <div className="overflow-x-auto">
+          <table className="w-full" dir="rtl">
+            <thead className="table-header">
+              <tr>
+                <th className="table-header-cell">الاسم</th>
+                <th className="table-header-cell">الهاتف</th>
+                <th className="table-header-cell">رقم الرخصة</th>
+                <th className="table-header-cell">الحالة</th>
+                <th className="table-header-cell w-12" />
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <TableSkeleton rows={8} cols={4} />
+              ) : filteredDrivers.length === 0 ? (
+                <EmptyState title="لا يوجد سائقون" icon={Truck} colSpan={5} />
+              ) : (
+                filteredDrivers.map((driver) => (
+                  <tr key={driver.id} className="table-row">
+                    <td className="table-cell">{driver.name}</td>
+                    <td className="table-cell">{driver.phone}</td>
+                    <td className="table-cell mono text-xs">{driver.license_number}</td>
+                    <td className="table-cell">
+                      <StatusBadge
+                        variant={driverStatusVariant(driver.status)}
+                        label={driverStatusLabel(driver.status)}
+                      />
+                    </td>
+                    <td className="table-cell w-12" />
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {!isLoading && filteredDrivers.length > 0 && (
+        <Pagination meta={data?.meta} onPageChange={setPage} />
+      )}
+    </div>
+  )
+}

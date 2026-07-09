@@ -1,0 +1,40 @@
+import { axiosInstance } from '@/lib/axios'
+import {
+  normalizePaginatedResponse,
+  type LaravelPaginatedPayload,
+} from '@/lib/normalizePagination'
+import type { PaginatedResponse } from '@/types/api.type'
+import type { YardExit, CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
+
+export const yardExitService = {
+  getAll: async (params?: Record<string, unknown>): Promise<PaginatedResponse<YardExit>> => {
+    const res = await axiosInstance.get<LaravelPaginatedPayload<YardExit>>('/yard-exits', {
+      params,
+    })
+    return normalizePaginatedResponse(res.data)
+  },
+
+  getById: async (id: number): Promise<YardExit> => {
+    const res = await axiosInstance.get<YardExit>(`/yard-exits/${id}`)
+    return res.data
+  },
+
+  getByEntryId: async (entryId: number): Promise<YardExit> => {
+    const res = await axiosInstance.get<YardExit>(`/yard-entries/${entryId}/exit`)
+    return res.data
+  },
+
+  create: async (entryId: number, data: CreateYardExitInput): Promise<YardExit> => {
+    const res = await axiosInstance.post<YardExit>(`/yard-entries/${entryId}/exit`, data)
+    return res.data
+  },
+
+  update: async (entryId: number, data: UpdateYardExitInput): Promise<YardExit> => {
+    const res = await axiosInstance.put<YardExit>(`/yard-entries/${entryId}/exit`, data)
+    return res.data
+  },
+
+  remove: async (entryId: number): Promise<void> => {
+    await axiosInstance.delete(`/yard-entries/${entryId}/exit`)
+  },
+}

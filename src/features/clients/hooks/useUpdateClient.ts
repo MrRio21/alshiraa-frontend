@@ -1,0 +1,28 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { clientService } from '../api/clientService'
+import { clientKeys } from '@/lib/query-keys'
+import { getValidationErrors, getErrorMessage } from '@/lib/axios'
+import type { UpdateClientInput } from '../types/client.type'
+
+export function useUpdateClient() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateClientInput }) =>
+      clientService.update(id, data),
+    onSuccess: (updatedClient) => {
+      queryClient.invalidateQueries({ queryKey: clientKeys.lists() })
+      queryClient.setQueryData(clientKeys.detail(updatedClient.id), updatedClient)
+      toast.success('تم تحديث العميل بنجاح')
+    },
+    onError: (error: unknown) => {
+      const fieldErrors = getValidationErrors(error)
+      if (fieldErrors) {
+        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        return
+      }
+      toast.error(getErrorMessage(error, 'فشل تحديث العميل'))
+    },
+  })
+}
