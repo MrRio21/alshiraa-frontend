@@ -69,3 +69,6 @@ export const yardSlotKeys = {
 // ── Yard Entries / Exits ──────────────────────────────────────────────────────
 export const yardEntryKeys = createQueryKeys('yard-entries')
 export const yardExitKeys = createQueryKeys('yard-exits')
+
+// ── Yard Service Rates ────────────────────────────────────────────────────────
+export const yardServiceRateKeys = createQueryKeys('yard-service-rates')

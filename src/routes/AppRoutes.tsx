@@ -39,6 +39,10 @@ import { YardDetailPage } from '@/features/yards/components/YardDetailPage'
 import { YardEntriesListPage } from '@/features/yard-entries/components/YardEntriesListPage'
 import { YardEntryFormPage } from '@/features/yard-entries/components/YardEntryFormPage'
 import { YardEntryDetailPage } from '@/features/yard-entries/components/YardEntryDetailPage'
+import { YardInboundPage } from '@/features/yard-entries/components/YardInboundPage'
+import { YardOutboundPage } from '@/features/yard-entries/components/YardOutboundPage'
+import { YardDashboardPage } from '@/features/yards/components/dashboard/YardDashboardPage'
+import { YardServiceRatesPage } from '@/features/yard-service-rates/components/YardServiceRatesPage'
 import ContainerExtensionPage from '@/features/container-extension/components/ContainerExtensionPage'
 import AdminPage from '@/features/admin/components/AdminPage'
 import TasksPage from '@/features/tasks/components/TasksPage'
@@ -129,6 +133,9 @@ export function AppRoutes() {
         <Route path="customs" element={<CustomsPage />} />
         <Route path="daily-updates" element={<DailyUpdatesPage />} />
         <Route path="transport" element={<TransportPage />} />
+        <Route path="yards/dashboard" element={<YardDashboardPage />} />
+        <Route path="yards/inbound" element={<YardInboundPage />} />
+        <Route path="yards/outbound" element={<YardOutboundPage />} />
         <Route path="yards/new" element={<YardFormPage />} />
         <Route path="yards/:id/edit" element={<YardFormPage />} />
         <Route path="yards/:id" element={<YardDetailPage />} />
@@ -140,6 +147,7 @@ export function AppRoutes() {
         <Route path="container-extension" element={<ContainerExtensionPage />} />
         <Route path="admin" element={<AdminPage />} />
         <Route path="tasks" element={<TasksPage />} />
+        <Route path="settings/yard-service-rates" element={<YardServiceRatesPage />} />
         <Route path="settings" element={<SettingsPlaceholder />} />
         <Route path="reports" element={<ReportsPlaceholder />} />
       </Route>

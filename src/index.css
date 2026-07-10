@@ -170,3 +170,30 @@
   animation: float-delayed 8s ease-in-out infinite;
   animation-delay: 2s;
 }
+
+/* === Printable Receipt ===
+   The receipt component is mounted once globally and stays hidden.
+   When printing, everything else on the page is hidden and only the
+   receipt (and its children) becomes visible, regardless of where it
+   sits in the DOM tree. */
+.printable-receipt {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .printable-receipt,
+  .printable-receipt * {
+    visibility: visible;
+  }
+  .printable-receipt {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    padding: 20px;
+  }
+}

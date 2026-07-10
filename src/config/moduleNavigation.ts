@@ -18,6 +18,8 @@ import {
   ShieldCheck,
   LayoutDashboard,
   LogIn,
+  LogOut,
+  DollarSign,
 } from 'lucide-react'
 
 export interface ModuleNavItem {
@@ -72,10 +74,13 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
   {
     id: 'yards',
     title: 'الساحات',
-    homeRoute: '/yards',
+    homeRoute: '/yards/dashboard',
     items: [
-      { path: '/yards', label: 'الساحات', icon: Warehouse },
-      { path: '/yard-entries', label: 'سجلات الدخول والخروج', icon: LogIn },
+      { path: '/yards/dashboard', label: 'لوحة القيادة', icon: LayoutDashboard },
+      { path: '/yards/inbound', label: 'حركة الدخول', icon: LogIn },
+      { path: '/yards/outbound', label: 'الخروج والفوترة', icon: LogOut },
+      { path: '/yards', label: 'الساحات والمواقع', icon: Warehouse },
+      { path: '/yard-entries', label: 'سجلات الدخول والخروج', icon: ClipboardList },
     ],
   },
   {
@@ -99,6 +104,11 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
       { path: '/users', label: 'المستخدمون', icon: UserCog },
       { path: '/roles', label: 'الأدوار والصلاحيات', icon: ShieldCheck },
       { path: '/settings', label: 'الإعدادات', icon: Settings },
+      {
+        path: '/settings/yard-service-rates',
+        label: 'أسعار خدمات الساحات',
+        icon: DollarSign,
+      },
     ],
   },
   {

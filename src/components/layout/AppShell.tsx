@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom'
 import { Search, Bell } from 'lucide-react'
 import { Sidebar } from './Sidebar'
 import { BreadcrumbNav } from './BreadcrumbNav'
+import { PrintableReceipt } from '@/components/shared/PrintableReceipt'
 
 export function AppShell() {
   return (
@@ -30,6 +31,8 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+
+      <PrintableReceipt />
     </div>
   )
 }

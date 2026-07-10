@@ -72,15 +72,24 @@ export interface YardEntry {
   needs_special_handling: boolean
   entry_date: string
   created_by: number
+  batch_reference: string | null
   created_at: string
   updated_at: string
-  // relations
+  // relations — the API resource returns snake_case keys (yard_slot, created_by_user);
+  // the camelCase aliases are kept for backward compatibility with older screens.
+  yard_slot?: YardSlot
   yardSlot?: YardSlot
   client?: { id: number; name: string; name_ar: string }
   container?: { id: number; container_number: string } | null
   shipment?: { id: number; shipment_number?: string } | null
+  created_by_user?: { id: number; name: string } | null
   createdBy?: { id: number; name: string } | null
   exit?: import('./yardExit.type').YardExit | null
+}
+
+/** Reads the yard slot relation regardless of API casing (yard_slot vs yardSlot). */
+export function getEntrySlot(entry: YardEntry): YardSlot | undefined {
+  return entry.yard_slot ?? entry.yardSlot
 }
 
 export interface CreateYardEntryInput {
@@ -146,8 +155,11 @@ export interface YardEntryListParams {
   page?: number
   per_page?: number
   search?: string
+  sort_by?: string
+  sort_dir?: 'asc' | 'desc'
   yard_slot_id?: number
   client_id?: number
   status?: number
   entry_type?: number
+  batch_reference?: string
 }
