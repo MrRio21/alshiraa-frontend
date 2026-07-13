@@ -3,12 +3,11 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Trash2, Plus, Pencil, Paperclip, Download } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   useShipmentAttachments,
-  useCreateShipmentAttachment,
   useUpdateShipmentAttachment,
   useDeleteShipmentAttachment,
-  useUploadShipmentFile,
 } from '../hooks/useShipmentAttachments'
 import { useAttachmentNames } from '@/features/attachment-names/hooks/useAttachmentNames'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -23,6 +22,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { ShipmentAttachment } from '../types/shipment.type'
+import { buildShipmentAttachmentName, ensureShipmentAttachmentRecord } from '../utils/shipmentAttachmentUtils'
+import { attachmentsApi } from '../api/attachments.api'
+import { useQueryClient } from '@tanstack/react-query'
+import { shipmentAttachmentKeys } from '@/lib/query-keys'
+import { getErrorMessage } from '@/lib/axios'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -38,20 +42,21 @@ interface ShipmentAttachmentsTabProps {
 }
 
 export function ShipmentAttachmentsTab({ shipmentId }: ShipmentAttachmentsTabProps) {
+  const queryClient = useQueryClient()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<ShipmentAttachment | undefined>()
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
 
-  const { data: items, isLoading } = useShipmentAttachments(shipmentId)
+  const { data: items, isLoading, isError } = useShipmentAttachments(shipmentId)
   const { data: namesData } = useAttachmentNames({ per_page: 100 })
   const attachmentNames = getPaginatedItems(namesData)
 
-  const { mutate: createItem, isPending: isCreating } = useCreateShipmentAttachment(shipmentId)
   const { mutate: updateItem, isPending: isUpdating } = useUpdateShipmentAttachment(shipmentId)
   const { mutate: deleteItem } = useDeleteShipmentAttachment(shipmentId)
-  const { mutate: uploadFile, isPending: isUploading } = useUploadShipmentFile(shipmentId)
 
-  const isPending = isCreating || isUpdating || isUploading
+  const [isSaving, setIsSaving] = useState(false)
+
+  const isPending = isUpdating || isSaving
 
   const {
     register,
@@ -97,36 +102,48 @@ export function ShipmentAttachmentsTab({ shipmentId }: ShipmentAttachmentsTabPro
     }
   }
 
-  const onSubmit = (data: ShipmentAttachmentFormInput) => {
-    if (editingItem) {
-      updateItem(
-        { id: editingItem.id, data },
-        {
-          onSuccess: () => {
-            if (selectedFile) {
-              uploadFile(
-                { file: selectedFile },
-                { onSuccess: () => closeDialog() }
-              )
-            } else {
-              closeDialog()
+  const onSubmit = async (data: ShipmentAttachmentFormInput) => {
+    setIsSaving(true)
+    try {
+      if (editingItem) {
+        await new Promise<void>((resolve, reject) => {
+          updateItem(
+            {
+              id: editingItem.id,
+              data: {
+                name: buildShipmentAttachmentName(shipmentId, data.attachment_id),
+                attachment_id: data.attachment_id,
+              },
+            },
+            {
+              onSuccess: () => resolve(),
+              onError: (error) => reject(error),
             }
-          },
-        }
-      )
-    } else {
-      createItem(data, {
-        onSuccess: () => {
-          if (selectedFile) {
-            uploadFile(
-              { file: selectedFile },
-              { onSuccess: () => closeDialog() }
-            )
-          } else {
-            closeDialog()
-          }
-        },
+          )
+        })
+      } else {
+        await ensureShipmentAttachmentRecord(shipmentId, data.attachment_id)
+      }
+
+      if (selectedFile) {
+        await attachmentsApi.upload({
+          model_type: 'Shipment',
+          model_id: shipmentId,
+          file: selectedFile,
+          document_type: String(data.attachment_id),
+        })
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: shipmentAttachmentKeys.lists(shipmentId),
       })
+
+      toast.success(editingItem ? 'تم تحديث المرفق بنجاح' : 'تم إضافة المرفق بنجاح')
+      closeDialog()
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'فشل حفظ المرفق'))
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -164,6 +181,13 @@ export function ShipmentAttachmentsTab({ shipmentId }: ShipmentAttachmentsTabPro
                     <Loader2 className="h-6 w-6 animate-spin text-navy-700 mx-auto" />
                   </td>
                 </tr>
+              ) : isError ? (
+                <EmptyState
+                  title="تعذّر تحميل المرفقات"
+                  description="حدث خطأ أثناء جلب المرفقات. حاول تحديث الصفحة."
+                  icon={Paperclip}
+                  colSpan={4}
+                />
               ) : !items?.length ? (
                 <EmptyState
                   title="لا توجد مرفقات"
@@ -175,7 +199,9 @@ export function ShipmentAttachmentsTab({ shipmentId }: ShipmentAttachmentsTabPro
               ) : (
                 items.map((item) => (
                   <tr key={item.id} className="table-row">
-                    <td className="table-cell font-medium">{item.name}</td>
+                    <td className="table-cell font-medium">
+                      {item.attachment_name?.name_ar ?? item.name}
+                    </td>
                     <td className="table-cell">
                       {item.attachment_name?.name_ar ?? '—'}
                       {item.attachment_name?.is_required && (

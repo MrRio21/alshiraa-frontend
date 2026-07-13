@@ -131,3 +131,13 @@ export function getCurrentPage(data?: PaginatedResponse<unknown> | null): number
 export function getTotalCount(data?: PaginatedResponse<unknown> | null): number {
   return data?.meta?.total ?? 0
 }
+
+/**
+ * Extract list rows from any Laravel list/paginated payload (nested resources, etc.).
+ * Use for endpoints that return a collection but are not wired through createCrudService.
+ */
+export function normalizeListResponse<T>(
+  raw: LaravelPaginatedPayload<T> | T[] | ItemsPaginationPayload<T> | null | undefined
+): T[] {
+  return normalizePaginatedResponse(raw).data
+}

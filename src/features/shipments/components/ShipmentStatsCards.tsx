@@ -5,7 +5,6 @@ import {
   ArrowUp,
   ArrowRightLeft,
   AlertCircle,
-  Container,
   Anchor,
   MapPin,
   Plane,
@@ -24,6 +23,7 @@ import {
   ShipmentType,
   ShipmentWorkflowStatus,
 } from '../types/shipment.type'
+import { resolveWorkflowStatus } from '../utils/shipmentFormUtils'
 
 interface StatCardProps {
   title: string
@@ -63,7 +63,6 @@ export function ShipmentStatsCards({ shipments, totalCount }: ShipmentStatsCards
   const unpaidCount = shipments.filter(
     (s) => s.customs_payment_status === CustomsPaymentStatus.Unpaid
   ).length
-  const totalContainers = shipments.reduce((sum, s) => sum + (s.containers_count ?? 0), 0)
 
   const seaPortCount = shipments.filter((s) => s.shipment_type === ShipmentType.SeaPort).length
   const landBorderCount = shipments.filter(
@@ -72,38 +71,32 @@ export function ShipmentStatsCards({ shipments, totalCount }: ShipmentStatsCards
   const airportCount = shipments.filter((s) => s.shipment_type === ShipmentType.Airport).length
 
   const draftCount = shipments.filter(
-    (s) => s.shipment_status === ShipmentWorkflowStatus.Draft
+    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Draft
   ).length
   const confirmedCount = shipments.filter(
-    (s) => s.shipment_status === ShipmentWorkflowStatus.Confirmed
+    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Confirmed
   ).length
   const inTransitCount = shipments.filter(
-    (s) => s.shipment_status === ShipmentWorkflowStatus.InTransit
+    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.InTransit
   ).length
   const arrivedCount = shipments.filter(
-    (s) => s.shipment_status === ShipmentWorkflowStatus.Arrived
+    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Arrived
   ).length
   const closedCount = shipments.filter(
-    (s) => s.shipment_status === ShipmentWorkflowStatus.Closed
+    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Closed
   ).length
   const cancelledCount = shipments.filter(
-    (s) => s.shipment_status === ShipmentWorkflowStatus.Cancelled
+    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Cancelled
   ).length
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
         <StatCard title="إجمالي الشحنات" value={totalCount} icon={Package} color="bg-navy-700" />
         <StatCard title="استيراد" value={importCount} icon={ArrowDown} color="bg-blue-600" />
         <StatCard title="تصدير" value={exportCount} icon={ArrowUp} color="bg-green-600" />
         <StatCard title="عبور" value={transitCount} icon={ArrowRightLeft} color="bg-orange-600" />
         <StatCard title="غير مدفوع" value={unpaidCount} icon={AlertCircle} color="bg-red-600" />
-        <StatCard
-          title="إجمالي الحاويات"
-          value={totalContainers}
-          icon={Container}
-          color="bg-purple-600"
-        />
       </div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
         <StatCard title="ميناء بحري" value={seaPortCount} icon={Anchor} color="bg-blue-600" />

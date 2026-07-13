@@ -37,6 +37,10 @@ axiosInstance.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    // Let the browser set multipart boundary for file uploads.
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type']
+    }
     return config
   },
   (error) => Promise.reject(error)
@@ -61,6 +65,9 @@ axiosInstance.interceptors.response.use(
 
     if (status === 403) {
       console.error('Access denied')
+      import('sonner').then(({ toast }) => {
+        toast.error('ليس لديك صلاحية لتنفيذ هذا الإجراء')
+      })
     }
 
     return Promise.reject(error)

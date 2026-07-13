@@ -10,7 +10,8 @@ export function useContainers(shipmentId: number | undefined) {
   return useQuery({
     queryKey: shipmentKeys.containers(shipmentId!),
     queryFn: () => containersApi.getAll(shipmentId!),
-    enabled: shipmentId !== undefined,
+    enabled: !!shipmentId && shipmentId > 0,
+    refetchOnMount: 'always',
   })
 }
 

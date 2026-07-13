@@ -9,7 +9,8 @@ export function useStatusLogs(shipmentId: number | undefined) {
   return useQuery({
     queryKey: shipmentKeys.statusLogs(shipmentId!),
     queryFn: () => statusLogsApi.getAll(shipmentId!),
-    enabled: shipmentId !== undefined,
+    enabled: !!shipmentId && shipmentId > 0,
+    refetchOnMount: 'always',
   })
 }
 

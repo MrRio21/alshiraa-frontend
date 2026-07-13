@@ -31,14 +31,20 @@ import {
 } from '../utils/shipmentFormUtils'
 import {
   createContainersForShipment,
+  getValidContainers,
   syncContainersForShipment,
 } from '../utils/containerSync'
+import { syncStatusLogsForShipment } from '../utils/statusLogSync'
+import { queryClient } from '@/lib/queryClient'
+import { shipmentKeys } from '@/lib/query-keys'
+import { shipmentAttachmentKeys } from '@/lib/query-keys'
 import { FormSection } from '@/components/shared/FormSection'
 import { HijriDatePicker } from '@/components/shared/HijriDatePicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { gregorianToHijriIso } from '@/lib/hijriDateUtils'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useClients } from '@/features/clients/hooks/useClients'
@@ -73,7 +79,8 @@ const EDIT_STEPS = [
   { id: 2, label: 'الأطراف المعنية', icon: Users },
   { id: 3, label: 'بيانات الشحن', icon: Ship },
   { id: 4, label: 'الحاويات', icon: Container },
-  { id: 5, label: 'المراجعة والحفظ', icon: ClipboardCheck },
+  { id: 5, label: 'المرفقات', icon: Paperclip },
+  { id: 6, label: 'المراجعة والحفظ', icon: ClipboardCheck },
 ] as const
 
 const CREATE_STEP_FIELDS: Record<number, (keyof ShipmentFormData)[]> = {
@@ -99,7 +106,8 @@ const EDIT_STEP_FIELDS: Record<number, (keyof ShipmentFormData)[]> = {
   2: CREATE_STEP_FIELDS[2],
   3: CREATE_STEP_FIELDS[3],
   4: [],
-  5: ['customs_payment_status', 'shipment_status'],
+  5: [],
+  6: ['customs_payment_status', 'shipment_status'],
 }
 
 const SHIPMENT_TYPE_LABELS: Record<number, string> = {
@@ -140,11 +148,19 @@ const optionalNumber = {
     value === '' || Number.isNaN(Number(value)) ? undefined : Number(value),
 }
 
+const subClientIdValueAs = {
+  setValueAs: (value: string) => {
+    if (value === '') return null
+    const num = Number(value)
+    return Number.isNaN(num) ? null : num
+  },
+}
+
 function findFirstErrorStep(
   errors: FieldErrors<ShipmentFormData>,
   isEdit: boolean
 ): number {
-  const reviewStep = isEdit ? 5 : 6
+  const reviewStep = 6
   const stepFields = isEdit ? EDIT_STEP_FIELDS : CREATE_STEP_FIELDS
 
   if (errors.containers) return 4
@@ -197,10 +213,11 @@ export function ShipmentFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [attachmentFiles, setAttachmentFiles] = useState<ShipmentAttachmentFile[]>([])
   const prevClientIdRef = useRef<number | undefined>(undefined)
+  const submitIntentRef = useRef(false)
 
   const STEPS = isEdit ? EDIT_STEPS : CREATE_STEPS
   const totalSteps = STEPS.length
-  const reviewStep = isEdit ? 5 : 6
+  const reviewStep = 6
 
   const { data: shipment, isLoading: isLoadingShipment } = useShipment(
     isEdit ? shipmentId : undefined
@@ -233,12 +250,15 @@ export function ShipmentFormPage() {
     watch,
     control,
     setValue,
+    setError,
     formState: { errors },
   } = useForm<ShipmentFormData>({
     resolver: zodResolver(shipmentSchema),
     defaultValues: createShipmentDefaults,
     mode: 'onTouched',
   })
+
+  const clientIdField = register('client_id', { valueAsNumber: true })
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -249,8 +269,10 @@ export function ShipmentFormPage() {
   const containersCount = watch('containers_count')
   const transactionNumber = watch('transaction_number')
   const selectedClientId = watch('client_id')
+  const transactionDate = watch('transaction_date')
+  const bayanDateGregorian = watch('bayan_date_gregorian')
 
-  const { data: subClientsData } = useSubClients(
+  const { data: subClientsData, isLoading: isLoadingSubClients } = useSubClients(
     selectedClientId && selectedClientId > 0
       ? { client_id: selectedClientId, per_page: 100 }
       : undefined
@@ -271,11 +293,20 @@ export function ShipmentFormPage() {
   }, [isEdit, shipment, existingContainers, reset])
 
   useEffect(() => {
-    if (prevClientIdRef.current !== undefined && prevClientIdRef.current !== selectedClientId) {
-      setValue('sub_client_id', undefined)
+    if (!transactionDate) return
+    const hijri = gregorianToHijriIso(transactionDate)
+    if (hijri) {
+      setValue('transaction_date_hijri', hijri, { shouldValidate: true })
     }
-    prevClientIdRef.current = selectedClientId
-  }, [selectedClientId, setValue])
+  }, [transactionDate, setValue])
+
+  useEffect(() => {
+    if (!bayanDateGregorian) return
+    const hijri = gregorianToHijriIso(bayanDateGregorian)
+    if (hijri) {
+      setValue('bayan_date_hijri', hijri)
+    }
+  }, [bayanDateGregorian, setValue])
 
   useEffect(() => {
     const count = Number(containersCount) || 0
@@ -299,6 +330,43 @@ export function ShipmentFormPage() {
     return client ? `${displayName} (${client.client_code})` : '—'
   }
 
+  const resolveSubClientName = (subClientId: number | null | undefined) => {
+    if (subClientId == null) return 'بدون عميل فرعي'
+    const sub = subClients.find((s) => s.id === subClientId)
+    return sub?.name_ar ?? `#${subClientId}`
+  }
+
+  const handleClientChange = (nextClientId: number) => {
+    const prev = prevClientIdRef.current
+    if (prev !== undefined && prev > 0 && nextClientId > 0 && prev !== nextClientId) {
+      setValue('sub_client_id', null)
+    }
+    if (nextClientId > 0) {
+      prevClientIdRef.current = nextClientId
+    }
+  }
+
+  const applyServerValidationErrors = (validationErrors: Record<string, string[]>) => {
+    for (const [field, messages] of Object.entries(validationErrors)) {
+      const message = messages[0]
+      if (!message) continue
+      setError(field as keyof ShipmentFormData, { type: 'server', message })
+    }
+
+    if (validationErrors.sub_client_id) {
+      setCurrentStep(2)
+      return
+    }
+
+    const syntheticErrors = Object.fromEntries(
+      Object.entries(validationErrors).map(([key, msgs]) => [
+        key,
+        { message: msgs[0] },
+      ])
+    ) as FieldErrors<ShipmentFormData>
+    setCurrentStep(findFirstErrorStep(syntheticErrors, isEdit))
+  }
+
   const resolvePortName = (portId: number) =>
     ports?.data?.find((p) => p.id === portId)?.name_ar ?? '—'
 
@@ -307,6 +375,15 @@ export function ShipmentFormPage() {
   }
 
   const handleNext = () => {
+    if (currentStep === 4) {
+      const validContainers = getValidContainers(watch('containers') ?? [])
+      const expectedCount = Number(containersCount) || 0
+      if (expectedCount > 0 && validContainers.length === 0) {
+        toast.error('يرجى إدخال رقم حاوية واحد على الأقل')
+        return
+      }
+    }
+
     if (!isEdit && currentStep === 5) {
       const attachmentError = validateRequiredAttachments(attachmentFiles)
       if (attachmentError) {
@@ -315,7 +392,9 @@ export function ShipmentFormPage() {
       }
     }
     if (currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1)
+      // Defer step change so the "Next" click cannot land on the submit button
+      // that replaces it in the same position on the final step.
+      setTimeout(() => setCurrentStep((step) => step + 1), 0)
     }
   }
 
@@ -331,6 +410,8 @@ export function ShipmentFormPage() {
   }
 
   const onSubmit = async (data: ShipmentFormData) => {
+    if (currentStep !== totalSteps) return
+
     if (!isEdit) {
       const attachmentError = validateRequiredAttachments(attachmentFiles)
       if (attachmentError) {
@@ -341,44 +422,91 @@ export function ShipmentFormPage() {
     }
 
     setIsSubmitting(true)
-    const containers = data.containers ?? []
-    const payload = stripContainersFromPayload(data)
+    const containers = getValidContainers(data.containers ?? [])
+    const payload = stripContainersFromPayload(
+      data,
+      isEdit
+        ? { isEdit: true, initialSubClientId: shipment?.sub_client_id ?? null }
+        : undefined
+    )
+
+    const childErrors: string[] = []
 
     try {
+      let savedShipmentId = shipmentId
+
       if (isEdit) {
         await updateShipmentAsync({ id: shipmentId, data: payload })
-        try {
-          await syncContainersForShipment(
+
+        const containerResult = await syncContainersForShipment(
+          shipmentId,
+          containers,
+          existingContainers ?? []
+        )
+        childErrors.push(...containerResult.failed)
+
+        const statusResult = await syncStatusLogsForShipment(shipmentId, data, shipment)
+        childErrors.push(...statusResult.failed)
+
+        if (attachmentFiles.some((a) => a.file)) {
+          const { uploaded, failed } = await uploadShipmentAttachments(
             shipmentId,
-            containers,
-            existingContainers ?? []
+            attachmentFiles
           )
-        } catch (err) {
-          console.error(err)
-          toast.error(getErrorMessage(err, 'حدث خطأ أثناء مزامنة الحاويات'))
+          if (uploaded > 0) {
+            toast.success(`تم رفع ${uploaded} مرفق`)
+          }
+          childErrors.push(...failed)
         }
-        toast.success('تم تحديث الشحنة والحاويات بنجاح')
+
+        toast.success('تم تحديث الشحنة بنجاح')
       } else {
         const created = await createShipmentAsync(payload)
-        if (containers.length > 0) {
-          await createContainersForShipment(created.id, containers, (num) => {
-            toast.error(`حدث خطأ في إضافة حاوية ${num}`)
-          })
+        savedShipmentId = created.id
+
+        const containerResult = await createContainersForShipment(savedShipmentId, containers)
+        if (containerResult.created > 0) {
+          toast.success(`تم إضافة ${containerResult.created} حاوية`)
         }
+        childErrors.push(...containerResult.failed)
+
+        const statusResult = await syncStatusLogsForShipment(savedShipmentId, data)
+        if (statusResult.created > 0) {
+          toast.success(`تم تسجيل ${statusResult.created} حالة`)
+        }
+        childErrors.push(...statusResult.failed)
+
         if (attachmentFiles.some((a) => a.file)) {
-          try {
-            await uploadShipmentAttachments(created.id, attachmentFiles)
-          } catch (err) {
-            console.error(err)
-            toast.error(getErrorMessage(err, 'حدث خطأ أثناء رفع المرفقات'))
+          const { uploaded, failed } = await uploadShipmentAttachments(
+            savedShipmentId,
+            attachmentFiles
+          )
+          if (uploaded > 0) {
+            toast.success(`تم رفع ${uploaded} مرفق`)
           }
+          childErrors.push(...failed)
         }
-        toast.success('تم إنشاء الشحنة والحاويات بنجاح')
+
+        toast.success('تم إنشاء الشحنة بنجاح')
       }
-      navigate('/shipments')
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(savedShipmentId) }),
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.containers(savedShipmentId) }),
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.statusLogs(savedShipmentId) }),
+        queryClient.invalidateQueries({ queryKey: shipmentAttachmentKeys.lists(savedShipmentId) }),
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.lists() }),
+      ])
+
+      if (childErrors.length > 0) {
+        toast.error(`بعض البيانات التابعة لم تُحفظ: ${childErrors[0]}`)
+      }
+
+      navigate(`/shipments/${savedShipmentId}`)
     } catch (error) {
       const validationErrors = getValidationErrors(error)
       if (validationErrors) {
+        applyServerValidationErrors(validationErrors)
         const firstError = Object.values(validationErrors).flat()[0]
         toast.error(firstError ?? 'حدث خطأ في التحقق')
       } else {
@@ -472,7 +600,16 @@ export function ShipmentFormPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!submitIntentRef.current || currentStep !== totalSteps) {
+            return
+          }
+          submitIntentRef.current = false
+          void handleSubmit(onSubmit, onInvalid)(e)
+        }}
+      >
         <div className="card p-6 animate-slide-up">
           {currentStep === 1 && (
             <div className="space-y-5">
@@ -600,7 +737,11 @@ export function ShipmentFormPage() {
                 <div className="space-y-2">
                   <Label>العميل *</Label>
                   <select
-                    {...register('client_id', { valueAsNumber: true })}
+                    {...clientIdField}
+                    onChange={(e) => {
+                      clientIdField.onChange(e)
+                      handleClientChange(Number(e.target.value))
+                    }}
                     className={selectClassName}
                   >
                     <option value={0} disabled>اختر العميل</option>
@@ -613,20 +754,28 @@ export function ShipmentFormPage() {
                   )}
                 </div>
 
-                {selectedClientId > 0 && (
-                  <div className="space-y-2">
-                    <Label>العميل الفرعي</Label>
-                    <select {...register('sub_client_id', optionalNumber)} className={selectClassName}>
-                      <option value="">اختر العميل الفرعي</option>
-                      {subClients.map((sub) => (
-                        <option key={sub.id} value={sub.id}>{sub.name_ar}</option>
-                      ))}
-                    </select>
-                    {subClients.length === 0 && (
-                      <p className="text-sm text-slate-400">لا يوجد عملاء فرعيون لهذا العميل</p>
-                    )}
-                  </div>
-                )}
+                <div className="space-y-2">
+                  <Label>العميل الفرعي</Label>
+                  <select
+                    {...register('sub_client_id', subClientIdValueAs)}
+                    disabled={selectedClientId <= 0 || isLoadingSubClients}
+                    className={selectClassName}
+                  >
+                    <option value="">بدون عميل فرعي</option>
+                    {subClients.map((sub) => (
+                      <option key={sub.id} value={sub.id}>{sub.name_ar}</option>
+                    ))}
+                  </select>
+                  {errors.sub_client_id && (
+                    <p className="text-sm text-red-500">{errors.sub_client_id.message}</p>
+                  )}
+                  {selectedClientId > 0 && isLoadingSubClients && (
+                    <p className="text-sm text-slate-400">جاري تحميل العملاء الفرعيين...</p>
+                  )}
+                  {selectedClientId > 0 && !isLoadingSubClients && subClients.length === 0 && (
+                    <p className="text-sm text-slate-400">لا يوجد عملاء فرعيون لهذا العميل</p>
+                  )}
+                </div>
               </div>
               <div className="space-y-4">
                 <FormSection title="الأطراف الأخرى (اختياري)" />
@@ -866,7 +1015,7 @@ export function ShipmentFormPage() {
             </div>
           )}
 
-          {currentStep === 5 && !isEdit && (
+          {currentStep === 5 && (
             <ShipmentAttachmentsStep
               attachmentFiles={attachmentFiles}
               onChange={setAttachmentFiles}
@@ -962,6 +1111,12 @@ export function ShipmentFormPage() {
                     <span className="font-medium">{resolveClientName(formValues.client_id)}</span>
                   </div>
                   <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">العميل الفرعي:</span>
+                    <span className="font-medium">
+                      {resolveSubClientName(formValues.sub_client_id)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
                     <span className="text-slate-500">ميناء التحميل:</span>
                     <span className="font-medium">
                       {resolvePortName(formValues.port_of_loading_id)}
@@ -985,6 +1140,14 @@ export function ShipmentFormPage() {
                       </span>
                     </div>
                   )}
+                  {isEdit && (
+                    <div className="flex justify-between gap-2 sm:col-span-2">
+                      <span className="text-slate-500">مرفقات جديدة:</span>
+                      <span className="font-medium">
+                        {attachmentFiles.filter((a) => a.file).length}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1003,17 +1166,25 @@ export function ShipmentFormPage() {
             السابق
           </Button>
 
-          {currentStep < totalSteps ? (
-            <Button type="button" className="btn-primary" onClick={handleNext}>
-              التالي
-              <ChevronLeft className="w-4 h-4 mr-2" />
-            </Button>
-          ) : (
-            <Button type="submit" className="btn-primary" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-              {isEdit ? 'حفظ التعديلات' : 'إنشاء الشحنة'}
-            </Button>
-          )}
+          <Button
+            type="button"
+            className={cn('btn-primary', currentStep < totalSteps ? '' : 'hidden')}
+            onClick={handleNext}
+          >
+            التالي
+            <ChevronLeft className="w-4 h-4 mr-2" />
+          </Button>
+          <Button
+            type="submit"
+            className={cn('btn-primary', currentStep >= totalSteps ? '' : 'hidden')}
+            disabled={isSubmitting}
+            onClick={() => {
+              submitIntentRef.current = true
+            }}
+          >
+            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
+            {isEdit ? 'حفظ التعديلات' : 'إنشاء الشحنة'}
+          </Button>
         </div>
       </form>
     </div>

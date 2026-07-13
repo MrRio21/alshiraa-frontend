@@ -14,7 +14,8 @@ export function useShipmentAttachments(shipmentId: number | undefined) {
   return useQuery({
     queryKey: shipmentAttachmentKeys.lists(shipmentId),
     queryFn: () => shipmentAttachmentsApi.getAll(shipmentId!),
-    enabled: shipmentId !== undefined,
+    enabled: !!shipmentId && shipmentId > 0,
+    refetchOnMount: 'always',
   })
 }
 
@@ -80,6 +81,7 @@ export function useUploadShipmentFile(shipmentId: number) {
         model_type: 'Shipment',
         model_id: shipmentId,
         file: input.file,
+        document_type: input.document_type,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentAttachmentKeys.lists(shipmentId) })

@@ -52,3 +52,11 @@ export const SHIPMENT_WORKFLOW_STATUS_COLORS: Record<
   4: { bg: 'bg-slate-100', text: 'text-slate-800', label: 'مغلق' },
   5: { bg: 'bg-red-100', text: 'text-red-800', label: 'ملغى' },
 }
+
+export const PAYMENT_RESPONSIBILITY_COLORS: Record<
+  number,
+  { bg: string; text: string; label: string }
+> = {
+  0: { bg: 'bg-violet-100', text: 'text-violet-800', label: 'الوكالة' },
+  1: { bg: 'bg-sky-100', text: 'text-sky-800', label: 'العميل' },
+}

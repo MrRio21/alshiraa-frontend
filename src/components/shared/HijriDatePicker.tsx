@@ -38,6 +38,10 @@ export function HijriDatePicker({
   const [draft, setDraft] = useState(() => parseValue(value))
   const containerRef = useRef<HTMLDivElement>(null)
 
+  useEffect(() => {
+    setDraft(parseValue(value))
+  }, [value])
+
   const openPicker = () => {
     setDraft(parseValue(value))
     setIsOpen(true)

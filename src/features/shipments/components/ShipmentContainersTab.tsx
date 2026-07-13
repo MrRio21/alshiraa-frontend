@@ -69,7 +69,7 @@ export function ShipmentContainersTab({ shipmentId }: ShipmentContainersTabProps
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingContainer, setEditingContainer] = useState<Container | undefined>()
 
-  const { data: containers, isLoading } = useContainers(shipmentId)
+  const { data: containers, isLoading, isError } = useContainers(shipmentId)
   const { mutate: addContainer, isPending: isAdding } = useAddContainer(shipmentId)
   const { mutate: updateContainer, isPending: isUpdating } = useUpdateContainer(shipmentId)
   const { mutate: removeContainer } = useRemoveContainer(shipmentId)
@@ -149,6 +149,13 @@ export function ShipmentContainersTab({ shipmentId }: ShipmentContainersTabProps
             <tbody>
               {isLoading ? (
                 <TableSkeleton rows={4} cols={8} />
+              ) : isError ? (
+                <EmptyState
+                  title="تعذّر تحميل الحاويات"
+                  description="حدث خطأ أثناء جلب بيانات الحاويات. حاول تحديث الصفحة."
+                  icon={Package}
+                  colSpan={9}
+                />
               ) : !containers?.length ? (
                 <EmptyState
                   title="لا توجد حاويات"

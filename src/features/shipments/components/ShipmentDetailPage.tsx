@@ -8,6 +8,7 @@ import {
   SHIPMENT_TYPE_COLORS,
   SHIPMENT_WORKFLOW_STATUS_COLORS,
 } from '../utils/shipmentTableConstants'
+import { resolveWorkflowStatus } from '../utils/shipmentFormUtils'
 import { ShipmentContainersTab } from './ShipmentContainersTab'
 import { ShipmentStatusLogsTab } from './ShipmentStatusLogsTab'
 import { ShipmentAttachmentsTab } from './ShipmentAttachmentsTab'
@@ -160,7 +161,7 @@ export function ShipmentDetailPage() {
             />
             <DetailRow
               label="حالة سير العمل:"
-              value={<WorkflowBadge status={shipment.shipment_status} />}
+              value={<WorkflowBadge status={resolveWorkflowStatus(shipment)} />}
             />
             <DetailRow
               label="نوع البضاعة:"
@@ -205,6 +206,10 @@ export function ShipmentDetailPage() {
           <div className="card p-6 space-y-3">
             <h2 className="font-semibold text-slate-800 mb-4">الأطراف المعنية</h2>
             <DetailRow label="العميل:" value={shipment.client?.name_ar} />
+            <DetailRow
+              label="العميل الفرعي:"
+              value={shipment.sub_client?.name_ar ?? '—'}
+            />
             <DetailRow label="المورد:" value={shipment.supplier?.name_ar} />
             <DetailRow label="الوكيل:" value={shipment.agent?.name_ar} />
             <DetailRow

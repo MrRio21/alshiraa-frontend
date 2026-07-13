@@ -1,5 +1,6 @@
 import type { BaseEntity } from '@/types/api.type'
 import type { ShipmentType, ShipmentWorkflowStatus } from '@/features/master-data/types'
+import type { ClientBranch } from '@/features/client-branches/types/clientBranch.type'
 
 // ── Integer Enums ─────────────────────────────────────────────────────────────
 
@@ -52,8 +53,14 @@ export interface Shipment extends BaseEntity {
   freight_forwarder_id: number | null
   transaction_type: TransactionType
   shipment_type?: ShipmentType | null
-  /** Workflow status — separate from shipment_status_id lookup */
-  shipment_status?: ShipmentWorkflowStatus | null
+  /** Workflow status enum — API field name: `status` */
+  status?: ShipmentWorkflowStatus | null
+  status_label?: string | null
+  /** @deprecated Use `status`. Kept for filters; API may return lookup object when relation loaded. */
+  shipment_status?:
+    | ShipmentWorkflowStatus
+    | { id: number; name_ar: string; name_en: string; color?: string }
+    | null
   cargo_type: CargoType
   shipping_line_id: number | null
   vessel_name: string | null
@@ -86,11 +93,12 @@ export interface Shipment extends BaseEntity {
   invoice_type: number
   /** Read-only from API — copied from client.default_payment_responsibility */
   payment_responsibility?: number
+  payment_responsibility_label?: string
   customs_payment_status: CustomsPaymentStatus
   notes: string | null
   /** Eager-loaded relations — present in detail/list responses */
   client?: { id: number; name_ar: string; name_en: string; client_code: string }
-  sub_client?: { id: number; name_ar: string; name_en: string }
+  sub_client?: Pick<ClientBranch, 'id' | 'name_ar' | 'name_en'> | null
   supplier?: { id: number; name_ar: string; name_en: string }
   agent?: { id: number; name_ar: string; name_en: string }
   freight_forwarder?: { id: number; name_ar: string; name_en: string }
@@ -142,6 +150,7 @@ export interface StatusLog extends BaseEntity {
   shipment_id: number
   status_type: string
   status_id: number | null
+  status_name?: string | null
   notes: string | null
   created_by: number
   status?: { id: number; name_ar: string; name_en: string; color: string }
@@ -150,7 +159,7 @@ export interface StatusLog extends BaseEntity {
 
 export interface CreateStatusLogInput {
   status_type: string
-  status_id?: number
+  status_id: number
   notes?: string
 }
 
@@ -160,11 +169,11 @@ export interface Attachment extends BaseEntity {
   model_type: string
   model_id: number
   document_type?: string | null
-  file_name: string
+  file_name?: string
   file_path?: string | null
-  file_url: string
-  file_size: number | null
-  mime_type: string | null
+  file_url?: string
+  file_size?: number | null
+  mime_type?: string | null
 }
 
 /** Polymorphic file upload — POST /attachments */
@@ -172,6 +181,7 @@ export interface CreateFileAttachmentInput {
   model_type: string
   model_id: number
   file: File
+  document_type?: string
 }
 
 /** @deprecated Use CreateFileAttachmentInput */

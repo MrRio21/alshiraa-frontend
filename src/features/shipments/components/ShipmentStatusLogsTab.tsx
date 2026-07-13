@@ -30,7 +30,7 @@ interface ShipmentStatusLogsTabProps {
 }
 
 export function ShipmentStatusLogsTab({ shipmentId }: ShipmentStatusLogsTabProps) {
-  const { data: logs, isLoading } = useStatusLogs(shipmentId)
+  const { data: logs, isLoading, isError } = useStatusLogs(shipmentId)
   const { mutate: addStatusLog, isPending } = useAddStatusLog(shipmentId)
 
   const listParams = { per_page: 100 }
@@ -42,7 +42,7 @@ export function ShipmentStatusLogsTab({ shipmentId }: ShipmentStatusLogsTabProps
     register,
     handleSubmit,
     watch,
-    setValue,
+    resetField,
     reset,
     formState: { errors },
   } = useForm<StatusLogInput>({
@@ -53,8 +53,8 @@ export function ShipmentStatusLogsTab({ shipmentId }: ShipmentStatusLogsTabProps
   const statusType = watch('status_type')
 
   useEffect(() => {
-    setValue('status_id', undefined)
-  }, [statusType, setValue])
+    resetField('status_id')
+  }, [statusType, resetField])
 
   const statusOptions =
     statusType === 'shipment'
@@ -108,6 +108,9 @@ export function ShipmentStatusLogsTab({ shipmentId }: ShipmentStatusLogsTabProps
                 </option>
               ))}
             </select>
+            {errors.status_id && (
+              <p className="text-sm text-red-500">{errors.status_id.message}</p>
+            )}
           </div>
 
           <div className="space-y-2 md:col-span-1">
@@ -132,6 +135,14 @@ export function ShipmentStatusLogsTab({ shipmentId }: ShipmentStatusLogsTabProps
         <div className="flex items-center justify-center h-32">
           <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
         </div>
+      ) : isError ? (
+        <div className="card p-12 text-center">
+          <Clock className="h-10 w-10 text-red-300 mx-auto mb-3" />
+          <h3 className="font-semibold text-red-600 mb-1">تعذّر تحميل سجل الحالات</h3>
+          <p className="text-sm text-slate-400">
+            حدث خطأ أثناء جلب السجلات. حاول تحديث الصفحة.
+          </p>
+        </div>
       ) : !logs?.length ? (
         <div className="card p-12 text-center">
           <Clock className="h-10 w-10 text-slate-300 mx-auto mb-3" />
@@ -154,10 +165,10 @@ export function ShipmentStatusLogsTab({ shipmentId }: ShipmentStatusLogsTabProps
                     <span className="badge badge-secondary text-xs">
                       {STATUS_TYPE_LABELS[log.status_type] ?? log.status_type}
                     </span>
-                    {log.status && (
+                    {(log.status?.name_ar || log.status_name) && (
                       <ShipmentStatusBadge
-                        label={log.status.name_ar}
-                        color={log.status.color}
+                        label={log.status?.name_ar ?? log.status_name ?? ''}
+                        color={log.status?.color ?? '#475569'}
                       />
                     )}
                   </div>

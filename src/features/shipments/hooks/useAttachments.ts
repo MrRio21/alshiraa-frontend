@@ -9,7 +9,7 @@ export function useAttachments(shipmentId: number | undefined) {
   return useQuery({
     queryKey: shipmentKeys.attachments(shipmentId!),
     queryFn: () => attachmentsApi.getAll(shipmentId!),
-    enabled: shipmentId !== undefined,
+    enabled: !!shipmentId && shipmentId > 0,
   })
 }
 

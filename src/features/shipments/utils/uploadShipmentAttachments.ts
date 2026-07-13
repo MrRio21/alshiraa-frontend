@@ -1,24 +1,40 @@
-import { shipmentAttachmentsApi } from '../api/shipmentAttachments.api'
 import { attachmentsApi } from '../api/attachments.api'
+import { ensureShipmentAttachmentRecord } from './shipmentAttachmentUtils'
+import { getErrorMessage } from '@/lib/axios'
 import type { ShipmentAttachmentFile } from '../types/shipmentAttachmentFile.type'
 
 export async function uploadShipmentAttachments(
   shipmentId: number,
   attachments: ShipmentAttachmentFile[]
-): Promise<void> {
+): Promise<{ uploaded: number; failed: string[] }> {
   const withFiles = attachments.filter((a) => a.file)
+  const failed: string[] = []
+  let uploaded = 0
+
+  if (withFiles.length === 0) {
+    return { uploaded, failed }
+  }
 
   for (const item of withFiles) {
-    await shipmentAttachmentsApi.create(shipmentId, {
-      name: item.attachmentName.name_ar,
-      attachment_id: item.attachment_name_id,
-    })
-    await attachmentsApi.upload({
-      model_type: 'Shipment',
-      model_id: shipmentId,
-      file: item.file!,
-    })
+    const label = item.attachmentName.name_ar
+
+    try {
+      await ensureShipmentAttachmentRecord(shipmentId, item.attachment_name_id)
+
+      await attachmentsApi.upload({
+        model_type: 'Shipment',
+        model_id: shipmentId,
+        file: item.file!,
+        document_type: String(item.attachment_name_id),
+      })
+
+      uploaded += 1
+    } catch (error) {
+      failed.push(`${label}: ${getErrorMessage(error, 'فشل الرفع')}`)
+    }
   }
+
+  return { uploaded, failed }
 }
 
 export function validateRequiredAttachments(

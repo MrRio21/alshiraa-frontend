@@ -1,5 +1,7 @@
 import { axiosInstance } from '@/lib/axios'
+import { extractApiEntity } from '@/lib/extractApiEntity'
 import { API_ROUTES } from '@/lib/apiConfig'
+import { normalizeListResponse } from '@/lib/normalizePagination'
 import type {
   Container,
   CreateContainerInput,
@@ -8,8 +10,8 @@ import type {
 
 export const containersApi = {
   getAll: async (shipmentId: number): Promise<Container[]> => {
-    const res = await axiosInstance.get<Container[]>(API_ROUTES.shipments.containers(shipmentId))
-    return res.data
+    const res = await axiosInstance.get(API_ROUTES.shipments.containers(shipmentId))
+    return normalizeListResponse<Container>(res.data)
   },
 
   getById: async (shipmentId: number, containerId: number): Promise<Container> => {
@@ -24,7 +26,7 @@ export const containersApi = {
       API_ROUTES.shipments.containers(shipmentId),
       data
     )
-    return res.data
+    return extractApiEntity<Container>(res.data)
   },
 
   update: async (

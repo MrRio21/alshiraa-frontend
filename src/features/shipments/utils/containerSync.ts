@@ -1,10 +1,11 @@
 import type { ContainerItemData } from '../schemas/shipment.schema'
 import type { Container, CreateContainerInput } from '../types/shipment.type'
 import { containersApi } from '../api/containers.api'
+import { getErrorMessage } from '@/lib/axios'
 
 function toApiPayload(container: ContainerItemData): CreateContainerInput {
-  const payload: CreateContainerInput = {
-    container_number: container.container_number,
+  return {
+    container_number: container.container_number.trim(),
     goods_type: container.goods_type || undefined,
     weight_kg: container.weight_kg,
     quantity: container.quantity,
@@ -15,44 +16,68 @@ function toApiPayload(container: ContainerItemData): CreateContainerInput {
     vehicle_info: container.vehicle_info || undefined,
     driver_id: container.driver_id,
   }
-  return payload
+}
+
+export function getValidContainers(containers: ContainerItemData[]): ContainerItemData[] {
+  return containers.filter((container) => container.container_number?.trim().length > 0)
 }
 
 export async function createContainersForShipment(
   shipmentId: number,
-  containers: ContainerItemData[],
-  onError?: (containerNumber: string, err: unknown) => void
-): Promise<void> {
-  for (const container of containers) {
+  containers: ContainerItemData[]
+): Promise<{ created: number; failed: string[] }> {
+  const validContainers = getValidContainers(containers)
+  const failed: string[] = []
+  let created = 0
+
+  for (const container of validContainers) {
     try {
       await containersApi.create(shipmentId, toApiPayload(container))
-    } catch (err) {
-      console.error('Failed to create container:', err)
-      onError?.(container.container_number, err)
+      created += 1
+    } catch (error) {
+      failed.push(
+        `${container.container_number}: ${getErrorMessage(error, 'فشل إنشاء الحاوية')}`
+      )
     }
   }
+
+  return { created, failed }
 }
 
 export async function syncContainersForShipment(
   shipmentId: number,
   formContainers: ContainerItemData[],
   existingContainers: Container[]
-): Promise<void> {
-  const formIds = new Set(
-    formContainers.filter((c) => c.id).map((c) => c.id as number)
-  )
+): Promise<{ failed: string[] }> {
+  const failed: string[] = []
+  const validContainers = getValidContainers(formContainers)
+  const formIds = new Set(validContainers.filter((c) => c.id).map((c) => c.id as number))
 
   for (const existing of existingContainers) {
     if (!formIds.has(existing.id)) {
-      await containersApi.remove(shipmentId, existing.id)
+      try {
+        await containersApi.remove(shipmentId, existing.id)
+      } catch (error) {
+        failed.push(
+          `${existing.container_number}: ${getErrorMessage(error, 'فشل حذف الحاوية')}`
+        )
+      }
     }
   }
 
-  for (const container of formContainers) {
-    if (container.id) {
-      await containersApi.update(shipmentId, container.id, toApiPayload(container))
-    } else {
-      await containersApi.create(shipmentId, toApiPayload(container))
+  for (const container of validContainers) {
+    try {
+      if (container.id) {
+        await containersApi.update(shipmentId, container.id, toApiPayload(container))
+      } else {
+        await containersApi.create(shipmentId, toApiPayload(container))
+      }
+    } catch (error) {
+      failed.push(
+        `${container.container_number}: ${getErrorMessage(error, 'فشل مزامنة الحاوية')}`
+      )
     }
   }
+
+  return { failed }
 }
