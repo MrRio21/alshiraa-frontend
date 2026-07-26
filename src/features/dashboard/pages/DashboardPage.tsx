@@ -7,7 +7,12 @@ import { DASHBOARD_MODULES } from '../constants/modules'
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user)
+  const hasAnyPermission = useAuthStore((state) => state.hasAnyPermission)
   const { mutate: signOut, isPending: isLoggingOut } = useLogout()
+
+  const visibleModules = DASHBOARD_MODULES.filter(
+    (module) => !module.requiredAnyPermission || hasAnyPermission(module.requiredAnyPermission)
+  )
 
   return (
     <div className="min-h-screen bg-[#f0f4f8]" dir="rtl">
@@ -49,7 +54,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {DASHBOARD_MODULES.map((module) => (
+          {visibleModules.map((module) => (
             <ModuleCard key={module.id} module={module} />
           ))}
         </div>

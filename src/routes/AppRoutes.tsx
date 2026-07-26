@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { ProtectedRoute } from './routeGuards'
 import { LoginPage } from '@/features/auth/components/LoginPage'
 import { AppShell } from '@/components/layout/AppShell'
@@ -26,13 +26,33 @@ import { FreightForwardersPage } from '@/features/master-data/components/Freight
 import { ShippingLinesPage } from '@/features/master-data/components/ShippingLinesPage'
 import { ShipmentStatusesPage } from '@/features/master-data/components/ShipmentStatusesPage'
 import { UsersPage } from '@/features/users/components/UsersPage'
+import { UserCreatePage } from '@/features/users/components/UserCreatePage'
+import { UserEditPage } from '@/features/users/components/UserEditPage'
+import { UserDetailPage } from '@/features/users/components/UserDetailPage'
 import { RolesPage } from '@/features/roles/components/RolesPage'
+import { RoleFormPage } from '@/features/roles/components/RoleFormPage'
+import { RoleDetailPage } from '@/features/roles/components/RoleDetailPage'
+import { PermissionsPage } from '@/features/permissions/components/PermissionsPage'
 import { UnauthorizedPage } from '@/components/UnauthorizedPage'
-import CustomsPage from '@/features/customs/components/CustomsPage'
 import { AttachmentNamesListPage } from '@/features/attachment-names/components/AttachmentNamesListPage'
 import { AttachmentNameFormPage } from '@/features/attachment-names/components/AttachmentNameFormPage'
 import DailyUpdatesPage from '@/features/daily-updates/components/DailyUpdatesPage'
 import TransportPage from '@/features/transport/components/TransportPage'
+import { CarriersListPage } from '@/features/transport/components/carriers/CarriersListPage'
+import { CarrierFormPage } from '@/features/transport/components/carriers/CarrierFormPage'
+import { CarrierDetailPage } from '@/features/transport/components/carriers/CarrierDetailPage'
+import { DriversListPage } from '@/features/transport/components/drivers/DriversListPage'
+import { DriverFormPage } from '@/features/transport/components/drivers/DriverFormPage'
+import { DriverDetailPage } from '@/features/transport/components/drivers/DriverDetailPage'
+import { VehiclesListPage } from '@/features/transport/components/vehicles/VehiclesListPage'
+import { VehicleFormPage } from '@/features/transport/components/vehicles/VehicleFormPage'
+import { VehicleDetailPage } from '@/features/transport/components/vehicles/VehicleDetailPage'
+import { LocationsListPage } from '@/features/transport/components/locations/LocationsListPage'
+import { LocationFormPage } from '@/features/transport/components/locations/LocationFormPage'
+import { LocationDetailPage } from '@/features/transport/components/locations/LocationDetailPage'
+import { TransportOrdersListPage } from '@/features/transport/components/orders/TransportOrdersListPage'
+import { TransportOrderFormPage } from '@/features/transport/components/orders/TransportOrderFormPage'
+import { TransportOrderDetailsPage } from '@/features/transport/components/orders/TransportOrderDetailsPage'
 import { YardsListPage } from '@/features/yards/components/YardsListPage'
 import { YardFormPage } from '@/features/yards/components/YardFormPage'
 import { YardDetailPage } from '@/features/yards/components/YardDetailPage'
@@ -128,11 +148,256 @@ export function AppRoutes() {
         <Route path="freight-forwarders" element={<FreightForwardersPage />} />
         <Route path="shipping-lines" element={<ShippingLinesPage />} />
         <Route path="shipment-statuses" element={<ShipmentStatusesPage />} />
-        <Route path="users" element={<UsersPage />} />
-        <Route path="roles" element={<RolesPage />} />
-        <Route path="customs" element={<CustomsPage />} />
+        <Route
+          path="users/create"
+          element={
+            <ProtectedRoute requiredPermission="auth.register">
+              <UserCreatePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="users/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="users.update">
+              <UserEditPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="users/:id"
+          element={
+            <ProtectedRoute requiredPermission="users.show">
+              <UserDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <ProtectedRoute requiredPermission="users.index">
+              <UsersPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="roles/create"
+          element={
+            <ProtectedRoute requiredPermission="roles.store">
+              <RoleFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="roles/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="roles.update">
+              <RoleFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="roles/:id"
+          element={
+            <ProtectedRoute requiredPermission="roles.show">
+              <RoleDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="roles"
+          element={
+            <ProtectedRoute requiredPermission="roles.index">
+              <RolesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="permissions"
+          element={
+            <ProtectedRoute requiredPermission="permissions.index">
+              <PermissionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="customs" element={<Navigate to="/shipments" replace />} />
         <Route path="daily-updates" element={<DailyUpdatesPage />} />
-        <Route path="transport" element={<TransportPage />} />
+        <Route
+          path="transport/carriers/create"
+          element={
+            <ProtectedRoute requiredPermission="transport-carriers.store">
+              <CarrierFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/carriers/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="transport-carriers.update">
+              <CarrierFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/carriers/:id"
+          element={
+            <ProtectedRoute requiredPermission="transport-carriers.show">
+              <CarrierDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/carriers"
+          element={
+            <ProtectedRoute requiredPermission="transport-carriers.index">
+              <CarriersListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/drivers/create"
+          element={
+            <ProtectedRoute requiredPermission="transport-drivers.store">
+              <DriverFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/drivers/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="transport-drivers.update">
+              <DriverFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/drivers/:id"
+          element={
+            <ProtectedRoute requiredPermission="transport-drivers.show">
+              <DriverDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/drivers"
+          element={
+            <ProtectedRoute requiredPermission="transport-drivers.index">
+              <DriversListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/vehicles/create"
+          element={
+            <ProtectedRoute requiredPermission="transport-vehicles.store">
+              <VehicleFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/vehicles/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="transport-vehicles.update">
+              <VehicleFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/vehicles/:id"
+          element={
+            <ProtectedRoute requiredPermission="transport-vehicles.show">
+              <VehicleDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/vehicles"
+          element={
+            <ProtectedRoute requiredPermission="transport-vehicles.index">
+              <VehiclesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/locations/create"
+          element={
+            <ProtectedRoute requiredPermission="transport-locations.store">
+              <LocationFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/locations/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="transport-locations.update">
+              <LocationFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/locations/:id"
+          element={
+            <ProtectedRoute requiredPermission="transport-locations.show">
+              <LocationDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/locations"
+          element={
+            <ProtectedRoute requiredPermission="transport-locations.index">
+              <LocationsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/orders/create"
+          element={
+            <ProtectedRoute requiredPermission="transport-orders.store">
+              <TransportOrderFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/orders/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="transport-orders.update">
+              <TransportOrderFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/orders/:id"
+          element={
+            <ProtectedRoute requiredPermission="transport-orders.show">
+              <TransportOrderDetailsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/orders"
+          element={
+            <ProtectedRoute requiredPermission="transport-orders.index">
+              <TransportOrdersListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={[
+                'transport-carriers.index',
+                'transport-drivers.index',
+                'transport-vehicles.index',
+                'transport-locations.index',
+                'transport-orders.index',
+              ]}
+            >
+              <TransportPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="yards/dashboard" element={<YardDashboardPage />} />
         <Route path="yards/inbound" element={<YardInboundPage />} />
         <Route path="yards/outbound" element={<YardOutboundPage />} />
@@ -145,9 +410,22 @@ export function AppRoutes() {
         <Route path="yard-entries/:id" element={<YardEntryDetailPage />} />
         <Route path="yard-entries" element={<YardEntriesListPage />} />
         <Route path="container-extension" element={<ContainerExtensionPage />} />
-        <Route path="admin" element={<AdminPage />} />
+        <Route
+          path="admin"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['users.index', 'roles.index', 'permissions.index']}
+            >
+              <AdminPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="tasks" element={<TasksPage />} />
-        <Route path="settings/yard-service-rates" element={<YardServiceRatesPage />} />
+        <Route path="yard-service-rates" element={<YardServiceRatesPage />} />
+        <Route
+          path="settings/yard-service-rates"
+          element={<Navigate to="/yard-service-rates" replace />}
+        />
         <Route path="settings" element={<SettingsPlaceholder />} />
         <Route path="reports" element={<ReportsPlaceholder />} />
       </Route>

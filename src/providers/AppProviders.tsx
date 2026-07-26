@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { queryClient } from '@/lib/queryClient'
 import { useCurrentUser } from '@/features/auth/hooks/useCurrentUser'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 
 /**
  * Runs on every app mount while a session token exists.
@@ -20,7 +21,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthBootstrap />
-        {children}
+        <ErrorBoundary>{children}</ErrorBoundary>
         <Toaster position="top-left" richColors />
       </BrowserRouter>
       <ReactQueryDevtools initialIsOpen={false} />

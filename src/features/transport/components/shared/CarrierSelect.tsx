@@ -1,0 +1,51 @@
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useTransportCarriers } from '../../hooks/useTransportCarriers'
+import { selectClassName } from './formUtils'
+
+interface CarrierSelectProps {
+  value: number | null | undefined
+  onChange: (value: number | null) => void
+  disabled?: boolean
+  required?: boolean
+  activeOnly?: boolean
+}
+
+export function CarrierSelect({
+  value,
+  onChange,
+  disabled,
+  required,
+  activeOnly = true,
+}: CarrierSelectProps) {
+  const { data, isLoading, error } = useTransportCarriers({
+    per_page: 200,
+    status: activeOnly ? 'active' : undefined,
+  })
+
+  const carriers = getPaginatedItems(data)
+
+  if (error) {
+    return (
+      <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+        تعذر تحميل شركات النقل — تحقق من صلاحية transport-carriers.index
+      </p>
+    )
+  }
+
+  return (
+    <select
+      className={selectClassName}
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
+      disabled={disabled || isLoading}
+      required={required}
+    >
+      <option value="">{isLoading ? 'جارٍ التحميل...' : 'اختر شركة النقل'}</option>
+      {carriers.map((carrier) => (
+        <option key={carrier.id} value={carrier.id}>
+          {carrier.name_ar} ({carrier.carrier_code})
+        </option>
+      ))}
+    </select>
+  )
+}

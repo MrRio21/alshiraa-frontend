@@ -4,12 +4,16 @@ import { Ship, LogOut, Home } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { useUIStore } from '@/store/uiStore'
 import { useLogout } from '@/features/auth/hooks/useLogout'
-import { getModuleIdFromPath, getModuleNav } from '@/config/moduleNavigation'
+import {
+  getModuleIdFromPath,
+  getModuleNav,
+  filterNavItemsByPermission,
+} from '@/config/moduleNavigation'
 import { cn } from '@/lib/utils'
 
 export function Sidebar() {
   const location = useLocation()
-  const { user } = useAuthStore()
+  const { user, hasPermission } = useAuthStore()
   const { mutate: signOut, isPending: isLoggingOut } = useLogout()
   const currentModule = useUIStore((state) => state.currentModule)
   const setCurrentModule = useUIStore((state) => state.setCurrentModule)
@@ -22,6 +26,7 @@ export function Sidebar() {
   }, [location.pathname, setCurrentModule])
 
   const moduleNav = getModuleNav(currentModule)
+  const visibleItems = moduleNav ? filterNavItemsByPermission(moduleNav.items, hasPermission) : []
 
   return (
     <aside className="fixed right-0 top-0 z-30 flex h-screen w-64 flex-col bg-[#0f2044] transition-all duration-300">
@@ -55,10 +60,10 @@ export function Sidebar() {
           الرئيسية
         </NavLink>
 
-        {moduleNav && (
+        {moduleNav && visibleItems.length > 0 && (
           <div>
             <p className="section-label px-3 py-2 text-blue-300/40">{moduleNav.title}</p>
-            {moduleNav.items.map((item) => {
+            {visibleItems.map((item) => {
               const Icon = item.icon
               return (
                 <NavLink

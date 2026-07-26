@@ -1,25 +1,24 @@
 import { axiosInstance } from '@/lib/axios'
 import { API_ROUTES } from '@/lib/apiConfig'
-import {
-  normalizePaginatedResponse,
-  type LaravelPaginatedPayload,
-} from '@/lib/normalizePagination'
-import type { PaginatedResponse, PaginationParams } from '@/types/api.type'
-import type { Permission, CreatePermissionInput } from '../types/permission.types'
+import type { Permission, CreatePermissionInput, PermissionListParams } from '../types/permission.types'
 
 export const permissionsApi = {
-  /** GET /permissions — paginated list */
-  getAll: async (params?: PaginationParams): Promise<PaginatedResponse<Permission>> => {
-    const res = await axiosInstance.get<LaravelPaginatedPayload<Permission>>(
-      API_ROUTES.permissions.list,
-      { params }
-    )
-    return normalizePaginatedResponse(res.data)
+  /**
+   * GET /permissions — permissions grouped by resource/module.
+   * Raw response shape isn't pinned down by the contract; consume it through
+   * `normalizeGroupedPermissions` (see `../utils/permissionGrouping`).
+   */
+  getAll: async (params?: PermissionListParams): Promise<unknown> => {
+    const res = await axiosInstance.get(API_ROUTES.permissions.list, { params })
+    return res.data
   },
 
-  /** GET /permissions/all — full unpaginated list (for role assignment dropdowns) */
-  getFullList: async (): Promise<Permission[]> => {
-    const res = await axiosInstance.get<Permission[]>(API_ROUTES.permissions.all)
+  /**
+   * GET /permissions/all — full permission list for role-assignment UIs.
+   * Allowed for users holding `permissions.all`, `roles.store`, or `roles.update`.
+   */
+  getFullList: async (params?: PermissionListParams): Promise<unknown> => {
+    const res = await axiosInstance.get(API_ROUTES.permissions.all, { params })
     return res.data
   },
 

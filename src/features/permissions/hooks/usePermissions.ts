@@ -2,26 +2,46 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { permissionsApi } from '../api/permissions.api'
 import { permissionKeys } from '@/lib/query-keys'
-import { getValidationErrors, getErrorMessage } from '@/lib/axios'
-import type { PaginationParams } from '@/types/api.type'
-import type { CreatePermissionInput } from '../types/permission.types'
+import { getValidationErrors, getErrorMessage, isGloballyHandledHttpError } from '@/lib/axios'
+import { normalizeGroupedPermissions, extractFlatPermissions } from '../utils/permissionGrouping'
+import type { CreatePermissionInput, PermissionListParams } from '../types/permission.types'
 
-export function usePermissions(params?: PaginationParams) {
+function shouldSkipMutationToast(error: unknown): boolean {
+  return (
+    isGloballyHandledHttpError(error, 403) ||
+    isGloballyHandledHttpError(error, 409) ||
+    getValidationErrors(error) !== null
+  )
+}
+
+/** Grouped permissions for the standalone Permissions management page. */
+export function usePermissions(params?: PermissionListParams, options?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: permissionKeys.list(params),
+    queryKey: [...permissionKeys.lists(), params] as const,
     queryFn: () => permissionsApi.getAll(params),
+    select: normalizeGroupedPermissions,
+    enabled: options?.enabled ?? true,
   })
 }
 
 /**
- * Fetches the full unpaginated list of permissions.
- * Used for role assignment checkboxes / dropdowns — needs all items at once.
+ * Full permission list (flat), used for role assignment checkboxes and the
+ * user direct-permissions selector.
  */
-export function useAllPermissions() {
+export function useAllPermissions(params?: PermissionListParams) {
   return useQuery({
-    queryKey: ['permissions', 'all'],
-    queryFn: () => permissionsApi.getFullList(),
+    queryKey: permissionKeys.all(params),
+    queryFn: () => permissionsApi.getFullList(params),
+    select: extractFlatPermissions,
     staleTime: 1000 * 60 * 10,
+  })
+}
+
+export function usePermission(id: number | undefined) {
+  return useQuery({
+    queryKey: permissionKeys.detail(id!),
+    queryFn: () => permissionsApi.getById(id!),
+    enabled: id !== undefined,
   })
 }
 
@@ -35,11 +55,7 @@ export function useCreatePermission() {
       toast.success('تم إضافة الصلاحية بنجاح')
     },
     onError: (error: unknown) => {
-      const fieldErrors = getValidationErrors(error)
-      if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
-        return
-      }
+      if (shouldSkipMutationToast(error)) return
       toast.error(getErrorMessage(error, 'فشل إضافة الصلاحية'))
     },
   })
@@ -56,7 +72,8 @@ export function useDeletePermission() {
       toast.success('تم حذف الصلاحية بنجاح')
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف الصلاحية'))
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل حذف الصلاحية — قد تكون مرتبطة بأدوار أو مستخدمين'))
     },
   })
 }

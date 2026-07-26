@@ -86,7 +86,7 @@ export function Sidebar() {
         <div className={`mb-3 ${!sidebarOpen && 'hidden'}`}>
           <p className="text-sm font-medium">{user?.name}</p>
           <p className="text-xs text-gray-500">
-            {user?.roles?.map((r) => r.name).join(', ')}
+            {user?.roles?.length ? user.roles.join(', ') : '—'}
           </p>
         </div>
         <button

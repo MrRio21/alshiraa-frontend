@@ -1,19 +1,41 @@
-import { Settings } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { ModuleStubPage } from '@/components/shared/ModuleStubPage'
+import { Settings, RefreshCw } from 'lucide-react'
+import { useAdminDashboard } from '../hooks/useAdminDashboard'
+import { AdminKpiGrid } from './AdminKpiGrid'
+import { AdminQuickActions } from './AdminQuickActions'
+import { AdminRolesSummary } from './AdminRolesSummary'
+import { AdminAlertsSection } from './AdminAlertsSection'
 import { Button } from '@/components/ui/button'
 
 export default function AdminPage() {
+  const dashboard = useAdminDashboard()
+
   return (
-    <div className="space-y-6 animate-slide-up">
-      <ModuleStubPage title="الإدارة" icon={Settings} />
-      <div className="flex flex-wrap gap-3">
-        <Button asChild variant="outline">
-          <Link to="/users">المستخدمون</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/roles">الأدوار والصلاحيات</Link>
-        </Button>
+    <div className="space-y-6 animate-slide-up" dir="rtl">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <Settings className="w-5 h-5 text-navy-700" />
+            <h1 className="text-xl font-bold text-slate-800">الإدارة</h1>
+          </div>
+          <p className="text-slate-500 text-sm">
+            لوحة إدارة الوصول — المستخدمون والأدوار والصلاحيات
+          </p>
+        </div>
+        {dashboard.hasError && (
+          <Button type="button" variant="outline" size="sm" onClick={() => dashboard.refetch()}>
+            <RefreshCw className="w-4 h-4 ml-1" />
+            إعادة المحاولة
+          </Button>
+        )}
+      </div>
+
+      <AdminKpiGrid data={dashboard} />
+
+      <AdminQuickActions />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <AdminRolesSummary data={dashboard} />
+        <AdminAlertsSection data={dashboard} />
       </div>
     </div>
   )

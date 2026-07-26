@@ -16,16 +16,20 @@ import {
   CheckSquare,
   UserCog,
   ShieldCheck,
+  KeyRound,
   LayoutDashboard,
   LogIn,
   LogOut,
   DollarSign,
+  MapPin,
 } from 'lucide-react'
 
 export interface ModuleNavItem {
   path: string
   label: string
   icon: LucideIcon
+  /** Hide this item unless the user holds this permission (super-roles always pass). */
+  permission?: string
 }
 
 export interface ModuleNavConfig {
@@ -39,14 +43,8 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
   {
     id: 'customs',
     title: 'التخليص الجمركي',
-    homeRoute: '/customs',
-    items: [
-      { path: '/customs', label: 'نظرة عامة', icon: LayoutDashboard },
-      { path: '/shipments', label: 'الشحنات', icon: Ship },
-      { path: '/ports', label: 'الموانئ', icon: Anchor },
-      { path: '/terminals', label: 'المحطات', icon: Warehouse },
-      { path: '/attachment-names', label: 'أسماء المرفقات', icon: Paperclip },
-    ],
+    homeRoute: '/shipments',
+    items: [{ path: '/shipments', label: 'الشحنات', icon: Ship }],
   },
   {
     id: 'daily-updates',
@@ -56,20 +54,56 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
   },
   {
     id: 'clients',
-    title: 'العملاء',
+    title: 'البيانات الأساسية',
     homeRoute: '/clients',
     items: [
       { path: '/clients', label: 'العملاء', icon: Users },
       { path: '/client-branches', label: 'العميل الفرعي', icon: GitBranch },
       { path: '/suppliers', label: 'الموردون', icon: Building2 },
       { path: '/agents', label: 'الوكلاء', icon: UserCheck },
+      { path: '/ports', label: 'الموانئ', icon: Anchor },
+      { path: '/terminals', label: 'المحطات', icon: Warehouse },
+      { path: '/attachment-names', label: 'أسماء المرفقات', icon: Paperclip },
+      { path: '/yard-service-rates', label: 'أسعار خدمات الساحات', icon: DollarSign },
     ],
   },
   {
     id: 'transport',
     title: 'النقل',
     homeRoute: '/transport',
-    items: [{ path: '/transport', label: 'النقل', icon: Truck }],
+    items: [
+      { path: '/transport', label: 'نظرة عامة', icon: LayoutDashboard },
+      {
+        path: '/transport/orders',
+        label: 'طلبات النقل',
+        icon: ClipboardList,
+        permission: 'transport-orders.index',
+      },
+      {
+        path: '/transport/carriers',
+        label: 'شركات النقل',
+        icon: Building2,
+        permission: 'transport-carriers.index',
+      },
+      {
+        path: '/transport/drivers',
+        label: 'السائقون',
+        icon: Users,
+        permission: 'transport-drivers.index',
+      },
+      {
+        path: '/transport/vehicles',
+        label: 'المركبات',
+        icon: Truck,
+        permission: 'transport-vehicles.index',
+      },
+      {
+        path: '/transport/locations',
+        label: 'المواقع',
+        icon: MapPin,
+        permission: 'transport-locations.index',
+      },
+    ],
   },
   {
     id: 'yards',
@@ -101,14 +135,20 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
     homeRoute: '/admin',
     items: [
       { path: '/admin', label: 'نظرة عامة', icon: Settings },
-      { path: '/users', label: 'المستخدمون', icon: UserCog },
-      { path: '/roles', label: 'الأدوار والصلاحيات', icon: ShieldCheck },
-      { path: '/settings', label: 'الإعدادات', icon: Settings },
+      { path: '/users', label: 'المستخدمون', icon: UserCog, permission: 'users.index' },
       {
-        path: '/settings/yard-service-rates',
-        label: 'أسعار خدمات الساحات',
-        icon: DollarSign,
+        path: '/roles',
+        label: 'الأدوار والصلاحيات',
+        icon: ShieldCheck,
+        permission: 'roles.index',
       },
+      {
+        path: '/permissions',
+        label: 'الصلاحيات',
+        icon: KeyRound,
+        permission: 'permissions.index',
+      },
+      { path: '/settings', label: 'الإعدادات', icon: Settings },
     ],
   },
   {
@@ -134,4 +174,12 @@ export function getModuleIdFromPath(pathname: string): string | null {
 export function getModuleNav(moduleId: string | null): ModuleNavConfig | null {
   if (!moduleId) return null
   return MODULE_NAV_CONFIG.find((m) => m.id === moduleId) ?? null
+}
+
+/** Filters out nav items the user lacks permission for (items with no `permission` are always visible). */
+export function filterNavItemsByPermission(
+  items: ModuleNavItem[],
+  hasPermission: (permission: string) => boolean
+): ModuleNavItem[] {
+  return items.filter((item) => !item.permission || hasPermission(item.permission))
 }

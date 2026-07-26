@@ -22,6 +22,6 @@ export function useAuth() {
     hasPermission,
     hasAnyPermission,
     /** The user's primary role name (first in the list), or null. */
-    primaryRole: user?.roles[0]?.name ?? null,
+    primaryRole: user?.roles[0] ?? null,
   }
 }

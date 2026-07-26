@@ -1,11 +1,19 @@
-import axios, { type AxiosError } from 'axios'
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import type { ApiEnvelope } from '@/types/global.type'
 import { API_CONFIG } from './apiConfig'
+import { useAuthStore } from '@/store/authStore'
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL ||
   import.meta.env.VITE_API_BASE_URL ||
   'http://logistics.test/api/v1'
+
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    /** When true, the response interceptor will not show global error toasts. */
+    skipGlobalErrorHandler?: boolean
+  }
+}
 
 export const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -31,13 +39,37 @@ function unwrapApiEnvelope(data: unknown): unknown {
   return data
 }
 
+function shouldSkipGlobalHandler(config?: InternalAxiosRequestConfig): boolean {
+  return config?.skipGlobalErrorHandler === true
+}
+
+function isSelfServiceAuthUrl(url: string): boolean {
+  return (
+    url.includes('/auth/me') ||
+    url.includes('/auth/profile') ||
+    url.includes('/auth/change-password') ||
+    url.includes('/auth/logout')
+  )
+}
+
+let lastForbiddenToastAt = 0
+const FORBIDDEN_TOAST_COOLDOWN_MS = 2000
+
+function showForbiddenToast() {
+  const now = Date.now()
+  if (now - lastForbiddenToastAt < FORBIDDEN_TOAST_COOLDOWN_MS) return
+  lastForbiddenToastAt = now
+  import('sonner').then(({ toast }) => {
+    toast.error('ليس لديك صلاحية لتنفيذ هذا الإجراء')
+  })
+}
+
 axiosInstance.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('auth_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
-    // Let the browser set multipart boundary for file uploads.
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type']
     }
@@ -51,22 +83,29 @@ axiosInstance.interceptors.response.use(
     response.data = unwrapApiEnvelope(response.data)
     return response
   },
-  (error: AxiosError) => {
+  (error: AxiosError<ApiEnvelope<null>>) => {
     const status = error.response?.status
     const url = error.config?.url || ''
+    const skipHandler = shouldSkipGlobalHandler(error.config)
 
     if (status === 401) {
-      if (!url.includes('/login')) {
-        localStorage.removeItem(API_CONFIG.storageKeys.token)
+      if (!url.includes('/auth/login')) {
+        useAuthStore.getState().logout()
         localStorage.removeItem(API_CONFIG.storageKeys.authStore)
-        window.location.href = '/login'
+
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login'
+        }
       }
     }
 
-    if (status === 403) {
-      console.error('Access denied')
+    if (status === 403 && !skipHandler && !isSelfServiceAuthUrl(url)) {
+      showForbiddenToast()
+    }
+
+    if (status === 409 && !skipHandler) {
       import('sonner').then(({ toast }) => {
-        toast.error('ليس لديك صلاحية لتنفيذ هذا الإجراء')
+        toast.error(getErrorMessage(error, 'تعارض — لا يمكن إتمام العملية'))
       })
     }
 
@@ -77,9 +116,7 @@ axiosInstance.interceptors.response.use(
 /**
  * Extract the 422 validation errors map from a failed Axios error.
  */
-export function getValidationErrors(
-  error: unknown
-): Record<string, string[]> | null {
+export function getValidationErrors(error: unknown): Record<string, string[]> | null {
   if (!axios.isAxiosError<ApiEnvelope<null>>(error)) return null
   return error.response?.data?.errors ?? null
 }
@@ -93,4 +130,9 @@ export function getErrorMessage(error: unknown, fallback = 'حدث خطأ غير
     return fallback
   }
   return error.response?.data?.message ?? error.message ?? fallback
+}
+
+/** Returns true when the global interceptor already surfaced this HTTP status. */
+export function isGloballyHandledHttpError(error: unknown, status: number): boolean {
+  return axios.isAxiosError(error) && error.response?.status === status
 }

@@ -18,16 +18,18 @@ export interface DashboardModule {
   color: string
   route: string
   description: string
+  /** Hide this module card unless the user holds at least one of these permissions. */
+  requiredAnyPermission?: string[]
 }
 
 export const DASHBOARD_MODULES: DashboardModule[] = [
   {
     id: 'customs',
     title: 'التخليص الجمركي',
-    description: 'إدارة عمليات التخليص الجمركي والاستيراد',
+    description: 'إدارة الشحنات وعمليات التخليص الجمركي',
     icon: Shield,
     color: '#1B4F9C',
-    route: '/customs',
+    route: '/shipments',
   },
   {
     id: 'daily-updates',
@@ -39,8 +41,8 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
   },
   {
     id: 'clients',
-    title: 'العملاء',
-    description: 'إدارة بيانات العملاء والتعاقدات',
+    title: 'البيانات الأساسية',
+    description: 'العملاء والموردون والوكلاء والموانئ والمحطات',
     icon: Users,
     color: '#3b82f6',
     route: '/clients',
@@ -52,6 +54,12 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     icon: Truck,
     color: '#f59e0b',
     route: '/transport',
+    requiredAnyPermission: [
+      'transport-carriers.index',
+      'transport-drivers.index',
+      'transport-vehicles.index',
+      'transport-locations.index',
+    ],
   },
   {
     id: 'yards',
@@ -84,6 +92,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     icon: Settings,
     color: '#64748b',
     route: '/admin',
+    requiredAnyPermission: ['users.index', 'roles.index', 'permissions.index'],
   },
   {
     id: 'tasks',

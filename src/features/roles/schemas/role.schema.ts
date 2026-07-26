@@ -1,8 +1,17 @@
 import { z } from 'zod'
 
-export const roleSchema = z.object({
+export const createRoleSchema = z.object({
   name: z.string().min(1, 'اسم الدور مطلوب'),
+  guard_name: z.string().optional(),
   permissions: z.array(z.string()),
 })
 
-export type RoleFormData = z.infer<typeof roleSchema>
+export type CreateRoleFormData = z.infer<typeof createRoleSchema>
+
+export const updateRoleSchema = z.object({
+  name: z.string().min(1, 'اسم الدور مطلوب'),
+  guard_name: z.string().optional(),
+  permissions: z.array(z.string()),
+})
+
+export type UpdateRoleFormData = z.infer<typeof updateRoleSchema>

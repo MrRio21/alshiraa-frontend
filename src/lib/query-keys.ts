@@ -50,9 +50,15 @@ export const shipmentAttachmentKeys = {
 export const attachmentKeys = createQueryKeys('attachments')
 
 // ── Users & RBAC ─────────────────────────────────────────────────────────────
-export const userKeys = createQueryKeys('users')
+export const userKeys = {
+  ...createQueryKeys('users'),
+  access: (userId: number) => ['users', 'detail', userId, 'access'] as const,
+}
 export const roleKeys = createQueryKeys('roles')
-export const permissionKeys = createQueryKeys('permissions')
+export const permissionKeys = {
+  ...createQueryKeys('permissions'),
+  all: (params?: unknown) => ['permissions', 'all', params] as const,
+}
 
 // ── Yards ─────────────────────────────────────────────────────────────────────
 export const yardKeys = createQueryKeys('yards')
@@ -77,4 +83,15 @@ export const yardServiceRateKeys = createQueryKeys('yard-service-rates')
 export const dailyUpdateKeys = {
   ...createQueryKeys('daily-updates'),
   history: (shipmentId: number) => ['daily-updates', 'history', shipmentId] as const,
+}
+
+// ── Transport ─────────────────────────────────────────────────────────────────
+export const transportCarrierKeys = createQueryKeys('transport-carriers')
+export const transportDriverKeys = createQueryKeys('transport-drivers')
+export const transportVehicleKeys = createQueryKeys('transport-vehicles')
+export const transportLocationKeys = createQueryKeys('transport-locations')
+
+export const transportOrderKeys = {
+  ...createQueryKeys('transport-orders'),
+  billingSummary: (id: number) => ['transport-orders', 'detail', id, 'billing-summary'] as const,
 }

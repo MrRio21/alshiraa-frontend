@@ -1,0 +1,286 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import {
+  Loader2,
+  ChevronLeft,
+  Pencil,
+  Trash2,
+  Power,
+  UserCog,
+  Calendar,
+  ShieldCheck,
+  KeyRound,
+  AlertTriangle,
+} from 'lucide-react'
+import { useUser, useUserRolesAndPermissions, useDeleteUser, useChangeUserStatus } from '../hooks/useUsers'
+import { getPermissionDisplayLabel } from '@/features/permissions/utils/permissionGrouping'
+import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Can } from '@/components/shared/Can'
+import { useAuthStore } from '@/store/authStore'
+import { UserRolesTab } from './UserRolesTab'
+import { UserDirectPermissionsTab } from './UserDirectPermissionsTab'
+import { UserRoleBadges } from './UserRoleBadges'
+import { normalizeUserRoleList, getRoleName } from '../utils/userRoles'
+
+interface DetailCardProps {
+  icon: React.ReactNode
+  title: string
+  children: React.ReactNode
+}
+
+function DetailCard({ icon, title, children }: DetailCardProps) {
+  return (
+    <div className="card p-6" dir="rtl">
+      <div className="flex items-center gap-2 mb-4 text-navy-700">
+        {icon}
+        <h2 className="font-semibold text-slate-800 text-right">{title}</h2>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4" dir="rtl">
+      <span className="text-slate-500 flex-shrink-0 text-right">{label}</span>
+      <span className="font-medium text-slate-800 text-left">{value}</span>
+    </div>
+  )
+}
+
+export function UserDetailPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const userId = id ? parseInt(id, 10) : 0
+  const hasPermission = useAuthStore((s) => s.hasPermission)
+
+  const { data: user, isLoading } = useUser(userId)
+  const { data: access, isLoading: isLoadingAccess } = useUserRolesAndPermissions(
+    hasPermission('user-roles.show') ? userId : undefined
+  )
+  const { mutate: deleteUser, isPending: isDeleting } = useDeleteUser()
+  const { mutate: changeStatus, isPending: isChangingStatus } = useChangeUserStatus()
+
+  const initialTab = searchParams.get('tab') ?? 'overview'
+  const [tab, setTab] = useState(initialTab)
+
+  useEffect(() => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (tab === 'overview') next.delete('tab')
+        else next.set('tab', tab)
+        return next
+      },
+      { replace: true }
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab])
+
+  const roleNames = useMemo(() => {
+    if (access?.roles.length) return access.roles.map(getRoleName)
+    return normalizeUserRoleList(user?.roles).map(getRoleName)
+  }, [access, user])
+
+  const rolesTabKey = access
+    ? access.roles
+        .map((role) => role.name)
+        .sort()
+        .join('|')
+    : 'loading'
+
+  const permissionsTabKey = access
+    ? [
+        access.hasDirectPermissionsField ? 'direct' : 'no-direct',
+        ...access.directPermissions.map((p) => p.name).sort(),
+        ...access.effectivePermissions.map((p) => p.name).sort(),
+      ].join('|')
+    : 'loading'
+
+  const handleDelete = () => {
+    if (!user) return
+    if (confirm(`هل أنت متأكد من حذف المستخدم "${user.name}"؟ لا يمكن التراجع عن هذا الإجراء.`)) {
+      deleteUser(user.id, { onSuccess: () => navigate('/users') })
+    }
+  }
+
+  const handleToggleStatus = () => {
+    if (!user) return
+    const nextStatus = user.status === 1 ? 0 : 1
+    const verb = nextStatus === 1 ? 'تفعيل' : 'إيقاف'
+    if (confirm(`هل تريد ${verb} حساب "${user.name}"؟`)) {
+      changeStatus({ id: user.id, data: { status: nextStatus } })
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-navy-700" />
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <div className="p-8 text-center text-slate-500">المستخدم غير موجود</div>
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 animate-slide-up">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <div className="flex items-center gap-2 text-sm text-slate-500 mb-2" dir="rtl">
+            <Link to="/users" className="hover:text-navy-700 transition-colors">
+              المستخدمون
+            </Link>
+            <ChevronLeft className="h-4 w-4" />
+            <span>تفاصيل المستخدم</span>
+          </div>
+          <h1 className="text-xl font-bold text-slate-800 text-right">{user.name}</h1>
+          <p className="text-slate-500 text-sm mt-0.5" dir="ltr">
+            {user.email}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link to="/users">
+            <Button variant="outline">العودة للقائمة</Button>
+          </Link>
+          <Can permission="users.change-status">
+            <Button variant="outline" onClick={handleToggleStatus} disabled={isChangingStatus}>
+              {isChangingStatus ? (
+                <Loader2 className="h-4 w-4 animate-spin ml-2" />
+              ) : (
+                <Power className="h-4 w-4 ml-2" />
+              )}
+              {user.status === 1 ? 'إيقاف الحساب' : 'تفعيل الحساب'}
+            </Button>
+          </Can>
+          <Can permission="users.update">
+            <Link to={`/users/${user.id}/edit`}>
+              <Button>
+                <Pencil className="h-4 w-4 ml-2" />
+                تعديل
+              </Button>
+            </Link>
+          </Can>
+          <Can permission="users.destroy">
+            <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+              {isDeleting ? (
+                <Loader2 className="h-4 w-4 animate-spin ml-2" />
+              ) : (
+                <Trash2 className="h-4 w-4 ml-2" />
+              )}
+              حذف
+            </Button>
+          </Can>
+        </div>
+      </div>
+
+      <Tabs value={tab} onValueChange={setTab} dir="rtl">
+        <TabsList>
+          <TabsTrigger value="overview" className="text-right">
+            نظرة عامة
+          </TabsTrigger>
+          <Can permission="user-roles.show" fallback={null}>
+            <TabsTrigger value="roles" className="text-right">
+              الأدوار
+            </TabsTrigger>
+            <TabsTrigger value="permissions" className="text-right">
+              الصلاحيات المباشرة
+            </TabsTrigger>
+          </Can>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-5" dir="rtl">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <DetailCard icon={<UserCog className="h-5 w-5" />} title="بيانات الحساب">
+              <div className="space-y-3">
+                <DetailRow label="الاسم:" value={user.name} />
+                <DetailRow label="البريد الإلكتروني:" value={<span dir="ltr">{user.email}</span>} />
+                <DetailRow
+                  label="الحالة:"
+                  value={
+                    <StatusBadge
+                      variant={user.status === 1 ? 'success' : 'danger'}
+                      label={user.status_label || (user.status === 1 ? 'نشط' : 'غير نشط')}
+                    />
+                  }
+                />
+              </div>
+            </DetailCard>
+
+            <DetailCard icon={<ShieldCheck className="h-5 w-5" />} title="الأدوار المعينة">
+              {roleNames.length > 0 ? (
+                <UserRoleBadges roles={access?.roles ?? user.roles} />
+              ) : (
+                <p className="text-sm text-slate-400 text-right">لا توجد أدوار معينة لهذا المستخدم</p>
+              )}
+            </DetailCard>
+
+            {user.permissions.length > 0 && (
+              <DetailCard
+                icon={<KeyRound className="h-5 w-5" />}
+                title="الصلاحيات المباشرة (استثناءات)"
+              >
+                <div className="flex flex-wrap gap-1.5">
+                  {user.permissions.map((permission) => (
+                    <span
+                      key={permission.id ?? permission.name}
+                      className="text-xs bg-amber-50 text-amber-700 px-2 py-1 rounded-md"
+                    >
+                      {getPermissionDisplayLabel(permission)}
+                    </span>
+                  ))}
+                </div>
+              </DetailCard>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-sm text-slate-500 pb-4" dir="rtl">
+            <Calendar className="h-4 w-4" />
+            <span>تم الإنشاء: {new Date(user.created_at).toLocaleDateString('ar-SA')}</span>
+            <span>•</span>
+            <span>آخر تحديث: {new Date(user.updated_at).toLocaleDateString('ar-SA')}</span>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="roles" dir="rtl">
+          {!hasPermission('user-roles.show') ? (
+            <NoAccessNotice />
+          ) : isLoadingAccess || !access ? (
+            <div className="flex items-center justify-center h-40">
+              <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
+            </div>
+          ) : (
+            <UserRolesTab key={rolesTabKey} userId={user.id} access={access} />
+          )}
+        </TabsContent>
+
+        <TabsContent value="permissions" dir="rtl">
+          {!hasPermission('user-roles.show') ? (
+            <NoAccessNotice />
+          ) : isLoadingAccess || !access ? (
+            <div className="flex items-center justify-center h-40">
+              <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
+            </div>
+          ) : (
+            <UserDirectPermissionsTab key={permissionsTabKey} userId={user.id} access={access} />
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+function NoAccessNotice() {
+  return (
+    <div className="card p-6 flex items-center gap-3 text-slate-500" dir="rtl">
+      <AlertTriangle className="h-5 w-5 text-amber-500" />
+      <p className="text-sm text-right">ليس لديك صلاحية لعرض هذا القسم</p>
+    </div>
+  )
+}

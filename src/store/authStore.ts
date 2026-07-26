@@ -8,8 +8,12 @@ import type { AuthUser } from '@/features/auth/types/auth.type'
  */
 export type UserRole = string
 
-/** Role names that grant full access without permission checks. */
-const SUPER_ROLES = ['admin', 'super-admin'] as const
+/** Role names that grant full access without individual permission checks. */
+const SUPER_ROLES = ['developer', 'super-admin', 'admin'] as const
+
+function hasSuperRole(roles: string[]): boolean {
+  return roles.some((role) => (SUPER_ROLES as readonly string[]).includes(role))
+}
 
 interface AuthState {
   user: AuthUser | null
@@ -43,25 +47,20 @@ export const useAuthStore = create<AuthState>()(
       hasRole: (roles) => {
         const { user } = get()
         if (!user) return false
-        return user.roles.some((r) => roles.includes(r.name))
+        return user.roles.some((roleName) => roles.includes(roleName))
       },
 
       hasPermission: (permission) => {
         const { user } = get()
         if (!user) return false
-        // Super-roles bypass individual permission checks
-        if (user.roles.some((r) => (SUPER_ROLES as readonly string[]).includes(r.name))) {
-          return true
-        }
+        if (hasSuperRole(user.roles)) return true
         return user.permissions.includes(permission)
       },
 
       hasAnyPermission: (permissions) => {
         const { user } = get()
         if (!user) return false
-        if (user.roles.some((r) => (SUPER_ROLES as readonly string[]).includes(r.name))) {
-          return true
-        }
+        if (hasSuperRole(user.roles)) return true
         return permissions.some((p) => user.permissions.includes(p))
       },
     }),
@@ -74,3 +73,5 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 )
+
+export { SUPER_ROLES }
