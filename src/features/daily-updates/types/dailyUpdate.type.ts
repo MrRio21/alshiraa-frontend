@@ -18,6 +18,11 @@ export interface DailyUpdateLookupStatus {
   updated_at?: string
 }
 
+/** Follow-up Daily Update DO link codes. Response may still return legacy 0/1. */
+export type DailyUpdateDoStatusCode = 'not_linked' | 'linked'
+export type DailyUpdateDoStatus = DailyUpdateDoStatusCode | 0 | 1 | '0' | '1'
+export type DailyUpdateCuttingStatus = 'not_started' | 'in_progress' | 'completed'
+
 /** Row shape from GET /daily-updates (DailyUpdateDashboardResource). */
 export interface DailyUpdateDashboardItem {
   shipment_id: number
@@ -38,14 +43,16 @@ export interface DailyUpdateDashboardItem {
   customs_fees_amount: number | null
   clearance_status_id: number | null
   clearance_status: DailyUpdateLookupStatus | null
-  delivery_order_status: number
+  delivery_order_status: DailyUpdateDoStatus
   delivery_order_status_label: string | null
   delivery_order_expiry_date: string | null
+  delivery_order_number?: string | null
   has_ground_rent: boolean
   ground_rent_amount: number | null
   notes: string | null
   latest_update_id: number | null
   created_by_user: DailyUpdateUserRef | null
+  expected_arrival_at?: string | null
 }
 
 /** Full record from GET /daily-updates/{id} and history (ShipmentDailyUpdateResource). */
@@ -61,9 +68,20 @@ export interface ShipmentDailyUpdate {
   customs_payment_status: number | null
   customs_payment_status_label: string | null
   customs_fees_amount: number | null
-  delivery_order_status: number
+  delivery_order_status: DailyUpdateDoStatus
   delivery_order_status_label: string | null
   delivery_order_expiry_date: string | null
+  delivery_order_number?: string | null
+  delivery_order_linked_at?: string | null
+  delivery_order_issued_at?: string | null
+  expected_arrival_at?: string | null
+  cutting_status?: DailyUpdateCuttingStatus | null
+  is_client_visible?: boolean | number | null
+  internal_note?: string | null
+  agent_id?: number | null
+  agent?: Pick<Agent, 'id' | 'name_ar' | 'name_en'> | null
+  container_return_email?: string | null
+  delivery_order_notes?: string | null
   has_ground_rent: boolean
   ground_rent_amount: number | null
   notes: string | null
@@ -90,8 +108,8 @@ export interface DailyUpdateListParams extends PaginationParams {
 }
 
 export interface CreateDailyUpdatePayload {
-  update_date: string
-  delivery_order_status: number
+  update_date?: string
+  delivery_order_status?: number | DailyUpdateDoStatusCode
   update_date_hijri?: string | null
   vessel_status_id?: number | null
   clearance_status_id?: number | null
@@ -101,6 +119,16 @@ export interface CreateDailyUpdatePayload {
   has_ground_rent?: boolean
   ground_rent_amount?: number | null
   notes?: string | null
+  expected_arrival_at?: string | null
+  delivery_order_number?: string | null
+  delivery_order_linked_at?: string | null
+  cutting_status?: DailyUpdateCuttingStatus | null
+  is_client_visible?: boolean
+  internal_note?: string | null
+  agent_id?: number | null
+  container_return_email?: string | null
+  delivery_order_notes?: string | null
+  delivery_order_issued_at?: string | null
 }
 
 export type UpdateDailyUpdatePayload = Partial<CreateDailyUpdatePayload>

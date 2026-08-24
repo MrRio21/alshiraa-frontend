@@ -1,0 +1,165 @@
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Loader2, ChevronLeft, Receipt } from 'lucide-react'
+import {
+  useChargeType,
+  useCreateChargeType,
+  useUpdateChargeType,
+} from '../hooks/useChargeTypes'
+import { chargeTypeSchema, type ChargeTypeFormInput } from '../schemas/chargeType.schema'
+import type { CreateChargeTypeInput, UpdateChargeTypeInput } from '../types/chargeType.type'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { getValidationErrors } from '@/lib/axios'
+
+const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
+
+const CREATE_DEFAULTS: ChargeTypeFormInput = {
+  code: '',
+  name_ar: '',
+  name_en: '',
+  is_active: true,
+}
+
+export function ChargeTypeFormPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const isEdit = !!id
+  const recordId = id ? parseInt(id, 10) : 0
+  const { data: record, isLoading } = useChargeType(isEdit ? recordId : undefined)
+  const { mutate: createItem, isPending: isCreating } = useCreateChargeType()
+  const { mutate: updateItem, isPending: isUpdating } = useUpdateChargeType()
+  const isPending = isCreating || isUpdating
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm<ChargeTypeFormInput>({
+    resolver: zodResolver(chargeTypeSchema),
+    defaultValues: CREATE_DEFAULTS,
+  })
+
+  useEffect(() => {
+    if (record) {
+      reset({
+        code: record.code,
+        name_ar: record.name_ar,
+        name_en: record.name_en ?? '',
+        is_active: record.is_active,
+      })
+    }
+  }, [record, reset])
+
+  const toPayload = (data: ChargeTypeFormInput): CreateChargeTypeInput => ({
+    code: data.code,
+    name_ar: data.name_ar,
+    name_en: data.name_en || null,
+    is_active: data.is_active,
+  })
+
+  const applyServerErrors = (error: unknown) => {
+    const fieldErrors = getValidationErrors(error)
+    if (!fieldErrors) return
+    for (const [field, messages] of Object.entries(fieldErrors)) {
+      setError(field as keyof ChargeTypeFormInput, { type: 'server', message: messages[0] })
+    }
+  }
+
+  const onSubmit = (data: ChargeTypeFormInput) => {
+    const payload = toPayload(data)
+    if (isEdit) {
+      updateItem(
+        { id: recordId, data: payload as UpdateChargeTypeInput },
+        { onSuccess: () => navigate('/charge-types'), onError: applyServerErrors }
+      )
+    } else {
+      createItem(payload, {
+        onSuccess: () => navigate('/charge-types'),
+        onError: applyServerErrors,
+      })
+    }
+  }
+
+  if (isEdit && isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-navy-700" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 animate-slide-up">
+      <div>
+        <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
+          <Link to="/charge-types" className="hover:text-navy-700">
+            أنواع الرسوم
+          </Link>
+          <ChevronLeft className="h-4 w-4" />
+          <span>{isEdit ? 'تعديل' : 'إضافة'}</span>
+        </div>
+        <h1 className="text-xl font-bold text-slate-800">
+          {isEdit ? `تعديل: ${record?.name_ar}` : 'إضافة نوع رسوم'}
+        </h1>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-6">
+        <div className="mb-2 flex items-center gap-2 text-navy-700">
+          <Receipt className="h-5 w-5" />
+          <h2 className="font-semibold">بيانات نوع الرسوم</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label>
+              الكود <span className="text-red-500">*</span>
+            </Label>
+            <Input {...register('code')} dir="ltr" className="font-mono" />
+            {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label>الحالة</Label>
+            <select
+              className={selectClassName}
+              {...register('is_active', {
+                setValueAs: (v: string) => v === 'true',
+              })}
+            >
+              <option value="true">نشط</option>
+              <option value="false">غير نشط</option>
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label>
+              الاسم بالعربية <span className="text-red-500">*</span>
+            </Label>
+            <Input {...register('name_ar')} />
+            {errors.name_ar && (
+              <p className="text-sm text-red-500">{errors.name_ar.message}</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>الاسم بالإنجليزية</Label>
+            <Input {...register('name_en')} dir="ltr" />
+          </div>
+        </div>
+        <div className="flex justify-end gap-3 pt-2">
+          <Link to="/charge-types">
+            <Button type="button" variant="outline">
+              إلغاء
+            </Button>
+          </Link>
+          <Button type="submit" disabled={isPending} className="min-w-[140px]">
+            {isPending && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+            {isEdit ? 'حفظ' : 'إنشاء'}
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
+}

@@ -1,30 +1,52 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { ProtectedRoute } from './routeGuards'
 import { LoginPage } from '@/features/auth/components/LoginPage'
+import { ProfilePage } from '@/features/auth/components/ProfilePage'
 import { AppShell } from '@/components/layout/AppShell'
 import DashboardPage from '@/features/dashboard/pages/DashboardPage'
 import { ShipmentsPage } from '@/features/shipments/components/ShipmentsPage'
+import { MyShipmentsPage } from '@/features/shipments/components/MyShipmentsPage'
+import { MyEntryShipmentWorkspacePage } from '@/features/shipments/components/MyEntryShipmentWorkspacePage'
+import { MyFollowUpShipmentWorkspacePage } from '@/features/shipments/components/MyFollowUpShipmentWorkspacePage'
+import { ClearanceReportsPage } from '@/features/shipments/components/ClearanceReportsPage'
 import { ShipmentDetailPage } from '@/features/shipments/components/ShipmentDetailPage'
 import { ShipmentFormPage } from '@/features/shipments/components/ShipmentFormPage'
+import DailyUpdatesPage from '@/features/daily-updates/components/DailyUpdatesPage'
+import { ContractsListPage } from '@/features/contracts/components/ContractsListPage'
+import { ContractFormPage } from '@/features/contracts/components/ContractFormPage'
+import { ContractDetailPage } from '@/features/contracts/components/ContractDetailPage'
 import { ClientsListPage } from '@/features/clients/components/ClientsListPage'
 import { ClientFormPage } from '@/features/clients/components/ClientFormPage'
 import { ClientDetailPage } from '@/features/clients/components/ClientDetailPage'
 import { ClientBranchesListPage } from '@/features/client-branches/components/ClientBranchesListPage'
 import { ClientBranchFormPage } from '@/features/client-branches/components/ClientBranchFormPage'
 import { ClientBranchDetailPage } from '@/features/client-branches/components/ClientBranchDetailPage'
+import { CountriesListPage } from '@/features/countries/components/CountriesListPage'
+import { CountryFormPage } from '@/features/countries/components/CountryFormPage'
+import { CitiesListPage } from '@/features/cities/components/CitiesListPage'
+import { CityFormPage } from '@/features/cities/components/CityFormPage'
+import { DepartmentsListPage } from '@/features/departments/components/DepartmentsListPage'
+import { DepartmentFormPage } from '@/features/departments/components/DepartmentFormPage'
 import { AgentsListPage } from '@/features/agents/components/AgentsListPage'
 import { AgentFormPage } from '@/features/agents/components/AgentFormPage'
 import { AgentDetailPage } from '@/features/agents/components/AgentDetailPage'
-import { DriversPage } from '@/features/drivers/components/DriversPage'
 import { FinancePage } from '@/features/finance/components/FinancePage'
-import { SuppliersPage } from '@/features/master-data/components/SuppliersPage'
+import { SuppliersListPage } from '@/features/suppliers/components/SuppliersListPage'
+import { SupplierFormPage } from '@/features/suppliers/components/SupplierFormPage'
 import { PortsListPage } from '@/features/ports/components/PortsListPage'
 import { PortFormPage } from '@/features/ports/components/PortFormPage'
 import { TerminalsListPage } from '@/features/terminals/components/TerminalsListPage'
 import { TerminalFormPage } from '@/features/terminals/components/TerminalFormPage'
-import { FreightForwardersPage } from '@/features/master-data/components/FreightForwardersPage'
-import { ShippingLinesPage } from '@/features/master-data/components/ShippingLinesPage'
-import { ShipmentStatusesPage } from '@/features/master-data/components/ShipmentStatusesPage'
+import { FreightForwardersListPage } from '@/features/freight-forwarders/components/FreightForwardersListPage'
+import { FreightForwarderFormPage } from '@/features/freight-forwarders/components/FreightForwarderFormPage'
+import { ShippingLinesListPage } from '@/features/shipping-lines/components/ShippingLinesListPage'
+import { ShippingLineFormPage } from '@/features/shipping-lines/components/ShippingLineFormPage'
+import { DocumentTypesListPage } from '@/features/document-types/components/DocumentTypesListPage'
+import { DocumentTypeFormPage } from '@/features/document-types/components/DocumentTypeFormPage'
+import { ChargeTypesListPage } from '@/features/charge-types/components/ChargeTypesListPage'
+import { ChargeTypeFormPage } from '@/features/charge-types/components/ChargeTypeFormPage'
+import { ShipmentUpdateStatusesListPage } from '@/features/shipment-update-statuses/components/ShipmentUpdateStatusesListPage'
+import { ShipmentUpdateStatusFormPage } from '@/features/shipment-update-statuses/components/ShipmentUpdateStatusFormPage'
 import { UsersPage } from '@/features/users/components/UsersPage'
 import { UserCreatePage } from '@/features/users/components/UserCreatePage'
 import { UserEditPage } from '@/features/users/components/UserEditPage'
@@ -34,9 +56,6 @@ import { RoleFormPage } from '@/features/roles/components/RoleFormPage'
 import { RoleDetailPage } from '@/features/roles/components/RoleDetailPage'
 import { PermissionsPage } from '@/features/permissions/components/PermissionsPage'
 import { UnauthorizedPage } from '@/components/UnauthorizedPage'
-import { AttachmentNamesListPage } from '@/features/attachment-names/components/AttachmentNamesListPage'
-import { AttachmentNameFormPage } from '@/features/attachment-names/components/AttachmentNameFormPage'
-import DailyUpdatesPage from '@/features/daily-updates/components/DailyUpdatesPage'
 import TransportPage from '@/features/transport/components/TransportPage'
 import { CarriersListPage } from '@/features/transport/components/carriers/CarriersListPage'
 import { CarrierFormPage } from '@/features/transport/components/carriers/CarrierFormPage'
@@ -47,12 +66,15 @@ import { DriverDetailPage } from '@/features/transport/components/drivers/Driver
 import { VehiclesListPage } from '@/features/transport/components/vehicles/VehiclesListPage'
 import { VehicleFormPage } from '@/features/transport/components/vehicles/VehicleFormPage'
 import { VehicleDetailPage } from '@/features/transport/components/vehicles/VehicleDetailPage'
-import { LocationsListPage } from '@/features/transport/components/locations/LocationsListPage'
-import { LocationFormPage } from '@/features/transport/components/locations/LocationFormPage'
-import { LocationDetailPage } from '@/features/transport/components/locations/LocationDetailPage'
+import { TransportRequestsListPage } from '@/features/transport/components/requests/TransportRequestsListPage'
+import { TransportRequestFormPage } from '@/features/transport/components/requests/TransportRequestFormPage'
+import { TransportRequestDetailsPage } from '@/features/transport/components/requests/TransportRequestDetailsPage'
 import { TransportOrdersListPage } from '@/features/transport/components/orders/TransportOrdersListPage'
 import { TransportOrderFormPage } from '@/features/transport/components/orders/TransportOrderFormPage'
 import { TransportOrderDetailsPage } from '@/features/transport/components/orders/TransportOrderDetailsPage'
+import { TransportTripsListPage } from '@/features/transport/components/trips/TransportTripsListPage'
+import { TransportTripCreatePage } from '@/features/transport/components/trips/TransportTripCreatePage'
+import { TransportTripDetailsPage } from '@/features/transport/components/trips/TransportTripDetailsPage'
 import { YardsListPage } from '@/features/yards/components/YardsListPage'
 import { YardFormPage } from '@/features/yards/components/YardFormPage'
 import { YardDetailPage } from '@/features/yards/components/YardDetailPage'
@@ -63,7 +85,6 @@ import { YardInboundPage } from '@/features/yard-entries/components/YardInboundP
 import { YardOutboundPage } from '@/features/yard-entries/components/YardOutboundPage'
 import { YardDashboardPage } from '@/features/yards/components/dashboard/YardDashboardPage'
 import { YardServiceRatesPage } from '@/features/yard-service-rates/components/YardServiceRatesPage'
-import ContainerExtensionPage from '@/features/container-extension/components/ContainerExtensionPage'
 import AdminPage from '@/features/admin/components/AdminPage'
 import TasksPage from '@/features/tasks/components/TasksPage'
 
@@ -73,20 +94,6 @@ function SettingsPlaceholder() {
       <div>
         <h1 className="text-xl font-bold text-slate-800">الإعدادات</h1>
         <p className="text-slate-500 text-sm mt-0.5">إعدادات نظام GSL ERP</p>
-      </div>
-      <div className="card p-8">
-        <p className="text-slate-500">قيد التطوير — سيتم ربط البيانات قريباً.</p>
-      </div>
-    </div>
-  )
-}
-
-function ReportsPlaceholder() {
-  return (
-    <div className="space-y-5 animate-slide-up">
-      <div>
-        <h1 className="text-xl font-bold text-slate-800">التقارير</h1>
-        <p className="text-slate-500 text-sm mt-0.5">تقارير الشحنات والمالية</p>
       </div>
       <div className="card p-8">
         <p className="text-slate-500">قيد التطوير — سيتم ربط البيانات قريباً.</p>
@@ -117,37 +124,491 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route path="shipments/create" element={<ShipmentFormPage />} />
-        <Route path="shipments/:id/edit" element={<ShipmentFormPage />} />
-        <Route path="shipments/:id" element={<ShipmentDetailPage />} />
-        <Route path="shipments" element={<ShipmentsPage />} />
-        <Route path="clients/create" element={<ClientFormPage />} />
-        <Route path="clients/:id/edit" element={<ClientFormPage />} />
-        <Route path="clients/:id" element={<ClientDetailPage />} />
-        <Route path="clients" element={<ClientsListPage />} />
-        <Route path="client-branches/create" element={<ClientBranchFormPage />} />
-        <Route path="client-branches/:id/edit" element={<ClientBranchFormPage />} />
-        <Route path="client-branches/:id" element={<ClientBranchDetailPage />} />
-        <Route path="client-branches" element={<ClientBranchesListPage />} />
-        <Route path="agents/create" element={<AgentFormPage />} />
-        <Route path="agents/:id/edit" element={<AgentFormPage />} />
-        <Route path="agents/:id" element={<AgentDetailPage />} />
-        <Route path="agents" element={<AgentsListPage />} />
-        <Route path="drivers" element={<DriversPage />} />
-        <Route path="finance" element={<FinancePage />} />
-        <Route path="suppliers" element={<SuppliersPage />} />
-        <Route path="ports/create" element={<PortFormPage />} />
-        <Route path="ports/:id/edit" element={<PortFormPage />} />
-        <Route path="ports" element={<PortsListPage />} />
-        <Route path="terminals/create" element={<TerminalFormPage />} />
-        <Route path="terminals/:id/edit" element={<TerminalFormPage />} />
-        <Route path="terminals" element={<TerminalsListPage />} />
-        <Route path="attachment-names/create" element={<AttachmentNameFormPage />} />
-        <Route path="attachment-names/:id/edit" element={<AttachmentNameFormPage />} />
-        <Route path="attachment-names" element={<AttachmentNamesListPage />} />
-        <Route path="freight-forwarders" element={<FreightForwardersPage />} />
-        <Route path="shipping-lines" element={<ShippingLinesPage />} />
-        <Route path="shipment-statuses" element={<ShipmentStatusesPage />} />
+        <Route
+          path="shipments/create"
+          element={
+            <ProtectedRoute requiredPermission="shipments.store">
+              <ShipmentFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipments/my"
+          element={
+            <ProtectedRoute requiredPermission="shipments.index">
+              <MyShipmentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipments/my/follow-up/:id"
+          element={
+            <ProtectedRoute requiredPermission="shipments.show">
+              <MyFollowUpShipmentWorkspacePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipments/my/:id"
+          element={
+            <ProtectedRoute requiredPermission="shipments.show">
+              <MyEntryShipmentWorkspacePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipments/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="shipments.update">
+              <ShipmentFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipments/:id"
+          element={
+            <ProtectedRoute requiredPermission="shipments.show">
+              <ShipmentDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipments"
+          element={
+            <ProtectedRoute requiredPermission="shipments.index">
+              <ShipmentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="clearance/reports"
+          element={
+            <ProtectedRoute requiredPermission="shipments.index">
+              <ClearanceReportsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="daily-updates"
+          element={
+            <ProtectedRoute requiredPermission="daily-updates.index">
+              <DailyUpdatesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="contracts/create"
+          element={
+            <ProtectedRoute requiredPermission="contracts.store">
+              <ContractFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="contracts/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="contracts.update">
+              <ContractFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="contracts/:id"
+          element={
+            <ProtectedRoute requiredPermission="contracts.show">
+              <ContractDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="contracts"
+          element={
+            <ProtectedRoute requiredPermission="contracts.index">
+              <ContractsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="clients/create"
+          element={
+            <ProtectedRoute requiredPermission="clients.store">
+              <ClientFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="clients/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="clients.update">
+              <ClientFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="clients/:id"
+          element={
+            <ProtectedRoute requiredPermission="clients.show">
+              <ClientDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="clients"
+          element={
+            <ProtectedRoute requiredPermission="clients.index">
+              <ClientsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="client-branches/create"
+          element={
+            <ProtectedRoute requiredPermission="sub-clients.store">
+              <ClientBranchFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="client-branches/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="sub-clients.update">
+              <ClientBranchFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="client-branches/:id"
+          element={
+            <ProtectedRoute requiredPermission="sub-clients.show">
+              <ClientBranchDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="client-branches"
+          element={
+            <ProtectedRoute requiredPermission="sub-clients.index">
+              <ClientBranchesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="countries/create"
+          element={
+            <ProtectedRoute requiredPermission="countries.store">
+              <CountryFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="countries/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="countries.update">
+              <CountryFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="countries"
+          element={
+            <ProtectedRoute requiredPermission="countries.index">
+              <CountriesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="cities/create"
+          element={
+            <ProtectedRoute requiredPermission="cities.store">
+              <CityFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="cities/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="cities.update">
+              <CityFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="cities"
+          element={
+            <ProtectedRoute requiredPermission="cities.index">
+              <CitiesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="departments/create"
+          element={
+            <ProtectedRoute requiredPermission="departments.store">
+              <DepartmentFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="departments/:id/edit"
+          element={
+            <ProtectedRoute requiredAllPermissions={['departments.show', 'departments.update']}>
+              <DepartmentFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="departments"
+          element={
+            <ProtectedRoute requiredPermission="departments.index">
+              <DepartmentsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route
+          path="agents/create"
+          element={
+            <ProtectedRoute requiredPermission="agents.store">
+              <AgentFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="agents/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="agents.update">
+              <AgentFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="agents/:id"
+          element={
+            <ProtectedRoute requiredPermission="agents.show">
+              <AgentDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="agents"
+          element={
+            <ProtectedRoute requiredPermission="agents.index">
+              <AgentsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={[
+                'shipment-charges.index',
+                'shipment-charges.show',
+                'shipment-charges.store',
+                'shipment-charges.update',
+                'shipment-charges.destroy',
+                'payment-requests.index',
+                'payment-requests.show',
+                'payment-requests.store',
+                'payment-requests.update',
+              ]}
+            >
+              <FinancePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="suppliers/create"
+          element={
+            <ProtectedRoute requiredPermission="suppliers.store">
+              <SupplierFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="suppliers/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="suppliers.update">
+              <SupplierFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="suppliers"
+          element={
+            <ProtectedRoute requiredPermission="suppliers.index">
+              <SuppliersListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="ports/create"
+          element={
+            <ProtectedRoute requiredPermission="ports.store">
+              <PortFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="ports/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="ports.update">
+              <PortFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="ports"
+          element={
+            <ProtectedRoute requiredPermission="ports.index">
+              <PortsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="terminals/create"
+          element={
+            <ProtectedRoute requiredPermission="terminals.store">
+              <TerminalFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="terminals/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="terminals.update">
+              <TerminalFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="terminals"
+          element={
+            <ProtectedRoute requiredPermission="terminals.index">
+              <TerminalsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="freight-forwarders/create"
+          element={
+            <ProtectedRoute requiredPermission="freight-forwarders.store">
+              <FreightForwarderFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="freight-forwarders/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="freight-forwarders.update">
+              <FreightForwarderFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="freight-forwarders"
+          element={
+            <ProtectedRoute requiredPermission="freight-forwarders.index">
+              <FreightForwardersListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipping-lines/create"
+          element={
+            <ProtectedRoute requiredPermission="shipping-lines.store">
+              <ShippingLineFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipping-lines/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="shipping-lines.update">
+              <ShippingLineFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipping-lines"
+          element={
+            <ProtectedRoute requiredPermission="shipping-lines.index">
+              <ShippingLinesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="document-types/create"
+          element={
+            <ProtectedRoute requiredPermission="document-types.store">
+              <DocumentTypeFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="document-types/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="document-types.update">
+              <DocumentTypeFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="document-types"
+          element={
+            <ProtectedRoute requiredPermission="document-types.index">
+              <DocumentTypesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="charge-types/create"
+          element={
+            <ProtectedRoute requiredPermission="shipment-charge-types.store">
+              <ChargeTypeFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="charge-types/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="shipment-charge-types.update">
+              <ChargeTypeFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="charge-types"
+          element={
+            <ProtectedRoute requiredPermission="shipment-charge-types.index">
+              <ChargeTypesListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipment-update-statuses/create"
+          element={
+            <ProtectedRoute requiredPermission="shipment-update-statuses.store">
+              <ShipmentUpdateStatusFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipment-update-statuses/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="shipment-update-statuses.update">
+              <ShipmentUpdateStatusFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipment-update-statuses"
+          element={
+            <ProtectedRoute requiredPermission="shipment-update-statuses.index">
+              <ShipmentUpdateStatusesListPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="users/create"
           element={
@@ -221,7 +682,6 @@ export function AppRoutes() {
           }
         />
         <Route path="customs" element={<Navigate to="/shipments" replace />} />
-        <Route path="daily-updates" element={<DailyUpdatesPage />} />
         <Route
           path="transport/carriers/create"
           element={
@@ -319,34 +779,34 @@ export function AppRoutes() {
           }
         />
         <Route
-          path="transport/locations/create"
+          path="transport/requests/create"
           element={
-            <ProtectedRoute requiredPermission="transport-locations.store">
-              <LocationFormPage />
+            <ProtectedRoute requiredPermission="transport-requests.store">
+              <TransportRequestFormPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="transport/locations/:id/edit"
+          path="transport/requests/:id/edit"
           element={
-            <ProtectedRoute requiredPermission="transport-locations.update">
-              <LocationFormPage />
+            <ProtectedRoute requiredPermission="transport-requests.update">
+              <TransportRequestFormPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="transport/locations/:id"
+          path="transport/requests/:id"
           element={
-            <ProtectedRoute requiredPermission="transport-locations.show">
-              <LocationDetailPage />
+            <ProtectedRoute requiredPermission="transport-requests.show">
+              <TransportRequestDetailsPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="transport/locations"
+          path="transport/requests"
           element={
-            <ProtectedRoute requiredPermission="transport-locations.index">
-              <LocationsListPage />
+            <ProtectedRoute requiredPermission="transport-requests.index">
+              <TransportRequestsListPage />
             </ProtectedRoute>
           }
         />
@@ -383,6 +843,38 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="transport/orders/:orderId/trips/create"
+          element={
+            <ProtectedRoute requiredPermission="transport-trips.store">
+              <TransportTripCreatePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/trips/create"
+          element={
+            <ProtectedRoute requiredPermission="transport-trips.store">
+              <TransportTripCreatePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/trips/:id"
+          element={
+            <ProtectedRoute requiredPermission="transport-trips.show">
+              <TransportTripDetailsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/trips"
+          element={
+            <ProtectedRoute requiredPermission="transport-trips.index">
+              <TransportTripsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="transport"
           element={
             <ProtectedRoute
@@ -390,26 +882,103 @@ export function AppRoutes() {
                 'transport-carriers.index',
                 'transport-drivers.index',
                 'transport-vehicles.index',
-                'transport-locations.index',
+                'transport-requests.index',
                 'transport-orders.index',
+                'transport-trips.index',
               ]}
             >
               <TransportPage />
             </ProtectedRoute>
           }
         />
-        <Route path="yards/dashboard" element={<YardDashboardPage />} />
-        <Route path="yards/inbound" element={<YardInboundPage />} />
-        <Route path="yards/outbound" element={<YardOutboundPage />} />
-        <Route path="yards/new" element={<YardFormPage />} />
-        <Route path="yards/:id/edit" element={<YardFormPage />} />
-        <Route path="yards/:id" element={<YardDetailPage />} />
-        <Route path="yards" element={<YardsListPage />} />
-        <Route path="yard-entries/new" element={<YardEntryFormPage />} />
-        <Route path="yard-entries/:id/edit" element={<YardEntryFormPage />} />
-        <Route path="yard-entries/:id" element={<YardEntryDetailPage />} />
-        <Route path="yard-entries" element={<YardEntriesListPage />} />
-        <Route path="container-extension" element={<ContainerExtensionPage />} />
+        <Route
+          path="yards/dashboard"
+          element={
+            <ProtectedRoute requiredPermission="yards.index">
+              <YardDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yards/inbound"
+          element={
+            <ProtectedRoute requiredPermission="yard-entries.store">
+              <YardInboundPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yards/outbound"
+          element={
+            <ProtectedRoute requiredPermission="yard-exits.store">
+              <YardOutboundPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yards/new"
+          element={
+            <ProtectedRoute requiredPermission="yards.store">
+              <YardFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yards/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="yards.update">
+              <YardFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yards/:id"
+          element={
+            <ProtectedRoute requiredPermission="yards.show">
+              <YardDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yards"
+          element={
+            <ProtectedRoute requiredPermission="yards.index">
+              <YardsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yard-entries/new"
+          element={
+            <ProtectedRoute requiredPermission="yard-entries.store">
+              <YardEntryFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yard-entries/:id/edit"
+          element={
+            <ProtectedRoute requiredPermission="yard-entries.update">
+              <YardEntryFormPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yard-entries/:id"
+          element={
+            <ProtectedRoute requiredPermission="yard-entries.show">
+              <YardEntryDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="yard-entries"
+          element={
+            <ProtectedRoute requiredPermission="yard-entries.index">
+              <YardEntriesListPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="admin"
           element={
@@ -421,13 +990,20 @@ export function AppRoutes() {
           }
         />
         <Route path="tasks" element={<TasksPage />} />
-        <Route path="yard-service-rates" element={<YardServiceRatesPage />} />
+        <Route
+          path="yard-service-rates"
+          element={
+            <ProtectedRoute requiredPermission="yard-service-rates.index">
+              <YardServiceRatesPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="settings/yard-service-rates"
           element={<Navigate to="/yard-service-rates" replace />}
         />
         <Route path="settings" element={<SettingsPlaceholder />} />
-        <Route path="reports" element={<ReportsPlaceholder />} />
+        <Route path="reports" element={<Navigate to="/clearance/reports" replace />} />
       </Route>
     </Routes>
   )

@@ -19,23 +19,86 @@ export const authKeys = {
 export const agentKeys = createQueryKeys('agents')
 export const clientKeys = createQueryKeys('clients')
 export const clientBranchKeys = createQueryKeys('client-branches')
+export const countryKeys = createQueryKeys('countries')
+export const cityKeys = createQueryKeys('cities')
+export const departmentKeys = createQueryKeys('departments')
 export const supplierKeys = createQueryKeys('suppliers')
 export const freightForwarderKeys = createQueryKeys('freight-forwarders')
 export const portKeys = createQueryKeys('ports')
 export const terminalKeys = createQueryKeys('terminals')
 export const shippingLineKeys = createQueryKeys('shipping-lines')
+export const documentTypeKeys = createQueryKeys('document-types')
+export const chargeTypeKeys = createQueryKeys('shipment-charge-types')
+export const shipmentUpdateStatusKeys = createQueryKeys('shipment-update-statuses')
+/** @deprecated legacy lookup — not in Postman V5; kept for out-of-scope consumers */
 export const shipmentStatusKeys = createQueryKeys('shipment-statuses')
 export const clearanceStatusKeys = createQueryKeys('clearance-statuses')
 export const vesselStatusKeys = createQueryKeys('vessel-statuses')
 
 export const driverKeys = createQueryKeys('drivers')
 
+// ── Contracts ─────────────────────────────────────────────────────────────────
+export const contractKeys = createQueryKeys('contracts')
+
+export const contractClearanceRateKeys = {
+  all: (contractId: number) => ['contracts', contractId, 'clearance-rates'] as const,
+  lists: (contractId: number) =>
+    [...contractClearanceRateKeys.all(contractId), 'list'] as const,
+  list: (contractId: number, params?: unknown) =>
+    [...contractClearanceRateKeys.lists(contractId), params] as const,
+}
+
+export const contractTransportRateKeys = {
+  all: (contractId: number) => ['contracts', contractId, 'transport-rates'] as const,
+  lists: (contractId: number) =>
+    [...contractTransportRateKeys.all(contractId), 'list'] as const,
+  list: (contractId: number, params?: unknown) =>
+    [...contractTransportRateKeys.lists(contractId), params] as const,
+}
+
+export const contractDocumentKeys = {
+  all: (contractId: number) => ['contracts', contractId, 'documents'] as const,
+  lists: (contractId: number) => [...contractDocumentKeys.all(contractId), 'list'] as const,
+  list: (contractId: number, params?: unknown) =>
+    [...contractDocumentKeys.lists(contractId), params] as const,
+}
+
 // ── Shipments ─────────────────────────────────────────────────────────────────
 export const shipmentKeys = {
   ...createQueryKeys('shipments'),
+  /** All My Shipments lists; include userId in `my()` so session changes cannot reuse another user’s cache. */
+  myLists: () => ['shipments', 'my'] as const,
+  my: (userId: number, params?: unknown) =>
+    ['shipments', 'my', userId, params] as const,
   containers: (shipmentId: number) => ['shipments', shipmentId, 'containers'] as const,
+  contractPrice: (shipmentId: number) =>
+    ['shipments', shipmentId, 'contract-price'] as const,
+  /** @deprecated legacy status logs — not V5 */
   statusLogs: (shipmentId: number) => ['shipments', shipmentId, 'status-logs'] as const,
+  /** @deprecated legacy attachments — not V5 */
   attachments: (shipmentId: number) => ['shipments', shipmentId, 'attachments'] as const,
+  stageHistory: (shipmentId: number) =>
+    ['shipments', shipmentId, 'stage-history'] as const,
+  assignmentHistory: (shipmentId: number) =>
+    ['shipments', shipmentId, 'assignment-history'] as const,
+  clearance: (shipmentId: number) => ['shipments', shipmentId, 'clearance'] as const,
+  documentRequirements: (shipmentId: number) =>
+    ['shipments', shipmentId, 'document-requirements'] as const,
+  stageRequirements: (shipmentId: number, params?: unknown) =>
+    ['shipments', shipmentId, 'stage-requirements', params] as const,
+  documents: (shipmentId: number) => ['shipments', shipmentId, 'documents'] as const,
+  updates: (shipmentId: number) => ['shipments', shipmentId, 'updates'] as const,
+  deliveryDetails: (shipmentId: number) =>
+    ['shipments', shipmentId, 'delivery-details'] as const,
+  deliveryOrders: (shipmentId: number) =>
+    ['shipments', shipmentId, 'delivery-orders'] as const,
+  charges: (shipmentId: number) => ['shipments', shipmentId, 'charges'] as const,
+  paymentRequests: (shipmentId: number) =>
+    ['shipments', shipmentId, 'payment-requests'] as const,
+  transportReadiness: (shipmentId: number) =>
+    ['shipments', shipmentId, 'transport-readiness'] as const,
+  closureChecks: (shipmentId: number) =>
+    ['shipments', shipmentId, 'closure-checks'] as const,
 }
 
 export const attachmentNameKeys = createQueryKeys('attachment-names')
@@ -91,7 +154,32 @@ export const transportDriverKeys = createQueryKeys('transport-drivers')
 export const transportVehicleKeys = createQueryKeys('transport-vehicles')
 export const transportLocationKeys = createQueryKeys('transport-locations')
 
+export const transportRequestKeys = createQueryKeys('transport-requests')
+
 export const transportOrderKeys = {
   ...createQueryKeys('transport-orders'),
-  billingSummary: (id: number) => ['transport-orders', 'detail', id, 'billing-summary'] as const,
+  containers: (id: number) => ['transport-orders', 'detail', id, 'containers'] as const,
+  costSummary: (id: number) => ['transport-orders', 'detail', id, 'cost-summary'] as const,
+  billingReadiness: (id: number) =>
+    ['transport-orders', 'detail', id, 'billing-readiness'] as const,
+}
+
+export const transportTripKeys = {
+  ...createQueryKeys('transport-trips'),
+  statusHistory: (id: number) => ['transport-trips', 'detail', id, 'status-history'] as const,
+}
+
+export const transportPodKeys = {
+  all: ['transport-pod'] as const,
+  byTrip: (tripId: number) => ['transport-pod', 'trip', tripId] as const,
+}
+
+export const transportExpenseKeys = {
+  all: ['transport-expenses'] as const,
+  lists: () => ['transport-expenses', 'list'] as const,
+  list: (tripId: number, params?: unknown) =>
+    ['transport-expenses', 'list', tripId, params] as const,
+  details: () => ['transport-expenses', 'detail'] as const,
+  detail: (tripId: number, expenseId: number) =>
+    ['transport-expenses', 'detail', tripId, expenseId] as const,
 }

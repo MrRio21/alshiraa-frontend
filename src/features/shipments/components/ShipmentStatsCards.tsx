@@ -4,26 +4,12 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowRightLeft,
-  AlertCircle,
   Anchor,
   MapPin,
   Plane,
-  FileEdit,
-  CheckCircle,
-  Truck,
-  Flag,
-  Lock,
-  XCircle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Shipment } from '../types/shipment.type'
-import {
-  TransactionType,
-  CustomsPaymentStatus,
-  ShipmentType,
-  ShipmentWorkflowStatus,
-} from '../types/shipment.type'
-import { resolveWorkflowStatus } from '../utils/shipmentFormUtils'
 
 interface StatCardProps {
   title: string
@@ -57,60 +43,23 @@ interface ShipmentStatsCardsProps {
 }
 
 export function ShipmentStatsCards({ shipments, totalCount }: ShipmentStatsCardsProps) {
-  const importCount = shipments.filter((s) => s.transaction_type === TransactionType.Import).length
-  const exportCount = shipments.filter((s) => s.transaction_type === TransactionType.Export).length
-  const transitCount = shipments.filter((s) => s.transaction_type === TransactionType.Transit).length
-  const unpaidCount = shipments.filter(
-    (s) => s.customs_payment_status === CustomsPaymentStatus.Unpaid
-  ).length
+  const importCount = shipments.filter((s) => s.operation_type === 'import').length
+  const exportCount = shipments.filter((s) => s.operation_type === 'export').length
+  const transitCount = shipments.filter((s) => s.operation_type === 'transit').length
 
-  const seaPortCount = shipments.filter((s) => s.shipment_type === ShipmentType.SeaPort).length
-  const landBorderCount = shipments.filter(
-    (s) => s.shipment_type === ShipmentType.LandBorder
-  ).length
-  const airportCount = shipments.filter((s) => s.shipment_type === ShipmentType.Airport).length
-
-  const draftCount = shipments.filter(
-    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Draft
-  ).length
-  const confirmedCount = shipments.filter(
-    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Confirmed
-  ).length
-  const inTransitCount = shipments.filter(
-    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.InTransit
-  ).length
-  const arrivedCount = shipments.filter(
-    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Arrived
-  ).length
-  const closedCount = shipments.filter(
-    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Closed
-  ).length
-  const cancelledCount = shipments.filter(
-    (s) => resolveWorkflowStatus(s) === ShipmentWorkflowStatus.Cancelled
-  ).length
+  const seaCount = shipments.filter((s) => s.shipment_mode === 'sea').length
+  const landCount = shipments.filter((s) => s.shipment_mode === 'land').length
+  const airCount = shipments.filter((s) => s.shipment_mode === 'air').length
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-        <StatCard title="إجمالي الشحنات" value={totalCount} icon={Package} color="bg-navy-700" />
-        <StatCard title="استيراد" value={importCount} icon={ArrowDown} color="bg-blue-600" />
-        <StatCard title="تصدير" value={exportCount} icon={ArrowUp} color="bg-green-600" />
-        <StatCard title="عبور" value={transitCount} icon={ArrowRightLeft} color="bg-orange-600" />
-        <StatCard title="غير مدفوع" value={unpaidCount} icon={AlertCircle} color="bg-red-600" />
-      </div>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-        <StatCard title="ميناء بحري" value={seaPortCount} icon={Anchor} color="bg-blue-600" />
-        <StatCard title="حدود برية" value={landBorderCount} icon={MapPin} color="bg-green-600" />
-        <StatCard title="مطار" value={airportCount} icon={Plane} color="bg-purple-600" />
-        <StatCard title="مسودة" value={draftCount} icon={FileEdit} color="bg-gray-600" />
-        <StatCard title="مؤكد" value={confirmedCount} icon={CheckCircle} color="bg-blue-600" />
-        <StatCard title="في النقل" value={inTransitCount} icon={Truck} color="bg-yellow-600" />
-      </div>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-3">
-        <StatCard title="وصل" value={arrivedCount} icon={Flag} color="bg-green-600" />
-        <StatCard title="مغلق" value={closedCount} icon={Lock} color="bg-slate-600" />
-        <StatCard title="ملغى" value={cancelledCount} icon={XCircle} color="bg-red-600" />
-      </div>
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-7">
+      <StatCard title="إجمالي الشحنات" value={totalCount} icon={Package} color="bg-navy-700" />
+      <StatCard title="استيراد" value={importCount} icon={ArrowDown} color="bg-blue-600" />
+      <StatCard title="تصدير" value={exportCount} icon={ArrowUp} color="bg-green-600" />
+      <StatCard title="عبور" value={transitCount} icon={ArrowRightLeft} color="bg-orange-600" />
+      <StatCard title="بحري" value={seaCount} icon={Anchor} color="bg-blue-600" />
+      <StatCard title="بري" value={landCount} icon={MapPin} color="bg-green-600" />
+      <StatCard title="جوي" value={airCount} icon={Plane} color="bg-purple-600" />
     </div>
   )
 }

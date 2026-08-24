@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -17,19 +17,29 @@ import { useUpdateClient } from '../hooks/useUpdateClient'
 import { useClient } from '../hooks/useClient'
 import { clientSchema, type ClientFormInput } from '../schemas/client.schema'
 import type { Client, CreateClientInput, UpdateClientInput } from '../types/client.type'
-import { ClientStatus } from '../utils/clientEnums'
+import { parseCreditLimit } from '../utils/clientEnums'
 import { InvoiceType, PaymentResponsibility } from '@/features/master-data/types'
-import { useAgents } from '@/features/agents/hooks/useAgents'
+import { CountrySelect } from '@/features/countries/components/CountrySelect'
+import { AgentSelect } from '@/features/agents/components/AgentSelect'
+import { useUsers } from '@/features/users/hooks/useUsers'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getValidationErrors } from '@/lib/axios'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
-const agentIdField = {
+const nullableIdField = {
   setValueAs: (value: string) => {
     if (value === '' || Number.isNaN(Number(value))) return null
+    return Number(value)
+  },
+}
+
+const requiredIdField = {
+  setValueAs: (value: string) => {
+    if (value === '' || Number.isNaN(Number(value))) return 0
     return Number(value)
   },
 }
@@ -42,47 +52,51 @@ const nullableNumber = {
 }
 
 const CREATE_DEFAULTS: ClientFormInput = {
-  client_code: '',
-  name: '',
+  code: '',
+  user_id: null,
   name_ar: '',
   name_en: '',
   group_type: '',
-  status: ClientStatus.Active,
+  is_active: true,
   invoice_type: InvoiceType.TaxInvoice,
   phone: '',
   email: '',
-  vat_number: '',
-  cr_number: '',
+  tax_number: '',
+  commercial_registration: '',
   cr_expiry_date: '',
   received_via: '',
   credit_limit: null,
   credit_days: null,
-  country: 'Saudi Arabia',
+  country_id: null,
   default_payment_responsibility: PaymentResponsibility.Client,
+  default_agent_id: null,
+  default_follow_up_user_id: 0,
   notes: '',
   show_in_all_branches: true,
 }
 
 function toFormValues(client: Client): ClientFormInput {
   return {
-    client_code: client.client_code,
-    name: client.name,
+    code: client.code ?? '',
+    user_id: client.user_id ?? null,
     name_ar: client.name_ar,
     name_en: client.name_en ?? '',
     group_type: client.group_type ?? '',
-    status: client.status,
-    invoice_type: client.invoice_type,
+    is_active: client.is_active,
+    invoice_type: client.invoice_type ?? InvoiceType.TaxInvoice,
     phone: client.phone ?? '',
     email: client.email ?? '',
-    vat_number: client.vat_number ?? '',
-    cr_number: client.cr_number ?? '',
+    tax_number: client.tax_number ?? '',
+    commercial_registration: client.commercial_registration ?? '',
     cr_expiry_date: client.cr_expiry_date ?? '',
     received_via: client.received_via ?? '',
-    credit_limit: client.credit_limit,
-    credit_days: client.credit_days,
-    country: client.country ?? '',
-    default_payment_responsibility: client.default_payment_responsibility,
+    credit_limit: parseCreditLimit(client.credit_limit),
+    credit_days: client.credit_days ?? null,
+    country_id: client.country_id ?? null,
+    default_payment_responsibility:
+      client.default_payment_responsibility ?? PaymentResponsibility.Client,
     default_agent_id: client.default_agent_id ?? null,
+    default_follow_up_user_id: client.default_follow_up_user_id,
     notes: client.notes ?? '',
     show_in_all_branches: client.show_in_all_branches ?? true,
   }
@@ -90,26 +104,27 @@ function toFormValues(client: Client): ClientFormInput {
 
 function toPayload(data: ClientFormInput): CreateClientInput {
   return {
-    client_code: data.client_code,
-    name: data.name,
+    code: data.code || null,
+    user_id: data.user_id ?? null,
     name_ar: data.name_ar,
     name_en: data.name_en || null,
     group_type: data.group_type || null,
-    status: data.status,
     invoice_type: data.invoice_type,
     phone: data.phone || null,
     email: data.email || null,
-    vat_number: data.vat_number || null,
-    cr_number: data.cr_number || null,
+    tax_number: data.tax_number || null,
+    commercial_registration: data.commercial_registration || null,
     cr_expiry_date: data.cr_expiry_date || null,
     received_via: data.received_via || null,
-    credit_limit: data.credit_limit ?? null,
-    credit_days: data.credit_days ?? null,
-    country: data.country || null,
+    credit_limit: data.credit_limit ?? 0,
+    credit_days: data.credit_days ?? 0,
+    country_id: data.country_id ?? null,
     default_payment_responsibility: data.default_payment_responsibility,
     default_agent_id: data.default_agent_id ?? null,
+    default_follow_up_user_id: data.default_follow_up_user_id,
     notes: data.notes || null,
-    show_in_all_branches: data.show_in_all_branches ?? true,
+    show_in_all_branches: data.show_in_all_branches,
+    is_active: data.is_active,
   }
 }
 
@@ -140,14 +155,26 @@ export function ClientFormPage() {
   const { data: client, isLoading: isLoadingClient } = useClient(isEdit ? clientId : undefined)
   const { mutate: createClient, isPending: isCreating } = useCreateClient()
   const { mutate: updateClient, isPending: isUpdating } = useUpdateClient()
-  const { data: agentsData } = useAgents({ per_page: 100 })
-  const agents = getPaginatedItems(agentsData)
+  const { data: officersData } = useUsers({
+    user_type: 'employee',
+    status: 'active',
+    per_page: 100,
+  })
+  const { data: portalUsersData } = useUsers({
+    user_type: 'client',
+    status: 'active',
+    per_page: 100,
+  })
+  const officers = getPaginatedItems(officersData)
+  const portalUsers = getPaginatedItems(portalUsersData)
   const isPending = isCreating || isUpdating
 
   const {
     register,
     handleSubmit,
     reset,
+    control,
+    setError,
     formState: { errors },
   } = useForm<ClientFormInput>({
     resolver: zodResolver(clientSchema),
@@ -160,15 +187,32 @@ export function ClientFormPage() {
     }
   }, [client, reset])
 
+  const applyServerErrors = (error: unknown) => {
+    const fieldErrors = getValidationErrors(error)
+    if (!fieldErrors) return
+    for (const [field, messages] of Object.entries(fieldErrors)) {
+      setError(field as keyof ClientFormInput, {
+        type: 'server',
+        message: messages[0],
+      })
+    }
+  }
+
   const onSubmit = (data: ClientFormInput) => {
     const payload = toPayload(data)
     if (isEdit) {
       updateClient(
         { id: clientId, data: payload as UpdateClientInput },
-        { onSuccess: () => navigate('/clients') }
+        {
+          onSuccess: () => navigate(`/clients/${clientId}`),
+          onError: applyServerErrors,
+        }
       )
     } else {
-      createClient(payload, { onSuccess: () => navigate('/clients') })
+      createClient(payload, {
+        onSuccess: (created) => navigate(`/clients/${created.id}`),
+        onError: applyServerErrors,
+      })
     }
   }
 
@@ -211,20 +255,9 @@ export function ClientFormPage() {
         <FormSectionCard icon={<User className="h-5 w-5" />} title="المعلومات الأساسية">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label>
-                كود العميل <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('client_code')} placeholder="CLT001" className="font-mono" />
-              {errors.client_code && (
-                <p className="text-sm text-red-500">{errors.client_code.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>
-                الاسم <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('name')} placeholder="اسم العميل الموحد" />
-              {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
+              <Label>كود العميل</Label>
+              <Input {...register('code')} placeholder="CLT001" className="font-mono" dir="ltr" />
+              {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
             </div>
             <div className="space-y-2">
               <Label>
@@ -247,12 +280,17 @@ export function ClientFormPage() {
               <Label>
                 الحالة <span className="text-red-500">*</span>
               </Label>
-              <select {...register('status', { valueAsNumber: true })} className={selectClassName}>
-                <option value={ClientStatus.Active}>نشط</option>
-                <option value={ClientStatus.Inactive}>غير نشط</option>
+              <select
+                className={selectClassName}
+                {...register('is_active', {
+                  setValueAs: (v: string) => v === 'true',
+                })}
+              >
+                <option value="true">نشط</option>
+                <option value="false">غير نشط</option>
               </select>
-              {errors.status && (
-                <p className="text-sm text-red-500">{errors.status.message}</p>
+              {errors.is_active && (
+                <p className="text-sm text-red-500">{errors.is_active.message}</p>
               )}
             </div>
             <div className="space-y-2">
@@ -297,7 +335,10 @@ export function ClientFormPage() {
             </div>
             <div className="space-y-2">
               <Label>طريقة الاستلام</Label>
-              <Input {...register('received_via')} placeholder="البريد / الفاكس / البريد الإلكتروني" />
+              <Input
+                {...register('received_via')}
+                placeholder="البريد / الفاكس / البريد الإلكتروني"
+              />
             </div>
           </div>
         </FormSectionCard>
@@ -307,15 +348,19 @@ export function ClientFormPage() {
             <div className="space-y-2">
               <Label>الرقم الضريبي (VAT)</Label>
               <Input
-                {...register('vat_number')}
+                {...register('tax_number')}
                 placeholder="300000000000003"
                 dir="ltr"
-                maxLength={15}
+                maxLength={100}
               />
             </div>
             <div className="space-y-2">
               <Label>السجل التجاري (CR)</Label>
-              <Input {...register('cr_number')} placeholder="1234567890" dir="ltr" />
+              <Input
+                {...register('commercial_registration')}
+                placeholder="1234567890"
+                dir="ltr"
+              />
             </div>
             <div className="space-y-2">
               <Label>تاريخ انتهاء السجل</Label>
@@ -329,6 +374,9 @@ export function ClientFormPage() {
                 {...register('credit_limit', nullableNumber)}
                 placeholder="50000"
               />
+              {errors.credit_limit && (
+                <p className="text-sm text-red-500">{errors.credit_limit.message}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>أيام الائتمان</Label>
@@ -337,6 +385,9 @@ export function ClientFormPage() {
                 {...register('credit_days', nullableNumber)}
                 placeholder="30"
               />
+              {errors.credit_days && (
+                <p className="text-sm text-red-500">{errors.credit_days.message}</p>
+              )}
             </div>
           </div>
         </FormSectionCard>
@@ -345,7 +396,22 @@ export function ClientFormPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>الدولة</Label>
-              <Input {...register('country')} placeholder="Saudi Arabia" />
+              <Controller
+                name="country_id"
+                control={control}
+                render={({ field }) => (
+                  <CountrySelect
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    allowEmpty
+                    emptyLabel="— اختر الدولة —"
+                    className={selectClassName}
+                  />
+                )}
+              />
+              {errors.country_id && (
+                <p className="text-sm text-red-500">{errors.country_id.message}</p>
+              )}
             </div>
           </div>
         </FormSectionCard>
@@ -354,23 +420,69 @@ export function ClientFormPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>الوكيل الافتراضي</Label>
-              <select {...register('default_agent_id', agentIdField)} className={selectClassName}>
-                <option value="">— بدون وكيل —</option>
-                {agents.map((agent) => (
-                  <option key={agent.id} value={agent.id}>
-                    {agent.name_ar}
-                    {agent.commission_rate != null ? ` (${agent.commission_rate}%)` : ''}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                name="default_agent_id"
+                control={control}
+                render={({ field }) => (
+                  <AgentSelect
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    allowEmpty
+                    emptyLabel="— بدون وكيل —"
+                    className={selectClassName}
+                  />
+                )}
+              />
               {isEdit && client?.default_agent && (
                 <p className="text-xs text-slate-500 mt-1">
                   الوكيل الحالي: {client.default_agent.name_ar}
                   {client.default_agent.name_en ? ` (${client.default_agent.name_en})` : ''}
                 </p>
               )}
+              {errors.default_agent_id && (
+                <p className="text-sm text-red-500">{errors.default_agent_id.message}</p>
+              )}
             </div>
-            <div className="flex items-center gap-3 pt-6">
+            <div className="space-y-2">
+              <Label>
+                مسؤول المتابعة <span className="text-red-500">*</span>
+              </Label>
+              <select
+                {...register('default_follow_up_user_id', requiredIdField)}
+                className={selectClassName}
+              >
+                <option value="">— اختر موظفاً —</option>
+                {isEdit &&
+                  client?.default_follow_up_user &&
+                  !officers.some((u) => u.id === client.default_follow_up_user_id) && (
+                    <option value={client.default_follow_up_user.id}>
+                      {client.default_follow_up_user.name} — {client.default_follow_up_user.email}
+                    </option>
+                  )}
+                {officers.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.name} — {user.email}
+                  </option>
+                ))}
+              </select>
+              {errors.default_follow_up_user_id && (
+                <p className="text-sm text-red-500">
+                  {errors.default_follow_up_user_id.message}
+                </p>
+              )}
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>المستخدم المرتبط (بوابة العميل)</Label>
+              <select {...register('user_id', nullableIdField)} className={selectClassName}>
+                <option value="">— بدون —</option>
+                {portalUsers.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.name} — {user.email}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-3 pt-2 md:col-span-2">
               <input
                 type="checkbox"
                 {...register('show_in_all_branches')}

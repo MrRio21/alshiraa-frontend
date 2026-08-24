@@ -9,10 +9,10 @@ import type {
   AssignTransportOrderPayload,
   CancelTransportOrderPayload,
   CreateTransportOrderPayload,
-  EvaluateBillingReadinessResponse,
   MarkReadyTransportOrderPayload,
   TransportOrder,
-  TransportOrderBillingSummary,
+  TransportOrderBillingReadiness,
+  TransportOrderCostSummary,
   TransportOrderListParams,
   UpdateTransportOrderPayload,
 } from '../types/transportOrder.type'
@@ -35,24 +35,22 @@ export const transportOrderService = {
     return normalizePaginatedResponse(res.data)
   },
 
-  getById: async (id: number, params?: { include_billing_summary?: boolean }): Promise<TransportOrder> => {
-    const res = await axiosInstance.get<TransportOrder>(`${ENDPOINT}/${id}`, { params })
+  getById: async (id: number): Promise<TransportOrder> => {
+    const res = await axiosInstance.get<TransportOrder>(`${ENDPOINT}/${id}`)
     return res.data
   },
 
   create: crud.create,
   update: crud.update,
+  remove: crud.remove,
 
   markReady: async (id: number, payload?: MarkReadyTransportOrderPayload): Promise<TransportOrder> => {
     const res = await axiosInstance.post<TransportOrder>(`${ENDPOINT}/${id}/mark-ready`, payload ?? {})
     return res.data
   },
 
-  assignResponsibleUser: async (
-    id: number,
-    payload: AssignTransportOrderPayload
-  ): Promise<TransportOrder> => {
-    const res = await axiosInstance.patch<TransportOrder>(`${ENDPOINT}/${id}/assign`, payload)
+  assign: async (id: number, payload: AssignTransportOrderPayload): Promise<TransportOrder> => {
+    const res = await axiosInstance.post<TransportOrder>(`${ENDPOINT}/${id}/assign`, payload)
     return res.data
   },
 
@@ -61,16 +59,14 @@ export const transportOrderService = {
     return res.data
   },
 
-  getBillingSummary: async (id: number): Promise<TransportOrderBillingSummary> => {
-    const res = await axiosInstance.get<TransportOrderBillingSummary>(
-      `${ENDPOINT}/${id}/billing-summary`
-    )
+  getCostSummary: async (id: number): Promise<TransportOrderCostSummary> => {
+    const res = await axiosInstance.get<TransportOrderCostSummary>(`${ENDPOINT}/${id}/cost-summary`)
     return res.data
   },
 
-  evaluateBillingReadiness: async (id: number): Promise<EvaluateBillingReadinessResponse> => {
-    const res = await axiosInstance.post<EvaluateBillingReadinessResponse>(
-      `${ENDPOINT}/${id}/evaluate-billing-readiness`
+  getBillingReadiness: async (id: number): Promise<TransportOrderBillingReadiness> => {
+    const res = await axiosInstance.get<TransportOrderBillingReadiness>(
+      `${ENDPOINT}/${id}/billing-readiness`
     )
     return res.data
   },

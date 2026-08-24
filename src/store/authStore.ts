@@ -8,8 +8,12 @@ import type { AuthUser } from '@/features/auth/types/auth.type'
  */
 export type UserRole = string
 
-/** Role names that grant full access without individual permission checks. */
-const SUPER_ROLES = ['developer', 'super-admin', 'admin'] as const
+/**
+ * Role names that grant full access without individual permission checks.
+ * Must match Backend Gate::before (developer / super-admin only).
+ * `admin` is intentionally excluded — it relies on explicit Spatie permissions.
+ */
+const SUPER_ROLES = ['developer', 'super-admin'] as const
 
 function hasSuperRole(roles: string[]): boolean {
   return roles.some((role) => (SUPER_ROLES as readonly string[]).includes(role))
@@ -18,7 +22,13 @@ function hasSuperRole(roles: string[]): boolean {
 interface AuthState {
   user: AuthUser | null
   isAuthenticated: boolean
+  /**
+   * False while a Bearer token exists and `/auth/me` has not settled yet.
+   * Prevents treating the user as a Guest before the session check finishes.
+   */
+  isSessionReady: boolean
   setAuth: (user: AuthUser, token: string) => void
+  setSessionReady: (ready: boolean) => void
   logout: () => void
   /** True if the user holds at least one of the given role names. */
   hasRole: (roles: string[]) => boolean
@@ -26,6 +36,8 @@ interface AuthState {
   hasPermission: (permission: string) => boolean
   /** True if the user has at least one of the given permissions. */
   hasAnyPermission: (permissions: string[]) => boolean
+  /** True if the user has every given permission (or a super-role). */
+  hasAllPermissions: (permissions: string[]) => boolean
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -33,15 +45,18 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       isAuthenticated: false,
+      isSessionReady: !localStorage.getItem('auth_token'),
 
       setAuth: (user, token) => {
         localStorage.setItem('auth_token', token)
-        set({ user, isAuthenticated: true })
+        set({ user, isAuthenticated: true, isSessionReady: true })
       },
+
+      setSessionReady: (ready) => set({ isSessionReady: ready }),
 
       logout: () => {
         localStorage.removeItem('auth_token')
-        set({ user: null, isAuthenticated: false })
+        set({ user: null, isAuthenticated: false, isSessionReady: true })
       },
 
       hasRole: (roles) => {
@@ -62,6 +77,13 @@ export const useAuthStore = create<AuthState>()(
         if (!user) return false
         if (hasSuperRole(user.roles)) return true
         return permissions.some((p) => user.permissions.includes(p))
+      },
+
+      hasAllPermissions: (permissions) => {
+        const { user } = get()
+        if (!user) return false
+        if (hasSuperRole(user.roles)) return true
+        return permissions.every((p) => user.permissions.includes(p))
       },
     }),
     {

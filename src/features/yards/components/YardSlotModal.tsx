@@ -2,10 +2,11 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X, Loader2 } from 'lucide-react'
-import { yardSlotSchema, type YardSlotFormInput } from '../schemas/yardSlot.schema'
+import { yardSlotSchema, type YardSlotFormInput } from '../schemas/yard.schema'
 import { useCreateYardSlot } from '../hooks/useCreateYardSlot'
 import { useUpdateYardSlot } from '../hooks/useUpdateYardSlot'
 import type { YardSlot, CreateYardSlotInput, UpdateYardSlotInput } from '../types/yardSlot.type'
+import { YARD_SLOT_STATUSES, YARD_SLOT_STATUS_LABELS } from '../types/yardSlot.type'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -17,27 +18,30 @@ interface YardSlotModalProps {
 }
 
 const CREATE_DEFAULTS: YardSlotFormInput = {
-  slot_number: '',
-  zone: '',
-  row: null,
-  column: null,
+  slot_code: '',
+  slot_type: '',
+  capacity_units: 1,
+  status: 'available',
+  notes: '',
 }
 
 function toFormValues(slot: YardSlot): YardSlotFormInput {
   return {
-    slot_number: slot.slot_number,
-    zone: slot.zone ?? '',
-    row: slot.row,
-    column: slot.column,
+    slot_code: slot.slot_code,
+    slot_type: slot.slot_type ?? '',
+    capacity_units: slot.capacity_units,
+    status: slot.status,
+    notes: slot.notes ?? '',
   }
 }
 
 function toPayload(data: YardSlotFormInput): CreateYardSlotInput {
   return {
-    slot_number: data.slot_number,
-    zone: data.zone || null,
-    row: data.row ?? null,
-    column: data.column ?? null,
+    slot_code: data.slot_code,
+    slot_type: data.slot_type || null,
+    capacity_units: data.capacity_units ?? null,
+    status: data.status,
+    notes: data.notes || null,
   }
 }
 
@@ -96,47 +100,45 @@ export function YardSlotModal({ yardId, slot, onClose }: YardSlotModalProps) {
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
           <div className="space-y-2">
             <Label>
-              رقم الموقع <span className="text-red-500">*</span>
+              كود الموقع <span className="text-red-500">*</span>
             </Label>
-            <Input {...register('slot_number')} placeholder="A-1-1" dir="ltr" />
-            {errors.slot_number && (
-              <p className="text-sm text-red-500">{errors.slot_number.message}</p>
+            <Input {...register('slot_code')} placeholder="A-01" dir="ltr" />
+            {errors.slot_code && (
+              <p className="text-sm text-red-500">{errors.slot_code.message}</p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label>المنطقة (Zone)</Label>
-            <Input {...register('zone')} placeholder="A" dir="ltr" />
-            {errors.zone && <p className="text-sm text-red-500">{errors.zone.message}</p>}
+            <Label>نوع الموقع</Label>
+            <Input {...register('slot_type')} placeholder="container" dir="ltr" />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label>الصف (Row)</Label>
-              <Input
-                type="number"
-                min={1}
-                {...register('row', {
-                  setValueAs: (v) => (v === '' || v === null ? null : Number(v)),
-                })}
-                placeholder="1"
-              />
-              {errors.row && <p className="text-sm text-red-500">{errors.row.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label>العمود (Column)</Label>
-              <Input
-                type="number"
-                min={1}
-                {...register('column', {
-                  setValueAs: (v) => (v === '' || v === null ? null : Number(v)),
-                })}
-                placeholder="1"
-              />
-              {errors.column && (
-                <p className="text-sm text-red-500">{errors.column.message}</p>
-              )}
-            </div>
+          <div className="space-y-2">
+            <Label>سعة الوحدات</Label>
+            <Input
+              type="number"
+              min={0}
+              {...register('capacity_units', {
+                setValueAs: (v) => (v === '' || v === null ? null : Number(v)),
+              })}
+              placeholder="1"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>الحالة</Label>
+            <select {...register('status')} className="w-full border rounded-md px-3 py-2 text-sm bg-background">
+              {YARD_SLOT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {YARD_SLOT_STATUS_LABELS[status]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>ملاحظات</Label>
+            <Input {...register('notes')} />
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-2">

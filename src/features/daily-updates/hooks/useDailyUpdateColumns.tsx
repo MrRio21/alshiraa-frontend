@@ -12,7 +12,7 @@ import type { DailyUpdateDashboardItem } from '../types/dailyUpdate.type'
 import { ColoredBadge } from '@/features/shipments/components/ColoredBadge'
 import {
   CUSTOMS_PAYMENT_STATUS_BADGES,
-  DELIVERY_ORDER_STATUS_BADGES,
+  deliveryOrderStatusBadge,
   formatDailyUpdateDate,
   resolveClientName,
   resolveIntermediaryName,
@@ -169,7 +169,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
         id: 'delivery_order_status',
         header: 'إذن التسليم',
         cell: ({ row }) => {
-          const cfg = DELIVERY_ORDER_STATUS_BADGES[row.original.delivery_order_status]
+          const cfg = deliveryOrderStatusBadge(row.original.delivery_order_status)
           if (!cfg) {
             return (
               <span className="text-sm">

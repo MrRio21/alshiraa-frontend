@@ -10,54 +10,64 @@ import { useCreateYardServiceRate } from '../hooks/useCreateYardServiceRate'
 import { useUpdateYardServiceRate } from '../hooks/useUpdateYardServiceRate'
 import type {
   YardServiceRate,
-  YardPricingBasis,
+  YardBillingUnit,
   CreateYardServiceRateInput,
   UpdateYardServiceRateInput,
 } from '../types/yardServiceRate.type'
+import { BILLING_UNIT_LABELS } from '../types/yardServiceRate.type'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 interface YardServiceRateModalProps {
+  yardId: number
   rate?: YardServiceRate | null
   onClose: () => void
 }
 
-const CREATE_DEFAULTS: YardServiceRateFormInput = {
-  service_key: '',
-  name_ar: '',
-  name_en: '',
-  amount: 0,
-  pricing_basis: null,
-  is_active: true,
+const billingUnits = Object.keys(BILLING_UNIT_LABELS) as YardBillingUnit[]
+
+function createDefaults(yardId: number): YardServiceRateFormInput {
+  return {
+    yard_id: yardId,
+    service_code: '',
+    service_name_ar: '',
+    service_name_en: '',
+    billing_unit: 'day',
+    rate: 0,
+    is_active: true,
+  }
 }
 
 function toFormValues(rate: YardServiceRate): YardServiceRateFormInput {
   return {
-    service_key: rate.service_key,
-    name_ar: rate.name_ar,
-    name_en: rate.name_en ?? '',
-    amount: rate.amount,
-    pricing_basis: rate.pricing_basis,
+    yard_id: rate.yard_id,
+    service_code: rate.service_code,
+    service_name_ar: rate.service_name_ar,
+    service_name_en: rate.service_name_en ?? '',
+    billing_unit: rate.billing_unit,
+    rate: rate.rate,
+    currency_code: rate.currency_code,
     is_active: rate.is_active,
   }
 }
 
 function toPayload(data: YardServiceRateFormInput): CreateYardServiceRateInput {
   return {
-    service_key: data.service_key,
-    name_ar: data.name_ar,
-    name_en: data.name_en || null,
-    amount: data.amount,
-    pricing_basis: (data.pricing_basis ?? null) as YardPricingBasis | null,
+    yard_id: data.yard_id,
+    service_code: data.service_code,
+    service_name_ar: data.service_name_ar,
+    service_name_en: data.service_name_en || null,
+    billing_unit: data.billing_unit,
+    rate: data.rate,
+    currency_code: data.currency_code || undefined,
     is_active: data.is_active ?? true,
   }
 }
 
-const toOptionalInt = (v: string) => (v === '' ? null : Number(v))
 const toRequiredNum = (v: string) => (v === '' || Number.isNaN(Number(v)) ? 0 : Number(v))
 
-export function YardServiceRateModal({ rate, onClose }: YardServiceRateModalProps) {
+export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateModalProps) {
   const isEdit = !!rate
   const { mutate: createRate, isPending: isCreating } = useCreateYardServiceRate()
   const { mutate: updateRate, isPending: isUpdating } = useUpdateYardServiceRate()
@@ -70,19 +80,19 @@ export function YardServiceRateModal({ rate, onClose }: YardServiceRateModalProp
     formState: { errors },
   } = useForm<YardServiceRateFormInput>({
     resolver: zodResolver(yardServiceRateSchema),
-    defaultValues: CREATE_DEFAULTS,
+    defaultValues: createDefaults(yardId),
   })
 
   useEffect(() => {
     if (rate) {
       reset(toFormValues(rate))
     } else {
-      reset(CREATE_DEFAULTS)
+      reset(createDefaults(yardId))
     }
-  }, [rate, reset])
+  }, [rate, yardId, reset])
 
   const onSubmit = (data: YardServiceRateFormInput) => {
-    const payload = toPayload(data)
+    const payload = toPayload({ ...data, yard_id: yardId })
     if (isEdit && rate) {
       updateRate(
         { id: rate.id, data: payload as UpdateYardServiceRateInput },
@@ -110,13 +120,15 @@ export function YardServiceRateModal({ rate, onClose }: YardServiceRateModalProp
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+          <input type="hidden" {...register('yard_id', { valueAsNumber: true })} value={yardId} />
+
           <div className="space-y-2">
             <Label>
-              مفتاح الخدمة (service_key) <span className="text-red-500">*</span>
+              كود الخدمة (service_code) <span className="text-red-500">*</span>
             </Label>
-            <Input {...register('service_key')} placeholder="daily_storage" dir="ltr" />
-            {errors.service_key && (
-              <p className="text-sm text-red-500">{errors.service_key.message}</p>
+            <Input {...register('service_code')} placeholder="daily_storage" dir="ltr" />
+            {errors.service_code && (
+              <p className="text-sm text-red-500">{errors.service_code.message}</p>
             )}
           </div>
 
@@ -124,13 +136,15 @@ export function YardServiceRateModal({ rate, onClose }: YardServiceRateModalProp
             <Label>
               اسم الخدمة (عربي) <span className="text-red-500">*</span>
             </Label>
-            <Input {...register('name_ar')} placeholder="رسوم التخزين اليومي" />
-            {errors.name_ar && <p className="text-sm text-red-500">{errors.name_ar.message}</p>}
+            <Input {...register('service_name_ar')} placeholder="رسوم التخزين اليومي" />
+            {errors.service_name_ar && (
+              <p className="text-sm text-red-500">{errors.service_name_ar.message}</p>
+            )}
           </div>
 
           <div className="space-y-2">
             <Label>اسم الخدمة (إنجليزي)</Label>
-            <Input {...register('name_en')} placeholder="Daily Storage" dir="ltr" />
+            <Input {...register('service_name_en')} placeholder="Daily Storage" dir="ltr" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -142,21 +156,22 @@ export function YardServiceRateModal({ rate, onClose }: YardServiceRateModalProp
                 type="number"
                 step="0.01"
                 min={0}
-                {...register('amount', { setValueAs: toRequiredNum })}
+                {...register('rate', { setValueAs: toRequiredNum })}
                 placeholder="0.00"
               />
-              {errors.amount && <p className="text-sm text-red-500">{errors.amount.message}</p>}
+              {errors.rate && <p className="text-sm text-red-500">{errors.rate.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label>أساس التسعير</Label>
+              <Label>وحدة الفوترة</Label>
               <select
-                {...register('pricing_basis', { setValueAs: toOptionalInt })}
+                {...register('billing_unit')}
                 className="w-full border rounded-md px-3 py-2 text-sm bg-background h-9"
               >
-                <option value="">— بدون —</option>
-                <option value="0">يومي</option>
-                <option value="1">ساعي</option>
-                <option value="2">مقطوع</option>
+                {billingUnits.map((unit) => (
+                  <option key={unit} value={unit}>
+                    {BILLING_UNIT_LABELS[unit]}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

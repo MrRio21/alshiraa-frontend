@@ -10,7 +10,8 @@ interface TransportRowActionsProps {
   onToggleStatus?: () => void
   showPermission: string
   updatePermission: string
-  statusPermission: string
+  /** @deprecated V5 uses updatePermission for is_active toggle */
+  statusPermission?: string
   destroyPermission?: string
 }
 
@@ -25,6 +26,7 @@ export function TransportRowActions({
   statusPermission,
   destroyPermission,
 }: TransportRowActionsProps) {
+  const togglePermission = statusPermission ?? updatePermission
   return (
     <div className="flex items-center gap-1">
       <Can permission={showPermission}>
@@ -50,7 +52,7 @@ export function TransportRowActions({
         </Link>
       </Can>
       {onToggleStatus && (
-        <Can permission={statusPermission}>
+        <Can permission={togglePermission}>
           <button
             type="button"
             onClick={onToggleStatus}

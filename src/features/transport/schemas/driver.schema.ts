@@ -1,6 +1,7 @@
 import { z } from 'zod'
-import { TransportDriverType, TransportDriverStatus } from '../types/transportDriver.types'
-import { driverRequiresCarrier } from '../utils/transportEnums'
+import type { TransportDriverType } from '../types/transportDriver.types'
+
+const driverTypes = ['company', 'external'] as const satisfies readonly TransportDriverType[]
 
 export const driverFormSchema = z
   .object({
@@ -10,15 +11,13 @@ export const driverFormSchema = z
     name_en: z.string().optional().nullable(),
     phone: z.string().optional().nullable(),
     identity_number: z.string().optional().nullable(),
-    identity_expiry_date: z.string().optional().nullable(),
-    nationality: z.string().optional().nullable(),
     license_number: z.string().optional().nullable(),
-    license_expiry_date: z.string().min(1, 'تاريخ انتهاء الرخصة مطلوب'),
-    driver_type: z.nativeEnum(TransportDriverType),
-    status: z.nativeEnum(TransportDriverStatus).optional(),
+    license_expiry_date: z.string().optional().nullable(),
+    driver_type: z.enum(driverTypes),
+    is_active: z.boolean(),
   })
   .superRefine((data, ctx) => {
-    if (driverRequiresCarrier(data.driver_type) && !data.carrier_id) {
+    if (data.driver_type === 'external' && !data.carrier_id) {
       ctx.addIssue({
         code: 'custom',
         path: ['carrier_id'],

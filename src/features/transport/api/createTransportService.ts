@@ -6,13 +6,9 @@ import {
 } from '@/lib/normalizePagination'
 import type { BaseEntity, PaginatedResponse } from '@/types/api.type'
 
-export interface ChangeStatusInput {
-  status: number
-}
-
 /**
- * Transport CRUD service with list params override and dedicated status route.
- * Does not modify the global createCrudService factory.
+ * Transport master-data CRUD service (list params + standard CRUD).
+ * V5: toggle activity via update({ is_active }) — no dedicated status route.
  */
 export function createTransportService<
   T extends BaseEntity,
@@ -31,10 +27,6 @@ export function createTransportService<
     create: crud.create,
     update: crud.update,
     remove: crud.remove,
-    changeStatus: async (id: number, data: ChangeStatusInput): Promise<T> => {
-      const res = await axiosInstance.put<T>(`${endpoint}/${id}/status`, data)
-      return res.data
-    },
   } as const
 }
 

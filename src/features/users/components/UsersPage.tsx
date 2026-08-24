@@ -5,6 +5,8 @@ import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useUsers, useChangeUserStatus, useDeleteUser } from '../hooks/useUsers'
 import { UserRoleBadges } from './UserRoleBadges'
+import { UserAvatar } from '@/components/shared/UserAvatar'
+import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -120,6 +122,7 @@ export function UsersPage() {
                 <th className="table-header-cell w-16">#</th>
                 <th className="table-header-cell">الاسم</th>
                 <th className="table-header-cell">البريد الإلكتروني</th>
+                <th className="table-header-cell">القسم</th>
                 <th className="table-header-cell">الحالة</th>
                 <th className="table-header-cell">الأدوار</th>
                 <th className="table-header-cell">تاريخ الإنشاء</th>
@@ -128,13 +131,13 @@ export function UsersPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={7} />
+                <TableSkeleton rows={8} cols={8} />
               ) : users.length === 0 ? (
                 <EmptyState
                   title="لا يوجد مستخدمون"
                   description="أضف مستخدماً جديداً للبدء"
                   icon={UserCog}
-                  colSpan={7}
+                  colSpan={8}
                   action={
                     hasPermission('auth.register')
                       ? { label: 'إضافة مستخدم', onClick: () => navigate('/users/create') }
@@ -145,10 +148,20 @@ export function UsersPage() {
                 users.map((user) => (
                   <tr key={user.id} className="table-row">
                     <td className="table-cell font-mono text-sm text-slate-500">{user.id}</td>
-                    <td className="table-cell font-medium">{user.name}</td>
+                    <td className="table-cell">
+                      <div className="flex items-center gap-2">
+                        <UserAvatar
+                          name={user.name}
+                          imageUrl={user.profile_image_url}
+                          size="sm"
+                        />
+                        <span className="font-medium">{user.name}</span>
+                      </div>
+                    </td>
                     <td className="table-cell text-slate-600" dir="ltr">
                       {user.email}
                     </td>
+                    <td className="table-cell">{getDepartmentDisplayName(user.department)}</td>
                     <td className="table-cell">
                       <StatusBadge
                         variant={user.status === 1 ? 'success' : 'danger'}

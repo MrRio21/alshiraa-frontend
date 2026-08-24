@@ -1,14 +1,19 @@
-import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect, useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, UserCog } from 'lucide-react'
 import { useUser, useUpdateUser } from '../hooks/useUsers'
 import { updateUserSchema, type UpdateUserFormData } from '../schemas/user.schema'
 import type { User, UpdateUserInput } from '../types/user.types'
+import { isEmployeeUser } from '../utils/userRoles'
+import { ProfileImageField } from './ProfileImageField'
+import { DepartmentSelect } from '@/features/departments/components/DepartmentSelect'
+import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getValidationErrors } from '@/lib/axios'
 
 function toFormValues(user: User): UpdateUserFormData {
   return {
@@ -17,21 +22,8 @@ function toFormValues(user: User): UpdateUserFormData {
     password: '',
     password_confirmation: '',
     status: user.status,
+    department_id: user.department_id,
   }
-}
-
-/** Never send empty password fields to the backend on update. */
-function toPayload(data: UpdateUserFormData): UpdateUserInput {
-  const payload: UpdateUserInput = {
-    name: data.name,
-    email: data.email,
-    status: data.status,
-  }
-  if (data.password && data.password.length > 0) {
-    payload.password = data.password
-    payload.password_confirmation = data.password_confirmation
-  }
-  return payload
 }
 
 export function UserEditPage() {
@@ -41,25 +33,77 @@ export function UserEditPage() {
 
   const { data: user, isLoading: isLoadingUser } = useUser(userId)
   const { mutate: updateUser, isPending } = useUpdateUser()
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [removeImage, setRemoveImage] = useState(false)
+  const [imageError, setImageError] = useState<string | undefined>()
 
   const {
     register,
     handleSubmit,
     reset,
+    control,
+    setError,
+    watch,
     formState: { errors },
   } = useForm<UpdateUserFormData>({
     resolver: zodResolver(updateUserSchema),
-    defaultValues: { name: '', email: '', password: '', password_confirmation: '', status: 1 },
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      password_confirmation: '',
+      status: 1,
+      department_id: null,
+    },
   })
 
   useEffect(() => {
-    if (user) reset(toFormValues(user))
+    if (user) {
+      reset(toFormValues(user))
+      setImageFile(null)
+      setRemoveImage(false)
+      setImageError(undefined)
+    }
   }, [user, reset])
 
+  const name = watch('name')
+  const showDepartment = user ? isEmployeeUser(user) : false
+
+  const applyServerErrors = (error: unknown) => {
+    const fieldErrors = getValidationErrors(error)
+    if (!fieldErrors) return
+    for (const [field, messages] of Object.entries(fieldErrors)) {
+      if (field === 'profile_image' || field === 'remove_profile_image') {
+        setImageError(messages[0])
+        continue
+      }
+      setError(field as keyof UpdateUserFormData, { type: 'server', message: messages[0] })
+    }
+  }
+
   const onSubmit = (data: UpdateUserFormData) => {
+    if (!user) return
+    setImageError(undefined)
+    const payload: UpdateUserInput = {
+      name: data.name,
+      email: data.email,
+      status: data.status,
+    }
+    if (data.password && data.password.length > 0) {
+      payload.password = data.password
+      payload.password_confirmation = data.password_confirmation
+    }
+    if (showDepartment && data.department_id && data.department_id !== user.department_id) {
+      payload.department_id = data.department_id
+    }
+    if (imageFile) {
+      payload.profile_image = imageFile
+    } else if (removeImage) {
+      payload.remove_profile_image = true
+    }
     updateUser(
-      { id: userId, data: toPayload(data) },
-      { onSuccess: () => navigate(`/users/${userId}`) }
+      { id: userId, data: payload },
+      { onSuccess: () => navigate(`/users/${userId}`), onError: applyServerErrors }
     )
   }
 
@@ -101,6 +145,26 @@ export function UserEditPage() {
             <h2 className="font-semibold text-slate-800">بيانات المستخدم</h2>
           </div>
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <ProfileImageField
+                name={name || user.name}
+                currentUrl={user.profile_image_url}
+                file={imageFile}
+                removeCurrent={removeImage}
+                onFileChange={(file) => {
+                  setImageError(undefined)
+                  setImageFile(file)
+                  if (file) setRemoveImage(false)
+                }}
+                onRemoveCurrent={() => {
+                  setImageError(undefined)
+                  setImageFile(null)
+                  setRemoveImage(true)
+                }}
+                error={imageError}
+                disabled={isPending}
+              />
+            </div>
             <div className="space-y-2">
               <Label>
                 الاسم الكامل <span className="text-red-500">*</span>
@@ -115,6 +179,27 @@ export function UserEditPage() {
               <Input {...register('email')} type="email" dir="ltr" />
               {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
             </div>
+            {showDepartment && (
+              <div className="space-y-2 md:col-span-2">
+                <Label>القسم</Label>
+                <Controller
+                  name="department_id"
+                  control={control}
+                  render={({ field }) => (
+                    <DepartmentSelect
+                      value={field.value ?? null}
+                      onChange={(id) => field.onChange(id)}
+                      allowEmpty
+                      emptyLabel="غير محدد"
+                      selectedLabel={getDepartmentDisplayName(user.department)}
+                    />
+                  )}
+                />
+                {errors.department_id && (
+                  <p className="text-sm text-red-500">{errors.department_id.message}</p>
+                )}
+              </div>
+            )}
             <div className="space-y-2">
               <Label>الحالة</Label>
               <select

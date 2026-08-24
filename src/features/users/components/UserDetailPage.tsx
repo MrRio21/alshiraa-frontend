@@ -22,6 +22,8 @@ import { useAuthStore } from '@/store/authStore'
 import { UserRolesTab } from './UserRolesTab'
 import { UserDirectPermissionsTab } from './UserDirectPermissionsTab'
 import { UserRoleBadges } from './UserRoleBadges'
+import { UserAvatar } from '@/components/shared/UserAvatar'
+import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
 import { normalizeUserRoleList, getRoleName } from '../utils/userRoles'
 
 interface DetailCardProps {
@@ -140,10 +142,15 @@ export function UserDetailPage() {
             <ChevronLeft className="h-4 w-4" />
             <span>تفاصيل المستخدم</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800 text-right">{user.name}</h1>
-          <p className="text-slate-500 text-sm mt-0.5" dir="ltr">
-            {user.email}
-          </p>
+          <div className="flex items-center gap-3">
+            <UserAvatar name={user.name} imageUrl={user.profile_image_url} size="lg" />
+            <div>
+              <h1 className="text-xl font-bold text-slate-800 text-right">{user.name}</h1>
+              <p className="text-slate-500 text-sm mt-0.5" dir="ltr">
+                {user.email}
+              </p>
+            </div>
+          </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Link to="/users">
@@ -201,6 +208,7 @@ export function UserDetailPage() {
               <div className="space-y-3">
                 <DetailRow label="الاسم:" value={user.name} />
                 <DetailRow label="البريد الإلكتروني:" value={<span dir="ltr">{user.email}</span>} />
+                <DetailRow label="القسم:" value={getDepartmentDisplayName(user.department)} />
                 <DetailRow
                   label="الحالة:"
                   value={

@@ -2,13 +2,18 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Eye, Pencil, Trash2 } from 'lucide-react'
-import type { Shipment } from '../types/shipment.type'
+import type { Shipment, ShipmentStage } from '../types/shipment.type'
 import { ColoredBadge } from '../components/ColoredBadge'
 import {
-  TRANSACTION_TYPE_COLORS,
-  SHIPMENT_TYPE_COLORS,
-  PAYMENT_RESPONSIBILITY_COLORS,
-} from '../utils/shipmentTableConstants'
+  OPERATION_TYPE_COLORS,
+  SHIPMENT_MODE_COLORS,
+  STAGE_COLORS,
+  STAGE_LABELS,
+  formatQty,
+} from '../utils/shipmentLabels'
+import { Can } from '@/components/shared/Can'
+import { canCorrectReception, canEditOperationShipment } from '../utils/shipmentWorkflow'
+import { useAuthStore } from '@/store/authStore'
 
 interface UseShipmentColumnsOptions {
   page: number
@@ -20,6 +25,11 @@ interface UseShipmentColumnsOptions {
 
 export function useShipmentColumns(options: UseShipmentColumnsOptions) {
   const { page, pageSize = 10, onView, onEdit, onDelete } = options
+  const user = useAuthStore((state) => state.user)
+  const hasUpdate = useAuthStore((state) => state.hasPermission('shipments.update'))
+  const hasOverride = useAuthStore((state) =>
+    state.hasPermission('shipments.override-operation-lock')
+  )
 
   return useMemo<ColumnDef<Shipment>[]>(() => {
     const columns: ColumnDef<Shipment>[] = [
@@ -34,36 +44,29 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       },
       {
         accessorKey: 'transaction_number',
-        header: 'رقم العاملة',
-        cell: ({ row }) => {
-          const label =
-            row.original.transaction_number ?? row.original.shipment_number ?? '—'
-          return (
-            <Link
-              to={`/shipments/${row.original.id}`}
-              className="mono text-xs font-semibold text-navy-700 hover:text-navy-900 hover:underline"
-            >
-              {label}
-            </Link>
-          )
-        },
+        header: 'رقم المعاملة',
+        cell: ({ row }) => (
+          <Link
+            to={`/shipments/${row.original.id}`}
+            className="mono text-xs font-semibold text-navy-700 hover:text-navy-900 hover:underline"
+          >
+            {row.original.transaction_number ?? '—'}
+          </Link>
+        ),
       },
       {
-        accessorKey: 'transaction_type',
+        accessorKey: 'operation_type',
         header: 'نوع المعاملة',
         cell: ({ row }) => {
-          const cfg = TRANSACTION_TYPE_COLORS[row.original.transaction_type]
-          if (!cfg) return '—'
+          const cfg = OPERATION_TYPE_COLORS[row.original.operation_type]
+          if (!cfg) return row.original.operation_type ?? '—'
           return <ColoredBadge {...cfg} />
         },
       },
       {
         id: 'arrival_port',
         header: 'ميناء الوصول',
-        cell: ({ row }) =>
-          row.original.port_of_entry?.name_ar ??
-          row.original.port_of_discharge?.name_ar ??
-          '—',
+        cell: ({ row }) => row.original.port_of_entry?.name_ar ?? '—',
       },
       {
         accessorKey: 'client',
@@ -76,13 +79,11 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
         cell: ({ row }) => row.original.sub_client?.name_ar ?? '—',
       },
       {
-        accessorKey: 'shipment_type',
-        header: 'نوع الشحنة',
+        accessorKey: 'shipment_mode',
+        header: 'وسيلة الشحن',
         cell: ({ row }) => {
-          const type = row.original.shipment_type
-          if (type == null) return <span className="text-xs text-slate-400">—</span>
-          const cfg = SHIPMENT_TYPE_COLORS[type]
-          if (!cfg) return '—'
+          const cfg = SHIPMENT_MODE_COLORS[row.original.shipment_mode]
+          if (!cfg) return row.original.shipment_mode ?? '—'
           return <ColoredBadge {...cfg} />
         },
       },
@@ -115,21 +116,25 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
         cell: ({ row }) =>
           row.original.gross_weight != null ? (
             <span className="text-sm text-slate-700">
-              {row.original.gross_weight.toLocaleString('ar-SA')} كجم
+              {formatQty(row.original.gross_weight)} كجم
             </span>
           ) : (
             '—'
           ),
       },
       {
-        accessorKey: 'payment_responsibility',
-        header: 'مسؤولية الدفع',
+        accessorKey: 'current_stage',
+        header: 'المرحلة',
         cell: ({ row }) => {
-          const value = row.original.payment_responsibility
-          if (value == null) return '—'
-          const cfg = PAYMENT_RESPONSIBILITY_COLORS[value]
-          if (!cfg) return '—'
-          return <ColoredBadge {...cfg} />
+          const stage = row.original.current_stage as ShipmentStage
+          const colors = STAGE_COLORS[stage]
+          return (
+            <span
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${colors?.bg ?? 'bg-slate-100'} ${colors?.text ?? 'text-slate-700'}`}
+            >
+              {STAGE_LABELS[stage] ?? stage}
+            </span>
+          )
         },
       },
       {
@@ -147,25 +152,43 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
                 <Eye className="h-3.5 w-3.5" />
               </button>
             )}
-            {onEdit && (
-              <button
-                type="button"
-                className="rounded-md p-1.5 text-blue-600 transition-colors hover:bg-blue-50"
-                onClick={() => onEdit(row.original.id)}
-                title="تعديل"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
+            {onEdit && canEditOperationShipment(row.original, hasUpdate, user) && (
+              <Can permission="shipments.update">
+                <button
+                  type="button"
+                  className="rounded-md p-1.5 text-blue-600 transition-colors hover:bg-blue-50"
+                  onClick={() => onEdit(row.original.id)}
+                  title="تعديل"
+                  aria-label="تعديل"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              </Can>
+            )}
+            {onEdit && canCorrectReception(row.original, hasUpdate, hasOverride) && (
+              <Can allOf={['shipments.update', 'shipments.override-operation-lock']}>
+                <button
+                  type="button"
+                  className="rounded-md p-1.5 text-blue-600 transition-colors hover:bg-blue-50"
+                  onClick={() => onEdit(row.original.id)}
+                  title="تصحيح بيانات الاستقبال"
+                  aria-label="تصحيح بيانات الاستقبال"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+              </Can>
             )}
             {onDelete && (
-              <button
-                type="button"
-                className="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
-                onClick={() => onDelete(row.original.id)}
-                title="حذف"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              <Can permission="shipments.destroy">
+                <button
+                  type="button"
+                  className="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                  onClick={() => onDelete(row.original.id)}
+                  title="حذف"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </Can>
             )}
           </div>
         ),
@@ -173,5 +196,5 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
     ]
 
     return columns
-  }, [page, pageSize, onView, onEdit, onDelete])
+  }, [page, pageSize, onView, onEdit, onDelete, user, hasUpdate, hasOverride])
 }

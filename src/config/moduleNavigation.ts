@@ -3,14 +3,13 @@ import {
   Ship,
   Anchor,
   Warehouse,
-  Paperclip,
   Users,
   Building2,
   UserCheck,
   GitBranch,
   ClipboardList,
+  ClipboardCheck,
   Truck,
-  Container,
   Wallet,
   Settings,
   CheckSquare,
@@ -18,10 +17,14 @@ import {
   ShieldCheck,
   KeyRound,
   LayoutDashboard,
-  LogIn,
-  LogOut,
   DollarSign,
+  Globe,
   MapPin,
+  Route,
+  FileText,
+  Receipt,
+  Tags,
+  BarChart3,
 } from 'lucide-react'
 
 export interface ModuleNavItem {
@@ -30,6 +33,8 @@ export interface ModuleNavItem {
   icon: LucideIcon
   /** Hide this item unless the user holds this permission (super-roles always pass). */
   permission?: string
+  /** Hide this item unless the user holds at least one listed permission. */
+  anyPermissions?: string[]
 }
 
 export interface ModuleNavConfig {
@@ -44,27 +49,88 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
     id: 'customs',
     title: 'التخليص الجمركي',
     homeRoute: '/shipments',
-    items: [{ path: '/shipments', label: 'الشحنات', icon: Ship }],
-  },
-  {
-    id: 'daily-updates',
-    title: 'التحديث اليومي',
-    homeRoute: '/daily-updates',
-    items: [{ path: '/daily-updates', label: 'التحديث اليومي', icon: ClipboardList }],
+    items: [
+      { path: '/shipments', label: 'جميع الشحنات', icon: Ship, permission: 'shipments.index' },
+      {
+        path: '/shipments/my',
+        label: 'معاملاتي',
+        icon: ClipboardCheck,
+        permission: 'shipments.index',
+      },
+      {
+        path: '/daily-updates',
+        label: 'التحديث اليومي',
+        icon: ClipboardList,
+        permission: 'daily-updates.index',
+      },
+      {
+        path: '/clearance/reports',
+        label: 'التقارير',
+        icon: BarChart3,
+        permission: 'shipments.index',
+      },
+    ],
   },
   {
     id: 'clients',
     title: 'البيانات الأساسية',
     homeRoute: '/clients',
     items: [
-      { path: '/clients', label: 'العملاء', icon: Users },
-      { path: '/client-branches', label: 'العميل الفرعي', icon: GitBranch },
-      { path: '/suppliers', label: 'الموردون', icon: Building2 },
-      { path: '/agents', label: 'الوكلاء', icon: UserCheck },
-      { path: '/ports', label: 'الموانئ', icon: Anchor },
-      { path: '/terminals', label: 'المحطات', icon: Warehouse },
-      { path: '/attachment-names', label: 'أسماء المرفقات', icon: Paperclip },
-      { path: '/yard-service-rates', label: 'أسعار خدمات الساحات', icon: DollarSign },
+      { path: '/clients', label: 'العملاء', icon: Users, permission: 'clients.index' },
+      {
+        path: '/client-branches',
+        label: 'العميل الفرعي',
+        icon: GitBranch,
+        permission: 'sub-clients.index',
+      },
+      {
+        path: '/contracts',
+        label: 'العقود',
+        icon: FileText,
+        permission: 'contracts.index',
+      },
+      { path: '/countries', label: 'الدول', icon: Globe, permission: 'countries.index' },
+      { path: '/cities', label: 'المدن', icon: MapPin, permission: 'cities.index' },
+      { path: '/ports', label: 'الموانئ', icon: Anchor, permission: 'ports.index' },
+      { path: '/terminals', label: 'المحطات', icon: Warehouse, permission: 'terminals.index' },
+      {
+        path: '/shipping-lines',
+        label: 'خطوط الشحن',
+        icon: Ship,
+        permission: 'shipping-lines.index',
+      },
+      {
+        path: '/freight-forwarders',
+        label: 'وكلاء الشحن',
+        icon: Building2,
+        permission: 'freight-forwarders.index',
+      },
+      { path: '/agents', label: 'الوكلاء', icon: UserCheck, permission: 'agents.index' },
+      { path: '/suppliers', label: 'الموردون', icon: Building2, permission: 'suppliers.index' },
+      {
+        path: '/document-types',
+        label: 'أنواع المستندات',
+        icon: FileText,
+        permission: 'document-types.index',
+      },
+      {
+        path: '/charge-types',
+        label: 'أنواع الرسوم',
+        icon: Receipt,
+        permission: 'shipment-charge-types.index',
+      },
+      {
+        path: '/shipment-update-statuses',
+        label: 'حالات تحديث الشحنة',
+        icon: Tags,
+        permission: 'shipment-update-statuses.index',
+      },
+      {
+        path: '/yard-service-rates',
+        label: 'أسعار خدمات الساحات',
+        icon: DollarSign,
+        permission: 'yard-service-rates.index',
+      },
     ],
   },
   {
@@ -74,10 +140,22 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
     items: [
       { path: '/transport', label: 'نظرة عامة', icon: LayoutDashboard },
       {
-        path: '/transport/orders',
+        path: '/transport/requests',
         label: 'طلبات النقل',
         icon: ClipboardList,
+        permission: 'transport-requests.index',
+      },
+      {
+        path: '/transport/orders',
+        label: 'أوامر النقل',
+        icon: ClipboardList,
         permission: 'transport-orders.index',
+      },
+      {
+        path: '/transport/trips',
+        label: 'الرحلات',
+        icon: Route,
+        permission: 'transport-trips.index',
       },
       {
         path: '/transport/carriers',
@@ -97,37 +175,49 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         icon: Truck,
         permission: 'transport-vehicles.index',
       },
-      {
-        path: '/transport/locations',
-        label: 'المواقع',
-        icon: MapPin,
-        permission: 'transport-locations.index',
-      },
     ],
   },
   {
     id: 'yards',
     title: 'الساحات',
-    homeRoute: '/yards/dashboard',
+    homeRoute: '/yards',
     items: [
-      { path: '/yards/dashboard', label: 'لوحة القيادة', icon: LayoutDashboard },
-      { path: '/yards/inbound', label: 'حركة الدخول', icon: LogIn },
-      { path: '/yards/outbound', label: 'الخروج والفوترة', icon: LogOut },
-      { path: '/yards', label: 'الساحات والمواقع', icon: Warehouse },
-      { path: '/yard-entries', label: 'سجلات الدخول والخروج', icon: ClipboardList },
+      {
+        path: '/yards',
+        label: 'الساحات',
+        icon: Warehouse,
+        permission: 'yards.index',
+      },
+      {
+        path: '/yard-entries',
+        label: 'سجلات الدخول',
+        icon: ClipboardList,
+        permission: 'yard-entries.index',
+      },
     ],
-  },
-  {
-    id: 'container-extension',
-    title: 'تمديد الحاويات',
-    homeRoute: '/container-extension',
-    items: [{ path: '/container-extension', label: 'تمديد الحاويات', icon: Container }],
   },
   {
     id: 'finance',
     title: 'الحسابات',
     homeRoute: '/finance',
-    items: [{ path: '/finance', label: 'الحسابات', icon: Wallet }],
+    items: [
+      {
+        path: '/finance',
+        label: 'الحسابات',
+        icon: Wallet,
+        anyPermissions: [
+          'shipment-charges.index',
+          'shipment-charges.show',
+          'shipment-charges.store',
+          'shipment-charges.update',
+          'shipment-charges.destroy',
+          'payment-requests.index',
+          'payment-requests.show',
+          'payment-requests.store',
+          'payment-requests.update',
+        ],
+      },
+    ],
   },
   {
     id: 'admin',
@@ -147,6 +237,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         label: 'الصلاحيات',
         icon: KeyRound,
         permission: 'permissions.index',
+      },
+      {
+        path: '/departments',
+        label: 'الأقسام',
+        icon: Building2,
+        permission: 'departments.index',
       },
       { path: '/settings', label: 'الإعدادات', icon: Settings },
     ],
@@ -179,7 +275,12 @@ export function getModuleNav(moduleId: string | null): ModuleNavConfig | null {
 /** Filters out nav items the user lacks permission for (items with no `permission` are always visible). */
 export function filterNavItemsByPermission(
   items: ModuleNavItem[],
-  hasPermission: (permission: string) => boolean
+  hasPermission: (permission: string) => boolean,
+  hasAnyPermission: (permissions: string[]) => boolean
 ): ModuleNavItem[] {
-  return items.filter((item) => !item.permission || hasPermission(item.permission))
+  return items.filter(
+    (item) =>
+      (!item.permission || hasPermission(item.permission)) &&
+      (!item.anyPermissions || hasAnyPermission(item.anyPermissions))
+  )
 }

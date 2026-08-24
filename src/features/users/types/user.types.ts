@@ -1,5 +1,6 @@
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { Permission } from '@/features/permissions/types/permission.types'
+import type { UserDepartmentSummary } from '@/features/departments/types/department.type'
 
 export interface UserRole {
   id: number
@@ -9,7 +10,8 @@ export interface UserRole {
 /** Linked client company for portal users — null for employee accounts. */
 export interface UserLinkedClient {
   id: number
-  client_code: string
+  /** Backend UserResource uses `code` (not legacy `client_code`). */
+  code: string | null
   name: string
 }
 
@@ -23,6 +25,11 @@ export interface User extends BaseEntity {
   permissions: Permission[]
   /** Populated for client portal users; null for employees. */
   client?: UserLinkedClient | null
+  /** Organizational department FK — null for clients and unassigned existing employees. */
+  department_id: number | null
+  department: UserDepartmentSummary | null
+  /** Public storage URL from UserResource; null when no image is stored. */
+  profile_image_url: string | null
 }
 
 /** Filter employees vs client portal users on GET /users. */
@@ -31,6 +38,7 @@ export type UserTypeFilter = 'employee' | 'client'
 export interface UserListParams extends PaginationParams {
   user_type?: UserTypeFilter
   role?: string
+  department_id?: number
 }
 
 /**
@@ -42,6 +50,10 @@ export interface CreateUserInput {
   email: string
   password: string
   password_confirmation: string
+  user_type?: UserTypeFilter
+  /** Required by the API when `user_type=employee`. Omit for clients. */
+  department_id?: number
+  profile_image?: File
 }
 
 export interface UpdateUserInput {
@@ -50,6 +62,10 @@ export interface UpdateUserInput {
   password?: string
   password_confirmation?: string
   status?: 0 | 1
+  /** Employees only. Omitted = keep current. Must be an active department. */
+  department_id?: number
+  profile_image?: File
+  remove_profile_image?: boolean
 }
 
 export interface UpdateUserStatusInput {

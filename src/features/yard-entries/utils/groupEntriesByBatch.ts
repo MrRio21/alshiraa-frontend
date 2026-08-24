@@ -2,28 +2,24 @@ import { getEntrySlot, type YardEntry } from '../types/yardEntry.type'
 
 export interface EntryBatchGroup {
   key: string
-  batchReference: string | null
-  /** batch_reference when available, otherwise the single entry's own reference number. */
+  externalReference: string | null
+  /** external_reference when available, otherwise the single entry's own entry_number. */
   reference: string
   entries: YardEntry[]
   clientName: string
   clientId: number
   containerNumber: string | null
-  driverName: string | null
-  driverPhone: string | null
-  vehiclePlate: string | null
   goodsDescription: string | null
-  isHazardous: boolean
   latestDate: string
   hasActive: boolean
   allExited: boolean
 }
 
-/** Groups a flat list of yard entries into shipments by `batch_reference`. */
+/** Groups a flat list of yard entries into shipments by `external_reference`. */
 export function groupEntriesByBatch(entries: YardEntry[]): EntryBatchGroup[] {
   const map = new Map<string, YardEntry[]>()
   for (const entry of entries) {
-    const key = entry.batch_reference || `single-${entry.id}`
+    const key = entry.external_reference || `single-${entry.id}`
     const list = map.get(key)
     if (list) {
       list.push(entry)
@@ -36,28 +32,25 @@ export function groupEntriesByBatch(entries: YardEntry[]): EntryBatchGroup[] {
   for (const [key, list] of map) {
     const sorted = [...list].sort((a, b) => a.id - b.id)
     const first = sorted[0]
-    const containerNumber = sorted.find((e) => e.container?.container_number)?.container
-      ?.container_number
+    const containerNumber =
+      sorted.find((e) => e.shipment_container?.container_number)?.shipment_container
+        ?.container_number ?? null
 
     groups.push({
       key,
-      batchReference: first.batch_reference,
-      reference: first.batch_reference || first.entry_reference_number,
+      externalReference: first.external_reference,
+      reference: first.external_reference || first.entry_number,
       entries: sorted,
       clientName: first.client?.name_ar || first.client?.name || `#${first.client_id}`,
-      clientId: first.client_id,
-      containerNumber: containerNumber ?? null,
-      driverName: first.driver_name,
-      driverPhone: first.driver_phone,
-      vehiclePlate: first.vehicle_plate,
-      goodsDescription: first.goods_description,
-      isHazardous: sorted.some((e) => e.is_hazardous),
+      clientId: first.client_id ?? 0,
+      containerNumber,
+      goodsDescription: first.item_description,
       latestDate: sorted.reduce(
-        (max, e) => (e.entry_date > max ? e.entry_date : max),
-        first.entry_date
+        (max, e) => (e.entered_at > max ? e.entered_at : max),
+        first.entered_at
       ),
-      hasActive: sorted.some((e) => e.status === 0),
-      allExited: sorted.every((e) => e.status === 1),
+      hasActive: sorted.some((e) => e.status === 'active'),
+      allExited: sorted.every((e) => e.status === 'exited'),
     })
   }
 
@@ -65,12 +58,12 @@ export function groupEntriesByBatch(entries: YardEntry[]): EntryBatchGroup[] {
   return groups
 }
 
-/** Approximate number of billable days between entry_date and now (min 1). */
+/** Approximate number of billable days between entered_at and now (min 1). */
 export function estimateDaysSince(dateStr: string): number {
   const diff = Date.now() - new Date(dateStr).getTime()
   return Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)))
 }
 
 export function entrySlotLabel(entry: YardEntry): string {
-  return getEntrySlot(entry)?.slot_number ?? `#${entry.yard_slot_id}`
+  return getEntrySlot(entry)?.slot_code ?? `#${entry.yard_slot_id}`
 }

@@ -7,23 +7,16 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { useAuthStore } from '@/store/authStore'
 import { useTransportOrders } from '../../hooks/useTransportOrders'
 import {
-  TRANSPORT_BILLING_STATUS_FILTER_OPTIONS,
-  TRANSPORT_EXECUTION_TYPE_FILTER_OPTIONS,
   TRANSPORT_ORDER_SORT_OPTIONS,
   TRANSPORT_ORDER_STATUS_FILTER_OPTIONS,
 } from '../../constants/transportOrder.constants'
-import {
-  formatTransportDate,
-  getTransportOrderAvailableActions,
-} from '../../utils/transportOrder.helpers'
-import {
-  TransportBillingStatusBadge,
-  TransportOrderStatusBadge,
-} from './TransportOrderStatusBadge'
-import type { TransportOrderListParams } from '../../types/transportOrder.type'
+import { formatTransportMoney } from '../../utils/transportOrder.helpers'
+import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
+import type { TransportOrderListParams, TransportOrderStatus } from '../../types/transportOrder.type'
 
 export function TransportOrdersListPage() {
   const navigate = useNavigate()
@@ -31,11 +24,8 @@ export function TransportOrdersListPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
-  const [billingStatus, setBillingStatus] = useState('')
-  const [executionType, setExecutionType] = useState('')
-  const [clientId, setClientId] = useState('')
+  const [clientId, setClientId] = useState<number | null>(null)
   const [shipmentId, setShipmentId] = useState('')
-  const [readyOnly, setReadyOnly] = useState(false)
   const [sortBy, setSortBy] = useState('created_at')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
@@ -43,12 +33,9 @@ export function TransportOrdersListPage() {
     page,
     per_page: 10,
     search: search || undefined,
-    status: status !== '' ? Number(status) : undefined,
-    billing_status: billingStatus !== '' ? Number(billingStatus) : undefined,
-    execution_type: executionType !== '' ? Number(executionType) : undefined,
-    client_id: clientId ? Number(clientId) : undefined,
+    status: (status || undefined) as TransportOrderStatus | undefined,
+    client_id: clientId ?? undefined,
     shipment_id: shipmentId ? Number(shipmentId) : undefined,
-    ready: readyOnly || undefined,
     sort_by: sortBy,
     sort_dir: sortDir,
   }
@@ -56,15 +43,6 @@ export function TransportOrdersListPage() {
   const { data, isLoading, error } = useTransportOrders(params)
   const orders = getPaginatedItems(data)
   const total = getTotalCount(data)
-
-  const permissions = {
-    canView: hasPermission('transport-orders.show'),
-    canCreate: hasPermission('transport-orders.store'),
-    canUpdate: hasPermission('transport-orders.update'),
-    canAssign: hasPermission('transport-orders.assign'),
-    canCancel: hasPermission('transport-orders.cancel'),
-    canViewBilling: hasPermission('transport-orders.show'),
-  }
 
   if (error) {
     return (
@@ -79,14 +57,14 @@ export function TransportOrdersListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">طلبات النقل</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة طلبات النقل — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">أوامر النقل</h1>
+          <p className="text-slate-500 text-sm mt-0.5">إدارة أوامر النقل — {total} سجل</p>
         </div>
         <Can permission="transport-orders.store">
           <Link to="/transport/orders/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              طلب جديد
+              أمر جديد
             </button>
           </Link>
         </Can>
@@ -97,10 +75,10 @@ export function TransportOrdersListPage() {
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
-            placeholder="بحث برقم الطلب أو مرجع الشحنة..."
+            placeholder="البحث..."
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
+            onChange={(e) => {
+              setSearch(e.target.value)
               setPage(1)
             }}
           />
@@ -108,91 +86,52 @@ export function TransportOrdersListPage() {
         <select
           className="input max-w-[160px]"
           value={status}
-          onChange={(event) => {
-            setStatus(event.target.value)
+          onChange={(e) => {
+            setStatus(e.target.value)
             setPage(1)
           }}
         >
-          {TRANSPORT_ORDER_STATUS_FILTER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
+          {TRANSPORT_ORDER_STATUS_FILTER_OPTIONS.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
             </option>
           ))}
         </select>
-        <select
-          className="input max-w-[180px]"
-          value={billingStatus}
-          onChange={(event) => {
-            setBillingStatus(event.target.value)
-            setPage(1)
-          }}
-        >
-          {TRANSPORT_BILLING_STATUS_FILTER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <select
-          className="input max-w-[160px]"
-          value={executionType}
-          onChange={(event) => {
-            setExecutionType(event.target.value)
-            setPage(1)
-          }}
-        >
-          {TRANSPORT_EXECUTION_TYPE_FILTER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <input
-          className="input max-w-[120px]"
-          placeholder="معرّف العميل"
-          value={clientId}
-          onChange={(event) => {
-            setClientId(event.target.value)
-            setPage(1)
-          }}
-          dir="ltr"
-        />
-        <input
-          className="input max-w-[120px]"
-          placeholder="معرّف الشحنة"
-          value={shipmentId}
-          onChange={(event) => {
-            setShipmentId(event.target.value)
-            setPage(1)
-          }}
-          dir="ltr"
-        />
-        <label className="flex items-center gap-2 text-sm text-slate-600 whitespace-nowrap">
-          <input
-            type="checkbox"
-            checked={readyOnly}
-            onChange={(event) => {
-              setReadyOnly(event.target.checked)
+        <div className="min-w-[180px]">
+          <ClientSelect
+            value={clientId}
+            onChange={(id) => {
+              setClientId(id)
               setPage(1)
             }}
+            allowEmpty
+            emptyLabel="كل العملاء"
           />
-          جاهز فقط
-        </label>
+        </div>
+        <input
+          className="input max-w-[140px]"
+          placeholder="رقم الشحنة"
+          value={shipmentId}
+          onChange={(e) => {
+            setShipmentId(e.target.value)
+            setPage(1)
+          }}
+        />
         <select
           className="input max-w-[160px]"
           value={sortBy}
-          onChange={(event) => setSortBy(event.target.value)}
+          onChange={(e) => setSortBy(e.target.value)}
         >
-          {TRANSPORT_ORDER_SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
+          {TRANSPORT_ORDER_SORT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>
         <select
-          className="input max-w-[120px]"
+          className="input max-w-[100px]"
           value={sortDir}
-          onChange={(event) => setSortDir(event.target.value as 'asc' | 'desc')}
+          onChange={(e) => setSortDir(e.target.value as 'asc' | 'desc')}
         >
           <option value="desc">تنازلي</option>
           <option value="asc">تصاعدي</option>
@@ -204,94 +143,68 @@ export function TransportOrdersListPage() {
           <table className="w-full" dir="rtl">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">رقم الطلب</th>
+                <th className="table-header-cell">رقم الأمر</th>
                 <th className="table-header-cell">الشحنة</th>
-                <th className="table-header-cell">الحاوية</th>
                 <th className="table-header-cell">العميل</th>
-                <th className="table-header-cell">المسؤول</th>
-                <th className="table-header-cell">حالة الطلب</th>
-                <th className="table-header-cell">الفوترة</th>
-                <th className="table-header-cell">تاريخ الإنشاء</th>
-                <th className="table-header-cell w-32">الإجراءات</th>
+                <th className="table-header-cell">المسار</th>
+                <th className="table-header-cell">السعر</th>
+                <th className="table-header-cell">الحالة</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={9} />
+                <TableSkeleton rows={8} cols={6} />
               ) : orders.length === 0 ? (
                 <EmptyState
-                  title="لا توجد طلبات نقل"
-                  description="أنشئ طلب نقل جديد للبدء"
+                  title="لا توجد أوامر نقل"
+                  description="حوّل طلباً مقبولاً أو أنشئ أمراً مرتبطاً بطلب"
                   icon={ClipboardList}
-                  colSpan={9}
+                  colSpan={6}
                   action={
-                    permissions.canCreate
+                    hasPermission('transport-orders.store')
                       ? {
-                          label: 'إنشاء طلب',
+                          label: 'أمر جديد',
                           onClick: () => navigate('/transport/orders/create'),
                         }
                       : undefined
                   }
                 />
               ) : (
-                orders.map((order) => {
-                  const actions = getTransportOrderAvailableActions(order, permissions)
-                  return (
-                    <tr key={order.id} className="table-row">
-                      <td className="table-cell font-mono text-sm" dir="ltr">
+                orders.map((order) => (
+                  <tr key={order.id} className="table-row">
+                    <td className="table-cell font-mono text-sm" dir="ltr">
+                      <Link
+                        to={`/transport/orders/${order.id}`}
+                        className="text-navy-700 hover:underline"
+                      >
                         {order.order_number}
-                      </td>
-                      <td className="table-cell text-sm" dir="ltr">
-                        {order.shipment?.transaction_number ?? '—'}
-                      </td>
-                      <td className="table-cell text-sm" dir="ltr">
-                        {order.container?.container_number ?? '—'}
-                      </td>
-                      <td className="table-cell">{order.client?.name ?? '—'}</td>
-                      <td className="table-cell">{order.assigned_to_user?.name ?? '—'}</td>
-                      <td className="table-cell">
-                        <TransportOrderStatusBadge
-                          status={order.status}
-                          label={order.status_label}
-                        />
-                      </td>
-                      <td className="table-cell">
-                        <TransportBillingStatusBadge
-                          status={order.billing_status}
-                          label={order.billing_status_label}
-                        />
-                      </td>
-                      <td className="table-cell text-sm">{formatTransportDate(order.created_at)}</td>
-                      <td className="table-cell">
-                        <div className="flex items-center gap-1">
-                          {permissions.canView && (
-                            <Link to={`/transport/orders/${order.id}`}>
-                              <button
-                                type="button"
-                                className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
-                                title="عرض"
-                              >
-                                عرض
-                              </button>
-                            </Link>
-                          )}
-                          {actions.canEdit && (
-                            <Link to={`/transport/orders/${order.id}/edit`}>
-                              <button
-                                type="button"
-                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                                title="تعديل"
-                              >
-                                تعديل
-                              </button>
-                            </Link>
-                          )}
-                          {!permissions.canView && !actions.canEdit && '—'}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
+                      </Link>
+                    </td>
+                    <td className="table-cell text-sm" dir="ltr">
+                      {order.shipment?.shipment_number ??
+                        order.shipment?.transaction_number ??
+                        order.shipment_id ??
+                        '—'}
+                    </td>
+                    <td className="table-cell">
+                      {order.client?.name_ar ?? order.client?.name ?? '—'}
+                    </td>
+                    <td className="table-cell text-sm">
+                      {(order.pickup_city?.name_ar ?? '—') +
+                        ' ← ' +
+                        (order.delivery_city?.name_ar ?? '—')}
+                    </td>
+                    <td className="table-cell text-sm">
+                      {formatTransportMoney(order.customer_price, order.currency_code)}
+                    </td>
+                    <td className="table-cell">
+                      <TransportOrderStatusBadge
+                        status={order.status}
+                        label={order.status_label}
+                      />
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

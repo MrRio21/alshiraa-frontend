@@ -1,6 +1,6 @@
 # Logistics Flow ERP — Frontend Project Context
 
-> مرجع ثابت للمطورين. آخر مراجعة: 2026-07-14  
+> مرجع ثابت للمطورين. آخر مراجعة: 2026-07-28  
 > لا يُعدّل هذا الملف إلا عند تغيّرات معمارية أو عقد API جوهرية.
 
 ---
@@ -21,7 +21,7 @@
 | Backend | Laravel REST — `/api/v1` |
 | Auth | Sanctum Bearer token في `localStorage.auth_token` |
 
-**الحالة:** تحت التطوير النشط. أقوى الموديولات: **Shipments**, **Yards/Yard Entries**, **Clients/Agents**, **Ports/Terminals**. كثير من المودiولات stub أو service-only.
+**الحالة:** تحت التطوير النشط. أقوى الموديولات: **Shipments**, **Yards**, **Clients/Agents**, **Ports/Terminals**, **Transport** (Frontend V1). كثير من المودiولات stub أو service-only.
 
 ---
 
@@ -70,7 +70,7 @@ features/<name>/
 - **ملف واحد:** `src/routes/AppRoutes.tsx` — كل imports eager (لا lazy loading).
 - **`/`** → `DashboardPage` (module picker، بدون AppShell).
 - **باقي المسارات** → `ProtectedRoute` → `AppShell` → `<Outlet />`.
-- **`ProtectedRoute`** يدعم `allowedRoles` و `requiredPermission` لكن **غير مستخدم** حالياً — auth فقط.
+- **`ProtectedRoute`** يدعم `allowedRoles` و `requiredPermission` — **مستخدم** في Transport و Admin/Users/Roles.
 - **Sidebar نشط:** `src/components/layout/Sidebar.tsx` (module-based nav من `moduleNavigation.ts`).
 - **Sidebar قديم (orphan):** `features/dashboard/components/Sidebar.tsx` — فيه permission filtering لكن غير مستورد.
 
@@ -87,7 +87,7 @@ Login → POST /auth/login → token
 
 - **Super roles:** `admin`, `super-admin` — bypass كل الصلاحيات.
 - **Spatie permissions:** flat strings مثل `shipments.index`, `yards.store`.
-- **Enforcement:** ضعيف — routes/menus/buttons لا تفحص الصلاحيات فعلياً (ما عدا sidebar قديم غير مستخدم).
+- **Enforcement:** Transport + Admin/Users/Roles routes تستخدم `ProtectedRoute` + `<Can>`؛ باقي الموديولات ما زالت ضعيفة.
 
 ---
 
@@ -101,7 +101,9 @@ Fallback: `http://logistics.test/api/v1`
 
 Interceptor يفك `{ success, data, message, errors }` تلقائياً.
 
-**Postman reference:** `C:\Users\Rio\Herd\logistics\LogisticsFlowERP.postman_collection.json`
+**Postman reference:** `C:\Users\Rio\Herd\logistics\LogisticsFlowERP.postman_collection.json`  
+**Transport Backend handoff:** `C:\Users\Rio\Herd\logistics\docs\TRANSPORT_MODULE.md`  
+**Transport Frontend doc:** `docs/TRANSPORT_FRONTEND.md`
 
 ---
 
@@ -116,9 +118,10 @@ Interceptor يفك `{ success, data, message, errors }` تلقائياً.
 | yards, yard-entries, yard-service-rates | Fully integrated |
 | drivers | Partial (list only, endpoint Needs verification in Postman) |
 | master-data pages (suppliers, shipping-lines, freight-forwarders, shipment-statuses) | Service only — UI shell |
-| users, roles, permissions | Service only — UI shell |
+| users, roles, permissions | Routed with permission guards (Admin hub) |
 | customs | Hub (navigation cards) |
-| transport, finance, tasks, daily-updates, container-extension, admin | Stub |
+| transport | **Fully integrated (Frontend V1)** — see `docs/TRANSPORT_FRONTEND.md` |
+| finance, tasks, daily-updates, container-extension | Stub |
 | notifications | Orphan (no route) |
 | dashboard KPI widgets | Partial — hooks exist, UI not routed |
 
@@ -138,15 +141,16 @@ Interceptor يفك `{ success, data, message, errors }` تلقائياً.
 | Query keys | `src/lib/query-keys.ts` |
 | Yard enum labels | `src/features/yard-entries/types/yardEntry.type.ts` |
 | Shipment enum labels/colors | `src/features/shipments/utils/shipmentTableConstants.ts` |
+| Transport workflow + permissions | `src/features/transport/` |
 
 ---
 
 ## 9. Known Gaps & Risks
 
-- **Permissions** غير مفعّلة على routes/menus/actions.
-- **`/drivers`, `/dashboard/stats`, `/finance/stats`** — غير موجودة في Postman (Needs verification).
+- **Permissions** غير مفعّلة بالكامل على shipments/yards/clients (Transport و Admin مفعّلان).
+- **`/drivers`** (legacy module) منفصل عن **`/transport-drivers`** — لا تخلط بينهما.
 - **`users.api.ts`** يستخدم PATCH بينما Postman يوثّق PUT.
-- **لا tests** (unit/e2e/MSW).
+- **لا tests** (unit/e2e/MSW) — Transport verified via static audit + build.
 - **Bundle ~924KB** — لا code splitting.
 - **`date-fns`** مثبتة غير مستخدمة.
 - **`docs/CLOUD_YARDS_BRIEF.md`** قديم — Yards لم تعد stub.
@@ -160,9 +164,10 @@ Login → Dashboard (module picker) → Module sidebar
   → Customs hub → Shipments (create/edit/detail/tabs)
   → Clients → Client Branches → Agents
   → Yards (dashboard/inbound/outbound/entries/slots/rates)
+  → Transport (orders → trips → POD → expenses → billing readiness)
 ```
 
-**يتوقف عند:** Transport, Finance, Tasks, Daily Updates, Container Extension, Users/Roles admin UI, Reports.
+**يتوقف عند:** Finance, Tasks, Daily Updates, Container Extension, Reports.
 
 ---
 
@@ -170,8 +175,8 @@ Login → Dashboard (module picker) → Module sidebar
 
 ```bash
 npm run dev      # Vite dev server
-npm run build    # tsc && vite build (ينجح حالياً)
-npm run lint     # ESLint flat config
+npm run build    # tsc && vite build
+npm run lint     # ESLint flat config (no typecheck script — build runs tsc)
 npm run preview  # Production preview
 ```
 

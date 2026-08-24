@@ -1,35 +1,72 @@
-import { useForm } from 'react-hook-form'
+import { useState } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from 'react-router-dom'
-import { Loader2, ChevronLeft, UserCog } from 'lucide-react'
+import { Loader2, ChevronLeft, UserCog, Eye, EyeOff } from 'lucide-react'
 import { useCreateUser } from '../hooks/useUsers'
 import { createUserSchema, type CreateUserFormData } from '../schemas/user.schema'
+import type { CreateUserInput } from '../types/user.types'
+import { ProfileImageField } from './ProfileImageField'
+import { DepartmentSelect } from '@/features/departments/components/DepartmentSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getValidationErrors } from '@/lib/axios'
 
 const DEFAULTS: CreateUserFormData = {
   name: '',
   email: '',
   password: '',
   password_confirmation: '',
+  department_id: 0,
 }
 
 export function UserCreatePage() {
   const navigate = useNavigate()
   const { mutate: createUser, isPending } = useCreateUser()
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imageError, setImageError] = useState<string | undefined>()
+  const [showPassword, setShowPassword] = useState(false)
+  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false)
 
   const {
     register,
     handleSubmit,
+    control,
+    setError,
+    watch,
     formState: { errors },
   } = useForm<CreateUserFormData>({
     resolver: zodResolver(createUserSchema),
     defaultValues: DEFAULTS,
   })
 
+  const name = watch('name')
+
+  const applyServerErrors = (error: unknown) => {
+    const fieldErrors = getValidationErrors(error)
+    if (!fieldErrors) return
+    for (const [field, messages] of Object.entries(fieldErrors)) {
+      if (field === 'profile_image') {
+        setImageError(messages[0])
+        continue
+      }
+      setError(field as keyof CreateUserFormData, { type: 'server', message: messages[0] })
+    }
+  }
+
   const onSubmit = (data: CreateUserFormData) => {
-    createUser(data, { onSuccess: () => navigate('/users') })
+    setImageError(undefined)
+    const payload: CreateUserInput = {
+      name: data.name,
+      email: data.email,
+      password: data.password,
+      password_confirmation: data.password_confirmation,
+      user_type: 'employee',
+      department_id: data.department_id,
+    }
+    if (imageFile) payload.profile_image = imageFile
+    createUser(payload, { onSuccess: () => navigate('/users'), onError: applyServerErrors })
   }
 
   return (
@@ -74,11 +111,47 @@ export function UserCreatePage() {
               <Input {...register('email')} type="email" placeholder="user@example.com" dir="ltr" />
               {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
             </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>
+                القسم <span className="text-red-500">*</span>
+              </Label>
+              <Controller
+                name="department_id"
+                control={control}
+                render={({ field }) => (
+                  <DepartmentSelect
+                    value={field.value || null}
+                    onChange={(id) => field.onChange(id ?? 0)}
+                    allowEmpty
+                    emptyLabel="— اختر القسم —"
+                  />
+                )}
+              />
+              {errors.department_id && (
+                <p className="text-sm text-red-500">{errors.department_id.message}</p>
+              )}
+            </div>
             <div className="space-y-2">
               <Label>
                 كلمة المرور <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('password')} type="password" dir="ltr" autoComplete="new-password" />
+              <div className="relative">
+                <Input
+                  {...register('password')}
+                  type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
+                  autoComplete="new-password"
+                  className="pl-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
               {errors.password && (
                 <p className="text-sm text-red-500">{errors.password.message}</p>
               )}
@@ -87,15 +160,46 @@ export function UserCreatePage() {
               <Label>
                 تأكيد كلمة المرور <span className="text-red-500">*</span>
               </Label>
-              <Input
-                {...register('password_confirmation')}
-                type="password"
-                dir="ltr"
-                autoComplete="new-password"
-              />
+              <div className="relative">
+                <Input
+                  {...register('password_confirmation')}
+                  type={showPasswordConfirmation ? 'text' : 'password'}
+                  dir="ltr"
+                  autoComplete="new-password"
+                  className="pl-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasswordConfirmation((visible) => !visible)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label={
+                    showPasswordConfirmation ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'
+                  }
+                >
+                  {showPasswordConfirmation ? (
+                    <EyeOff className="h-5 w-5" />
+                  ) : (
+                    <Eye className="h-5 w-5" />
+                  )}
+                </button>
+              </div>
               {errors.password_confirmation && (
                 <p className="text-sm text-red-500">{errors.password_confirmation.message}</p>
               )}
+            </div>
+            <div className="md:col-span-2">
+              <ProfileImageField
+                name={name}
+                file={imageFile}
+                removeCurrent={false}
+                onFileChange={(file) => {
+                  setImageError(undefined)
+                  setImageFile(file)
+                }}
+                onRemoveCurrent={() => setImageFile(null)}
+                error={imageError}
+                disabled={isPending}
+              />
             </div>
           </div>
         </div>

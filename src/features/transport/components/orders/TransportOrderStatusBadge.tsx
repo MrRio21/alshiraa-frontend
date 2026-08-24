@@ -1,17 +1,12 @@
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import type { TransportOrderStatus } from '../../types/transportOrder.type'
 import {
-  TransportBillingStatus,
-  TransportOrderStatus,
-} from '../../types/transportOrder.type'
-import {
-  getTransportBillingStatusLabel,
-  getTransportBillingStatusVariant,
   getTransportOrderStatusLabel,
   getTransportOrderStatusVariant,
 } from '../../constants/transportOrder.constants'
 
 interface TransportOrderStatusBadgeProps {
-  status: TransportOrderStatus
+  status: TransportOrderStatus | string
   label?: string
 }
 
@@ -20,20 +15,6 @@ export function TransportOrderStatusBadge({ status, label }: TransportOrderStatu
     <StatusBadge
       variant={getTransportOrderStatusVariant(status)}
       label={label ?? getTransportOrderStatusLabel(status)}
-    />
-  )
-}
-
-interface TransportBillingStatusBadgeProps {
-  status: TransportBillingStatus
-  label?: string
-}
-
-export function TransportBillingStatusBadge({ status, label }: TransportBillingStatusBadgeProps) {
-  return (
-    <StatusBadge
-      variant={getTransportBillingStatusVariant(status)}
-      label={label ?? getTransportBillingStatusLabel(status)}
     />
   )
 }

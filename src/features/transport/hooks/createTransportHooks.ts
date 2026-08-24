@@ -26,11 +26,9 @@ interface CreateTransportHooksOptions<
   labels: {
     createSuccess: string
     updateSuccess: string
-    statusSuccess: string
     deleteSuccess: string
     createError: string
     updateError: string
-    statusError: string
     deleteError: string
   }
   supportsDelete?: boolean
@@ -95,23 +93,6 @@ export function createTransportHooks<
     })
   }
 
-  function useChangeStatus() {
-    const queryClient = useQueryClient()
-    return useMutation({
-      mutationFn: ({ id, status }: { id: number; status: number }) =>
-        service.changeStatus(id, { status }),
-      onSuccess: (updated) => {
-        queryClient.invalidateQueries({ queryKey: keys.lists() })
-        queryClient.setQueryData(keys.detail(updated.id), updated)
-        toast.success(labels.statusSuccess)
-      },
-      onError: (error: unknown) => {
-        if (shouldSkipMutationToast(error)) return
-        toast.error(getErrorMessage(error, labels.statusError))
-      },
-    })
-  }
-
   function useDelete() {
     const queryClient = useQueryClient()
     return useMutation({
@@ -133,7 +114,6 @@ export function createTransportHooks<
     useDetail,
     useCreate,
     useUpdate,
-    useChangeStatus,
     useDelete: supportsDelete ? useDelete : undefined,
   }
 }

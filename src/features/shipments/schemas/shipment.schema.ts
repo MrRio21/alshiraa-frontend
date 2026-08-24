@@ -1,87 +1,134 @@
 import { z } from 'zod'
 
-export const containerItemSchema = z.object({
-  id: z.number().optional(),
+export const shipmentContainerSchema = z.object({
+  id: z.number().int().positive().optional(),
   container_number: z
     .string()
-    .max(11, 'رقم الحاوية يجب ألا يتجاوز 11 حرفاً'),
-  goods_type: z.string().optional(),
-  weight_kg: z.number().optional(),
-  quantity: z.number().optional(),
-  from_city: z.string().optional(),
-  to_city: z.string().optional(),
-  temperature: z.number().optional(),
-  status: z.number().min(0).max(4).optional(),
-  vehicle_info: z.string().optional(),
-  driver_id: z.number().optional(),
-})
-
-export const shipmentSchema = z.object({
-  transaction_number: z.string().min(1, 'رقم المعاملة مطلوب'),
-  transaction_type: z.number().min(0).max(2),
-  shipment_type: z.number().min(0).max(2),
-  cargo_type: z.number().min(0).max(4),
-  transaction_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'تاريخ غير صالح'),
-  transaction_date_hijri: z.string().min(1, 'تاريخ المعاملة الهجري مطلوب'),
-
-  port_of_loading_id: z.number().min(1, 'ميناء التحميل مطلوب'),
-  port_of_entry_id: z.number().min(1, 'ميناء الوصول مطلوب'),
-  terminal_id: z.number().min(1).optional(),
-
-  bl_number: z.string().min(1, 'رقم البوليصة مطلوب'),
-  bayan_number: z.string().optional(),
-  bayan_date_gregorian: z.string().optional(),
-  bayan_date_hijri: z.string().optional(),
-
-  expected_arrival_date: z.string().optional(),
-  shipping_date: z.string().optional(),
-  do_expiry_date: z.string().optional(),
-
-  client_id: z.number().min(1, 'العميل مطلوب'),
-  sub_client_id: z.number().int().positive().nullable().optional(),
-  agent_id: z.number().min(1).optional(),
-  shipping_line_id: z.number().min(1).optional(),
-
-  gross_weight: z.number({ error: 'الوزن الإجمالي مطلوب' }).min(0, 'الوزن الإجمالي مطلوب'),
-  volume_cbm: z.number({ error: 'الحجم مطلوب' }).min(0, 'الحجم مطلوب'),
-  containers_count: z.number({ error: 'عدد الحاويات مطلوب' }).min(1, 'عدد الحاويات مطلوب'),
-  package_count: z.number().min(0).optional(),
-
-  shipment_status_id: z.number().min(1).optional(),
-  shipment_status: z.number().min(0).max(5).optional(),
-  clearance_status_id: z.number().min(1).optional(),
-  vessel_status_id: z.number().min(1).optional(),
-
-  customs_payment_status: z.number().min(0).max(2),
-  free_days: z.number().min(0).optional(),
-
-  notes: z.string().optional(),
-  assigned_to: z.number().min(1).optional(),
-  containers: z.array(containerItemSchema).optional(),
-})
-
-export type ShipmentFormData = z.infer<typeof shipmentSchema>
-export type ContainerItemData = z.infer<typeof containerItemSchema>
-/** @deprecated Use ShipmentFormData */
-export type ShipmentInput = ShipmentFormData
-
-// ── Standalone container schema (detail tab) ──────────────────────────────────
-
-export const containerSchema = containerItemSchema.extend({
-  container_number: z
-    .string()
+    .trim()
     .min(1, 'رقم الحاوية مطلوب')
-    .max(11, 'رقم الحاوية يجب ألا يتجاوز 11 حرفاً'),
+    .max(50, 'رقم الحاوية يجب ألا يتجاوز 50 حرفاً'),
+  container_size: z.string().max(20).optional().nullable(),
+  container_type: z.string().max(50).optional().nullable(),
+  seal_number: z.string().max(100).optional().nullable(),
+  gross_weight: z.number().min(0).nullable().optional(),
+  free_days: z.number().int().min(0).nullable().optional(),
+  last_free_day: z.string().optional().nullable(),
+  return_due_at: z.string().optional().nullable(),
+  current_status: z
+    .enum([
+      'registered',
+      'at_port',
+      'loaded',
+      'with_customer',
+      'empty',
+      'returned',
+      'closed',
+    ])
+    .optional(),
+  notes: z.string().optional().nullable(),
 })
 
-export type ContainerInput = z.infer<typeof containerSchema>
+export type ShipmentContainerFormInput = z.infer<typeof shipmentContainerSchema>
+/** @deprecated */
+export type ContainerInput = ShipmentContainerFormInput
+/** @deprecated */
+export const containerSchema = shipmentContainerSchema
+/** @deprecated */
+export const containerItemSchema = shipmentContainerSchema
+export type ContainerItemData = z.infer<typeof containerItemSchema>
 
-// ── Status log schema ─────────────────────────────────────────────────────────
+export const shipmentSchema = z
+  .object({
+    transaction_number: z
+      .string()
+      .min(1, 'رقم المعاملة مطلوب')
+      .max(100, 'رقم المعاملة يجب ألا يتجاوز 100 حرف'),
+    client_id: z.number().int().positive('العميل مطلوب'),
+    sub_client_id: z.number().int().positive().nullable().optional(),
+    operation_type: z.enum(['import', 'export', 'transit']),
+    shipment_mode: z.enum(['sea', 'air', 'land']),
+    cargo_form: z.enum([
+      'container',
+      'bulk',
+      'general_cargo',
+      'air_cargo',
+      'land_cargo',
+    ]),
+    bl_number: z
+      .string()
+      .trim()
+      .min(1, 'رقم البوليصة (B/L) مطلوب')
+      .max(100, 'رقم البوليصة يجب ألا يتجاوز 100 حرف'),
+    transaction_date: z.string().optional().nullable(),
+    port_of_loading_id: z.number().int().positive().nullable().optional(),
+    port_of_entry_id: z.number().int().positive().nullable().optional(),
+    terminal_id: z.number().int().positive().nullable().optional(),
+    supplier_id: z.number().int().positive().nullable().optional(),
+    freight_forwarder_id: z.number().int().positive().nullable().optional(),
+    agent_id: z.number().int().positive().nullable().optional(),
+    shipping_line_id: z.number().int().positive().nullable().optional(),
+    gross_weight: z.number().min(0).nullable().optional(),
+    net_weight: z.number().min(0).nullable().optional(),
+    packages_count: z.number().int().min(0).nullable().optional(),
+    containers_count: z.number().int().min(0).nullable().optional(),
+    volume_cbm: z.number().min(0).nullable().optional(),
+    expected_arrival_date: z.string().optional().nullable(),
+    shipping_date: z.string().optional().nullable(),
+    containers: z.array(shipmentContainerSchema).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const numbers = (data.containers ?? [])
+      .map((c) => c.container_number.trim().toLowerCase())
+      .filter(Boolean)
+    const seen = new Set<string>()
+    numbers.forEach((num, index) => {
+      if (seen.has(num)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['containers', index, 'container_number'],
+          message: 'رقم الحاوية مكرر داخل النموذج',
+        })
+      }
+      seen.add(num)
+    })
+  })
 
+export type ShipmentFormInput = z.infer<typeof shipmentSchema>
+/** @deprecated */
+export type ShipmentFormData = ShipmentFormInput
+/** @deprecated */
+export type ShipmentInput = ShipmentFormInput
+
+export const applyContractPriceSchema = z
+  .object({
+    client_contract_id: z.number().int().positive().nullable().optional(),
+    cargo_category: z.enum(['mixed_container', 'packages', 'bulk']),
+    container_count: z.number().int().min(1).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.cargo_category === 'mixed_container') {
+      if (data.container_count == null || data.container_count < 1) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['container_count'],
+          message: 'عدد الحاويات مطلوب لنوع الحاويات المختلطة',
+        })
+      }
+    } else if (data.container_count != null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['container_count'],
+        message: 'عدد الحاويات غير مسموح لهذا النوع',
+      })
+    }
+  })
+
+export type ApplyContractPriceFormInput = z.infer<typeof applyContractPriceSchema>
+
+/** @deprecated legacy status log — out of shipment-core scope */
 export const statusLogSchema = z.object({
-  status_type: z.string().min(1, 'نوع الحالة مطلوب'),
-  status_id: z.number({ error: 'الحالة مطلوبة' }).int().positive('الحالة مطلوبة'),
+  status_type: z.string().min(1),
+  status_id: z.number().int().positive(),
   notes: z.string().optional(),
 })
-
 export type StatusLogInput = z.infer<typeof statusLogSchema>

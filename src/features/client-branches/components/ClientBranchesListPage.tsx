@@ -10,15 +10,18 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EnglishNameCell } from '@/components/shared/EnglishNameCell'
+import { Can } from '@/components/shared/Can'
 
 export function ClientBranchesListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [clientId, setClientId] = useState<number | ''>('')
   const { data, isLoading, error } = useClientBranches({
     page,
     per_page: 10,
     search: search || undefined,
+    client_id: clientId === '' ? undefined : clientId,
   })
   const { data: clientsData } = useClients({ per_page: 100 })
   const { mutate: deleteClientBranch } = useDeleteClientBranch()
@@ -35,8 +38,7 @@ export function ClientBranchesListPage() {
     return map
   }, [clients])
 
-  const resolveClientName = (clientId: number) =>
-    clientNameMap.get(clientId) ?? `#${clientId}`
+  const resolveClientName = (id: number) => clientNameMap.get(id) ?? `#${id}`
 
   const handleDelete = (id: number, name: string) => {
     if (confirm(`هل أنت متأكد من حذف الفرع "${name}"؟`)) {
@@ -62,19 +64,21 @@ export function ClientBranchesListPage() {
             إدارة العملاء الفرعيين — {total} سجل
           </p>
         </div>
-        <Link to="/client-branches/create">
-          <button type="button" className="btn-primary">
-            <Plus className="w-4 h-4" />
-            إضافة عميل فرعي
-          </button>
-        </Link>
+        <Can permission="sub-clients.store">
+          <Link to="/client-branches/create">
+            <button type="button" className="btn-primary">
+              <Plus className="w-4 h-4" />
+              إضافة عميل فرعي
+            </button>
+          </Link>
+        </Can>
       </div>
 
-      <div className="card px-4 py-3">
-        <div className="relative max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <div className="card flex flex-col gap-3 px-4 py-3 sm:flex-row">
+        <div className="relative max-w-md flex-1">
+          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            className="input pr-9"
+            className="input w-full pr-9"
             placeholder="البحث بالاسم أو العميل..."
             value={search}
             onChange={(e) => {
@@ -83,6 +87,22 @@ export function ClientBranchesListPage() {
             }}
           />
         </div>
+        <select
+          className="input max-w-[240px]"
+          value={clientId}
+          onChange={(e) => {
+            setClientId(e.target.value === '' ? '' : Number(e.target.value))
+            setPage(1)
+          }}
+        >
+          <option value="">كل العملاء</option>
+          {clients.map((client) => (
+            <option key={client.id} value={client.id}>
+              {client.name || client.name_ar}
+              {client.code ? ` — ${client.code}` : ''}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="table-container">
@@ -115,15 +135,13 @@ export function ClientBranchesListPage() {
               ) : (
                 branches.map((branch) => (
                   <tr key={branch.id} className="table-row">
-                    <td className="table-cell font-mono text-sm text-slate-500">
-                      {branch.id}
-                    </td>
+                    <td className="table-cell font-mono text-sm text-slate-500">{branch.id}</td>
                     <td className="table-cell">
                       <Link
                         to={`/clients/${branch.client_id}`}
-                        className="text-navy-700 hover:underline font-medium"
+                        className="font-medium text-navy-700 hover:underline"
                       >
-                        {resolveClientName(branch.client_id)}
+                        {branch.client?.name || resolveClientName(branch.client_id)}
                       </Link>
                     </td>
                     <td className="table-cell font-medium">{branch.name}</td>
@@ -133,32 +151,40 @@ export function ClientBranchesListPage() {
                     </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1">
-                        <Link to={`/client-branches/${branch.id}`}>
+                        <Can permission="sub-clients.show">
+                          <Link to={`/client-branches/${branch.id}`}>
+                            <button
+                              type="button"
+                              className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
+                              title="عرض"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                          </Link>
+                        </Can>
+                        <Can permission="sub-clients.update">
+                          <Link to={`/client-branches/${branch.id}/edit`}>
+                            <button
+                              type="button"
+                              className="rounded-md p-1.5 text-blue-600 hover:bg-blue-50"
+                              title="تعديل"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          </Link>
+                        </Can>
+                        <Can permission="sub-clients.destroy">
                           <button
                             type="button"
-                            className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-                            title="عرض"
+                            onClick={() =>
+                              handleDelete(branch.id, branch.name || branch.name_ar)
+                            }
+                            className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
+                            title="حذف"
                           >
-                            <Eye className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
-                        </Link>
-                        <Link to={`/client-branches/${branch.id}/edit`}>
-                          <button
-                            type="button"
-                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                            title="تعديل"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(branch.id, branch.name)}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                          title="حذف"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        </Can>
                       </div>
                     </td>
                   </tr>

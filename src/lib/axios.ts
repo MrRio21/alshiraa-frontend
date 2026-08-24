@@ -117,8 +117,9 @@ axiosInstance.interceptors.response.use(
  * Extract the 422 validation errors map from a failed Axios error.
  */
 export function getValidationErrors(error: unknown): Record<string, string[]> | null {
-  if (!axios.isAxiosError<ApiEnvelope<null>>(error)) return null
-  return error.response?.data?.errors ?? null
+  if (!axios.isAxiosError(error)) return null
+  const data = error.response?.data as ApiEnvelope<null> | undefined
+  return data?.errors ?? null
 }
 
 /**

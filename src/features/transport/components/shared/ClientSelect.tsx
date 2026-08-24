@@ -31,7 +31,7 @@ export function ClientSelect({ value, onChange, disabled }: ClientSelectProps) {
       <option value="">{isLoading ? 'جارٍ التحميل...' : 'بدون عميل'}</option>
       {clients.map((client) => (
         <option key={client.id} value={client.id}>
-          {client.name_ar || client.name} ({client.client_code})
+                      {client.name_ar || client.name} ({client.code ?? client.id})
         </option>
       ))}
     </select>

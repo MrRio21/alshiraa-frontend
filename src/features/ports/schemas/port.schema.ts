@@ -1,12 +1,15 @@
 import { z } from 'zod'
-import { EntityStatus } from '@/features/master-data/types'
+
+export const PORT_TYPES = ['sea', 'air', 'land'] as const
 
 export const portSchema = z.object({
   code: z.string().min(1, 'كود الميناء مطلوب').max(50),
   name_ar: z.string().min(1, 'الاسم بالعربية مطلوب').max(255),
   name_en: z.string().max(255).optional().or(z.literal('')),
-  country: z.string().max(100).optional().or(z.literal('')),
-  status: z.nativeEnum(EntityStatus),
+  port_type: z.enum(PORT_TYPES),
+  country_id: z.number().int().positive('الدولة مطلوبة'),
+  city_id: z.number().int().positive().nullable().optional(),
+  is_active: z.boolean(),
 })
 
 export type PortFormInput = z.infer<typeof portSchema>

@@ -2,39 +2,30 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, Warehouse } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
-import { useTerminals } from '@/features/master-data/hooks/useTerminals'
-import { useDeleteTerminal } from '@/features/master-data/hooks/useTerminals'
+import { useTerminals, useDeleteTerminal } from '../hooks/useTerminals'
+import { PortSelect } from '@/features/ports/components/PortSelect'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { EnglishNameCell } from '@/components/shared/EnglishNameCell'
-import {
-  getPortFacilityType,
-  getPortFacilityIcon,
-  getPortFacilityLabel,
-} from '@/features/ports/utils/portFacilityType'
+import { Can } from '@/components/shared/Can'
+import { isEntityActive } from '@/features/master-data/utils/entityActive'
 
 export function TerminalsListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [portId, setPortId] = useState<number | null>(null)
   const { data, isLoading, error } = useTerminals({
     page,
     per_page: 10,
     search: search || undefined,
+    port_id: portId ?? undefined,
   })
   const { mutate: deleteTerminal } = useDeleteTerminal()
-
   const terminals = getPaginatedItems(data)
   const total = getTotalCount(data)
-
-  const handleDelete = (id: number, name: string) => {
-    if (confirm(`هل أنت متأكد من حذف "${name}"؟`)) {
-      deleteTerminal(id)
-    }
-  }
 
   if (error) {
     return (
@@ -49,21 +40,21 @@ export function TerminalsListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">المحطات (البوابات)</h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            إدارة محطات التفريغ والتخزين — {total} سجل
-          </p>
+          <h1 className="text-xl font-bold text-slate-800">المحطات</h1>
+          <p className="text-slate-500 text-sm mt-0.5">إدارة المحطات — {total} سجل</p>
         </div>
-        <Link to="/terminals/create">
-          <button type="button" className="btn-primary">
-            <Plus className="w-4 h-4" />
-            محطة جديدة
-          </button>
-        </Link>
+        <Can permission="terminals.store">
+          <Link to="/terminals/create">
+            <button type="button" className="btn-primary">
+              <Plus className="w-4 h-4" />
+              إضافة محطة
+            </button>
+          </Link>
+        </Can>
       </div>
 
-      <div className="card px-4 py-3">
-        <div className="relative max-w-md">
+      <div className="card px-4 py-3 flex flex-wrap gap-3 items-center">
+        <div className="relative max-w-md flex-1 min-w-[200px]">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
@@ -75,6 +66,17 @@ export function TerminalsListPage() {
             }}
           />
         </div>
+        <div className="w-56">
+          <PortSelect
+            value={portId}
+            onChange={(id) => {
+              setPortId(id)
+              setPage(1)
+            }}
+            allowEmpty
+            emptyLabel="كل الموانئ"
+          />
+        </div>
       </div>
 
       <div className="table-container">
@@ -82,24 +84,22 @@ export function TerminalsListPage() {
           <table className="w-full" dir="rtl">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">النوع</th>
                 <th className="table-header-cell">الكود</th>
                 <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">الاسم بالإنجليزي</th>
-                <th className="table-header-cell">الميناء التابع</th>
+                <th className="table-header-cell">الميناء</th>
                 <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-24">الإجراءات</th>
+                <th className="table-header-cell w-28">الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={7} />
+                <TableSkeleton rows={8} cols={5} />
               ) : terminals.length === 0 ? (
                 <EmptyState
                   title="لا توجد محطات"
-                  description="أضف محطة جديدة مرتبطة بميناء"
+                  description="أضف محطة مرتبطة بميناء"
                   icon={Warehouse}
-                  colSpan={7}
+                  colSpan={5}
                   action={{
                     label: 'إضافة محطة',
                     onClick: () => navigate('/terminals/create'),
@@ -107,77 +107,56 @@ export function TerminalsListPage() {
                 />
               ) : (
                 terminals.map((terminal) => {
-                  const portRef = terminal.port
-                  const facilityType = portRef
-                    ? getPortFacilityType(portRef)
-                    : 'sea'
-                  const FacilityIcon = getPortFacilityIcon(facilityType)
+                  const active = isEntityActive(terminal)
                   return (
                     <tr key={terminal.id} className="table-row">
-                      <td className="table-cell align-middle">
-                        <div className="flex items-center gap-2">
-                          <div
-                            className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
-                              facilityType === 'air' ? 'bg-sky-50' : 'bg-blue-50'
-                            }`}
-                          >
-                            <FacilityIcon
-                              className={`h-4 w-4 ${
-                                facilityType === 'air' ? 'text-sky-600' : 'text-blue-600'
-                              }`}
-                            />
+                      <td className="table-cell font-mono text-sm">{terminal.code ?? '—'}</td>
+                      <td className="table-cell">
+                        <div className="font-medium">{terminal.name_ar}</div>
+                        {terminal.name_en && (
+                          <div className="text-xs text-slate-400" dir="ltr">
+                            {terminal.name_en}
                           </div>
-                          <span className="text-xs text-slate-500">
-                            {getPortFacilityLabel(facilityType)}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="table-cell align-middle mono text-sm font-medium">
-                        {terminal.code || '—'}
-                      </td>
-                      <td className="table-cell align-middle font-medium">{terminal.name_ar}</td>
-                      <td className="table-cell align-middle">
-                        <EnglishNameCell value={terminal.name_en} />
-                      </td>
-                      <td className="table-cell align-middle text-sm">
-                        {terminal.port ? (
-                          <div>
-                            <span className="font-medium">{terminal.port.name_ar}</span>
-                            {terminal.port.code && (
-                              <span className="text-xs text-slate-400 mr-2 mono">
-                                ({terminal.port.code})
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="table-cell align-middle">
+                      <td className="table-cell">
+                        {terminal.port
+                          ? `${terminal.port.name_ar}${terminal.port.code ? ` (${terminal.port.code})` : ''}`
+                          : `#${terminal.port_id}`}
+                      </td>
+                      <td className="table-cell">
                         <StatusBadge
-                          variant={terminal.status === 1 ? 'success' : 'danger'}
-                          label={terminal.status === 1 ? 'نشط' : 'غير نشط'}
+                          variant={active ? 'success' : 'danger'}
+                          label={active ? 'نشط' : 'غير نشط'}
                         />
                       </td>
-                      <td className="table-cell align-middle">
+                      <td className="table-cell">
                         <div className="flex items-center gap-1">
-                          <Link to={`/terminals/${terminal.id}/edit`}>
+                          <Can permission="terminals.update">
+                            <Link to={`/terminals/${terminal.id}/edit`}>
+                              <button
+                                type="button"
+                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
+                                title="تعديل"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                            </Link>
+                          </Can>
+                          <Can permission="terminals.destroy">
                             <button
                               type="button"
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                              title="تعديل"
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                              title="حذف"
+                              onClick={() => {
+                                if (confirm(`حذف المحطة "${terminal.name_ar}"؟`)) {
+                                  deleteTerminal(terminal.id)
+                                }
+                              }}
                             >
-                              <Pencil className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4" />
                             </button>
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(terminal.id, terminal.name_ar)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                            title="حذف"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          </Can>
                         </div>
                       </td>
                     </tr>

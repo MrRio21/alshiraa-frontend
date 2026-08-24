@@ -46,7 +46,10 @@ function toFormValues(record?: ShipmentDailyUpdate | null): DailyUpdateFormData 
     clearance_status_id: record?.clearance_status_id ?? undefined,
     customs_payment_status: record?.customs_payment_status ?? undefined,
     customs_fees_amount: record?.customs_fees_amount ?? undefined,
-    delivery_order_status: record?.delivery_order_status ?? 0,
+    delivery_order_status:
+      record?.delivery_order_status === 'linked' || record?.delivery_order_status === 1 || record?.delivery_order_status === '1'
+        ? 1
+        : 0,
     delivery_order_expiry_date: record?.delivery_order_expiry_date ?? '',
     has_ground_rent: record?.has_ground_rent ?? false,
     ground_rent_amount: record?.ground_rent_amount ?? undefined,

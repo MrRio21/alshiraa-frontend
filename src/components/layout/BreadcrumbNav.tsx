@@ -1,12 +1,17 @@
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronLeft, Home } from 'lucide-react'
+import { getModuleIdFromPath, getModuleNav } from '@/config/moduleNavigation'
 
 const ROUTE_LABELS: Record<string, string> = {
   '': 'لوحة التحكم',
   shipments: 'الشحنات',
+  my: 'معاملاتي',
+  'follow-up': 'متابعة العملاء',
+  'daily-updates': 'التحديث اليومي',
   details: 'تفاصيل الشحنة',
   clients: 'العملاء',
   'client-branches': 'العميل الفرعي',
+  contracts: 'العقود',
   create: 'إضافة جديد',
   edit: 'تعديل',
   agents: 'الوكلاء',
@@ -19,9 +24,12 @@ const ROUTE_LABELS: Record<string, string> = {
   'freight-forwarders': 'وكلاء الشحن',
   'shipping-lines': 'شركات الشحن',
   'shipment-statuses': 'حالات الشحنات',
+  departments: 'الأقسام',
+  admin: 'الإدارة',
   users: 'المستخدمون',
   roles: 'الأدوار والصلاحيات',
   settings: 'الإعدادات',
+  clearance: 'التخليص',
   reports: 'التقارير',
 }
 
@@ -70,6 +78,18 @@ function resolveCurrentLabel(segments: string[]): string {
     return 'تفاصيل الفرع'
   }
 
+  if (segments[0] === 'departments' && last === 'create') {
+    return 'إضافة قسم جديد'
+  }
+
+  if (segments[0] === 'departments' && last === 'edit') {
+    return 'تعديل القسم'
+  }
+
+  if (segments[0] === 'shipments' && segments[1] === 'my' && segments[2] === 'follow-up') {
+    return 'متابعة العملاء'
+  }
+
   return ROUTE_LABELS[last] ?? last
 }
 
@@ -77,6 +97,9 @@ export function BreadcrumbNav() {
   const location = useLocation()
   const segments = location.pathname.split('/').filter(Boolean)
   const currentLabel = resolveCurrentLabel(segments)
+  const moduleNav = getModuleNav(getModuleIdFromPath(location.pathname))
+  const showAdminGroup =
+    moduleNav?.id === 'admin' && (segments[0] !== 'admin' || segments.length > 1)
 
   return (
     <nav className="flex items-center gap-2 text-sm">
@@ -86,6 +109,14 @@ export function BreadcrumbNav() {
       >
         <Home className="w-4 h-4" />
       </Link>
+      {showAdminGroup && (
+        <>
+          <ChevronLeft className="w-3 h-3 text-slate-300" />
+          <Link to="/admin" className="text-slate-500 hover:text-navy-700 transition-colors">
+            الإدارة
+          </Link>
+        </>
+      )}
       {segments.length > 0 && (
         <>
           <ChevronLeft className="w-3 h-3 text-slate-300" />

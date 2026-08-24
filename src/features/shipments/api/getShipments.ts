@@ -1,13 +1,11 @@
-import { createCrudService } from '@/lib/genericCrudService'
+import { shipmentService } from './shipmentService'
 import type { PaginatedResponse } from '@/types/api.type'
-import type { Shipment, ShipmentFilterParams } from '../types/shipment.type'
+import type { Shipment, ShipmentListParams } from '../types/shipment.type'
 
 export type GetShipmentsResponse = PaginatedResponse<Shipment>
 
-const shipmentService = createCrudService<Shipment>('/shipments')
-
 export const getShipments = async (
-  params?: ShipmentFilterParams
+  params?: ShipmentListParams
 ): Promise<GetShipmentsResponse> => {
   return shipmentService.getAll(params)
 }

@@ -1,16 +1,18 @@
 import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Warehouse } from 'lucide-react'
-import { useCreateYard } from '../hooks/useCreateYard'
-import { useUpdateYard } from '../hooks/useUpdateYard'
-import { useYard } from '../hooks/useYard'
+import { useCreateYard, useUpdateYard, useYard } from '../hooks/useYards'
 import { yardSchema, type YardFormInput } from '../schemas/yard.schema'
 import type { Yard, CreateYardInput, UpdateYardInput } from '../types/yard.type'
+import { CitySelect } from '@/features/cities/components/CitySelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { isEntityActive } from '@/features/master-data/utils/entityActive'
+
+const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
 interface FormSectionCardProps {
   icon: React.ReactNode
@@ -31,27 +33,33 @@ function FormSectionCard({ icon, title, children }: FormSectionCardProps) {
 }
 
 const CREATE_DEFAULTS: YardFormInput = {
+  code: '',
   name_ar: '',
   name_en: '',
-  location: '',
-  capacity: 0,
+  city_id: null,
+  is_active: true,
+  notes: '',
 }
 
 function toFormValues(yard: Yard): YardFormInput {
   return {
+    code: yard.code,
     name_ar: yard.name_ar,
     name_en: yard.name_en ?? '',
-    location: yard.location ?? '',
-    capacity: yard.capacity,
+    city_id: yard.city_id,
+    is_active: isEntityActive(yard),
+    notes: yard.notes ?? '',
   }
 }
 
 function toPayload(data: YardFormInput): CreateYardInput {
   return {
+    code: data.code,
     name_ar: data.name_ar,
     name_en: data.name_en || null,
-    location: data.location || null,
-    capacity: data.capacity,
+    city_id: data.city_id || null,
+    is_active: data.is_active,
+    notes: data.notes || null,
   }
 }
 
@@ -70,6 +78,7 @@ export function YardFormPage() {
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<YardFormInput>({
     resolver: zodResolver(yardSchema),
@@ -120,9 +129,6 @@ export function YardFormPage() {
           <h1 className="text-xl font-bold text-slate-800">
             {isEdit ? `تعديل: ${yard?.name_ar}` : 'إضافة ساحة جديدة'}
           </h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            {isEdit ? 'تحديث بيانات الساحة في النظام' : 'إدخال بيانات ساحة تخزين جديدة'}
-          </p>
         </div>
         <Link to="/yards">
           <Button variant="outline">العودة للقائمة</Button>
@@ -132,6 +138,25 @@ export function YardFormPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <FormSectionCard icon={<Warehouse className="h-5 w-5" />} title="بيانات الساحة">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>
+                الكود <span className="text-red-500">*</span>
+              </Label>
+              <Input {...register('code')} placeholder="YARD-JED-01" dir="ltr" className="font-mono" />
+              {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label>الحالة</Label>
+              <select
+                className={selectClassName}
+                {...register('is_active', {
+                  setValueAs: (v: string) => v === 'true',
+                })}
+              >
+                <option value="true">نشط</option>
+                <option value="false">غير نشط</option>
+              </select>
+            </div>
             <div className="space-y-2">
               <Label>
                 الاسم بالعربية <span className="text-red-500">*</span>
@@ -144,30 +169,29 @@ export function YardFormPage() {
             <div className="space-y-2">
               <Label>الاسم بالإنجليزية</Label>
               <Input {...register('name_en')} placeholder="Main Yard" dir="ltr" />
-              {errors.name_en && (
-                <p className="text-sm text-red-500">{errors.name_en.message}</p>
-              )}
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>الموقع</Label>
-              <Input {...register('location')} placeholder="جدة — المنطقة الصناعية" />
-              {errors.location && (
-                <p className="text-sm text-red-500">{errors.location.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>
-                السعة (عدد المواقع) <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                type="number"
-                min={1}
-                {...register('capacity', { valueAsNumber: true })}
-                placeholder="200"
+              <Label>المدينة</Label>
+              <Controller
+                name="city_id"
+                control={control}
+                render={({ field }) => (
+                  <CitySelect
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    allowEmpty
+                    emptyLabel="— اختياري —"
+                  />
+                )}
               />
-              {errors.capacity && (
-                <p className="text-sm text-red-500">{errors.capacity.message}</p>
-              )}
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>ملاحظات</Label>
+              <textarea
+                {...register('notes')}
+                rows={3}
+                className="w-full border rounded-md px-3 py-2 text-sm resize-none"
+              />
             </div>
           </div>
         </FormSectionCard>

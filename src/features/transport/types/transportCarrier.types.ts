@@ -1,8 +1,11 @@
-import type { BaseEntity, CreateInput, UpdateInput } from '@/types/api.type'
-import type { PaginationParams } from '@/types/api.type'
-import { EntityStatus } from '@/features/master-data/types'
+import type { BaseEntity, CreateInput, UpdateInput, PaginationParams } from '@/types/api.type'
 
-export { EntityStatus as TransportCarrierStatus }
+export interface TransportCitySummary {
+  id: number
+  name_ar?: string | null
+  name_en?: string | null
+  code?: string | null
+}
 
 export interface TransportCarrierSummary {
   id: number
@@ -20,22 +23,19 @@ export interface TransportCarrier extends BaseEntity {
   email: string | null
   cr_number: string | null
   vat_number: string | null
-  country: string | null
-  city: string | null
-  address: string | null
-  status: EntityStatus
-  status_label?: string
+  city_id: number | null
+  city?: TransportCitySummary | null
+  is_active: boolean
   drivers_count?: number
   vehicles_count?: number
 }
 
-export type CreateTransportCarrierInput = Omit<CreateInput<TransportCarrier>, 'status'> & {
-  status?: EntityStatus
-}
+export type CreateTransportCarrierInput = Omit<
+  CreateInput<TransportCarrier>,
+  'city' | 'drivers_count' | 'vehicles_count'
+>
 export type UpdateTransportCarrierInput = UpdateInput<TransportCarrier>
 
 export interface TransportCarrierListParams extends PaginationParams {
-  city?: string
-  /** active | inactive | all */
-  status?: string
+  city_id?: number
 }

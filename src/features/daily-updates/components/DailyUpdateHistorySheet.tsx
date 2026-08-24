@@ -9,7 +9,7 @@ import { useShipmentDailyUpdateHistory } from '../hooks/useDailyUpdates'
 import { ColoredBadge } from '@/features/shipments/components/ColoredBadge'
 import {
   CUSTOMS_PAYMENT_STATUS_BADGES,
-  DELIVERY_ORDER_STATUS_BADGES,
+  deliveryOrderStatusBadge,
   formatDailyUpdateDate,
   resolveLookupName,
 } from '../utils/dailyUpdateConstants'
@@ -66,7 +66,7 @@ export function DailyUpdateHistorySheet({
               entry.customs_payment_status != null
                 ? CUSTOMS_PAYMENT_STATUS_BADGES[entry.customs_payment_status]
                 : null
-            const deliveryCfg = DELIVERY_ORDER_STATUS_BADGES[entry.delivery_order_status]
+            const deliveryCfg = deliveryOrderStatusBadge(entry.delivery_order_status)
 
             return (
               <div

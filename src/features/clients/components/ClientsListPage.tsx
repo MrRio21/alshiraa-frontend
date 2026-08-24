@@ -18,14 +18,15 @@ import { useDeleteClient } from '../hooks/useDeleteClient'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { InvoiceType } from '@/features/master-data/types'
 import {
-  ClientStatus,
-  getClientStatusLabel,
-  getClientStatusStyle,
+  getClientActiveLabel,
+  getClientActiveStyle,
   getInvoiceTypeShortLabel,
+  parseCreditLimit,
 } from '../utils/clientEnums'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { Can } from '@/components/shared/Can'
 
 const INVOICE_STYLES: Record<InvoiceType, string> = {
   [InvoiceType.TaxInvoice]: 'bg-blue-100 text-blue-800',
@@ -33,29 +34,19 @@ const INVOICE_STYLES: Record<InvoiceType, string> = {
   [InvoiceType.Proforma]: 'bg-amber-100 text-amber-800',
 }
 
-function InvoiceBadge({ type, label }: { type: number; label?: string }) {
+function InvoiceBadge({ type }: { type: number }) {
   return (
     <span
       className={`px-2 py-0.5 rounded-full text-xs font-medium ${
         INVOICE_STYLES[type as InvoiceType] ?? 'bg-slate-100 text-slate-700'
       }`}
     >
-      {label ?? getInvoiceTypeShortLabel(type)}
+      {getInvoiceTypeShortLabel(type)}
     </span>
   )
 }
 
-function StatusBadge({ status, label }: { status: number; label?: string }) {
-  return (
-    <span
-      className={`px-2 py-0.5 rounded-full text-xs font-medium ${getClientStatusStyle(status)}`}
-    >
-      {label ?? getClientStatusLabel(status)}
-    </span>
-  )
-}
-
-type StatusFilter = '' | '1' | '0'
+type StatusFilter = '' | 'active' | 'inactive'
 
 export function ClientsListPage() {
   const navigate = useNavigate()
@@ -93,14 +84,16 @@ export function ClientsListPage() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-xl font-bold text-slate-800">قائمة العملاء</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة بيانات العملاء والشركات</p>
+          <p className="text-slate-500 text-sm mt-0.5">إدارة بيانات العملاء — {total} سجل</p>
         </div>
-        <Link to="/clients/create">
-          <button type="button" className="btn-primary">
-            <Plus className="w-4 h-4" />
-            عميل جديد
-          </button>
-        </Link>
+        <Can permission="clients.store">
+          <Link to="/clients/create">
+            <button type="button" className="btn-primary">
+              <Plus className="w-4 h-4" />
+              عميل جديد
+            </button>
+          </Link>
+        </Can>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -119,7 +112,7 @@ export function ClientsListPage() {
           </div>
           <div>
             <p className="text-2xl font-bold text-slate-800">
-              {clients.filter((c) => c.status === ClientStatus.Active).length}
+              {clients.filter((c) => c.is_active).length}
             </p>
             <p className="text-xs text-slate-500">نشطون (هذه الصفحة)</p>
           </div>
@@ -153,7 +146,7 @@ export function ClientsListPage() {
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9 w-full"
-            placeholder="البحث بكود العميل أو الاسم أو الهاتف..."
+            placeholder="البحث بالكود أو الاسم أو الهاتف..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -170,8 +163,8 @@ export function ClientsListPage() {
           }}
         >
           <option value="">كل الحالات</option>
-          <option value="1">نشط</option>
-          <option value="0">غير نشط</option>
+          <option value="active">نشط</option>
+          <option value="inactive">غير نشط</option>
         </select>
       </div>
 
@@ -186,130 +179,148 @@ export function ClientsListPage() {
                 <th className="table-header-cell">التواصل</th>
                 <th className="table-header-cell">الدولة</th>
                 <th className="table-header-cell">المالية</th>
+                <th className="table-header-cell">مسؤول المتابعة</th>
                 <th className="table-header-cell w-28">الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={7} />
+                <TableSkeleton rows={8} cols={8} />
               ) : clients.length === 0 ? (
                 <EmptyState
                   title="لا يوجد عملاء"
                   description="أضف عميلاً جديداً لبدء إدارة العلاقات التجارية"
                   icon={Users}
-                  colSpan={7}
+                  colSpan={8}
                   action={{
                     label: 'إضافة عميل جديد',
                     onClick: () => navigate('/clients/create'),
                   }}
                 />
               ) : (
-                clients.map((client) => (
-                  <tr key={client.id} className="table-row">
-                    <td className="table-cell align-top">
-                      <div className="font-bold text-navy-700 mono text-sm">
-                        {client.client_code}
-                      </div>
-                      <div className="mt-1.5">
-                        <InvoiceBadge
-                          type={client.invoice_type}
-                          label={client.invoice_type_label}
-                        />
-                      </div>
-                    </td>
-                    <td className="table-cell align-top">
-                      <div className="font-medium">{client.name}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">{client.name_ar}</div>
-                      {client.name_en && (
-                        <div className="text-xs text-slate-400 mt-0.5" dir="ltr">
-                          {client.name_en}
+                clients.map((client) => {
+                  const creditLimit = parseCreditLimit(client.credit_limit)
+                  return (
+                    <tr key={client.id} className="table-row">
+                      <td className="table-cell align-top">
+                        <div className="font-bold text-navy-700 mono text-sm">
+                          {client.code ?? '—'}
                         </div>
-                      )}
-                      {client.group_type && (
-                        <div className="text-xs text-slate-400 mt-1">{client.group_type}</div>
-                      )}
-                    </td>
-                    <td className="table-cell align-top">
-                      <StatusBadge status={client.status} label={client.status_label} />
-                    </td>
-                    <td className="table-cell align-top">
-                      <div className="space-y-1.5 text-sm">
-                        {client.phone ? (
-                          <div className="flex items-center gap-2" dir="ltr">
-                            <Phone className="h-3 w-3 text-slate-400 flex-shrink-0" />
-                            {client.phone}
+                        <div className="mt-1.5">
+                          <InvoiceBadge type={client.invoice_type ?? 0} />
+                        </div>
+                      </td>
+                      <td className="table-cell align-top">
+                        <div className="font-medium">{client.name || client.name_ar}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{client.name_ar}</div>
+                        {client.name_en && (
+                          <div className="text-xs text-slate-400 mt-0.5" dir="ltr">
+                            {client.name_en}
                           </div>
-                        ) : (
+                        )}
+                        {client.group_type && (
+                          <div className="text-xs text-slate-400 mt-1">{client.group_type}</div>
+                        )}
+                      </td>
+                      <td className="table-cell align-top">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${getClientActiveStyle(client.is_active)}`}
+                        >
+                          {getClientActiveLabel(client.is_active)}
+                        </span>
+                      </td>
+                      <td className="table-cell align-top">
+                        <div className="space-y-1.5 text-sm">
+                          {client.phone ? (
+                            <div className="flex items-center gap-2" dir="ltr">
+                              <Phone className="h-3 w-3 text-slate-400 flex-shrink-0" />
+                              {client.phone}
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                          {client.email && (
+                            <div className="flex items-center gap-2" dir="ltr">
+                              <Mail className="h-3 w-3 text-slate-400 flex-shrink-0" />
+                              {client.email}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="table-cell align-top text-sm">
+                        {client.country?.name_ar ?? (
                           <span className="text-slate-400">—</span>
                         )}
-                        {client.email && (
-                          <div className="flex items-center gap-2" dir="ltr">
-                            <Mail className="h-3 w-3 text-slate-400 flex-shrink-0" />
-                            {client.email}
+                      </td>
+                      <td className="table-cell align-top text-sm">
+                        <div className="space-y-1">
+                          <div className="flex justify-between gap-4">
+                            <span className="text-slate-500">حد الائتمان:</span>
+                            <span className="font-medium">
+                              {creditLimit != null
+                                ? `${creditLimit.toLocaleString('ar-SA')} ر.س`
+                                : '—'}
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="table-cell align-top text-sm">
-                      {client.country ?? <span className="text-slate-400">—</span>}
-                    </td>
-                    <td className="table-cell align-top text-sm">
-                      <div className="space-y-1">
-                        <div className="flex justify-between gap-4">
-                          <span className="text-slate-500">حد الائتمان:</span>
-                          <span className="font-medium">
-                            {client.credit_limit != null
-                              ? `${client.credit_limit.toLocaleString('ar-SA')} ر.س`
-                              : '—'}
-                          </span>
-                        </div>
-                        <div className="flex justify-between gap-4">
-                          <span className="text-slate-500">أيام:</span>
-                          <span className="font-medium">
-                            {client.credit_days ?? '—'}
-                          </span>
-                        </div>
-                        {client.vat_number && (
-                          <div className="text-xs text-slate-400" dir="ltr">
-                            VAT: {client.vat_number}
+                          <div className="flex justify-between gap-4">
+                            <span className="text-slate-500">أيام:</span>
+                            <span className="font-medium">{client.credit_days ?? '—'}</span>
                           </div>
+                          {client.tax_number && (
+                            <div className="text-xs text-slate-400" dir="ltr">
+                              VAT: {client.tax_number}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="table-cell align-top text-sm">
+                        {client.default_follow_up_user?.name ?? (
+                          <span className="text-slate-400">
+                            #{client.default_follow_up_user_id}
+                          </span>
                         )}
-                      </div>
-                    </td>
-                    <td className="table-cell align-top">
-                      <div className="flex items-center gap-1">
-                        <Link to={`/clients/${client.id}`}>
-                          <button
-                            type="button"
-                            className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-                            title="عرض"
-                          >
-                            <Eye className="h-4 w-4" />
-                          </button>
-                        </Link>
-                        <Link to={`/clients/${client.id}/edit`}>
-                          <button
-                            type="button"
-                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                            title="تعديل"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDelete(client.id, client.name || client.name_ar)
-                          }
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                          title="حذف"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      </td>
+                      <td className="table-cell align-top">
+                        <div className="flex items-center gap-1">
+                          <Can permission="clients.show">
+                            <Link to={`/clients/${client.id}`}>
+                              <button
+                                type="button"
+                                className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
+                                title="عرض"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                            </Link>
+                          </Can>
+                          <Can permission="clients.update">
+                            <Link to={`/clients/${client.id}/edit`}>
+                              <button
+                                type="button"
+                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                                title="تعديل"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                            </Link>
+                          </Can>
+                          <Can permission="clients.destroy">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDelete(client.id, client.name || client.name_ar)
+                              }
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                              title="حذف"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </Can>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>

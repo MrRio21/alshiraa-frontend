@@ -8,10 +8,9 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
-import { EntityStatus } from '@/features/master-data/types'
 import {
   useTransportCarriers,
-  useChangeTransportCarrierStatus,
+  useUpdateTransportCarrier,
   useDeleteTransportCarrier,
 } from '../../hooks/useTransportCarriers'
 import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
@@ -23,27 +22,25 @@ export function CarriersListPage() {
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [city, setCity] = useState('')
   const [status, setStatus] = useState('')
 
   const { data, isLoading, error } = useTransportCarriers({
     page,
     per_page: 10,
     search: search || undefined,
-    city: city || undefined,
     status: status || undefined,
   })
-  const { mutate: changeStatus } = useChangeTransportCarrierStatus()
+  const { mutate: updateCarrier } = useUpdateTransportCarrier()
   const { mutate: deleteCarrier } = useDeleteTransportCarrier()
 
   const carriers = getPaginatedItems(data)
   const total = getTotalCount(data)
 
-  const handleToggleStatus = (id: number, name: string, current: EntityStatus) => {
-    const next = current === EntityStatus.Active ? EntityStatus.Inactive : EntityStatus.Active
-    const verb = next === EntityStatus.Active ? 'تفعيل' : 'إيقاف'
+  const handleToggleActive = (id: number, name: string, isActive: boolean) => {
+    const next = !isActive
+    const verb = next ? 'تفعيل' : 'إيقاف'
     if (confirm(`هل تريد ${verb} شركة النقل "${name}"؟`)) {
-      changeStatus({ id, status: next })
+      updateCarrier({ id, data: { is_active: next } })
     }
   }
 
@@ -92,15 +89,6 @@ export function CarriersListPage() {
             }}
           />
         </div>
-        <input
-          className="input max-w-[160px]"
-          placeholder="المدينة"
-          value={city}
-          onChange={(e) => {
-            setCity(e.target.value)
-            setPage(1)
-          }}
-        />
         <select
           className="input max-w-[160px]"
           value={status}
@@ -172,18 +160,13 @@ export function CarriersListPage() {
                         </p>
                       )}
                     </td>
-                    <td className="table-cell">{carrier.city ?? '—'}</td>
-                    <td className="table-cell text-center">
-                      {carrier.drivers_count ?? '—'}
-                    </td>
-                    <td className="table-cell text-center">
-                      {carrier.vehicles_count ?? '—'}
-                    </td>
                     <td className="table-cell">
-                      <TransportEntityStatusBadge
-                        status={carrier.status}
-                        label={carrier.status_label}
-                      />
+                      {carrier.city?.name_ar ?? (carrier.city_id ? `#${carrier.city_id}` : '—')}
+                    </td>
+                    <td className="table-cell text-center">{carrier.drivers_count ?? '—'}</td>
+                    <td className="table-cell text-center">{carrier.vehicles_count ?? '—'}</td>
+                    <td className="table-cell">
+                      <TransportEntityStatusBadge isActive={carrier.is_active} />
                     </td>
                     <td className="table-cell">
                       <TransportRowActions
@@ -192,10 +175,9 @@ export function CarriersListPage() {
                         name={carrier.name_ar}
                         showPermission="transport-carriers.show"
                         updatePermission="transport-carriers.update"
-                        statusPermission="transport-carriers.status"
                         destroyPermission="transport-carriers.destroy"
                         onToggleStatus={() =>
-                          handleToggleStatus(carrier.id, carrier.name_ar, carrier.status)
+                          handleToggleActive(carrier.id, carrier.name_ar, carrier.is_active)
                         }
                         onDelete={() => handleDelete(carrier.id, carrier.name_ar)}
                       />

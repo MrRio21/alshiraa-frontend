@@ -23,13 +23,52 @@ function normalizeUser(raw: User): User {
     roles: normalizeUserRoleList(raw.roles),
     permissions: raw.permissions ?? [],
     client: raw.client ?? null,
+    department_id: raw.department_id ?? null,
+    department: raw.department ?? null,
+    profile_image_url: raw.profile_image_url ?? null,
   }
 }
 
+function appendFormValue(form: FormData, key: string, value: unknown) {
+  if (value === undefined || value === null) return
+  if (value instanceof File) {
+    form.append(key, value)
+    return
+  }
+  if (typeof value === 'boolean') {
+    form.append(key, value ? '1' : '0')
+    return
+  }
+  form.append(key, String(value))
+}
+
+function toFormData(data: Record<string, unknown>, method?: 'PUT'): FormData {
+  const form = new FormData()
+  if (method) form.append('_method', method)
+  for (const [key, value] of Object.entries(data)) {
+    if (key === 'profile_image' && !(value instanceof File)) continue
+    appendFormValue(form, key, value)
+  }
+  return form
+}
+
+function toJsonBody(data: Record<string, unknown>): Record<string, unknown> {
+  const body: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(data)) {
+    if (value === undefined || value instanceof File) continue
+    body[key] = value
+  }
+  return body
+}
+
 export const usersApi = {
-  getAll: async (params?: UserListParams): Promise<PaginatedResponse<User>> => {
+  getAll: async (
+    params?: UserListParams,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<PaginatedResponse<User>> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<User>>(API_ROUTES.users.list, {
       params,
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
     })
     const normalized = normalizePaginatedResponse(res.data)
     return { ...normalized, data: normalized.data.map(normalizeUser) }
@@ -41,12 +80,32 @@ export const usersApi = {
   },
 
   create: async (data: CreateUserInput): Promise<User> => {
-    const res = await axiosInstance.post<User>(API_ROUTES.auth.register, data)
+    if (data.profile_image instanceof File) {
+      const res = await axiosInstance.post<User>(
+        API_ROUTES.auth.register,
+        toFormData(data as unknown as Record<string, unknown>)
+      )
+      return normalizeUser(res.data)
+    }
+    const res = await axiosInstance.post<User>(
+      API_ROUTES.auth.register,
+      toJsonBody(data as unknown as Record<string, unknown>)
+    )
     return normalizeUser(res.data)
   },
 
   update: async (id: number, data: UpdateUserInput): Promise<User> => {
-    const res = await axiosInstance.put<User>(API_ROUTES.users.detail(id), data)
+    if (data.profile_image instanceof File) {
+      const res = await axiosInstance.post<User>(
+        API_ROUTES.users.detail(id),
+        toFormData(data as unknown as Record<string, unknown>, 'PUT')
+      )
+      return normalizeUser(res.data)
+    }
+    const res = await axiosInstance.put<User>(
+      API_ROUTES.users.detail(id),
+      toJsonBody(data as unknown as Record<string, unknown>)
+    )
     return normalizeUser(res.data)
   },
 

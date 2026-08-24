@@ -1,26 +1,31 @@
 import { z } from 'zod'
 
+/**
+ * Frontend validation aligned with Backend StoreClientRequest / UpdateClientRequest.
+ * Does NOT include legacy fields (`client_code`, `vat_number`, `cr_number`, `country`, `status`, `name`).
+ */
 export const clientSchema = z.object({
-  client_code: z.string().min(1, 'كود العميل مطلوب').max(100),
-  name: z.string().min(1, 'الاسم مطلوب').max(255),
-  name_ar: z.string().min(2, 'الاسم بالعربية مطلوب').max(255),
+  code: z.string().max(50).optional().or(z.literal('')),
+  user_id: z.number().int().positive().nullable().optional(),
+  name_ar: z.string().min(1, 'الاسم بالعربية مطلوب').max(255),
   name_en: z.string().max(255).optional().or(z.literal('')),
   group_type: z.string().max(100).optional().or(z.literal('')),
-  status: z.number().int().min(0).max(1),
-  invoice_type: z.number().int().min(0).max(2),
+  invoice_type: z.number().int().min(0),
+  commercial_registration: z.string().max(100).optional().or(z.literal('')),
+  tax_number: z.string().max(100).optional().or(z.literal('')),
+  cr_expiry_date: z.string().optional().or(z.literal('')),
   phone: z.string().max(50).optional().or(z.literal('')),
   email: z.string().email('بريد غير صالح').max(255).optional().or(z.literal('')),
-  vat_number: z.string().max(15).optional().or(z.literal('')),
-  cr_number: z.string().max(50).optional().or(z.literal('')),
-  cr_expiry_date: z.string().optional().or(z.literal('')),
   received_via: z.string().max(100).optional().or(z.literal('')),
   credit_limit: z.number().min(0).nullable().optional(),
-  credit_days: z.number().min(0).nullable().optional(),
-  country: z.string().max(100).optional().nullable().or(z.literal('')),
-  default_payment_responsibility: z.number().int().min(0).max(1),
-  default_agent_id: z.number().nullable().optional(),
+  credit_days: z.number().int().min(0).nullable().optional(),
+  country_id: z.number().int().positive().nullable().optional(),
+  default_payment_responsibility: z.number().int().min(0),
+  default_agent_id: z.number().int().positive().nullable().optional(),
+  default_follow_up_user_id: z.number().int().positive('مسؤول المتابعة مطلوب'),
   notes: z.string().optional().or(z.literal('')),
-  show_in_all_branches: z.boolean().nullable().optional(),
+  show_in_all_branches: z.boolean(),
+  is_active: z.boolean(),
 })
 
 export type ClientFormInput = z.infer<typeof clientSchema>

@@ -2,22 +2,25 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, Eye, Warehouse } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
-import { useYards } from '../hooks/useYards'
-import { useDeleteYard } from '../hooks/useDeleteYard'
+import { useYards, useDeleteYard } from '../hooks/useYards'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { Can } from '@/components/shared/Can'
 
 export function YardsListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [activeFilter, setActiveFilter] = useState<string>('active')
 
   const { data, isLoading, error } = useYards({
     page,
     per_page: 10,
     search: search || undefined,
+    ...(activeFilter === 'active' ? { is_active: true } : {}),
+    ...(activeFilter === 'inactive' ? { is_active: false } : {}),
   })
   const { mutate: deleteYard } = useDeleteYard()
 
@@ -46,20 +49,22 @@ export function YardsListPage() {
           <h1 className="text-xl font-bold text-slate-800">الساحات</h1>
           <p className="text-slate-500 text-sm mt-0.5">إدارة ساحات التخزين — {total} سجل</p>
         </div>
-        <Link to="/yards/new">
-          <button type="button" className="btn-primary">
-            <Plus className="w-4 h-4" />
-            إضافة ساحة
-          </button>
-        </Link>
+        <Can permission="yards.store">
+          <Link to="/yards/new">
+            <button type="button" className="btn-primary">
+              <Plus className="w-4 h-4" />
+              إضافة ساحة
+            </button>
+          </Link>
+        </Can>
       </div>
 
-      <div className="card px-4 py-3">
-        <div className="relative max-w-md">
+      <div className="card px-4 py-3 flex flex-wrap gap-3">
+        <div className="relative max-w-md flex-1 min-w-48">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
-            placeholder="البحث بالاسم أو الموقع..."
+            placeholder="البحث بالاسم أو الرمز..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -67,6 +72,18 @@ export function YardsListPage() {
             }}
           />
         </div>
+        <select
+          className="border rounded-md px-3 py-2 text-sm bg-background h-9"
+          value={activeFilter}
+          onChange={(e) => {
+            setActiveFilter(e.target.value)
+            setPage(1)
+          }}
+        >
+          <option value="active">نشط</option>
+          <option value="inactive">غير نشط</option>
+          <option value="all">الكل</option>
+        </select>
       </div>
 
       <div className="table-container">
@@ -75,10 +92,10 @@ export function YardsListPage() {
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell w-16">#</th>
-                <th className="table-header-cell">الاسم بالعربية</th>
-                <th className="table-header-cell">الاسم بالإنجليزية</th>
-                <th className="table-header-cell">الموقع</th>
-                <th className="table-header-cell text-center">السعة</th>
+                <th className="table-header-cell">الرمز</th>
+                <th className="table-header-cell">الاسم</th>
+                <th className="table-header-cell">المدينة</th>
+                <th className="table-header-cell text-center">الحالة</th>
                 <th className="table-header-cell w-28">الإجراءات</th>
               </tr>
             </thead>
@@ -100,50 +117,67 @@ export function YardsListPage() {
                 yards.map((yard) => (
                   <tr key={yard.id} className="table-row">
                     <td className="table-cell font-mono text-sm text-slate-500">{yard.id}</td>
-                    <td className="table-cell font-medium">{yard.name_ar}</td>
+                    <td className="table-cell font-mono text-sm" dir="ltr">
+                      {yard.code}
+                    </td>
                     <td className="table-cell">
-                      {yard.name_en ? (
-                        <span dir="ltr" className="text-slate-600">
+                      <div className="font-medium">{yard.name ?? yard.name_ar}</div>
+                      {yard.name_en && (
+                        <div className="text-xs text-slate-500" dir="ltr">
                           {yard.name_en}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">—</span>
+                        </div>
                       )}
                     </td>
                     <td className="table-cell text-slate-600">
-                      {yard.location || <span className="text-slate-400">—</span>}
+                      {yard.city?.name_ar ?? yard.city?.name ?? (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="table-cell text-center">
-                      <span className="font-medium text-navy-700">{yard.capacity}</span>
+                      <span
+                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                          yard.is_active
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {yard.is_active ? 'نشط' : 'غير نشط'}
+                      </span>
                     </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1">
-                        <Link to={`/yards/${yard.id}`}>
+                        <Can permission="yards.show">
+                          <Link to={`/yards/${yard.id}`}>
+                            <button
+                              type="button"
+                              className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
+                              title="عرض"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                          </Link>
+                        </Can>
+                        <Can permission="yards.update">
+                          <Link to={`/yards/${yard.id}/edit`}>
+                            <button
+                              type="button"
+                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
+                              title="تعديل"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          </Link>
+                        </Can>
+                        <Can permission="yards.destroy">
                           <button
                             type="button"
-                            className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-                            title="عرض"
+                            onClick={() => handleDelete(yard.id, yard.name_ar)}
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                            title="حذف"
                           >
-                            <Eye className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
-                        </Link>
-                        <Link to={`/yards/${yard.id}/edit`}>
-                          <button
-                            type="button"
-                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                            title="تعديل"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(yard.id, yard.name_ar)}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                          title="حذف"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        </Can>
                       </div>
                     </td>
                   </tr>

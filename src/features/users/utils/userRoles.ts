@@ -1,4 +1,4 @@
-import type { UserRole } from '../types/user.types'
+import type { User, UserRole } from '../types/user.types'
 
 type RoleBadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 
@@ -18,6 +18,12 @@ export function getRoleKey(role: UserRole | string, index: number): string {
   const name = getRoleName(role)
   const id = typeof role === 'string' ? index : role.id
   return `${id}-${name}`
+}
+
+/** Employees are users without the Spatie `client` role and without a linked client. */
+export function isEmployeeUser(user: User): boolean {
+  const hasClientRole = normalizeUserRoleList(user.roles).some((role) => role.name === 'client')
+  return !hasClientRole && !user.client
 }
 
 export function getRoleBadgeVariant(roleName: string): RoleBadgeVariant {

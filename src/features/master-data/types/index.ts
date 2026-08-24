@@ -1,6 +1,6 @@
 import type { BaseEntity, CreateInput, UpdateInput } from '@/types/api.type'
 
-// ── Integer Enums (stored as integers in the backend) ─────────────────────────
+// ── Integer Enums (still used by Transport / legacy consumers) ────────────────
 
 export enum InvoiceType {
   TaxInvoice = 0,
@@ -33,33 +33,19 @@ export enum ShipmentWorkflowStatus {
   Cancelled = 5,
 }
 
-// ── 1. FreightForwarder ───────────────────────────────────────────────────────
+// ── Re-exports from V5 feature modules ───────────────────────────────────────
 
-export interface FreightForwarder extends BaseEntity {
-  name_ar: string
-  name_en: string
-  email: string | null
-  status: EntityStatus
-}
+export type {
+  FreightForwarder,
+  CreateFreightForwarderInput,
+  UpdateFreightForwarderInput,
+} from '@/features/freight-forwarders/types/freightForwarder.type'
 
-export type CreateFreightForwarderInput = CreateInput<FreightForwarder>
-export type UpdateFreightForwarderInput = UpdateInput<FreightForwarder>
-
-// ── 2. Agent ─────────────────────────────────────────────────────────────────
-
-export interface Agent extends BaseEntity {
-  name_ar: string
-  name_en: string
-  email: string | null
-  phone: string | null
-  commission_rate: number | null
-  status: EntityStatus
-}
-
-export type CreateAgentInput = CreateInput<Agent>
-export type UpdateAgentInput = UpdateInput<Agent>
-
-// ── 3. Client (canonical definition in features/clients) ───────────────────
+export type {
+  Agent,
+  CreateAgentInput,
+  UpdateAgentInput,
+} from '@/features/agents/types/agent.type'
 
 export type {
   Client,
@@ -67,92 +53,44 @@ export type {
   UpdateClientInput,
 } from '@/features/clients/types/client.type'
 
-// ── 4. Supplier ──────────────────────────────────────────────────────────────
+export type {
+  Supplier,
+  CreateSupplierInput,
+  UpdateSupplierInput,
+} from '@/features/suppliers/types/supplier.type'
 
-export interface Supplier extends BaseEntity {
-  client_code: string | null
-  name_ar: string
-  name_en: string
-  phone: string | null
-  email: string | null
-  invoice_type: InvoiceType
-  default_payment_responsibility: PaymentResponsibility
-  vat_number: string | null
-  cr_number: string | null
-  cr_expiry_date: string | null
-  credit_limit: number | null
-  credit_days: number | null
-  country: string | null
-  city: string | null
-  district: string | null
-  street_name: string | null
-  building_number: string | null
-  postal_code: string | null
-  default_agent_id: number | null
-  show_in_all_branches: boolean
-  status: EntityStatus
-}
+export type {
+  Port,
+  CreatePortInput,
+  UpdatePortInput,
+  PortListParams,
+  PortType,
+} from '@/features/ports/types/port.type'
 
-export type CreateSupplierInput = CreateInput<Supplier>
-export type UpdateSupplierInput = UpdateInput<Supplier>
+export type {
+  Terminal,
+  CreateTerminalInput,
+  UpdateTerminalInput,
+  TerminalListParams,
+} from '@/features/terminals/types/terminal.type'
 
-// ── 5. Port ──────────────────────────────────────────────────────────────────
+export type {
+  ShippingLine,
+  CreateShippingLineInput,
+  UpdateShippingLineInput,
+} from '@/features/shipping-lines/types/shippingLine.type'
 
-export interface Port extends BaseEntity {
-  code: string
-  /** الاسم حسب locale الـ API — للعرض فقط */
-  name?: string
-  name_ar: string
-  name_en: string | null
-  country: string | null
-  status: EntityStatus
-}
-
-export type CreatePortInput = CreateInput<Port>
-export type UpdatePortInput = UpdateInput<Port>
-
-// ── 6. Terminal ───────────────────────────────────────────────────────────────
-
-export interface Terminal extends BaseEntity {
-  port_id: number
-  code: string | null
-  name?: string
-  name_ar: string
-  name_en: string | null
-  status: EntityStatus
-  /** Read-only — populated via eager load, not sent in create/update. */
-  port?: Pick<Port, 'id' | 'code' | 'name_ar' | 'name_en'>
-}
-
-export type CreateTerminalInput = Omit<CreateInput<Terminal>, 'port'>
-export type UpdateTerminalInput = Partial<CreateTerminalInput>
-
-// ── 7. ShippingLine ───────────────────────────────────────────────────────────
-
-export interface ShippingLine extends BaseEntity {
-  name_ar: string
-  name_en: string
-  status: EntityStatus
-}
-
-export type CreateShippingLineInput = CreateInput<ShippingLine>
-export type UpdateShippingLineInput = UpdateInput<ShippingLine>
-
-// ── 8. ShipmentStatus ────────────────────────────────────────────────────────
+// ── Legacy lookup stubs (not in Postman V5 Master Data) ───────────────────────
 
 export interface ShipmentStatus extends BaseEntity {
   name_ar: string
   name_en: string
-  /** Hex color code used for the status badge, e.g. "#22c55e". */
   color: string
-  /** Display order in the UI — lower = earlier in workflow. */
   order: number
 }
 
 export type CreateShipmentStatusInput = CreateInput<ShipmentStatus>
 export type UpdateShipmentStatusInput = UpdateInput<ShipmentStatus>
-
-// ── 9. ClearanceStatus ───────────────────────────────────────────────────────
 
 export interface ClearanceStatus extends BaseEntity {
   name_ar: string
@@ -163,8 +101,6 @@ export interface ClearanceStatus extends BaseEntity {
 
 export type CreateClearanceStatusInput = CreateInput<ClearanceStatus>
 export type UpdateClearanceStatusInput = UpdateInput<ClearanceStatus>
-
-// ── 10. VesselStatus ─────────────────────────────────────────────────────────
 
 export interface VesselStatus extends BaseEntity {
   name_ar: string

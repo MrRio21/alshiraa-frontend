@@ -1,18 +1,35 @@
-import { TransactionType } from '@/features/shipments/types/shipment.type'
 import { StatusBadge } from './StatusBadge'
+import type { OperationType } from '@/features/shipments/types/shipment.type'
+import { OPERATION_TYPE_LABELS } from '@/features/shipments/utils/shipmentLabels'
+import { TransactionType } from '@/features/shipments/types/shipment.type'
 
-const TRANSACTION_VARIANTS: Record<TransactionType, { label: string; variant: 'navy' | 'info' | 'warning' }> = {
-  [TransactionType.Import]: { label: 'استيراد', variant: 'navy' },
-  [TransactionType.Export]: { label: 'تصدير', variant: 'info' },
-  [TransactionType.Transit]: { label: 'ترانزيت', variant: 'warning' },
+const STRING_VARIANTS: Record<OperationType, { label: string; variant: 'navy' | 'info' | 'warning' }> = {
+  import: { label: OPERATION_TYPE_LABELS.import, variant: 'navy' },
+  export: { label: OPERATION_TYPE_LABELS.export, variant: 'info' },
+  transit: { label: OPERATION_TYPE_LABELS.transit, variant: 'warning' },
+}
+
+const LEGACY_MAP: Record<number, OperationType> = {
+  [TransactionType.Import]: 'import',
+  [TransactionType.Export]: 'export',
+  [TransactionType.Transit]: 'transit',
 }
 
 interface TransactionBadgeProps {
-  type: TransactionType
+  type: OperationType | TransactionType | number | string | null | undefined
 }
 
 export function TransactionBadge({ type }: TransactionBadgeProps) {
-  const config = TRANSACTION_VARIANTS[type] ?? { label: '—', variant: 'neutral' as const }
+  let key: OperationType | undefined
+  if (typeof type === 'string' && type in STRING_VARIANTS) {
+    key = type as OperationType
+  } else if (typeof type === 'number') {
+    key = LEGACY_MAP[type]
+  }
+
+  const config = key
+    ? STRING_VARIANTS[key]
+    : { label: '—', variant: 'neutral' as const }
 
   return <StatusBadge variant={config.variant} label={config.label} />
 }

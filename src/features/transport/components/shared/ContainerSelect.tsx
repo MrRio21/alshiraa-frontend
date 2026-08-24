@@ -44,7 +44,7 @@ export function ContainerSelect({ shipmentId, value, onChange, disabled }: Conta
       onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}
       disabled={disabled || isLoading}
     >
-      <option value="">{isLoading ? 'جارٍ التحميل...' : 'بدون حاوية'}</option>
+      <option value="">{isLoading ? 'جارٍ التحميل...' : '— اختر حاوية الشحنة —'}</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}

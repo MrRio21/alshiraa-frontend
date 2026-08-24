@@ -11,15 +11,10 @@ import {
 } from '../../hooks/useTransportDrivers'
 import { driverFormSchema, type DriverFormInput } from '../../schemas/driver.schema'
 import type { TransportDriver } from '../../types/transportDriver.types'
-import {
-  TransportDriverStatus,
-  TransportDriverType,
-} from '../../types/transportDriver.types'
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import {
   driverRequiresCarrier,
   TRANSPORT_DRIVER_TYPE_OPTIONS,
-  TRANSPORT_DRIVER_STATUS_OPTIONS,
 } from '../../utils/transportEnums'
 import { FormSectionCard } from '../shared/FormSectionCard'
 import { selectClassName } from '../shared/formUtils'
@@ -35,12 +30,10 @@ const CREATE_DEFAULTS: DriverFormInput = {
   name_en: '',
   phone: '',
   identity_number: '',
-  identity_expiry_date: '',
-  nationality: '',
   license_number: '',
   license_expiry_date: '',
-  driver_type: TransportDriverType.Company,
-  status: TransportDriverStatus.Available,
+  driver_type: 'company',
+  is_active: true,
 }
 
 function toFormValues(driver: TransportDriver): DriverFormInput {
@@ -51,16 +44,14 @@ function toFormValues(driver: TransportDriver): DriverFormInput {
     name_en: driver.name_en ?? '',
     phone: driver.phone ?? '',
     identity_number: driver.identity_number ?? '',
-    identity_expiry_date: driver.identity_expiry_date ?? '',
-    nationality: driver.nationality ?? '',
     license_number: driver.license_number ?? '',
-    license_expiry_date: driver.license_expiry_date,
+    license_expiry_date: driver.license_expiry_date ?? '',
     driver_type: driver.driver_type,
-    status: driver.status,
+    is_active: driver.is_active,
   }
 }
 
-function toPayload(data: DriverFormInput, includeStatus: boolean) {
+function toPayload(data: DriverFormInput) {
   const requiresCarrier = driverRequiresCarrier(data.driver_type)
   return {
     driver_code: data.driver_code,
@@ -68,13 +59,11 @@ function toPayload(data: DriverFormInput, includeStatus: boolean) {
     name_en: data.name_en || null,
     phone: data.phone || null,
     identity_number: data.identity_number || null,
-    identity_expiry_date: data.identity_expiry_date || null,
-    nationality: data.nationality || null,
     license_number: data.license_number || null,
-    license_expiry_date: data.license_expiry_date,
+    license_expiry_date: data.license_expiry_date || null,
     driver_type: data.driver_type,
     carrier_id: requiresCarrier ? (data.carrier_id ?? null) : null,
-    ...(includeStatus && data.status !== undefined ? { status: data.status } : {}),
+    is_active: data.is_active,
   }
 }
 
@@ -84,7 +73,9 @@ export function DriverFormPage() {
   const isEdit = !!id
   const driverId = id ? parseInt(id, 10) : 0
 
-  const { data: driver, isLoading: isLoadingDriver } = useTransportDriver(isEdit ? driverId : undefined)
+  const { data: driver, isLoading: isLoadingDriver } = useTransportDriver(
+    isEdit ? driverId : undefined
+  )
   const { mutate: createDriver, isPending: isCreating } = useCreateTransportDriver()
   const { mutate: updateDriver, isPending: isUpdating } = useUpdateTransportDriver()
   const isPending = isCreating || isUpdating
@@ -93,10 +84,9 @@ export function DriverFormPage() {
     register,
     handleSubmit,
     reset,
-    setError,
-    watch,
-    setValue,
     control,
+    watch,
+    setError,
     formState: { errors },
   } = useForm<DriverFormInput>({
     resolver: zodResolver(driverFormSchema),
@@ -104,19 +94,14 @@ export function DriverFormPage() {
   })
 
   const driverType = watch('driver_type')
+  const needsCarrier = driverRequiresCarrier(driverType)
 
   useEffect(() => {
     if (driver) reset(toFormValues(driver))
   }, [driver, reset])
 
-  useEffect(() => {
-    if (!driverRequiresCarrier(driverType)) {
-      setValue('carrier_id', null)
-    }
-  }, [driverType, setValue])
-
   const onSubmit = (data: DriverFormInput) => {
-    const payload = toPayload(data, isEdit)
+    const payload = toPayload(data)
     const onError = (error: unknown) => {
       const validationErrors = getValidationErrors(error)
       if (validationErrors) applyServerValidationErrors(validationErrors, setError)
@@ -183,10 +168,7 @@ export function DriverFormPage() {
               <Label>
                 نوع السائق <span className="text-red-500">*</span>
               </Label>
-              <select
-                {...register('driver_type', { valueAsNumber: true })}
-                className={selectClassName}
-              >
+              <select {...register('driver_type')} className={selectClassName}>
                 {TRANSPORT_DRIVER_TYPE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -194,28 +176,6 @@ export function DriverFormPage() {
                 ))}
               </select>
             </div>
-            {driverRequiresCarrier(driverType) && (
-              <div className="space-y-2 md:col-span-2">
-                <Label>
-                  شركة النقل <span className="text-red-500">*</span>
-                </Label>
-                <Controller
-                  name="carrier_id"
-                  control={control}
-                  render={({ field }) => (
-                    <CarrierSelect
-                      value={field.value}
-                      onChange={field.onChange}
-                      required
-                      activeOnly
-                    />
-                  )}
-                />
-                {errors.carrier_id && (
-                  <p className="text-sm text-red-500">{errors.carrier_id.message}</p>
-                )}
-              </div>
-            )}
             <div className="space-y-2">
               <Label>
                 الاسم بالعربية <span className="text-red-500">*</span>
@@ -232,22 +192,32 @@ export function DriverFormPage() {
               <Input {...register('phone')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>الجنسية</Label>
-              <Input {...register('nationality')} />
+              <Label>الحالة</Label>
+              <select
+                {...register('is_active', {
+                  setValueAs: (v) => v === true || v === 'true',
+                })}
+                className={selectClassName}
+              >
+                <option value="true">نشط</option>
+                <option value="false">غير نشط</option>
+              </select>
             </div>
-            {isEdit && (
-              <div className="space-y-2">
-                <Label>الحالة</Label>
-                <select
-                  {...register('status', { valueAsNumber: true })}
-                  className={selectClassName}
-                >
-                  {TRANSPORT_DRIVER_STATUS_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+            {needsCarrier && (
+              <div className="space-y-2 md:col-span-2">
+                <Label>
+                  شركة النقل <span className="text-red-500">*</span>
+                </Label>
+                <Controller
+                  name="carrier_id"
+                  control={control}
+                  render={({ field }) => (
+                    <CarrierSelect value={field.value} onChange={field.onChange} />
+                  )}
+                />
+                {errors.carrier_id && (
+                  <p className="text-sm text-red-500">{errors.carrier_id.message}</p>
+                )}
               </div>
             )}
           </div>
@@ -260,21 +230,12 @@ export function DriverFormPage() {
               <Input {...register('identity_number')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>تاريخ انتهاء الهوية</Label>
-              <Input {...register('identity_expiry_date')} type="date" dir="ltr" />
-            </div>
-            <div className="space-y-2">
               <Label>رقم الرخصة</Label>
               <Input {...register('license_number')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>
-                تاريخ انتهاء الرخصة <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('license_expiry_date')} type="date" dir="ltr" />
-              {errors.license_expiry_date && (
-                <p className="text-sm text-red-500">{errors.license_expiry_date.message}</p>
-              )}
+              <Label>تاريخ انتهاء الرخصة</Label>
+              <Input type="date" {...register('license_expiry_date')} />
             </div>
           </div>
         </FormSectionCard>

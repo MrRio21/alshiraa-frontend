@@ -16,8 +16,7 @@ import { Label } from '@/components/ui/label'
 
 interface YardOutboundExitModalProps {
   entries: YardEntry[]
-  defaultHandlingFee: number
-  defaultExtraFee: number
+  defaultServicesAmount: number
   onClose: () => void
   onDone: (result: { succeededIds: number[]; failedIds: number[] }) => void
 }
@@ -27,13 +26,10 @@ const toRequiredNum = (v: string) => (v === '' || Number.isNaN(Number(v)) ? 0 : 
 
 /**
  * Executes real per-entry checkouts entry-by-entry (`POST /yard-entries/{id}/exit` × N).
- * There is no batch-exit endpoint — each call is independent and its
- * success/failure is tracked separately, matching the backend's behaviour.
  */
 export function YardOutboundExitModal({
   entries,
-  defaultHandlingFee,
-  defaultExtraFee,
+  defaultServicesAmount,
   onClose,
   onDone,
 }: YardOutboundExitModalProps) {
@@ -48,30 +44,27 @@ export function YardOutboundExitModal({
   } = useForm<YardExitFormInput>({
     resolver: zodResolver(yardExitSchema),
     defaultValues: {
-      handling_fees: defaultHandlingFee,
-      extra_fees: defaultExtraFee,
-      condition_on_exit: 0,
+      services_amount: defaultServicesAmount,
+      condition_on_exit: '',
     },
   })
 
   useEffect(() => {
     reset({
-      handling_fees: defaultHandlingFee,
-      extra_fees: defaultExtraFee,
-      condition_on_exit: 0,
+      services_amount: defaultServicesAmount,
+      condition_on_exit: '',
     })
-  }, [defaultHandlingFee, defaultExtraFee, reset])
+  }, [defaultServicesAmount, reset])
 
   const onSubmit = async (data: YardExitFormInput) => {
     const payload: CreateYardExitInput = {
-      exit_date: data.exit_date || undefined,
-      grace_period_days: data.grace_period_days ?? null,
-      handling_fees: data.handling_fees,
-      extra_fees: data.extra_fees,
-      condition_on_exit: data.condition_on_exit as CreateYardExitInput['condition_on_exit'],
-      receiver_name: data.receiver_name || null,
-      receiver_phone: data.receiver_phone || null,
-      inspection_notes: data.inspection_notes || null,
+      exited_at: data.exited_at || undefined,
+      free_days_used: data.free_days_used ?? null,
+      storage_amount: data.storage_amount ?? null,
+      services_amount: data.services_amount ?? null,
+      condition_on_exit: data.condition_on_exit || null,
+      released_to_name: data.released_to_name || null,
+      released_to_phone: data.released_to_phone || null,
       notes: data.notes || null,
     }
 
@@ -92,21 +85,21 @@ export function YardOutboundExitModal({
       } else {
         failedIds.push(entry.id)
         failureMessages.push(
-          `${entry.entry_reference_number}: ${getErrorMessage(result.reason, 'فشل تسجيل الخروج')}`
+          `${entry.entry_number}: ${getErrorMessage(result.reason, 'فشل تسجيل الخروج')}`
         )
       }
     })
 
     const affectedYardIds = new Set<number>()
     for (const entry of entries) {
-      const yardId = getEntrySlot(entry)?.yard_id
-      if (yardId) affectedYardIds.add(yardId)
+      const yId = entry.yard_id ?? getEntrySlot(entry)?.yard_id
+      if (yId) affectedYardIds.add(yId)
     }
 
     queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
     queryClient.invalidateQueries({ queryKey: yardExitKeys.lists() })
-    for (const yardId of affectedYardIds) {
-      queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+    for (const yId of affectedYardIds) {
+      queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yId) })
     }
 
     if (succeededIds.length > 0) {
@@ -145,8 +138,7 @@ export function YardOutboundExitModal({
 
         <div className="px-6 pt-4">
           <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-500 mb-2">
-            سيتم تنفيذ الخروج لكل طلبية بشكل مستقل (طلب منفصل لكل رمز) — يمكن أن تنجح بعض الطلبيات
-            وتفشل أخرى.
+            سيتم تنفيذ الخروج لكل طلبية بشكل مستقل — يمكن أن تنجح بعض الطلبيات وتفشل أخرى.
           </div>
           <div className="flex flex-wrap gap-1.5 mb-2">
             {entries.map((e) => (
@@ -155,74 +147,57 @@ export function YardOutboundExitModal({
                 className="text-xs font-mono bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full"
                 dir="ltr"
               >
-                {e.entry_reference_number}
+                {e.entry_number}
               </span>
             ))}
           </div>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 pt-2 space-y-4">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>رسوم المناولة</Label>
+              <Label>رسوم الخدمات</Label>
               <Input
                 type="number"
                 step="0.01"
                 min={0}
-                {...register('handling_fees', { setValueAs: toRequiredNum })}
+                {...register('services_amount', { setValueAs: toRequiredNum })}
                 placeholder="0.00"
               />
             </div>
             <div className="space-y-2">
-              <Label>رسوم إضافية</Label>
-              <Input
-                type="number"
-                step="0.01"
-                min={0}
-                {...register('extra_fees', { setValueAs: toRequiredNum })}
-                placeholder="0.00"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>أيام السماح</Label>
+              <Label>أيام مجانية مستخدمة</Label>
               <Input
                 type="number"
                 min={0}
-                {...register('grace_period_days', { setValueAs: toOptionalNum })}
+                {...register('free_days_used', { setValueAs: toOptionalNum })}
                 placeholder="تلقائي"
               />
-              {errors.grace_period_days && (
-                <p className="text-sm text-red-500">{errors.grace_period_days.message}</p>
+              {errors.free_days_used && (
+                <p className="text-sm text-red-500">{errors.free_days_used.message}</p>
               )}
             </div>
           </div>
 
           <div className="space-y-2">
             <Label>حالة البضاعة عند الخروج</Label>
-            <select
-              {...register('condition_on_exit', { setValueAs: (v) => (v === '' ? 0 : Number(v)) })}
-              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
-            >
-              <option value="0">سليم</option>
-              <option value="1">تالف</option>
-              <option value="2">تلف جزئي</option>
-            </select>
+            <Input {...register('condition_on_exit')} placeholder="سليم / تالف..." />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>اسم المستلِم</Label>
-              <Input {...register('receiver_name')} placeholder="اسم المستلِم" />
+              <Input {...register('released_to_name')} placeholder="اسم المستلِم" />
             </div>
             <div className="space-y-2">
               <Label>رقم هاتف المستلِم</Label>
-              <Input {...register('receiver_phone')} placeholder="05xxxxxxxx" dir="ltr" />
+              <Input {...register('released_to_phone')} placeholder="05xxxxxxxx" dir="ltr" />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>ملاحظات الفحص</Label>
-            <Input {...register('inspection_notes')} placeholder="ملاحظات عند الخروج" />
+            <Label>ملاحظات</Label>
+            <Input {...register('notes')} placeholder="ملاحظات عند الخروج" />
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-2">

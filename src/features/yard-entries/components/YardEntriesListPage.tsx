@@ -2,16 +2,19 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Eye, Trash2, ClipboardList } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
-import { useYardEntries } from '../hooks/useYardEntries'
-import { useDeleteYardEntry } from '../hooks/useDeleteYardEntry'
+import { useYardEntries, useDeleteYardEntry } from '../hooks/useYardEntries'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { Can } from '@/components/shared/Can'
+import { getEntrySlot } from '../types/yardEntry.type'
 import {
   ENTRY_TYPE_LABELS,
   ENTRY_STATUS_LABELS,
   ENTRY_STATUS_COLORS,
+  ENTRY_TYPES,
+  ENTRY_STATUSES,
   type YardEntryStatus,
   type YardEntryType,
 } from '../types/yardEntry.type'
@@ -29,8 +32,8 @@ export function YardEntriesListPage() {
     page,
     per_page: 10,
     search: search || undefined,
-    status: statusFilter !== '' ? Number(statusFilter) : undefined,
-    entry_type: typeFilter !== '' ? Number(typeFilter) : undefined,
+    status: statusFilter !== '' ? (statusFilter as YardEntryStatus) : undefined,
+    entry_type: typeFilter !== '' ? (typeFilter as YardEntryType) : undefined,
   })
   const { mutate: deleteEntry } = useDeleteYardEntry()
 
@@ -59,12 +62,36 @@ export function YardEntriesListPage() {
           <h1 className="text-xl font-bold text-slate-800">سجلات الدخول</h1>
           <p className="text-slate-500 text-sm mt-0.5">إدارة عمليات الدخول والخروج — {total} سجل</p>
         </div>
-        <Link to="/yard-entries/new">
-          <button type="button" className="btn-primary">
-            <Plus className="w-4 h-4" />
-            تسجيل دخول جديد
-          </button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Can permission="yard-entries.store">
+            <Link to="/yards/inbound">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50"
+              >
+                دخول دفعة
+              </button>
+            </Link>
+          </Can>
+          <Can permission="yard-exits.store">
+            <Link to="/yards/outbound">
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50"
+              >
+                تسجيل خروج
+              </button>
+            </Link>
+          </Can>
+          <Can permission="yard-entries.store">
+            <Link to="/yard-entries/new">
+              <button type="button" className="btn-primary">
+                <Plus className="w-4 h-4" />
+                تسجيل دخول جديد
+              </button>
+            </Link>
+          </Can>
+        </div>
       </div>
 
       <div className="card px-4 py-3">
@@ -73,7 +100,7 @@ export function YardEntriesListPage() {
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               className="input pr-9 h-9 text-sm"
-              placeholder="البحث برقم المرجع..."
+              placeholder="البحث برقم السجل..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
@@ -90,9 +117,11 @@ export function YardEntriesListPage() {
             }}
           >
             <option value="">كل الحالات</option>
-            <option value="0">داخل الساحة</option>
-            <option value="1">خرج</option>
-            <option value="2">معلّق</option>
+            {ENTRY_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {ENTRY_STATUS_LABELS[status]}
+              </option>
+            ))}
           </select>
           <select
             className={selectClassName}
@@ -103,9 +132,11 @@ export function YardEntriesListPage() {
             }}
           >
             <option value="">كل الأنواع</option>
-            <option value="0">حاوية</option>
-            <option value="1">بضاعة</option>
-            <option value="2">مركبة</option>
+            {ENTRY_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {ENTRY_TYPE_LABELS[type]}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -116,7 +147,7 @@ export function YardEntriesListPage() {
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell w-16">#</th>
-                <th className="table-header-cell">رقم المرجع</th>
+                <th className="table-header-cell">رقم السجل</th>
                 <th className="table-header-cell">النوع</th>
                 <th className="table-header-cell">الموقع</th>
                 <th className="table-header-cell">العميل</th>
@@ -144,19 +175,19 @@ export function YardEntriesListPage() {
                   <tr key={entry.id} className="table-row">
                     <td className="table-cell font-mono text-sm text-slate-500">{entry.id}</td>
                     <td className="table-cell font-mono font-medium" dir="ltr">
-                      {entry.entry_reference_number}
+                      {entry.entry_number}
                     </td>
                     <td className="table-cell text-slate-600">
                       {ENTRY_TYPE_LABELS[entry.entry_type as YardEntryType]}
                     </td>
-                    <td className="table-cell font-mono text-sm text-slate-600">
-                      {entry.yardSlot?.slot_number ?? `#${entry.yard_slot_id}`}
+                    <td className="table-cell font-mono text-sm text-slate-600" dir="ltr">
+                      {getEntrySlot(entry)?.slot_code ?? `#${entry.yard_slot_id}`}
                     </td>
                     <td className="table-cell text-slate-600">
                       {entry.client?.name_ar ?? entry.client?.name ?? `#${entry.client_id}`}
                     </td>
                     <td className="table-cell text-sm text-slate-600" dir="ltr">
-                      {new Date(entry.entry_date).toLocaleDateString('ar-SA')}
+                      {new Date(entry.entered_at).toLocaleDateString('ar-SA')}
                     </td>
                     <td className="table-cell">
                       <span
@@ -167,25 +198,27 @@ export function YardEntriesListPage() {
                     </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1">
-                        <Link to={`/yard-entries/${entry.id}`}>
+                        <Can permission="yard-entries.show">
+                          <Link to={`/yard-entries/${entry.id}`}>
+                            <button
+                              type="button"
+                              className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
+                              title="عرض"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                          </Link>
+                        </Can>
+                        <Can permission="yard-entries.destroy">
                           <button
                             type="button"
-                            className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-                            title="عرض"
+                            onClick={() => handleDelete(entry.id, entry.entry_number)}
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                            title="حذف"
                           >
-                            <Eye className="h-4 w-4" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDelete(entry.id, entry.entry_reference_number)
-                          }
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                          title="حذف"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        </Can>
                       </div>
                     </td>
                   </tr>

@@ -18,10 +18,14 @@ import type {
 
 // ── Read hooks ────────────────────────────────────────────────────────────────
 
-export function useUsers(params?: UserListParams, options?: { enabled?: boolean }) {
+export function useUsers(
+  params?: UserListParams,
+  options?: { enabled?: boolean; skipGlobalErrorHandler?: boolean }
+) {
   return useQuery({
     queryKey: userKeys.list(params),
-    queryFn: () => usersApi.getAll(params),
+    queryFn: () =>
+      usersApi.getAll(params, { skipGlobalErrorHandler: options?.skipGlobalErrorHandler }),
     enabled: options?.enabled ?? true,
   })
 }
@@ -95,10 +99,11 @@ export function useUpdateUser() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateUserInput }) =>
       usersApi.update(id, data),
-    onSuccess: (updatedUser) => {
+    onSuccess: async (updatedUser) => {
       queryClient.invalidateQueries({ queryKey: userKeys.lists() })
       queryClient.refetchQueries({ queryKey: userKeys.lists() })
       queryClient.setQueryData(userKeys.detail(updatedUser.id), updatedUser)
+      await refreshAuthIfCurrentUser(queryClient, updatedUser.id)
       toast.success('تم تحديث بيانات المستخدم')
     },
     onError: (error: unknown) => {

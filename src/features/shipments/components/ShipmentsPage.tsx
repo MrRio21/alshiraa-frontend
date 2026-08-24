@@ -1,26 +1,45 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Download, Search, RotateCcw, AlertCircle } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { Button } from '@/components/ui/button'
-import { useShipments } from '../hooks/useShipments'
-import { useDeleteShipment } from '../hooks/useDeleteShipment'
+import { useShipments, useDeleteShipment } from '../hooks/useShipments'
 import { ShipmentTable } from './ShipmentTable'
 import { ShipmentStatsCards } from './ShipmentStatsCards'
 import { getPaginatedItems, getPageCount, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
+import { Can } from '@/components/shared/Can'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useClients } from '@/features/clients/hooks/useClients'
-import { useShipmentStatuses } from '@/features/master-data/hooks/useShipmentStatuses'
-import type { ShipmentFilterParams } from '../types/shipment.type'
-import { TransactionType, CargoType, ShipmentType, ShipmentWorkflowStatus } from '../types/shipment.type'
+import {
+  CARGO_FORM_LABELS,
+  CARGO_FORMS,
+  OPERATION_TYPE_LABELS,
+  OPERATION_TYPES,
+  SHIPMENT_MODE_LABELS,
+  SHIPMENT_MODES,
+  STAGE_LABELS,
+} from '../utils/shipmentLabels'
+import type { CargoForm, OperationType, ShipmentMode, ShipmentStage } from '../types/shipment.type'
+import { formatShipmentNumber } from '../utils/shipmentLabels'
+
+const STAGES: ShipmentStage[] = [
+  'operation',
+  'entry',
+  'follow_up',
+  'transport',
+  'yard',
+  'closure',
+  'closed',
+  'cancelled',
+]
 
 const EMPTY_FILTERS = {
   search: '',
-  transaction_type: '',
-  shipment_type: '',
-  shipment_status: '',
-  cargo_type: '',
-  shipment_status_id: '',
+  operation_type: '',
+  shipment_mode: '',
+  current_stage: '',
+  cargo_form: '',
   client_id: '',
 }
 
@@ -28,39 +47,37 @@ export function ShipmentsPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const debouncedSearch = useDebouncedValue(filters.search, 400)
 
-  const queryParams: ShipmentFilterParams = {
+  const { data, isLoading, isError, error, refetch } = useShipments({
     page,
     per_page: 10,
-    search: filters.search || undefined,
-    transaction_type: filters.transaction_type
-      ? (Number(filters.transaction_type) as TransactionType)
-      : undefined,
-    shipment_type: filters.shipment_type
-      ? (Number(filters.shipment_type) as ShipmentType)
-      : undefined,
-    shipment_status: filters.shipment_status
-      ? (Number(filters.shipment_status) as ShipmentWorkflowStatus)
-      : undefined,
-    cargo_type: filters.cargo_type ? (Number(filters.cargo_type) as CargoType) : undefined,
-    shipment_status_id: filters.shipment_status_id
-      ? Number(filters.shipment_status_id)
-      : undefined,
-    client_id: filters.client_id ? Number(filters.client_id) : undefined,
-  }
-
-  const { data, isLoading, isError, error, refetch } = useShipments(queryParams)
+    search: debouncedSearch || undefined,
+    sort_by: 'transaction_date',
+    sort_dir: 'desc',
+  })
   const { mutate: deleteShipment } = useDeleteShipment()
-
-  const listParams = { per_page: 100 }
-  const { data: clientsData } = useClients(listParams)
-  const { data: statusesData } = useShipmentStatuses(listParams)
+  const { data: clientsData } = useClients({ per_page: 100 })
+  const clients = getPaginatedItems(clientsData)
 
   const shipments = getPaginatedItems(data)
   const pageCount = getPageCount(data)
   const total = getTotalCount(data)
 
-  const activeFiltersCount = Object.values(filters).filter(Boolean).length
+  const visibleShipments = useMemo(() => {
+    return shipments.filter((s) => {
+      if (filters.operation_type && s.operation_type !== filters.operation_type) return false
+      if (filters.shipment_mode && s.shipment_mode !== filters.shipment_mode) return false
+      if (filters.current_stage && s.current_stage !== filters.current_stage) return false
+      if (filters.cargo_form && s.cargo_form !== filters.cargo_form) return false
+      if (filters.client_id && String(s.client_id) !== filters.client_id) return false
+      return true
+    })
+  }, [shipments, filters])
+
+  const activeFiltersCount = Object.entries(filters).filter(
+    ([key, value]) => key !== 'search' && Boolean(value)
+  ).length
 
   const resetFilters = () => {
     setFilters(EMPTY_FILTERS)
@@ -93,18 +110,20 @@ export function ShipmentsPage() {
             <Download className="w-4 h-4" />
             تصدير
           </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => navigate('/shipments/create')}
-          >
-            <Plus className="w-4 h-4" />
-            إضافة شحنة جديدة
-          </button>
+          <Can permission="shipments.store">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => navigate('/shipments/create')}
+            >
+              <Plus className="w-4 h-4" />
+              إضافة شحنة جديدة
+            </button>
+          </Can>
         </div>
       </div>
 
-      <ShipmentStatsCards shipments={shipments} totalCount={total} />
+      <ShipmentStatsCards shipments={visibleShipments} totalCount={total} />
 
       <div className="card px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -122,78 +141,65 @@ export function ShipmentsPage() {
           </div>
 
           <select
-            value={filters.transaction_type}
+            value={filters.operation_type}
             onChange={(e) => {
-              setFilters((f) => ({ ...f, transaction_type: e.target.value }))
+              setFilters((f) => ({ ...f, operation_type: e.target.value }))
               setPage(1)
             }}
             className="input w-[150px]"
           >
             <option value="">نوع المعاملة</option>
-            <option value="0">استيراد</option>
-            <option value="1">تصدير</option>
-            <option value="2">عبور</option>
+            {OPERATION_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {OPERATION_TYPE_LABELS[t as OperationType]}
+              </option>
+            ))}
           </select>
 
           <select
-            value={filters.shipment_type}
+            value={filters.shipment_mode}
             onChange={(e) => {
-              setFilters((f) => ({ ...f, shipment_type: e.target.value }))
+              setFilters((f) => ({ ...f, shipment_mode: e.target.value }))
               setPage(1)
             }}
             className="input w-[150px]"
           >
-            <option value="">نوع الشحنة</option>
-            <option value="0">ميناء بحري</option>
-            <option value="1">حدود برية</option>
-            <option value="2">مطار</option>
+            <option value="">وسيلة الشحن</option>
+            {SHIPMENT_MODES.map((m) => (
+              <option key={m} value={m}>
+                {SHIPMENT_MODE_LABELS[m as ShipmentMode]}
+              </option>
+            ))}
           </select>
 
           <select
-            value={filters.shipment_status}
+            value={filters.current_stage}
             onChange={(e) => {
-              setFilters((f) => ({ ...f, shipment_status: e.target.value }))
+              setFilters((f) => ({ ...f, current_stage: e.target.value }))
               setPage(1)
             }}
             className="input w-[150px]"
           >
-            <option value="">حالة سير العمل</option>
-            <option value="0">مسودة</option>
-            <option value="1">مؤكد</option>
-            <option value="2">في النقل</option>
-            <option value="3">وصل</option>
-            <option value="4">مغلق</option>
-            <option value="5">ملغى</option>
+            <option value="">المرحلة</option>
+            {STAGES.map((s) => (
+              <option key={s} value={s}>
+                {STAGE_LABELS[s]}
+              </option>
+            ))}
           </select>
 
           <select
-            value={filters.cargo_type}
+            value={filters.cargo_form}
             onChange={(e) => {
-              setFilters((f) => ({ ...f, cargo_type: e.target.value }))
+              setFilters((f) => ({ ...f, cargo_form: e.target.value }))
               setPage(1)
             }}
             className="input w-[150px]"
           >
-            <option value="">نوع البضاعة</option>
-            <option value="0">عام</option>
-            <option value="1">مبرد</option>
-            <option value="2">خطير</option>
-            <option value="3">FCL</option>
-            <option value="4">LCL</option>
-          </select>
-
-          <select
-            value={filters.shipment_status_id}
-            onChange={(e) => {
-              setFilters((f) => ({ ...f, shipment_status_id: e.target.value }))
-              setPage(1)
-            }}
-            className="input w-[150px]"
-          >
-            <option value="">الحالة</option>
-            {statusesData?.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name_ar}
+            <option value="">شكل الحمولة</option>
+            {CARGO_FORMS.map((c) => (
+              <option key={c} value={c}>
+                {CARGO_FORM_LABELS[c as CargoForm]}
               </option>
             ))}
           </select>
@@ -207,33 +213,36 @@ export function ShipmentsPage() {
             className="input w-[180px]"
           >
             <option value="">العميل</option>
-            {clientsData?.data?.map((c) => (
+            {clients.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name_ar}
+                {c.name_ar || c.name}
               </option>
             ))}
           </select>
 
-          <button type="button" className="btn-secondary btn-sm" onClick={resetFilters}>
-            <RotateCcw className="w-4 h-4" />
-            إعادة ضبط
-          </button>
-
           {activeFiltersCount > 0 && (
-            <span className="badge badge-primary">{activeFiltersCount} فلتر نشط</span>
+            <button type="button" className="btn-ghost btn-sm" onClick={resetFilters}>
+              إعادة ضبط
+              <span className="mr-1 text-xs text-navy-700">{activeFiltersCount} فلتر نشط</span>
+            </button>
           )}
         </div>
       </div>
 
       <ShipmentTable
-        data={shipments}
+        data={visibleShipments}
         isLoading={isLoading}
         pageCount={pageCount}
         currentPage={page}
         onView={(id) => navigate(`/shipments/${id}`)}
         onEdit={(id) => navigate(`/shipments/${id}/edit`)}
         onDelete={(id) => {
-          if (confirm('هل أنت متأكد من حذف هذه الشحنة؟')) {
+          const row = visibleShipments.find((s) => s.id === id)
+          if (
+            confirm(
+              `هل أنت متأكد من حذف هذه الشحنة؟${row ? ` (${formatShipmentNumber(row)})` : ''}`
+            )
+          ) {
             deleteShipment(id)
           }
         }}

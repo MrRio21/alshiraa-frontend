@@ -1,4 +1,4 @@
-import type { DailyUpdateFilterState } from '../types/dailyUpdate.type'
+import type { DailyUpdateDoStatus, DailyUpdateFilterState } from '../types/dailyUpdate.type'
 
 export const CUSTOMS_PAYMENT_STATUS_BADGES: Record<
   number,
@@ -15,6 +15,11 @@ export const DELIVERY_ORDER_STATUS_BADGES: Record<
 > = {
   0: { bg: 'bg-orange-100', text: 'text-orange-700', label: 'غير مربوط' },
   1: { bg: 'bg-teal-100', text: 'text-teal-700', label: 'مربوط' },
+}
+
+export function deliveryOrderStatusBadge(value: DailyUpdateDoStatus | null | undefined) {
+  const linked = value === 'linked' || value === 1 || value === '1'
+  return DELIVERY_ORDER_STATUS_BADGES[linked ? 1 : 0]
 }
 
 export function formatDailyUpdateDate(date: string | null | undefined): string {

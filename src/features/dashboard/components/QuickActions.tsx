@@ -28,7 +28,7 @@ const actions: QuickAction[] = [
   {
     label: 'تقرير الشهر',
     icon: FileText,
-    href: '/reports',
+    href: '/clearance/reports',
     color: 'bg-white border border-slate-200',
     textColor: 'text-slate-700',
   },

@@ -10,6 +10,7 @@ export const createUserSchema = z
     email: emailField,
     password: passwordField,
     password_confirmation: z.string().min(1, 'تأكيد كلمة المرور مطلوب'),
+    department_id: z.number().int().positive('القسم مطلوب'),
   })
   .refine((d) => d.password === d.password_confirmation, {
     message: 'كلمتا المرور غير متطابقتين',
@@ -25,6 +26,7 @@ export const updateUserSchema = z
     password: z.string().min(8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل').optional().or(z.literal('')),
     password_confirmation: z.string().optional().or(z.literal('')),
     status: z.union([z.literal(0), z.literal(1)]),
+    department_id: z.number().int().positive().nullable().optional(),
   })
   .refine(
     (d) => {

@@ -1,51 +1,95 @@
-import type { InvoiceType, PaymentResponsibility } from '@/features/master-data/types'
+import type { BaseEntity, PaginationParams } from '@/types/api.type'
+import type { Country } from '@/features/countries/types/country.type'
+
+/** Linked portal user summary on a Client (when `user_id` is set). */
+export interface ClientLinkedUser {
+  id: number
+  name: string
+  email: string
+}
+
+/** Default follow-up officer summary. */
+export interface ClientFollowUpUser {
+  id: number
+  name: string
+  email: string
+}
 
 export interface ClientDefaultAgent {
   id: number
+  code?: string
+  name?: string
   name_ar: string
   name_en: string | null
 }
 
-export interface Client {
-  id: number
-  client_code: string
+/**
+ * Client resource — Backend V5 `ClientResource`
+ * (business fields restored + V5 follow-up / portal user / is_active).
+ *
+ * `name` is a locale-derived accessor from the backend (HasLocalizedNames).
+ * It is read-only and must NOT be sent in create/update payloads.
+ */
+export interface Client extends BaseEntity {
+  code: string | null
+  user_id: number | null
+  user?: ClientLinkedUser | null
+  /** Locale-resolved display name (read-only accessor). */
   name: string
   name_ar: string
   name_en: string | null
   group_type: string | null
-  invoice_type: InvoiceType
-  invoice_type_label: string
+  invoice_type: number
   phone: string | null
   email: string | null
-  vat_number: string | null
-  cr_number: string | null
+  tax_number: string | null
+  commercial_registration: string | null
   cr_expiry_date: string | null
   received_via: string | null
-  credit_limit: number | null
+  /** Decimal cast may arrive as string from API. */
+  credit_limit: number | string | null
   credit_days: number | null
-  country: string | null
-  default_payment_responsibility: PaymentResponsibility
-  default_payment_responsibility_label: string
+  country_id: number | null
+  country?: Pick<Country, 'id' | 'iso2' | 'name' | 'name_ar' | 'name_en'> | null
+  default_payment_responsibility: number
   default_agent_id: number | null
-  default_agent: ClientDefaultAgent | null
+  default_agent?: ClientDefaultAgent | null
+  default_follow_up_user_id: number
+  default_follow_up_user?: ClientFollowUpUser | null
   notes: string | null
-  show_in_all_branches: boolean | null
-  status: number
-  status_label: string
+  show_in_all_branches: boolean
   is_active: boolean
-  created_at: string
-  updated_at: string
 }
 
-type ClientReadOnlyFields =
-  | 'id'
-  | 'created_at'
-  | 'updated_at'
-  | 'status_label'
-  | 'invoice_type_label'
-  | 'default_payment_responsibility_label'
-  | 'is_active'
-  | 'default_agent'
+export interface ClientListParams extends PaginationParams {
+  country_id?: number
+  default_agent_id?: number
+  default_follow_up_user_id?: number
+  group_type?: string
+}
 
-export type CreateClientInput = Omit<Client, ClientReadOnlyFields>
+export interface CreateClientInput {
+  code?: string | null
+  user_id?: number | null
+  name_ar: string
+  name_en?: string | null
+  group_type?: string | null
+  invoice_type?: number
+  commercial_registration?: string | null
+  tax_number?: string | null
+  cr_expiry_date?: string | null
+  phone?: string | null
+  email?: string | null
+  received_via?: string | null
+  credit_limit?: number | null
+  credit_days?: number | null
+  country_id?: number | null
+  default_payment_responsibility?: number
+  default_agent_id?: number | null
+  default_follow_up_user_id: number
+  notes?: string | null
+  show_in_all_branches?: boolean
+  is_active?: boolean
+}
+
 export type UpdateClientInput = Partial<CreateClientInput>

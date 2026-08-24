@@ -36,6 +36,9 @@ export const API_ROUTES = {
     detail: (id: number) => `/permissions/${id}`,
   },
   clients: '/clients',
+  subClients: '/sub-clients',
+  countries: '/countries',
+  cities: '/cities',
   suppliers: '/suppliers',
   freightForwarders: '/freight-forwarders',
   ports: '/ports',
@@ -45,12 +48,22 @@ export const API_ROUTES = {
   clearanceStatuses: '/clearance-statuses',
   vesselStatuses: '/vessel-statuses',
   agents: '/agents',
+  contracts: {
+    list: '/contracts',
+    detail: (id: number) => `/contracts/${id}`,
+    clearanceRates: (id: number) => `/contracts/${id}/clearance-rates`,
+    transportRates: (id: number) => `/contracts/${id}/transport-rates`,
+    documents: (id: number) => `/contracts/${id}/documents`,
+  },
   shipments: {
     list: '/shipments',
+    my: '/shipments/my',
     detail: (id: number) => `/shipments/${id}`,
     containers: (id: number) => `/shipments/${id}/containers`,
     container: (shipmentId: number, containerId: number) =>
       `/shipments/${shipmentId}/containers/${containerId}`,
+    applyContractPrice: (id: number) => `/shipments/${id}/apply-contract-price`,
+    contractPrice: (id: number) => `/shipments/${id}/contract-price`,
     statusLogs: (id: number) => `/shipments/${id}/status-logs`,
     shipmentAttachments: (id: number) => `/shipments/${id}/shipment-attachments`,
     shipmentAttachment: (shipmentId: number, attachmentId: number) =>

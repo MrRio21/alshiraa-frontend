@@ -1,0 +1,89 @@
+import { Loader2 } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { useApproveTransportExpense } from '../../hooks/useTransportExpenses'
+import { formatTransportDate, formatTransportMoney } from '../../utils/transportOrder.helpers'
+import { TransportExpenseStatusBadge } from './TransportExpenseStatusBadge'
+import type { TransportExpense } from '../../types/transportExpense.type'
+
+interface ApproveTransportExpenseDialogProps {
+  tripId: number
+  orderId?: number
+  expense: TransportExpense | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function ApproveTransportExpenseDialog({
+  tripId,
+  orderId,
+  expense,
+  open,
+  onOpenChange,
+}: ApproveTransportExpenseDialogProps) {
+  const { mutate, isPending } = useApproveTransportExpense()
+
+  if (!expense) return null
+
+  const handleApprove = () => {
+    mutate(
+      { tripId, expenseId: expense.id, orderId },
+      {
+        onSuccess: () => onOpenChange(false),
+      }
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent dir="rtl">
+        <DialogHeader>
+          <DialogTitle>اعتماد المصروف</DialogTitle>
+          <DialogDescription className="text-right leading-relaxed">
+            سيتم اعتماد المصروف وتحديث ملخص تكلفة أمر النقل.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between gap-3">
+            <span className="text-slate-500">النوع:</span>
+            <span className="font-medium">
+              {expense.expense_type_label ?? expense.expense_type}
+            </span>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-slate-500">المبلغ:</span>
+            <span className="font-medium" dir="ltr">
+              {formatTransportMoney(expense.amount, expense.currency_code)}
+            </span>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-slate-500">التاريخ:</span>
+            <span>{formatTransportDate(expense.expense_date)}</span>
+          </div>
+          <div className="flex justify-between gap-3 items-center">
+            <span className="text-slate-500">الحالة:</span>
+            <TransportExpenseStatusBadge status={expense.status} label={expense.status_label} />
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            تراجع
+          </Button>
+          <Button type="button" onClick={handleApprove} disabled={isPending}>
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
+            اعتماد
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

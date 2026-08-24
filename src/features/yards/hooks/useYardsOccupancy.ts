@@ -30,7 +30,7 @@ export function useYardsOccupancy(yards: Yard[]) {
     return {
       yard,
       slots,
-      emptyCount: slots.filter((s) => s.status === 0).length,
+      emptyCount: slots.filter((s) => s.status === 'available').length,
       totalCount: slots.length,
     }
   })

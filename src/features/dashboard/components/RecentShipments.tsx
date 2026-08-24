@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { Ship, ChevronLeft } from 'lucide-react'
 import type { Shipment } from '@/features/shipments/types/shipment.type'
 import { TransactionBadge } from '@/components/shared/TransactionBadge'
-import { ShipmentStatusBadge } from '@/features/shipments/components/ShipmentStatusBadge'
+import { STAGE_LABELS, formatShipmentNumber } from '@/features/shipments/utils/shipmentLabels'
+import type { ShipmentStage } from '@/features/shipments/types/shipment.type'
 
 function formatDate(date: string | null | undefined): string {
   if (!date) return '—'
@@ -51,24 +52,22 @@ export function RecentShipments({ shipments, isLoading }: RecentShipmentsProps) 
           shipments.map((shipment) => (
             <Link
               key={shipment.id}
-              to="/shipments"
+              to={`/shipments/${shipment.id}`}
               className="flex items-center gap-4 px-5 py-3 hover:bg-slate-50/50 transition-colors"
             >
               <span className="mono text-xs font-medium text-navy-700 w-24 flex-shrink-0">
-                {shipment.shipment_number ?? shipment.transaction_number ?? '—'}
+                {formatShipmentNumber(shipment)}
               </span>
               <span className="text-sm text-slate-700 flex-1 truncate">
                 {shipment.client?.name_ar ?? '—'}
               </span>
-              <TransactionBadge type={shipment.transaction_type} />
-              {shipment.current_status ? (
-                <ShipmentStatusBadge
-                  label={shipment.current_status.name_ar}
-                  color={shipment.current_status.color}
-                />
-              ) : null}
+              <TransactionBadge type={shipment.operation_type} />
+              <span className="badge badge-secondary text-xs">
+                {STAGE_LABELS[shipment.current_stage as ShipmentStage] ??
+                  shipment.current_stage}
+              </span>
               <span className="text-xs text-slate-400 w-20 flex-shrink-0">
-                {formatDate(shipment.estimated_arrival ?? shipment.expected_arrival_date)}
+                {formatDate(shipment.expected_arrival_at ?? shipment.transaction_date)}
               </span>
             </Link>
           ))

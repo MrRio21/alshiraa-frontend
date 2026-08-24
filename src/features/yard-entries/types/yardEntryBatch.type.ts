@@ -1,31 +1,22 @@
-import type { YardEntry, YardEntryCondition, YardEntryType } from './yardEntry.type'
+import type { YardEntryType } from './yardEntry.type'
 
 export interface BatchEntryItemInput {
-  entry_reference_number: string
+  entry_number: string
   yard_slot_id: number
-  entry_type: YardEntryType
-  packages_count?: number | null
-  condition_status?: YardEntryCondition
-  price?: number | null
 }
 
 export interface CreateYardEntryBatchInput {
-  batch_reference: string
-  client_id: number
-  container_id?: number | null
-  driver_name?: string | null
-  driver_phone?: string | null
-  vehicle_plate?: string | null
-  is_hazardous?: boolean
-  is_refrigerated?: boolean
-  goods_description?: string | null
+  yard_id: number
+  client_id?: number | null
+  external_reference?: string | null
+  entry_type?: YardEntryType
   entries: BatchEntryItemInput[]
 }
 
-export type CreateYardEntryBatchResponse = YardEntry[]
+export type CreateYardEntryBatchResponse = import('./yardEntry.type').YardEntry[]
 
 /**
- * Laravel returns 422 field errors keyed like `entries.0.entry_reference_number`.
+ * Laravel returns 422 field errors keyed like `entries.0.entry_number`.
  * This parses those into a per-row-index map for inline table rendering.
  */
 export function parseBatchRowErrors(
@@ -46,7 +37,7 @@ export function parseBatchRowErrors(
   return rowErrors
 }
 
-/** Non row-specific errors (e.g. batch_reference, client_id) for a general summary. */
+/** Non row-specific errors (e.g. yard_id, client_id) for a general summary. */
 export function parseBatchTopLevelErrors(
   fieldErrors: Record<string, string[]> | null
 ): string[] {

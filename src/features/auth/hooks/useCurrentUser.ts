@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import { getCurrentUser } from '../api/getCurrentUser'
@@ -12,15 +13,23 @@ import { API_CONFIG } from '@/lib/apiConfig'
 export function useCurrentUser() {
   const setAuth = useAuthStore((state) => state.setAuth)
   const logout = useAuthStore((state) => state.logout)
+  const setSessionReady = useAuthStore((state) => state.setSessionReady)
   const token = localStorage.getItem(API_CONFIG.storageKeys.token)
 
-  return useQuery({
+  useEffect(() => {
+    if (!token) {
+      setSessionReady(true)
+    }
+  }, [token, setSessionReady])
+
+  const query = useQuery({
     queryKey: authKeys.me,
     queryFn: async () => {
       try {
         const user = await getCurrentUser()
-        if (token) {
-          setAuth(user, token)
+        const currentToken = localStorage.getItem(API_CONFIG.storageKeys.token)
+        if (currentToken) {
+          setAuth(user, currentToken)
         }
         return user
       } catch (error) {
@@ -34,4 +43,13 @@ export function useCurrentUser() {
     retry: false,
     staleTime: 1000 * 60 * 5,
   })
+
+  useEffect(() => {
+    if (!token) return
+    if (query.isFetched || query.isError) {
+      setSessionReady(true)
+    }
+  }, [token, query.isFetched, query.isError, setSessionReady])
+
+  return query
 }

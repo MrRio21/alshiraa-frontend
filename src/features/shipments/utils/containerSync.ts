@@ -1,83 +1,82 @@
+/**
+ * Nested container sync via `/shipments/:id/containers`.
+ */
+import { shipmentContainerService } from '../api/shipmentContainerService'
+import type { CreateShipmentContainerInput, ShipmentContainer } from '../types/shipment.type'
 import type { ContainerItemData } from '../schemas/shipment.schema'
-import type { Container, CreateContainerInput } from '../types/shipment.type'
-import { containersApi } from '../api/containers.api'
-import { getErrorMessage } from '@/lib/axios'
 
-function toApiPayload(container: ContainerItemData): CreateContainerInput {
-  return {
-    container_number: container.container_number.trim(),
-    goods_type: container.goods_type || undefined,
-    weight_kg: container.weight_kg,
-    quantity: container.quantity,
-    from_city: container.from_city || undefined,
-    to_city: container.to_city || undefined,
-    temperature: container.temperature,
-    status: container.status,
-    vehicle_info: container.vehicle_info || undefined,
-    driver_id: container.driver_id,
-  }
+export function getValidContainers(
+  containers: ContainerItemData[] | undefined
+): ContainerItemData[] {
+  return (containers ?? []).filter((c) => c.container_number?.trim())
 }
 
-export function getValidContainers(containers: ContainerItemData[]): ContainerItemData[] {
-  return containers.filter((container) => container.container_number?.trim().length > 0)
+function assignIfPresent<T extends object, K extends keyof T>(
+  target: T,
+  key: K,
+  value: T[K] | null | undefined
+) {
+  if (value == null) return
+  if (typeof value === 'string' && value.trim() === '') return
+  target[key] = value
+}
+
+function toCreateInput(item: ContainerItemData): CreateShipmentContainerInput {
+  const payload: CreateShipmentContainerInput = {
+    container_number: item.container_number.trim(),
+  }
+  assignIfPresent(payload, 'container_size', item.container_size?.trim() || null)
+  assignIfPresent(payload, 'container_type', item.container_type?.trim() || null)
+  assignIfPresent(payload, 'seal_number', item.seal_number?.trim() || null)
+  assignIfPresent(payload, 'gross_weight', item.gross_weight)
+  if (item.current_status) payload.current_status = item.current_status
+  assignIfPresent(payload, 'notes', item.notes?.trim() || null)
+  return payload
 }
 
 export async function createContainersForShipment(
   shipmentId: number,
-  containers: ContainerItemData[]
-): Promise<{ created: number; failed: string[] }> {
-  const validContainers = getValidContainers(containers)
-  const failed: string[] = []
-  let created = 0
-
-  for (const container of validContainers) {
-    try {
-      await containersApi.create(shipmentId, toApiPayload(container))
-      created += 1
-    } catch (error) {
-      failed.push(
-        `${container.container_number}: ${getErrorMessage(error, 'فشل إنشاء الحاوية')}`
-      )
-    }
+  containers: ContainerItemData[] | undefined
+): Promise<ShipmentContainer[]> {
+  const valid = getValidContainers(containers)
+  const created: ShipmentContainer[] = []
+  for (const item of valid) {
+    created.push(await shipmentContainerService.create(shipmentId, toCreateInput(item)))
   }
-
-  return { created, failed }
+  return created
 }
 
 export async function syncContainersForShipment(
   shipmentId: number,
-  formContainers: ContainerItemData[],
-  existingContainers: Container[]
-): Promise<{ failed: string[] }> {
-  const failed: string[] = []
-  const validContainers = getValidContainers(formContainers)
-  const formIds = new Set(validContainers.filter((c) => c.id).map((c) => c.id as number))
+  containers: ContainerItemData[] | undefined
+): Promise<void> {
+  const existing = await shipmentContainerService.list(shipmentId)
+  const valid = getValidContainers(containers)
+  const keepIds = new Set(valid.map((c) => c.id).filter((id): id is number => !!id))
+  const existingByNumber = new Map(
+    existing.map((c) => [c.container_number.trim().toLowerCase(), c])
+  )
 
-  for (const existing of existingContainers) {
-    if (!formIds.has(existing.id)) {
-      try {
-        await containersApi.remove(shipmentId, existing.id)
-      } catch (error) {
-        failed.push(
-          `${existing.container_number}: ${getErrorMessage(error, 'فشل حذف الحاوية')}`
-        )
-      }
-    }
-  }
-
-  for (const container of validContainers) {
-    try {
-      if (container.id) {
-        await containersApi.update(shipmentId, container.id, toApiPayload(container))
-      } else {
-        await containersApi.create(shipmentId, toApiPayload(container))
-      }
-    } catch (error) {
-      failed.push(
-        `${container.container_number}: ${getErrorMessage(error, 'فشل مزامنة الحاوية')}`
+  for (const old of existing) {
+    if (!keepIds.has(old.id)) {
+      const stillPresent = valid.some(
+        (c) => c.container_number.trim().toLowerCase() === old.container_number.trim().toLowerCase()
       )
+      if (!stillPresent) {
+        await shipmentContainerService.remove(shipmentId, old.id)
+      }
     }
   }
 
-  return { failed }
+  for (const item of valid) {
+    const payload = toCreateInput(item)
+    const existingMatch =
+      (item.id ? existing.find((c) => c.id === item.id) : undefined) ??
+      existingByNumber.get(item.container_number.trim().toLowerCase())
+    if (existingMatch) {
+      await shipmentContainerService.update(shipmentId, existingMatch.id, payload)
+    } else {
+      await shipmentContainerService.create(shipmentId, payload)
+    }
+  }
 }

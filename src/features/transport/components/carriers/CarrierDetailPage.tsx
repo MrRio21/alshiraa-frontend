@@ -69,9 +69,7 @@ export function CarrierDetailPage() {
             <DetailRow label="الرمز:" value={<span dir="ltr">{carrier.carrier_code}</span>} />
             <DetailRow
               label="الحالة:"
-              value={
-                <TransportEntityStatusBadge status={carrier.status} label={carrier.status_label} />
-              }
+              value={<TransportEntityStatusBadge isActive={carrier.is_active} />}
             />
             <DetailRow label="عدد السائقين:" value={carrier.drivers_count ?? '—'} />
             <DetailRow label="عدد المركبات:" value={carrier.vehicles_count ?? '—'} />
@@ -87,15 +85,11 @@ export function CarrierDetailPage() {
             <DetailRow label="جهة الاتصال:" value={carrier.contact_person_name ?? '—'} />
             <DetailRow
               label="الهاتف:"
-              value={
-                carrier.phone ? <span dir="ltr">{carrier.phone}</span> : '—'
-              }
+              value={carrier.phone ? <span dir="ltr">{carrier.phone}</span> : '—'}
             />
             <DetailRow
               label="البريد:"
-              value={
-                carrier.email ? <span dir="ltr">{carrier.email}</span> : '—'
-              }
+              value={carrier.email ? <span dir="ltr">{carrier.email}</span> : '—'}
             />
           </div>
         </div>
@@ -103,14 +97,15 @@ export function CarrierDetailPage() {
         <div className="card p-6 md:col-span-2">
           <div className="flex items-center gap-2 mb-4 text-navy-700">
             <MapPin className="h-5 w-5" />
-            <h2 className="font-semibold text-slate-800">العنوان والبيانات القانونية</h2>
+            <h2 className="font-semibold text-slate-800">القانوني والموقع</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <DetailRow label="السجل التجاري:" value={<span dir="ltr">{carrier.cr_number ?? '—'}</span>} />
-            <DetailRow label="الرقم الضريبي:" value={<span dir="ltr">{carrier.vat_number ?? '—'}</span>} />
-            <DetailRow label="الدولة:" value={carrier.country ?? '—'} />
-            <DetailRow label="المدينة:" value={carrier.city ?? '—'} />
-            <DetailRow label="العنوان:" value={carrier.address ?? '—'} />
+            <DetailRow label="السجل التجاري:" value={carrier.cr_number ?? '—'} />
+            <DetailRow label="الرقم الضريبي:" value={carrier.vat_number ?? '—'} />
+            <DetailRow
+              label="المدينة:"
+              value={carrier.city?.name_ar ?? (carrier.city_id ? `#${carrier.city_id}` : '—')}
+            />
           </div>
         </div>
       </div>

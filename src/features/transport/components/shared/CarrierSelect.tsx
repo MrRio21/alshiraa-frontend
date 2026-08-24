@@ -10,6 +10,7 @@ interface CarrierSelectProps {
   activeOnly?: boolean
 }
 
+/** Alias: TransportCarrierSelect */
 export function CarrierSelect({
   value,
   onChange,
@@ -49,3 +50,5 @@ export function CarrierSelect({
     </select>
   )
 }
+
+export const TransportCarrierSelect = CarrierSelect

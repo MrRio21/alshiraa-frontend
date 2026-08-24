@@ -1,3 +1,7 @@
+import type { ApiErrorBody } from './global.type'
+
+export type { ApiEnvelope, ApiResponse, ApiErrorBody, ApiValidationErrors } from './global.type'
+
 // ── Pagination ────────────────────────────────────────────────────────────────
 
 /**
@@ -10,9 +14,18 @@ export interface PaginationParams {
   search?: string
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
-  /** Filter by active/inactive status, or any resource-specific status slug. */
+  /**
+   * Backend V5 list filter: `active` | `inactive` | `all`
+   * (`all` / `inactive` typically require `mode.trash`).
+   */
   status?: string
 }
+
+/** Single-resource success payload after envelope unwrap (= entity T). */
+export type SingleResourceResponse<T> = T
+
+/** Convenience alias for error responses. */
+export type ApiErrorResponse = ApiErrorBody
 
 /** Full pagination metadata returned by Laravel's paginator. */
 export interface PaginatedMeta {
@@ -33,11 +46,10 @@ export interface PaginatedLinks {
 }
 
 /**
- * Standard paginated list response shape AFTER the envelope is unwrapped
- * by the Axios interceptor.
+ * Standard paginated list response AFTER Axios unwrap + `normalizePaginatedResponse`.
  *
- * Server sends: `{ success, data: { data: T[], meta, links }, ... }`
- * After unwrap: `{ data: T[], meta, links }`
+ * Backend V5 sends: `{ success, data: { items, pagination }, ... }`
+ * Normalized FE shape: `{ data: T[], meta, links }`
  */
 export interface PaginatedResponse<T> {
   data: T[]

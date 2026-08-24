@@ -14,10 +14,20 @@ export interface AuthUser {
   email: string
   status: 0 | 1
   status_label: string
+  is_active?: boolean
   /** Assigned role names (strings only — never role objects in the store). */
   roles: string[]
   /** Effective permission names from `/auth/me` (never permission objects). */
   permissions: string[]
+  department_id?: number | null
+  department?: {
+    id: number
+    code: string
+    name_ar: string
+    name_en: string
+    is_active: boolean
+  } | null
+  profile_image_url?: string | null
 }
 
 /**

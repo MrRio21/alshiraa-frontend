@@ -1,89 +1,61 @@
 import type { YardSlot } from '@/features/yards/types/yardSlot.type'
+import type { ShipmentContainer } from '@/features/shipments/types/shipment.type'
 
-export type YardEntryType = 0 | 1 | 2
-export type YardEntryStatus = 0 | 1 | 2
-export type YardEntryCondition = 0 | 1 | 2
-export type YardStorageType = 0 | 1
-export type YardPricingBasis = 0 | 1 | 2
+export type YardEntryType = 'shipment' | 'transport' | 'standalone'
+export type YardEntryStatus = 'active' | 'reserved' | 'exited' | 'cancelled'
+
+export const ENTRY_TYPES: YardEntryType[] = ['shipment', 'transport', 'standalone']
 
 export const ENTRY_TYPE_LABELS: Record<YardEntryType, string> = {
-  0: 'حاوية',
-  1: 'بضاعة',
-  2: 'مركبة',
+  shipment: 'شحنة',
+  transport: 'نقل',
+  standalone: 'مستقل',
 }
 
+export const ENTRY_STATUSES: YardEntryStatus[] = ['active', 'reserved', 'exited', 'cancelled']
+
 export const ENTRY_STATUS_LABELS: Record<YardEntryStatus, string> = {
-  0: 'داخل الساحة',
-  1: 'خرج',
-  2: 'معلّق',
+  active: 'داخل الساحة',
+  reserved: 'محجوز',
+  exited: 'خرج',
+  cancelled: 'ملغى',
 }
 
 export const ENTRY_STATUS_COLORS: Record<YardEntryStatus, string> = {
-  0: 'bg-blue-100 text-blue-700',
-  1: 'bg-slate-100 text-slate-600',
-  2: 'bg-amber-100 text-amber-700',
-}
-
-export const CONDITION_LABELS: Record<YardEntryCondition, string> = {
-  0: 'سليم',
-  1: 'تالف',
-  2: 'تلف جزئي',
-}
-
-export const STORAGE_TYPE_LABELS: Record<YardStorageType, string> = {
-  0: 'مدفوع',
-  1: 'مجاني',
-}
-
-export const PRICING_BASIS_LABELS: Record<YardPricingBasis, string> = {
-  0: 'يومي',
-  1: 'ساعي',
-  2: 'مقطوع',
+  active: 'bg-blue-100 text-blue-700',
+  reserved: 'bg-amber-100 text-amber-700',
+  exited: 'bg-slate-100 text-slate-600',
+  cancelled: 'bg-red-100 text-red-700',
 }
 
 export interface YardEntry {
   id: number
-  entry_reference_number: string
-  entry_type: YardEntryType
-  yard_slot_id: number
-  client_id: number
-  status: YardEntryStatus
-  condition_status: YardEntryCondition
-  storage_type: YardStorageType
-  pricing_basis: YardPricingBasis
-  price: number | null
-  grace_period_hours: number | null
-  weight_kg: number | null
-  volume_cbm: number | null
-  packages_count: number | null
-  seal_number: string | null
-  driver_name: string | null
-  driver_phone: string | null
-  vehicle_plate: string | null
-  transport_notice_number: string | null
-  goods_description: string | null
-  inspection_notes: string | null
-  special_instructions: string | null
-  scanned_by_device: string | null
-  container_id: number | null
+  entry_number: string
+  yard_id: number
+  yard_slot_id: number | null
+  shipment_container_id: number | null
   shipment_id: number | null
-  is_hazardous: boolean
-  is_refrigerated: boolean
-  needs_special_handling: boolean
-  entry_date: string
-  created_by: number
-  batch_reference: string | null
+  transport_order_id: number | null
+  client_id: number | null
+  external_reference: string | null
+  external_customer_name: string | null
+  item_description: string | null
+  condition_on_entry: string | null
+  notes: string | null
+  entry_type: YardEntryType
+  status: YardEntryStatus
+  entered_at: string
+  expected_exit_at: string | null
+  free_days: number
   created_at: string
   updated_at: string
-  // relations — the API resource returns snake_case keys (yard_slot, created_by_user);
-  // the camelCase aliases are kept for backward compatibility with older screens.
+  yard?: { id: number; code?: string; name_ar: string; name?: string } | null
   yard_slot?: YardSlot
   yardSlot?: YardSlot
-  client?: { id: number; name: string; name_ar: string }
-  container?: { id: number; container_number: string } | null
-  shipment?: { id: number; shipment_number?: string } | null
+  client?: { id: number; name?: string; name_ar: string } | null
+  shipment_container?: ShipmentContainer | null
+  shipment?: { id: number; transaction_number?: string; shipment_number?: string } | null
   created_by_user?: { id: number; name: string } | null
-  createdBy?: { id: number; name: string } | null
   exit?: import('./yardExit.type').YardExit | null
 }
 
@@ -93,62 +65,38 @@ export function getEntrySlot(entry: YardEntry): YardSlot | undefined {
 }
 
 export interface CreateYardEntryInput {
-  entry_reference_number: string
-  entry_type: YardEntryType
-  yard_slot_id: number
-  client_id: number
-  container_id?: number | null
+  entry_number: string
+  yard_id: number
+  yard_slot_id?: number | null
+  shipment_container_id?: number | null
   shipment_id?: number | null
-  goods_description?: string | null
-  inspection_notes?: string | null
-  special_instructions?: string | null
-  weight_kg?: number | null
-  volume_cbm?: number | null
-  packages_count?: number | null
-  seal_number?: string | null
-  driver_name?: string | null
-  driver_phone?: string | null
-  vehicle_plate?: string | null
-  transport_notice_number?: string | null
-  scanned_by_device?: string | null
-  condition_status?: YardEntryCondition
-  storage_type?: YardStorageType
-  pricing_basis?: YardPricingBasis
-  price?: number | null
-  grace_period_hours?: number | null
-  is_hazardous?: boolean
-  is_refrigerated?: boolean
-  needs_special_handling?: boolean
-  entry_date?: string
+  transport_order_id?: number | null
+  client_id?: number | null
+  external_reference?: string | null
+  external_customer_name?: string | null
+  item_description?: string | null
+  condition_on_entry?: string | null
+  notes?: string | null
+  entry_type?: YardEntryType
+  entered_at?: string
+  expected_exit_at?: string | null
+  free_days?: number
 }
 
 export interface UpdateYardEntryInput {
-  entry_reference_number?: string
-  entry_type?: YardEntryType
-  client_id?: number
-  container_id?: number | null
+  shipment_container_id?: number | null
   shipment_id?: number | null
-  goods_description?: string | null
-  inspection_notes?: string | null
-  special_instructions?: string | null
-  weight_kg?: number | null
-  volume_cbm?: number | null
-  packages_count?: number | null
-  seal_number?: string | null
-  driver_name?: string | null
-  driver_phone?: string | null
-  vehicle_plate?: string | null
-  transport_notice_number?: string | null
-  scanned_by_device?: string | null
-  condition_status?: YardEntryCondition
-  storage_type?: YardStorageType
-  pricing_basis?: YardPricingBasis
-  price?: number | null
-  grace_period_hours?: number | null
-  is_hazardous?: boolean
-  is_refrigerated?: boolean
-  needs_special_handling?: boolean
-  entry_date?: string
+  transport_order_id?: number | null
+  client_id?: number | null
+  external_reference?: string | null
+  external_customer_name?: string | null
+  item_description?: string | null
+  condition_on_entry?: string | null
+  notes?: string | null
+  entry_type?: YardEntryType
+  entered_at?: string
+  expected_exit_at?: string | null
+  free_days?: number
 }
 
 export interface YardEntryListParams {
@@ -157,9 +105,10 @@ export interface YardEntryListParams {
   search?: string
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
+  yard_id?: number
   yard_slot_id?: number
   client_id?: number
-  status?: number
-  entry_type?: number
-  batch_reference?: string
+  external_reference?: string
+  status?: YardEntryStatus
+  entry_type?: YardEntryType
 }

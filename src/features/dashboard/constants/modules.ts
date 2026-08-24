@@ -1,11 +1,9 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   Shield,
-  ClipboardList,
   Users,
   Truck,
   Warehouse,
-  Container,
   Wallet,
   Settings,
   CheckSquare,
@@ -32,17 +30,9 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     route: '/shipments',
   },
   {
-    id: 'daily-updates',
-    title: 'التحديث اليومي',
-    description: 'متابعة التحديثات والتقارير اليومية',
-    icon: ClipboardList,
-    color: '#10b981',
-    route: '/daily-updates',
-  },
-  {
     id: 'clients',
     title: 'البيانات الأساسية',
-    description: 'العملاء والموردون والوكلاء والموانئ والمحطات',
+    description: 'العملاء والعقود والموردون والوكلاء والموانئ والمحطات',
     icon: Users,
     color: '#3b82f6',
     route: '/clients',
@@ -55,10 +45,12 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     color: '#f59e0b',
     route: '/transport',
     requiredAnyPermission: [
+      'transport-requests.index',
+      'transport-orders.index',
+      'transport-trips.index',
       'transport-carriers.index',
       'transport-drivers.index',
       'transport-vehicles.index',
-      'transport-locations.index',
     ],
   },
   {
@@ -68,14 +60,11 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     icon: Warehouse,
     color: '#8b5cf6',
     route: '/yards',
-  },
-  {
-    id: 'container-extension',
-    title: 'تمديد الحاويات',
-    description: 'طلبات وإدارة تمديد الحاويات',
-    icon: Container,
-    color: '#ec4899',
-    route: '/container-extension',
+    requiredAnyPermission: [
+      'yards.index',
+      'yard-entries.index',
+      'yard-service-rates.index',
+    ],
   },
   {
     id: 'finance',
@@ -92,7 +81,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     icon: Settings,
     color: '#64748b',
     route: '/admin',
-    requiredAnyPermission: ['users.index', 'roles.index', 'permissions.index'],
+    requiredAnyPermission: ['users.index', 'roles.index', 'permissions.index', 'departments.index'],
   },
   {
     id: 'tasks',

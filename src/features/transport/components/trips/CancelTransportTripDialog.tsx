@@ -1,0 +1,103 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { getValidationErrors } from '@/lib/axios'
+import {
+  cancelTransportTripSchema,
+  type CancelTransportTripFormInput,
+} from '../../schemas/transportTrip.schema'
+import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
+import { useCancelTransportTrip } from '../../hooks/useTransportTrips'
+import type { TransportTrip } from '../../types/transportTrip.type'
+
+interface CancelTransportTripDialogProps {
+  trip: TransportTrip
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function CancelTransportTripDialog({
+  trip,
+  open,
+  onOpenChange,
+}: CancelTransportTripDialogProps) {
+  const { mutate, isPending } = useCancelTransportTrip()
+  const {
+    register,
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors },
+  } = useForm<CancelTransportTripFormInput>({
+    resolver: zodResolver(cancelTransportTripSchema),
+    defaultValues: { notes: '' },
+  })
+
+  const onSubmit = (data: CancelTransportTripFormInput) => {
+    mutate(
+      { id: trip.id, data },
+      {
+        onSuccess: () => {
+          onOpenChange(false)
+          reset()
+        },
+        onError: (error) => {
+          const validationErrors = getValidationErrors(error)
+          if (validationErrors) {
+            applyServerValidationErrors(validationErrors, setError)
+          }
+        },
+      }
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent dir="rtl">
+        <DialogHeader>
+          <DialogTitle>إلغاء الرحلة</DialogTitle>
+          <DialogDescription>
+            سيتم إلغاء الرحلة{' '}
+            <span dir="ltr" className="font-mono">
+              {trip.trip_number}
+            </span>
+            .
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="notes">ملاحظات</Label>
+            <textarea
+              id="notes"
+              className="input min-h-[100px]"
+              placeholder="ملاحظات الإلغاء (اختياري)..."
+              {...register('notes')}
+            />
+            {errors.notes && (
+              <p className="text-sm text-red-500">{errors.notes.message}</p>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              تراجع
+            </Button>
+            <Button type="submit" variant="destructive" disabled={isPending}>
+              {isPending ? 'جارٍ الإلغاء...' : 'تأكيد الإلغاء'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

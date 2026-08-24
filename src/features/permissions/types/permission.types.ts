@@ -16,6 +16,8 @@ export interface Permission extends BaseEntity {
 
 export interface PermissionGroup {
   resource: string
+  label_en?: string
+  label_ar?: string
   permissions: Permission[]
 }
 

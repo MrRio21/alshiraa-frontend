@@ -1,0 +1,178 @@
+import { useState } from 'react'
+import { Plus, Pencil, Trash2, DollarSign, Loader2 } from 'lucide-react'
+import { useYardServiceRates, useDeleteYardServiceRate } from '../hooks/useYardServiceRates'
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { Can } from '@/components/shared/Can'
+import { YardServiceRateModal } from './YardServiceRateModal'
+import { BILLING_UNIT_LABELS, type YardServiceRate } from '../types/yardServiceRate.type'
+
+interface YardServiceRatesSectionProps {
+  yardId?: number
+  /** When false, the rates query is not fetched (lazy tab). */
+  enabled?: boolean
+  /** Compact embed mode inside Yard Details (no page header). */
+  embedded?: boolean
+}
+
+export function YardServiceRatesSection({
+  yardId,
+  enabled = true,
+  embedded = false,
+}: YardServiceRatesSectionProps) {
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingRate, setEditingRate] = useState<YardServiceRate | null>(null)
+
+  const { data, isLoading } = useYardServiceRates(
+    { per_page: 200, ...(yardId != null ? { yard_id: yardId } : {}) },
+    enabled
+  )
+  const { mutate: deleteRate } = useDeleteYardServiceRate()
+  const rates = getPaginatedItems(data)
+
+  const openCreate = () => {
+    setEditingRate(null)
+    setModalOpen(true)
+  }
+
+  const openEdit = (rate: YardServiceRate) => {
+    setEditingRate(rate)
+    setModalOpen(true)
+  }
+
+  const closeModal = () => {
+    setModalOpen(false)
+    setEditingRate(null)
+  }
+
+  const handleDelete = (rate: YardServiceRate) => {
+    if (confirm(`هل أنت متأكد من حذف خدمة "${rate.service_name_ar}"؟`)) {
+      deleteRate(rate.id)
+    }
+  }
+
+  return (
+    <div className="space-y-4" dir="rtl">
+      {!embedded && (
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-800">أسعار خدمات الساحات</h2>
+            <p className="text-slate-500 text-sm mt-0.5">
+              {yardId != null
+                ? `تسعير مرتبط بالساحة — yard_id=${yardId}`
+                : 'تسعير عام — جميع الساحات'}
+            </p>
+          </div>
+          <Can permission="yard-service-rates.store">
+            <button type="button" className="btn-primary" onClick={openCreate}>
+              <Plus className="w-4 h-4" />
+              إضافة خدمة
+            </button>
+          </Can>
+        </div>
+      )}
+
+      {embedded && (
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-slate-500">أسعار الخدمات لهذه الساحة</p>
+          <Can permission="yard-service-rates.store">
+            <button type="button" className="btn-primary text-sm" onClick={openCreate}>
+              <Plus className="w-4 h-4" />
+              إضافة
+            </button>
+          </Can>
+        </div>
+      )}
+
+      <div className="table-container">
+        <div className="overflow-x-auto">
+          <table className="w-full" dir="rtl">
+            <thead className="table-header">
+              <tr>
+                <th className="table-header-cell">الخدمة</th>
+                <th className="table-header-cell">الكود</th>
+                <th className="table-header-cell text-center">السعر</th>
+                <th className="table-header-cell">وحدة الفوترة</th>
+                <th className="table-header-cell text-center">الحالة</th>
+                <th className="table-header-cell w-24">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-navy-700 mx-auto" />
+                  </td>
+                </tr>
+              ) : rates.length === 0 ? (
+                <EmptyState
+                  title="لا توجد خدمات تسعير"
+                  description="أضف خدمة تسعير جديدة للبدء"
+                  icon={DollarSign}
+                  colSpan={6}
+                  action={{ label: 'إضافة خدمة', onClick: openCreate }}
+                />
+              ) : (
+                rates.map((rate) => (
+                  <tr key={rate.id} className="table-row">
+                    <td className="table-cell font-medium">
+                      {rate.name ?? rate.service_name_ar}
+                    </td>
+                    <td className="table-cell font-mono text-sm" dir="ltr">
+                      {rate.service_code}
+                    </td>
+                    <td className="table-cell text-center font-bold text-navy-700">
+                      {Number(rate.rate).toLocaleString('ar-SA')}
+                    </td>
+                    <td className="table-cell text-slate-600">
+                      {BILLING_UNIT_LABELS[rate.billing_unit]}
+                    </td>
+                    <td className="table-cell text-center">
+                      <span
+                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                          rate.is_active
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {rate.is_active ? 'نشط' : 'غير نشط'}
+                      </span>
+                    </td>
+                    <td className="table-cell">
+                      <div className="flex items-center gap-1">
+                        <Can permission="yard-service-rates.update">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(rate)}
+                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
+                            title="تعديل"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        </Can>
+                        <Can permission="yard-service-rates.destroy">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(rate)}
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                            title="حذف"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </Can>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {modalOpen && yardId != null && (
+        <YardServiceRateModal yardId={yardId} rate={editingRate} onClose={closeModal} />
+      )}
+    </div>
+  )
+}

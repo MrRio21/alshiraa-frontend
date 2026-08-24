@@ -1,23 +1,13 @@
+export { freightForwarderService } from '@/features/freight-forwarders/api/freightForwarderService'
+export { agentService } from '@/features/agents/api/agentService'
+export { clientService } from '@/features/clients/api/clientService'
+export { supplierService } from '@/features/suppliers/api/supplierService'
+export { portService } from '@/features/ports/api/portService'
+export { terminalService } from '@/features/terminals/api/terminalService'
+export { shippingLineService } from '@/features/shipping-lines/api/shippingLineService'
+
 import { createCrudService } from '@/lib/genericCrudService'
 import type {
-  FreightForwarder,
-  CreateFreightForwarderInput,
-  UpdateFreightForwarderInput,
-  Agent,
-  CreateAgentInput,
-  UpdateAgentInput,
-  Supplier,
-  CreateSupplierInput,
-  UpdateSupplierInput,
-  Port,
-  CreatePortInput,
-  UpdatePortInput,
-  Terminal,
-  CreateTerminalInput,
-  UpdateTerminalInput,
-  ShippingLine,
-  CreateShippingLineInput,
-  UpdateShippingLineInput,
   ShipmentStatus,
   CreateShipmentStatusInput,
   UpdateShipmentStatusInput,
@@ -29,56 +19,21 @@ import type {
   UpdateVesselStatusInput,
 } from '../types'
 
-export const freightForwarderService = createCrudService<
-  FreightForwarder,
-  CreateFreightForwarderInput,
-  UpdateFreightForwarderInput
->('/freight-forwarders')
-
-export const agentService = createCrudService<
-  Agent,
-  CreateAgentInput,
-  UpdateAgentInput
->('/agents')
-
-export { clientService } from '@/features/clients/api/clientService'
-
-export const supplierService = createCrudService<
-  Supplier,
-  CreateSupplierInput,
-  UpdateSupplierInput
->('/suppliers')
-
-export const portService = createCrudService<
-  Port,
-  CreatePortInput,
-  UpdatePortInput
->('/ports')
-
-export const terminalService = createCrudService<
-  Terminal,
-  CreateTerminalInput,
-  UpdateTerminalInput
->('/terminals')
-
-export const shippingLineService = createCrudService<
-  ShippingLine,
-  CreateShippingLineInput,
-  UpdateShippingLineInput
->('/shipping-lines')
-
+/** @deprecated not present in Postman V5 — kept for out-of-scope consumers */
 export const shipmentStatusService = createCrudService<
   ShipmentStatus,
   CreateShipmentStatusInput,
   UpdateShipmentStatusInput
 >('/shipment-statuses')
 
+/** @deprecated not present in Postman V5 — kept for out-of-scope consumers */
 export const clearanceStatusService = createCrudService<
   ClearanceStatus,
   CreateClearanceStatusInput,
   UpdateClearanceStatusInput
 >('/clearance-statuses')
 
+/** @deprecated not present in Postman V5 — kept for out-of-scope consumers */
 export const vesselStatusService = createCrudService<
   VesselStatus,
   CreateVesselStatusInput,

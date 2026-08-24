@@ -52,17 +52,25 @@ export const dailyUpdateService = {
 
   create: async (
     shipmentId: number,
-    data: CreateDailyUpdatePayload
+    data: CreateDailyUpdatePayload,
+    options?: { skipGlobalErrorHandler?: boolean }
   ): Promise<ShipmentDailyUpdate> => {
     const res = await axiosInstance.post<ShipmentDailyUpdate>(
       `/shipments/${shipmentId}/daily-updates`,
-      data
+      data,
+      { skipGlobalErrorHandler: options?.skipGlobalErrorHandler }
     )
     return res.data
   },
 
-  update: async (id: number, data: UpdateDailyUpdatePayload): Promise<ShipmentDailyUpdate> => {
-    const res = await axiosInstance.put<ShipmentDailyUpdate>(`/daily-updates/${id}`, data)
+  update: async (
+    id: number,
+    data: UpdateDailyUpdatePayload,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<ShipmentDailyUpdate> => {
+    const res = await axiosInstance.put<ShipmentDailyUpdate>(`/daily-updates/${id}`, data, {
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+    })
     return res.data
   },
 

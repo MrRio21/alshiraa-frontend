@@ -1,0 +1,162 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { getValidationErrors, getErrorMessage, isGloballyHandledHttpError } from '@/lib/axios'
+import type { PaginationParams } from '@/types/api.type'
+import { transportOrderKeys, transportTripKeys } from '@/lib/query-keys'
+import { transportTripService } from '../api/transportTripService'
+import type {
+  AssignTransportTripPayload,
+  CancelTransportTripPayload,
+  CreateTransportTripPayload,
+  TransitionTransportTripPayload,
+  TransportTripListParams,
+  UpdateTransportTripPayload,
+} from '../types/transportTrip.type'
+
+function shouldSkipMutationToast(error: unknown): boolean {
+  return (
+    isGloballyHandledHttpError(error, 403) ||
+    isGloballyHandledHttpError(error, 409) ||
+    getValidationErrors(error) !== null
+  )
+}
+
+function invalidateTripQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+  tripId: number,
+  orderId?: number
+) {
+  queryClient.invalidateQueries({ queryKey: transportTripKeys.lists() })
+  queryClient.invalidateQueries({ queryKey: transportTripKeys.detail(tripId) })
+  queryClient.invalidateQueries({ queryKey: transportTripKeys.statusHistory(tripId) })
+  if (orderId) {
+    queryClient.invalidateQueries({ queryKey: transportOrderKeys.lists() })
+    queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(orderId) })
+  }
+}
+
+export function useTransportTrips(params?: TransportTripListParams, enabled = true) {
+  return useQuery({
+    queryKey: transportTripKeys.list(params as PaginationParams | undefined),
+    queryFn: () => transportTripService.getAll(params),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useTransportTrip(id: number | undefined) {
+  return useQuery({
+    queryKey: transportTripKeys.detail(id!),
+    queryFn: () => transportTripService.getById(id!),
+    enabled: id !== undefined && id > 0,
+  })
+}
+
+export function useTransportTripStatusHistory(id: number | undefined, enabled = true) {
+  return useQuery({
+    queryKey: transportTripKeys.statusHistory(id!),
+    queryFn: () => transportTripService.getStatusHistory(id!),
+    enabled: enabled && id !== undefined && id > 0,
+  })
+}
+
+export function useCreateTransportTrip() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateTransportTripPayload) => transportTripService.create(data),
+    onSuccess: (created) => {
+      invalidateTripQueries(queryClient, created.id, created.transport_order_id)
+      queryClient.setQueryData(transportTripKeys.detail(created.id), created)
+      toast.success('تم إنشاء الرحلة بنجاح')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل إنشاء الرحلة'))
+    },
+  })
+}
+
+export function useUpdateTransportTrip() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateTransportTripPayload }) =>
+      transportTripService.update(id, data),
+    onSuccess: (updated) => {
+      invalidateTripQueries(queryClient, updated.id, updated.transport_order_id)
+      queryClient.setQueryData(transportTripKeys.detail(updated.id), updated)
+      toast.success('تم تحديث الرحلة')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل تحديث الرحلة'))
+    },
+  })
+}
+
+export function useDeleteTransportTrip() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => transportTripService.remove(id),
+    onSuccess: (_void, id) => {
+      queryClient.invalidateQueries({ queryKey: transportTripKeys.lists() })
+      queryClient.removeQueries({ queryKey: transportTripKeys.detail(id) })
+      toast.success('تم حذف الرحلة')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل حذف الرحلة'))
+    },
+  })
+}
+
+export function useAssignTransportTrip() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: AssignTransportTripPayload }) =>
+      transportTripService.assign(id, data),
+    onSuccess: (updated) => {
+      invalidateTripQueries(queryClient, updated.id, updated.transport_order_id)
+      queryClient.setQueryData(transportTripKeys.detail(updated.id), updated)
+      toast.success('تم تعيين السائق والمركبة')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل تعيين الرحلة'))
+    },
+  })
+}
+
+export function useTransitionTransportTrip() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: TransitionTransportTripPayload }) =>
+      transportTripService.transition(id, data),
+    onSuccess: (updated) => {
+      invalidateTripQueries(queryClient, updated.id, updated.transport_order_id)
+      queryClient.setQueryData(transportTripKeys.detail(updated.id), updated)
+      toast.success('تم تحديث حالة الرحلة')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل تحديث حالة الرحلة'))
+    },
+  })
+}
+
+export function useCancelTransportTrip() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data?: CancelTransportTripPayload }) =>
+      transportTripService.cancel(id, data),
+    onSuccess: (updated) => {
+      invalidateTripQueries(queryClient, updated.id, updated.transport_order_id)
+      queryClient.setQueryData(transportTripKeys.detail(updated.id), updated)
+      toast.success('تم إلغاء الرحلة')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل إلغاء الرحلة'))
+    },
+  })
+}

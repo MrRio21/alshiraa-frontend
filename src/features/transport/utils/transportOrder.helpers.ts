@@ -1,24 +1,32 @@
-import {
-  TransportBillingStatus,
-  TransportOrderStatus,
-  type TransportOrder,
-  type TransportOrderBillingSummary,
-} from '../types/transportOrder.type'
+import type { TransportOrder, TransportOrderStatus } from '../types/transportOrder.type'
 
-export function isTransportOrderEditable(status: TransportOrderStatus): boolean {
-  return (
-    status === TransportOrderStatus.Draft ||
-    status === TransportOrderStatus.Ready ||
-    status === TransportOrderStatus.Assigned
-  )
+export function isTransportOrderEditable(status: TransportOrderStatus | string): boolean {
+  return status === 'draft' || status === 'ready' || status === 'assigned'
 }
 
-export function isTransportOrderCancellable(status: TransportOrderStatus): boolean {
-  return status !== TransportOrderStatus.Completed && status !== TransportOrderStatus.Cancelled
+export function isTransportOrderCancellable(status: TransportOrderStatus | string): boolean {
+  return status !== 'completed' && status !== 'cancelled'
 }
 
-export function canMarkTransportOrderReady(status: TransportOrderStatus): boolean {
-  return status === TransportOrderStatus.Draft
+export function canMarkTransportOrderReady(status: TransportOrderStatus | string): boolean {
+  return status === 'draft'
+}
+
+export function canDeleteTransportOrder(
+  order: Pick<TransportOrder, 'status' | 'trips_count' | 'has_active_trip'>
+): boolean {
+  return order.status === 'draft' && !order.has_active_trip && !(order.trips_count && order.trips_count > 0)
+}
+
+export function isBelowContractMinimum(
+  customerPrice: string | number | null | undefined,
+  contractMinimum: string | number | null | undefined
+): boolean {
+  if (customerPrice == null || contractMinimum == null) return false
+  const price = Number(customerPrice)
+  const min = Number(contractMinimum)
+  if (Number.isNaN(price) || Number.isNaN(min)) return false
+  return price < min
 }
 
 export interface TransportOrderActionPermissions {
@@ -27,7 +35,6 @@ export interface TransportOrderActionPermissions {
   canUpdate: boolean
   canAssign: boolean
   canCancel: boolean
-  canViewBilling: boolean
 }
 
 export interface TransportOrderAvailableActions {
@@ -35,24 +42,21 @@ export interface TransportOrderAvailableActions {
   canMarkReady: boolean
   canAssign: boolean
   canCancel: boolean
-  canViewBilling: boolean
-  canEvaluateBilling: boolean
+  canDelete: boolean
 }
 
 export function getTransportOrderAvailableActions(
-  order: Pick<TransportOrder, 'status' | 'billing_status'>,
+  order: Pick<TransportOrder, 'status' | 'trips_count' | 'has_active_trip'>,
   permissions: TransportOrderActionPermissions
 ): TransportOrderAvailableActions {
-  const { status, billing_status: billingStatus } = order
+  const { status } = order
 
   return {
     canEdit: permissions.canUpdate && isTransportOrderEditable(status),
     canMarkReady: permissions.canUpdate && canMarkTransportOrderReady(status),
-    canAssign: permissions.canAssign && isTransportOrderEditable(status),
+    canAssign: permissions.canAssign && (status === 'ready' || status === 'assigned'),
     canCancel: permissions.canCancel && isTransportOrderCancellable(status),
-    canViewBilling: permissions.canViewBilling,
-    canEvaluateBilling:
-      permissions.canUpdate && billingStatus !== TransportBillingStatus.Invoiced,
+    canDelete: permissions.canUpdate && canDeleteTransportOrder(order),
   }
 }
 
@@ -61,7 +65,7 @@ export function formatTransportMoney(
   currencyCode?: string | null
 ): string {
   if (amount === null || amount === undefined || amount === '') return '—'
-  const numeric = typeof amount === 'number' ? amount : Number.parseFloat(amount)
+  const numeric = typeof amount === 'number' ? amount : Number.parseFloat(String(amount))
   if (Number.isNaN(numeric)) return '—'
   const formatted = numeric.toLocaleString('ar-SA', {
     minimumFractionDigits: 2,
@@ -108,14 +112,4 @@ export function fromDatetimeLocalValue(value: string): string | null {
   if (Number.isNaN(date.getTime())) return null
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
-
-export function billingSummaryIsReady(summary: TransportOrderBillingSummary | undefined): boolean {
-  return summary?.status === 'ready'
-}
-
-export function extractCancellationReason(notes: string | null | undefined): string | null {
-  if (!notes) return null
-  const match = notes.match(/^Cancelled:\s*(.+?)(?:\n\n|$)/s)
-  return match?.[1]?.trim() ?? null
 }

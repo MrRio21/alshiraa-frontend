@@ -8,9 +8,11 @@ import {
   Percent,
   Calendar,
 } from 'lucide-react'
-import { useAgent } from '../hooks/useAgent'
+import { useAgent } from '../hooks/useAgents'
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { Can } from '@/components/shared/Can'
+import { isEntityActive } from '@/features/master-data/utils/entityActive'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -72,12 +74,14 @@ export function AgentDetailPage() {
             {agent.name_en}
           </p>
         </div>
-        <Link to={`/agents/${agent.id}/edit`}>
-          <Button>
-            <Pencil className="h-4 w-4 ml-2" />
-            تعديل
-          </Button>
-        </Link>
+        <Can permission="agents.update">
+          <Link to={`/agents/${agent.id}/edit`}>
+            <Button>
+              <Pencil className="h-4 w-4 ml-2" />
+              تعديل
+            </Button>
+          </Link>
+        </Can>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -89,8 +93,8 @@ export function AgentDetailPage() {
               label="الحالة:"
               value={
                 <StatusBadge
-                  variant={agent.status === 1 ? 'success' : 'danger'}
-                  label={agent.status === 1 ? 'نشط' : 'غير نشط'}
+                  variant={isEntityActive(agent) ? 'success' : 'danger'}
+                  label={isEntityActive(agent) ? 'نشط' : 'غير نشط'}
                 />
               }
             />

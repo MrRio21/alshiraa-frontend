@@ -7,6 +7,8 @@ import { getCurrentUser } from '../api/getCurrentUser'
 import { useAuthStore } from '@/store/authStore'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import { API_CONFIG } from '@/lib/apiConfig'
+import { queryClient } from '@/lib/queryClient'
+import { shipmentKeys } from '@/lib/query-keys'
 import { normalizeAuthUser } from '../utils/normalizeAuthUser'
 import type { LoginInput } from '../schemas/login.schema'
 
@@ -34,6 +36,7 @@ export function useLogin() {
     },
 
     onSuccess: ({ user, token }) => {
+      queryClient.removeQueries({ queryKey: shipmentKeys.myLists() })
       setAuth(user, token)
       toast.success(`مرحباً ${user.name}، تم تسجيل الدخول بنجاح`)
       navigate('/', { replace: true })

@@ -46,13 +46,33 @@ export function normalizeAuthUser(raw: unknown): AuthUser {
         ? 1
         : 0
 
+  const departmentRaw = data.department
+  const department =
+    departmentRaw && typeof departmentRaw === 'object'
+      ? {
+          id: Number((departmentRaw as { id?: unknown }).id ?? 0),
+          code: String((departmentRaw as { code?: unknown }).code ?? ''),
+          name_ar: String((departmentRaw as { name_ar?: unknown }).name_ar ?? ''),
+          name_en: String((departmentRaw as { name_en?: unknown }).name_en ?? ''),
+          is_active: Boolean((departmentRaw as { is_active?: unknown }).is_active),
+        }
+      : null
+
   return {
     id: Number(data.id ?? 0),
     name: String(data.name ?? ''),
     email: String(data.email ?? ''),
     status,
     status_label: String(data.status_label ?? ''),
+    is_active: typeof data.is_active === 'boolean' ? data.is_active : status === 1,
     roles: normalizeRoleNames(data.roles),
     permissions: normalizePermissionNames(data.permissions),
+    department_id:
+      data.department_id === null || data.department_id === undefined
+        ? null
+        : Number(data.department_id),
+    department,
+    profile_image_url:
+      typeof data.profile_image_url === 'string' ? data.profile_image_url : null,
   }
 }

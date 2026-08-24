@@ -27,7 +27,8 @@ export function Sidebar() {
 
   const navItems = [
     { path: '/', label: 'الرئيسية', icon: LayoutDashboard, requiredPermission: null },
-    { path: '/shipments', label: 'الشحنات', icon: Ship, requiredPermission: 'shipments.index' },
+    { path: '/shipments', label: 'جميع الشحنات', icon: Ship, requiredPermission: 'shipments.index' },
+    { path: '/shipments/my', label: 'معاملاتي', icon: Ship, requiredPermission: 'shipments.index' },
     { path: '/clients', label: 'العملاء', icon: Users, requiredPermission: 'clients.index' },
     { path: '/drivers', label: 'السائقين', icon: Truck, requiredPermission: 'drivers.index' },
     { path: '/finance', label: 'المالية', icon: DollarSign, requiredPermission: 'finance.index' },

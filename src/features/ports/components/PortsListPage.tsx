@@ -2,39 +2,45 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, Anchor } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
-import { usePorts } from '@/features/master-data/hooks/usePorts'
-import { useDeletePort } from '@/features/master-data/hooks/usePorts'
+import { usePorts, useDeletePort } from '../hooks/usePorts'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { EnglishNameCell } from '@/components/shared/EnglishNameCell'
+import { Can } from '@/components/shared/Can'
+import { isEntityActive } from '@/features/master-data/utils/entityActive'
 import {
   getPortFacilityType,
   getPortFacilityIcon,
   getPortFacilityLabel,
 } from '../utils/portFacilityType'
+import type { PortType } from '../types/port.type'
+
+function countryLabel(port: {
+  country?: { name_ar?: string } | null
+  country_id?: number | null
+}): string {
+  if (port.country && typeof port.country === 'object' && port.country.name_ar) {
+    return port.country.name_ar
+  }
+  return port.country_id ? `#${port.country_id}` : '—'
+}
 
 export function PortsListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [portType, setPortType] = useState<PortType | ''>('')
   const { data, isLoading, error } = usePorts({
     page,
     per_page: 10,
     search: search || undefined,
+    port_type: portType || undefined,
   })
   const { mutate: deletePort } = useDeletePort()
-
   const ports = getPaginatedItems(data)
   const total = getTotalCount(data)
-
-  const handleDelete = (id: number, name: string) => {
-    if (confirm(`هل أنت متأكد من حذف "${name}"؟`)) {
-      deletePort(id)
-    }
-  }
 
   if (error) {
     return (
@@ -49,19 +55,21 @@ export function PortsListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">الموانئ والمطارات</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة الموانئ البحرية والمطارات — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">الموانئ</h1>
+          <p className="text-slate-500 text-sm mt-0.5">إدارة الموانئ — {total} سجل</p>
         </div>
-        <Link to="/ports/create">
-          <button type="button" className="btn-primary">
-            <Plus className="w-4 h-4" />
-            إضافة جديد
-          </button>
-        </Link>
+        <Can permission="ports.store">
+          <Link to="/ports/create">
+            <button type="button" className="btn-primary">
+              <Plus className="w-4 h-4" />
+              إضافة ميناء
+            </button>
+          </Link>
+        </Can>
       </div>
 
-      <div className="card px-4 py-3">
-        <div className="relative max-w-md">
+      <div className="card px-4 py-3 flex flex-wrap gap-3 items-center">
+        <div className="relative max-w-md flex-1 min-w-[200px]">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
@@ -73,6 +81,19 @@ export function PortsListPage() {
             }}
           />
         </div>
+        <select
+          className="input w-40"
+          value={portType}
+          onChange={(e) => {
+            setPortType(e.target.value as PortType | '')
+            setPage(1)
+          }}
+        >
+          <option value="">كل الأنواع</option>
+          <option value="sea">بحري</option>
+          <option value="air">جوي</option>
+          <option value="land">بري</option>
+        </select>
       </div>
 
       <div className="table-container">
@@ -83,21 +104,20 @@ export function PortsListPage() {
                 <th className="table-header-cell">النوع</th>
                 <th className="table-header-cell">الكود</th>
                 <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">الاسم بالإنجليزي</th>
                 <th className="table-header-cell">الدولة</th>
                 <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-24">الإجراءات</th>
+                <th className="table-header-cell w-28">الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={7} />
+                <TableSkeleton rows={8} cols={6} />
               ) : ports.length === 0 ? (
                 <EmptyState
-                  title="لا يوجد موانئ"
-                  description="أضف ميناءً أو مطاراً جديداً"
+                  title="لا توجد موانئ"
+                  description="أضف ميناءً جديداً للبدء"
                   icon={Anchor}
-                  colSpan={7}
+                  colSpan={6}
                   action={{
                     label: 'إضافة ميناء',
                     onClick: () => navigate('/ports/create'),
@@ -107,57 +127,60 @@ export function PortsListPage() {
                 ports.map((port) => {
                   const facilityType = getPortFacilityType(port)
                   const FacilityIcon = getPortFacilityIcon(facilityType)
+                  const active = isEntityActive(port)
                   return (
                     <tr key={port.id} className="table-row">
-                      <td className="table-cell align-middle">
+                      <td className="table-cell">
                         <div className="flex items-center gap-2">
-                          <div
-                            className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${
-                              facilityType === 'air' ? 'bg-sky-50' : 'bg-blue-50'
-                            }`}
-                          >
-                            <FacilityIcon
-                              className={`h-4 w-4 ${
-                                facilityType === 'air' ? 'text-sky-600' : 'text-blue-600'
-                              }`}
-                            />
-                          </div>
+                          <FacilityIcon className="h-4 w-4 text-slate-500" />
                           <span className="text-xs text-slate-500">
                             {getPortFacilityLabel(facilityType)}
                           </span>
                         </div>
                       </td>
-                      <td className="table-cell align-middle mono text-sm font-medium">{port.code}</td>
-                      <td className="table-cell align-middle font-medium">{port.name_ar}</td>
-                      <td className="table-cell align-middle">
-                        <EnglishNameCell value={port.name_en} />
+                      <td className="table-cell font-mono text-sm">{port.code}</td>
+                      <td className="table-cell">
+                        <div className="font-medium">{port.name_ar}</div>
+                        {port.name_en && (
+                          <div className="text-xs text-slate-400" dir="ltr">
+                            {port.name_en}
+                          </div>
+                        )}
                       </td>
-                      <td className="table-cell align-middle">{port.country ?? '—'}</td>
-                      <td className="table-cell align-middle">
+                      <td className="table-cell">{countryLabel(port)}</td>
+                      <td className="table-cell">
                         <StatusBadge
-                          variant={port.status === 1 ? 'success' : 'danger'}
-                          label={port.status === 1 ? 'نشط' : 'غير نشط'}
+                          variant={active ? 'success' : 'danger'}
+                          label={active ? 'نشط' : 'غير نشط'}
                         />
                       </td>
-                      <td className="table-cell align-middle">
+                      <td className="table-cell">
                         <div className="flex items-center gap-1">
-                          <Link to={`/ports/${port.id}/edit`}>
+                          <Can permission="ports.update">
+                            <Link to={`/ports/${port.id}/edit`}>
+                              <button
+                                type="button"
+                                className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
+                                title="تعديل"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </button>
+                            </Link>
+                          </Can>
+                          <Can permission="ports.destroy">
                             <button
                               type="button"
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                              title="تعديل"
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                              title="حذف"
+                              onClick={() => {
+                                if (confirm(`حذف الميناء "${port.name_ar}"؟`)) {
+                                  deletePort(port.id)
+                                }
+                              }}
                             >
-                              <Pencil className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4" />
                             </button>
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(port.id, port.name_ar)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                            title="حذف"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          </Can>
                         </div>
                       </td>
                     </tr>

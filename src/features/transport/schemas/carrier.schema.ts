@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { EntityStatus } from '@/features/master-data/types'
 
 export const carrierFormSchema = z.object({
   carrier_code: z.string().min(1, 'رمز الشركة مطلوب'),
@@ -16,10 +15,8 @@ export const carrierFormSchema = z.object({
     }),
   cr_number: z.string().optional().nullable(),
   vat_number: z.string().optional().nullable(),
-  country: z.string().optional().nullable(),
-  city: z.string().optional().nullable(),
-  address: z.string().optional().nullable(),
-  status: z.nativeEnum(EntityStatus).optional(),
+  city_id: z.number().nullable().optional(),
+  is_active: z.boolean(),
 })
 
 export type CarrierFormInput = z.infer<typeof carrierFormSchema>

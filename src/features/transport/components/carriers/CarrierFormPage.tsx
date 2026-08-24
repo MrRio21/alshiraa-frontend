@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Building2, Phone, MapPin } from 'lucide-react'
 import { getValidationErrors } from '@/lib/axios'
-import { EntityStatus } from '@/features/master-data/types'
+import { CitySelect } from '@/features/cities/components/CitySelect'
 import {
   useTransportCarrier,
   useCreateTransportCarrier,
@@ -28,10 +28,8 @@ const CREATE_DEFAULTS: CarrierFormInput = {
   email: '',
   cr_number: '',
   vat_number: '',
-  country: '',
-  city: '',
-  address: '',
-  status: EntityStatus.Active,
+  city_id: null,
+  is_active: true,
 }
 
 function toFormValues(carrier: TransportCarrier): CarrierFormInput {
@@ -44,14 +42,12 @@ function toFormValues(carrier: TransportCarrier): CarrierFormInput {
     email: carrier.email ?? '',
     cr_number: carrier.cr_number ?? '',
     vat_number: carrier.vat_number ?? '',
-    country: carrier.country ?? '',
-    city: carrier.city ?? '',
-    address: carrier.address ?? '',
-    status: carrier.status,
+    city_id: carrier.city_id,
+    is_active: carrier.is_active,
   }
 }
 
-function toPayload(data: CarrierFormInput, includeStatus: boolean) {
+function toPayload(data: CarrierFormInput) {
   return {
     carrier_code: data.carrier_code,
     name_ar: data.name_ar,
@@ -61,10 +57,8 @@ function toPayload(data: CarrierFormInput, includeStatus: boolean) {
     email: data.email || null,
     cr_number: data.cr_number || null,
     vat_number: data.vat_number || null,
-    country: data.country || null,
-    city: data.city || null,
-    address: data.address || null,
-    ...(includeStatus && data.status !== undefined ? { status: data.status } : {}),
+    city_id: data.city_id ?? null,
+    is_active: data.is_active,
   }
 }
 
@@ -85,6 +79,7 @@ export function CarrierFormPage() {
     register,
     handleSubmit,
     reset,
+    control,
     setError,
     formState: { errors },
   } = useForm<CarrierFormInput>({
@@ -97,7 +92,7 @@ export function CarrierFormPage() {
   }, [carrier, reset])
 
   const onSubmit = (data: CarrierFormInput) => {
-    const payload = toPayload(data, isEdit)
+    const payload = toPayload(data)
     const onError = (error: unknown) => {
       const validationErrors = getValidationErrors(error)
       if (validationErrors) applyServerValidationErrors(validationErrors, setError)
@@ -171,18 +166,15 @@ export function CarrierFormPage() {
               <Label>الاسم بالإنجليزية</Label>
               <Input {...register('name_en')} dir="ltr" />
             </div>
-            {isEdit && (
-              <div className="space-y-2">
-                <Label>الحالة</Label>
-                <select
-                  {...register('status', { valueAsNumber: true })}
-                  className={selectClassName}
-                >
-                  <option value={EntityStatus.Active}>نشط</option>
-                  <option value={EntityStatus.Inactive}>غير نشط</option>
-                </select>
-              </div>
-            )}
+            <div className="space-y-2">
+              <Label>الحالة</Label>
+              <select {...register('is_active', {
+                setValueAs: (v) => v === true || v === 'true',
+              })} className={selectClassName}>
+                <option value="true">نشط</option>
+                <option value="false">غير نشط</option>
+              </select>
+            </div>
           </div>
         </FormSectionCard>
 
@@ -204,7 +196,7 @@ export function CarrierFormPage() {
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<MapPin className="h-5 w-5" />} title="العنوان والبيانات القانونية">
+        <FormSectionCard icon={<MapPin className="h-5 w-5" />} title="البيانات القانونية والموقع">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>رقم السجل التجاري</Label>
@@ -214,17 +206,20 @@ export function CarrierFormPage() {
               <Label>الرقم الضريبي</Label>
               <Input {...register('vat_number')} dir="ltr" />
             </div>
-            <div className="space-y-2">
-              <Label>الدولة</Label>
-              <Input {...register('country')} />
-            </div>
-            <div className="space-y-2">
-              <Label>المدينة</Label>
-              <Input {...register('city')} />
-            </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>العنوان</Label>
-              <Input {...register('address')} />
+              <Label>المدينة</Label>
+              <Controller
+                name="city_id"
+                control={control}
+                render={({ field }) => (
+                  <CitySelect
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    allowEmpty
+                    emptyLabel="— اختر المدينة —"
+                  />
+                )}
+              />
             </div>
           </div>
         </FormSectionCard>

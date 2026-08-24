@@ -9,11 +9,12 @@ import {
   getModuleNav,
   filterNavItemsByPermission,
 } from '@/config/moduleNavigation'
+import { UserAvatar } from '@/components/shared/UserAvatar'
 import { cn } from '@/lib/utils'
 
 export function Sidebar() {
   const location = useLocation()
-  const { user, hasPermission } = useAuthStore()
+  const { user, hasPermission, hasAnyPermission, isSessionReady } = useAuthStore()
   const { mutate: signOut, isPending: isLoggingOut } = useLogout()
   const currentModule = useUIStore((state) => state.currentModule)
   const setCurrentModule = useUIStore((state) => state.setCurrentModule)
@@ -26,7 +27,10 @@ export function Sidebar() {
   }, [location.pathname, setCurrentModule])
 
   const moduleNav = getModuleNav(currentModule)
-  const visibleItems = moduleNav ? filterNavItemsByPermission(moduleNav.items, hasPermission) : []
+  const visibleItems =
+    isSessionReady && moduleNav
+      ? filterNavItemsByPermission(moduleNav.items, hasPermission, hasAnyPermission)
+      : []
 
   return (
     <aside className="fixed right-0 top-0 z-30 flex h-screen w-64 flex-col bg-[#0f2044] transition-all duration-300">
@@ -89,15 +93,21 @@ export function Sidebar() {
       </nav>
 
       <div className="border-t border-white/10 px-3 py-4">
-        <div className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/5">
-          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-navy-gradient">
-            <span className="text-xs font-bold text-white">{user?.name?.[0] ?? '?'}</span>
-          </div>
+        <NavLink
+          to="/profile"
+          className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/5"
+        >
+          <UserAvatar
+            name={user?.name}
+            imageUrl={user?.profile_image_url}
+            size="sm"
+            className="flex-shrink-0"
+          />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-white">{user?.name}</p>
             <p className="truncate text-xs text-blue-300/50">{user?.email}</p>
           </div>
-        </div>
+        </NavLink>
         <button
           type="button"
           onClick={() => signOut()}

@@ -1,5 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Truck, Building2, Users, MapPin, LayoutDashboard, ClipboardList } from 'lucide-react'
+import {
+  Truck,
+  Building2,
+  Users,
+  LayoutDashboard,
+  ClipboardList,
+  Route,
+  FileInput,
+} from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { cn } from '@/lib/utils'
 
@@ -14,12 +22,28 @@ interface HubCard {
 
 const HUB_CARDS: HubCard[] = [
   {
-    key: 'orders',
+    key: 'requests',
     title: 'طلبات النقل',
-    description: 'إنشاء ومتابعة طلبات النقل المرتبطة بالشحنات',
+    description: 'إنشاء وقبول وتحويل طلبات النقل من الشحنات',
+    href: '/transport/requests',
+    icon: FileInput,
+    permission: 'transport-requests.index',
+  },
+  {
+    key: 'orders',
+    title: 'أوامر النقل',
+    description: 'متابعة أوامر النقل والحاويات والتكاليف',
     href: '/transport/orders',
     icon: ClipboardList,
     permission: 'transport-orders.index',
+  },
+  {
+    key: 'trips',
+    title: 'الرحلات',
+    description: 'تعيين الأسطول وانتقال حالات التشغيل',
+    href: '/transport/trips',
+    icon: Route,
+    permission: 'transport-trips.index',
   },
   {
     key: 'carriers',
@@ -40,18 +64,10 @@ const HUB_CARDS: HubCard[] = [
   {
     key: 'vehicles',
     title: 'المركبات',
-    description: 'الشاحنات والمقطورات ومركبات النقل',
+    description: 'مركبات النقل ولوحاتها',
     href: '/transport/vehicles',
     icon: Truck,
     permission: 'transport-vehicles.index',
-  },
-  {
-    key: 'locations',
-    title: 'المواقع',
-    description: 'مواقع التحميل والتفريغ والمستودعات',
-    href: '/transport/locations',
-    icon: MapPin,
-    permission: 'transport-locations.index',
   },
 ]
 
@@ -80,10 +96,12 @@ export default function TransportPage() {
           <LayoutDashboard className="w-5 h-5 text-navy-700" />
           <h1 className="text-xl font-bold text-slate-800">النقل</h1>
         </div>
-        <p className="text-slate-500 text-sm">إدارة طلبات النقل والبيانات الأساسية لوحدة النقل</p>
+        <p className="text-slate-500 text-sm">
+          إدارة طلبات وأوامر النقل والرحلات والبيانات الأساسية
+        </p>
       </div>
 
-      <div className={cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <div className={cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4')}>
         {HUB_CARDS.map((card) => (
           <Can key={card.key} permission={card.permission}>
             <HubCardItem card={card} />

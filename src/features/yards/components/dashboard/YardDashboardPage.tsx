@@ -27,28 +27,28 @@ export function YardDashboardPage() {
 
   const { occupancy, totals, isLoading: occupancyLoading } = useYardsOccupancy(yards)
 
-  const { data: activeCountData } = useYardEntries({ per_page: 1, status: 0 })
+  const { data: activeCountData } = useYardEntries({ per_page: 1, status: 'active' })
   const activeEntriesCount = getTotalCount(activeCountData)
 
   const { data: recentEntriesData, isLoading: entriesLoading } = useYardEntries({
     per_page: 100,
-    sort_by: 'entry_date',
+    sort_by: 'entered_at',
     sort_dir: 'desc',
   })
   const recentEntries = getPaginatedItems(recentEntriesData)
   const entriesToday = useMemo(
-    () => recentEntries.filter((e) => isToday(e.entry_date)).length,
+    () => recentEntries.filter((e) => isToday(e.entered_at)).length,
     [recentEntries]
   )
 
   const { data: recentExitsData } = useYardExits({
     per_page: 100,
-    sort_by: 'exit_date',
+    sort_by: 'exited_at',
     sort_dir: 'desc',
   })
   const recentExits = getPaginatedItems(recentExitsData)
   const exitsToday = useMemo(
-    () => recentExits.filter((e) => isToday(e.exit_date)).length,
+    () => recentExits.filter((e) => isToday(e.exited_at)).length,
     [recentExits]
   )
 

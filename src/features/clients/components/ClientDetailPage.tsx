@@ -9,15 +9,19 @@ import {
   CreditCard,
   FileText,
   Calendar,
+  User,
+  Settings,
 } from 'lucide-react'
 import { useClient } from '../hooks/useClient'
 import {
-  getClientStatusLabel,
-  getClientStatusStyle,
+  getClientActiveLabel,
+  getClientActiveStyle,
   getInvoiceTypeLabel,
   getPaymentResponsibilityLabel,
+  parseCreditLimit,
 } from '../utils/clientEnums'
 import { Button } from '@/components/ui/button'
+import { Can } from '@/components/shared/Can'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -63,6 +67,8 @@ export function ClientDetailPage() {
     return <div className="p-8 text-center text-slate-500">العميل غير موجود</div>
   }
 
+  const creditLimit = parseCreditLimit(client.credit_limit)
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-slide-up">
       <div className="flex items-start justify-between gap-4">
@@ -74,7 +80,7 @@ export function ClientDetailPage() {
             <ChevronLeft className="h-4 w-4" />
             <span>تفاصيل العميل</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">{client.name}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{client.name || client.name_ar}</h1>
           <p className="text-slate-600 text-sm mt-0.5">{client.name_ar}</p>
           {client.name_en && (
             <p className="text-slate-500 text-sm mt-0.5" dir="ltr">
@@ -82,44 +88,69 @@ export function ClientDetailPage() {
             </p>
           )}
         </div>
-        <Link to={`/clients/${client.id}/edit`}>
-          <Button>
-            <Pencil className="h-4 w-4 ml-2" />
-            تعديل
-          </Button>
-        </Link>
+        <Can permission="clients.update">
+          <Link to={`/clients/${client.id}/edit`}>
+            <Button>
+              <Pencil className="h-4 w-4 ml-2" />
+              تعديل
+            </Button>
+          </Link>
+        </Can>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <DetailCard icon={<Building2 className="h-5 w-5" />} title="المعلومات الأساسية">
           <div className="space-y-3">
-            <DetailRow label="كود العميل:" value={client.client_code} />
-            <DetailRow label="الاسم:" value={client.name} />
+            <DetailRow label="كود العميل:" value={client.code ?? '—'} />
+            <DetailRow label="الاسم:" value={client.name || client.name_ar} />
             <DetailRow
               label="الحالة:"
               value={
                 <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-medium ${getClientStatusStyle(client.status)}`}
+                  className={`px-2 py-0.5 rounded-full text-xs font-medium ${getClientActiveStyle(client.is_active)}`}
                 >
-                  {client.status_label || getClientStatusLabel(client.status)}
+                  {getClientActiveLabel(client.is_active)}
                 </span>
               }
             />
-            <DetailRow label="نشط:" value={client.is_active ? 'نعم' : 'لا'} />
             <DetailRow
               label="نوع الفاتورة:"
-              value={client.invoice_type_label || getInvoiceTypeLabel(client.invoice_type)}
+              value={getInvoiceTypeLabel(client.invoice_type)}
             />
             <DetailRow
               label="مسؤولية الدفع:"
-              value={
-                client.default_payment_responsibility_label ||
-                getPaymentResponsibilityLabel(client.default_payment_responsibility)
-              }
+              value={getPaymentResponsibilityLabel(client.default_payment_responsibility)}
             />
             {client.group_type && (
               <DetailRow label="نوع المجموعة:" value={client.group_type} />
             )}
+            <DetailRow
+              label="جميع الفروع:"
+              value={client.show_in_all_branches ? 'نعم' : 'لا'}
+            />
+          </div>
+        </DetailCard>
+
+        <DetailCard icon={<User className="h-5 w-5" />} title="المتابعة والحساب">
+          <div className="space-y-3">
+            <DetailRow
+              label="مسؤول المتابعة:"
+              value={
+                client.default_follow_up_user
+                  ? `${client.default_follow_up_user.name} (${client.default_follow_up_user.email})`
+                  : `#${client.default_follow_up_user_id}`
+              }
+            />
+            <DetailRow
+              label="المستخدم المرتبط:"
+              value={
+                client.user
+                  ? `${client.user.name} (${client.user.email})`
+                  : client.user_id
+                    ? `#${client.user_id}`
+                    : '—'
+              }
+            />
             {client.default_agent && (
               <DetailRow
                 label="الوكيل الافتراضي:"
@@ -135,10 +166,6 @@ export function ClientDetailPage() {
                 }
               />
             )}
-            <DetailRow
-              label="جميع الفروع:"
-              value={client.show_in_all_branches ? 'نعم' : 'لا'}
-            />
           </div>
         </DetailCard>
 
@@ -146,23 +173,11 @@ export function ClientDetailPage() {
           <div className="space-y-3">
             <DetailRow
               label="الهاتف:"
-              value={
-                client.phone ? (
-                  <span dir="ltr">{client.phone}</span>
-                ) : (
-                  <span className="text-slate-400">—</span>
-                )
-              }
+              value={client.phone ? <span dir="ltr">{client.phone}</span> : '—'}
             />
             <DetailRow
               label="البريد:"
-              value={
-                client.email ? (
-                  <span dir="ltr">{client.email}</span>
-                ) : (
-                  <span className="text-slate-400">—</span>
-                )
-              }
+              value={client.email ? <span dir="ltr">{client.email}</span> : '—'}
             />
             {client.received_via && (
               <DetailRow label="طريقة الاستلام:" value={client.received_via} />
@@ -175,25 +190,22 @@ export function ClientDetailPage() {
             <DetailRow
               label="حد الائتمان:"
               value={
-                client.credit_limit != null
-                  ? `${client.credit_limit.toLocaleString('ar-SA')} ر.س`
+                creditLimit != null
+                  ? `${creditLimit.toLocaleString('ar-SA')} ر.س`
                   : '—'
               }
             />
-            <DetailRow
-              label="أيام الائتمان:"
-              value={client.credit_days ?? '—'}
-            />
-            {client.vat_number && (
+            <DetailRow label="أيام الائتمان:" value={client.credit_days ?? '—'} />
+            {client.tax_number && (
               <DetailRow
                 label="الرقم الضريبي:"
-                value={<span dir="ltr">{client.vat_number}</span>}
+                value={<span dir="ltr">{client.tax_number}</span>}
               />
             )}
-            {client.cr_number && (
+            {client.commercial_registration && (
               <DetailRow
                 label="السجل التجاري:"
-                value={<span dir="ltr">{client.cr_number}</span>}
+                value={<span dir="ltr">{client.commercial_registration}</span>}
               />
             )}
             {client.cr_expiry_date && (
@@ -209,7 +221,23 @@ export function ClientDetailPage() {
           <div className="space-y-3">
             <DetailRow
               label="الدولة:"
-              value={client.country ?? <span className="text-slate-400">—</span>}
+              value={
+                client.country?.name_ar ??
+                (client.country_id ? `#${client.country_id}` : '—')
+              }
+            />
+          </div>
+        </DetailCard>
+
+        <DetailCard icon={<Settings className="h-5 w-5" />} title="إعدادات">
+          <div className="space-y-3">
+            <DetailRow
+              label="الوكيل:"
+              value={client.default_agent?.name_ar ?? '—'}
+            />
+            <DetailRow
+              label="إظهار في جميع الفروع:"
+              value={client.show_in_all_branches ? 'نعم' : 'لا'}
             />
           </div>
         </DetailCard>

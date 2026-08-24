@@ -1,134 +1,196 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Pencil, Trash2, Plus, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Trash2, Loader2, Container } from 'lucide-react'
+import { Can } from '@/components/shared/Can'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { getValidationErrors } from '@/lib/axios'
 import {
   useContainers,
   useAddContainer,
   useUpdateContainer,
   useRemoveContainer,
 } from '../hooks/useContainers'
-import { containerSchema, type ContainerInput } from '../schemas/shipment.schema'
-import type { Container } from '../types/shipment.type'
-import { ContainerStatus } from '../types/shipment.type'
-import { TableSkeleton } from '@/components/shared/TableSkeleton'
-import { EmptyState } from '@/components/shared/EmptyState'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Package } from 'lucide-react'
-
-const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
-
-const optionalNumber = {
-  setValueAs: (value: string) =>
-    value === '' || Number.isNaN(Number(value)) ? undefined : Number(value),
-}
-
-const STATUS_LABELS: Record<ContainerStatus, string> = {
-  [ContainerStatus.PendingAssignment]: 'بانتظار التخصيص',
-  [ContainerStatus.Assigned]: 'تم التخصيص',
-  [ContainerStatus.InTransit]: 'في النقل',
-  [ContainerStatus.Delivered]: 'تم التسليم',
-  [ContainerStatus.Returned]: 'تم الإرجاع',
-}
-
-const STATUS_BADGE_CLASS: Record<ContainerStatus, string> = {
-  [ContainerStatus.PendingAssignment]: 'badge badge-warning',
-  [ContainerStatus.Assigned]: 'badge badge-primary',
-  [ContainerStatus.InTransit]: 'badge badge-info',
-  [ContainerStatus.Delivered]: 'badge badge-success',
-  [ContainerStatus.Returned]: 'badge badge-secondary',
-}
+  shipmentContainerSchema,
+  type ShipmentContainerFormInput,
+} from '../schemas/shipment.schema'
+import type { ShipmentContainer } from '../types/shipment.type'
+import {
+  CONTAINER_STATUSES,
+  CONTAINER_STATUS_LABELS,
+  formatQty,
+} from '../utils/shipmentLabels'
+import { canMutateShipmentContainers } from '../utils/shipmentWorkflow'
+import { useAuthStore } from '@/store/authStore'
 
 interface ShipmentContainersTabProps {
   shipmentId: number
+  readOnly?: boolean
+  applicable?: boolean
+  /** True when the shipment has left Operation. Entry still passes readOnly. */
+  operationLocked?: boolean
+  /** Required for Operation-stage mutations. Override after Operation does not need this. */
+  isCurrentAssignee?: boolean
 }
 
-function containerToFormValues(container: Container): ContainerInput {
-  return {
-    container_number: container.container_number,
-    goods_type: container.goods_type ?? undefined,
-    weight_kg: container.weight_kg ?? undefined,
-    quantity: container.quantity ?? undefined,
-    from_city: container.from_city ?? undefined,
-    to_city: container.to_city ?? undefined,
-    temperature: container.temperature ?? undefined,
-    status: container.status,
-    vehicle_info: container.vehicle_info ?? undefined,
-  }
+const DEFAULTS: ShipmentContainerFormInput = {
+  container_number: '',
+  container_size: '',
+  container_type: '',
+  seal_number: '',
+  gross_weight: null,
+  free_days: null,
+  last_free_day: '',
+  return_due_at: '',
+  current_status: 'registered',
+  notes: '',
 }
 
-export function ShipmentContainersTab({ shipmentId }: ShipmentContainersTabProps) {
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [editingContainer, setEditingContainer] = useState<Container | undefined>()
-
-  const { data: containers, isLoading, isError } = useContainers(shipmentId)
-  const { mutate: addContainer, isPending: isAdding } = useAddContainer(shipmentId)
+export function ShipmentContainersTab({
+  shipmentId,
+  readOnly = false,
+  applicable = true,
+  operationLocked = false,
+  isCurrentAssignee = false,
+}: ShipmentContainersTabProps) {
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<ShipmentContainer | null>(null)
+  const hasOverride = useAuthStore((state) =>
+    state.hasPermission('shipments.override-operation-lock')
+  )
+  const { data: containers, isLoading, error } = useContainers(shipmentId, applicable)
+  const { mutate: addContainer, isPending: isCreating } = useAddContainer(shipmentId)
   const { mutate: updateContainer, isPending: isUpdating } = useUpdateContainer(shipmentId)
   const { mutate: removeContainer } = useRemoveContainer(shipmentId)
-
-  const isPending = isAdding || isUpdating
+  const isPending = isCreating || isUpdating
+  const list = containers ?? []
+  const canMutate = canMutateShipmentContainers({
+    applicable,
+    readOnly,
+    operationLocked,
+    hasOverride,
+    isCurrentAssignee,
+  })
 
   const {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
-  } = useForm<ContainerInput>({
-    resolver: zodResolver(containerSchema),
-    defaultValues: { status: ContainerStatus.PendingAssignment },
+  } = useForm<ShipmentContainerFormInput>({
+    resolver: zodResolver(shipmentContainerSchema),
+    defaultValues: DEFAULTS,
   })
 
+  if (!applicable) {
+    return (
+      <div className="card p-6">
+        <h2 className="font-semibold text-slate-800">الحاويات</h2>
+        <p className="text-sm text-slate-500 mt-2">غير منطبق — هذه الشحنة ليست بنظام الحاويات.</p>
+      </div>
+    )
+  }
+
   const openCreate = () => {
-    setEditingContainer(undefined)
-    reset({ status: ContainerStatus.PendingAssignment })
-    setDialogOpen(true)
+    setEditing(null)
+    reset(DEFAULTS)
+    setOpen(true)
   }
 
-  const openEdit = (container: Container) => {
-    setEditingContainer(container)
-    reset(containerToFormValues(container))
-    setDialogOpen(true)
+  const openEdit = (container: ShipmentContainer) => {
+    setEditing(container)
+    reset({
+      container_number: container.container_number,
+      container_size: container.container_size ?? '',
+      container_type: container.container_type ?? '',
+      seal_number: container.seal_number ?? '',
+      gross_weight:
+        container.gross_weight == null ? null : Number(container.gross_weight),
+      free_days: container.free_days,
+      last_free_day: container.last_free_day ?? '',
+      return_due_at: container.return_due_at?.slice(0, 10) ?? '',
+      current_status:
+        (container.current_status as ShipmentContainerFormInput['current_status']) ||
+        'registered',
+      notes: container.notes ?? '',
+    })
+    setOpen(true)
   }
 
-  const closeDialog = () => {
-    setDialogOpen(false)
-    setEditingContainer(undefined)
-  }
-
-  const onSubmit = (data: ContainerInput) => {
-    if (editingContainer) {
-      updateContainer(
-        { containerId: editingContainer.id, data },
-        { onSuccess: () => closeDialog() }
-      )
-    } else {
-      addContainer(data, { onSuccess: () => closeDialog() })
+  const applyServerErrors = (err: unknown) => {
+    const fieldErrors = getValidationErrors(err)
+    if (!fieldErrors) return
+    for (const [field, messages] of Object.entries(fieldErrors)) {
+      setError(field as keyof ShipmentContainerFormInput, {
+        type: 'server',
+        message: messages[0],
+      })
     }
   }
 
-  const handleDelete = (container: Container) => {
-    if (confirm(`هل أنت متأكد من حذف الحاوية ${container.container_number}؟`)) {
-      removeContainer(container.id)
+  const onSubmit = (form: ShipmentContainerFormInput) => {
+    if (!form.container_number.trim()) {
+      setError('container_number', { type: 'manual', message: 'رقم الحاوية مطلوب' })
+      return
+    }
+    const payload = {
+      container_number: form.container_number.trim(),
+      container_size: form.container_size?.trim() || null,
+      container_type: form.container_type?.trim() || null,
+      seal_number: form.seal_number?.trim() || null,
+      gross_weight: form.gross_weight ?? null,
+      free_days: form.free_days ?? null,
+      last_free_day: form.last_free_day?.trim() || null,
+      return_due_at: form.return_due_at?.trim() || null,
+      current_status: form.current_status,
+      notes: form.notes?.trim() || null,
+    }
+
+    if (editing) {
+      updateContainer(
+        { containerId: editing.id, data: payload },
+        { onSuccess: () => setOpen(false), onError: applyServerErrors }
+      )
+    } else {
+      addContainer(payload, {
+        onSuccess: () => setOpen(false),
+        onError: applyServerErrors,
+      })
     }
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="font-semibold text-slate-800">الحاويات</h3>
-        <button type="button" className="btn-primary btn-sm" onClick={openCreate}>
-          <Plus className="w-4 h-4" />
-          إضافة حاوية
-        </button>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-semibold text-slate-800">حاويات الشحنة</h2>
+          <p className="text-sm text-slate-500">
+            {readOnly
+              ? 'الحاويات مقفلة بعد مغادرة مرحلة التشغيل'
+              : operationLocked && !canMutate
+                ? 'الحاويات مقفلة بعد مغادرة مرحلة التشغيل'
+                : operationLocked
+                  ? 'تصحيح الحاويات يتطلب صلاحية تجاوز قفل العمليات'
+                  : 'إدارة حاويات الشحنة'}
+          </p>
+        </div>
+        {canMutate && (
+          <Can permission="containers.store">
+            <Button type="button" className="btn-primary" onClick={openCreate}>
+              <Plus className="w-4 h-4" />
+              إضافة حاوية
+            </Button>
+          </Can>
+        )}
       </div>
+
+      {error && <p className="text-sm text-red-500">تعذر تحميل الحاويات</p>}
 
       <div className="table-container">
         <div className="overflow-x-auto">
@@ -136,66 +198,73 @@ export function ShipmentContainersTab({ shipmentId }: ShipmentContainersTabProps
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">رقم الحاوية</th>
-                <th className="table-header-cell">نوع البضاعة</th>
-                <th className="table-header-cell">الوزن (kg)</th>
-                <th className="table-header-cell">الكمية</th>
-                <th className="table-header-cell">من</th>
-                <th className="table-header-cell">إلى</th>
+                <th className="table-header-cell">الحجم</th>
+                <th className="table-header-cell">النوع</th>
+                <th className="table-header-cell">الختم</th>
+                <th className="table-header-cell">الوزن</th>
                 <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell">معلومات المركبة</th>
-                <th className="table-header-cell">إجراءات</th>
+                <th className="table-header-cell w-28">إجراءات</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={4} cols={8} />
-              ) : isError ? (
-                <EmptyState
-                  title="تعذّر تحميل الحاويات"
-                  description="حدث خطأ أثناء جلب بيانات الحاويات. حاول تحديث الصفحة."
-                  icon={Package}
-                  colSpan={9}
-                />
-              ) : !containers?.length ? (
+                <TableSkeleton rows={3} cols={7} />
+              ) : list.length === 0 ? (
                 <EmptyState
                   title="لا توجد حاويات"
-                  description="أضف حاوية لتتبع البضائع المرتبطة بهذه الشحنة"
-                  icon={Package}
-                  action={{ label: 'إضافة حاوية', onClick: openCreate }}
-                  colSpan={9}
+                  description={
+                    canMutate
+                      ? 'أضف حاوية لهذه الشحنة'
+                      : 'لا توجد حاويات مسجّلة لهذه الشحنة'
+                  }
+                  icon={Container}
                 />
               ) : (
-                containers.map((container) => (
+                list.map((container) => (
                   <tr key={container.id} className="table-row">
-                    <td className="table-cell mono text-xs">{container.container_number}</td>
-                    <td className="table-cell">{container.goods_type ?? '—'}</td>
-                    <td className="table-cell">{container.weight_kg ?? '—'}</td>
-                    <td className="table-cell">{container.quantity ?? '—'}</td>
-                    <td className="table-cell">{container.from_city ?? '—'}</td>
-                    <td className="table-cell">{container.to_city ?? '—'}</td>
+                    <td className="table-cell font-mono">{container.container_number}</td>
+                    <td className="table-cell">{container.container_size || '—'}</td>
+                    <td className="table-cell">{container.container_type || '—'}</td>
+                    <td className="table-cell">{container.seal_number || '—'}</td>
+                    <td className="table-cell">{formatQty(container.gross_weight)}</td>
                     <td className="table-cell">
-                      <span className={STATUS_BADGE_CLASS[container.status]}>
-                        {STATUS_LABELS[container.status]}
-                      </span>
+                      {CONTAINER_STATUS_LABELS[
+                        container.current_status as keyof typeof CONTAINER_STATUS_LABELS
+                      ] ?? container.current_status}
                     </td>
-                    <td className="table-cell">{container.vehicle_info ?? '—'}</td>
                     <td className="table-cell">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          className="btn-ghost p-1.5 text-navy-700 hover:bg-navy-50 rounded-lg"
-                          onClick={() => openEdit(container)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-ghost p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
-                          onClick={() => handleDelete(container)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
+                      {!canMutate ? (
+                        <span className="text-xs text-slate-400">للقراءة فقط</span>
+                      ) : (
+                        <div className="flex gap-1">
+                          <Can permission="containers.update">
+                            <button
+                              type="button"
+                              className="btn-ghost btn-sm"
+                              onClick={() => openEdit(container)}
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          </Can>
+                          <Can permission="containers.destroy">
+                            <button
+                              type="button"
+                              className="btn-ghost btn-sm text-red-600"
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    `حذف الحاوية "${container.container_number}"؟`
+                                  )
+                                ) {
+                                  removeContainer(container.id)
+                                }
+                              }}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </Can>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -205,88 +274,78 @@ export function ShipmentContainersTab({ shipmentId }: ShipmentContainersTabProps
         </div>
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent className="max-w-lg" dir="rtl">
-          <DialogHeader>
-            <DialogTitle>
-              {editingContainer ? 'تعديل الحاوية' : 'إضافة حاوية'}
-            </DialogTitle>
-          </DialogHeader>
+      {open && canMutate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="card w-full max-w-lg space-y-4 p-6 bg-white"
+          >
+            <h3 className="font-semibold text-slate-800">
+              {editing ? 'تعديل حاوية' : 'إضافة حاوية'}
+            </h3>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label>رقم الحاوية</Label>
-              <Input {...register('container_number')} />
-              {errors.container_number && (
-                <p className="text-sm text-red-500">{errors.container_number.message}</p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-2 md:col-span-2">
+                <Label>
+                  رقم الحاوية <span className="text-red-500">*</span>
+                </Label>
+                <Input {...register('container_number')} dir="ltr" className="font-mono" />
+                {errors.container_number && (
+                  <p className="text-sm text-red-500">{errors.container_number.message}</p>
+                )}
+              </div>
               <div className="space-y-2">
-                <Label>نوع البضاعة</Label>
-                <Input {...register('goods_type')} />
+                <Label>الحجم</Label>
+                <Input {...register('container_size')} dir="ltr" placeholder="40" />
+              </div>
+              <div className="space-y-2">
+                <Label>النوع</Label>
+                <Input {...register('container_type')} dir="ltr" placeholder="HC" />
+              </div>
+              <div className="space-y-2">
+                <Label>رقم الختم</Label>
+                <Input {...register('seal_number')} dir="ltr" />
+              </div>
+              <div className="space-y-2">
+                <Label>الوزن الإجمالي</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  dir="ltr"
+                  {...register('gross_weight', {
+                    setValueAs: (v) => (v === '' || v == null ? null : Number(v)),
+                  })}
+                />
               </div>
               <div className="space-y-2">
                 <Label>الحالة</Label>
-                <select
-                  {...register('status', { valueAsNumber: true })}
-                  className={selectClassName}
-                >
-                  {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
+                <select className="input w-full" {...register('current_status')}>
+                  {CONTAINER_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {CONTAINER_STATUS_LABELS[s]}
                     </option>
                   ))}
                 </select>
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>الوزن (kg)</Label>
-                <Input type="number" step="0.01" {...register('weight_kg', optionalNumber)} />
-              </div>
-              <div className="space-y-2">
-                <Label>الكمية</Label>
-                <Input type="number" {...register('quantity', optionalNumber)} />
+              <div className="space-y-2 md:col-span-2">
+                <Label>ملاحظات</Label>
+                <textarea className="input w-full min-h-[60px]" {...register('notes')} />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>من مدينة</Label>
-                <Input {...register('from_city')} />
-              </div>
-              <div className="space-y-2">
-                <Label>إلى مدينة</Label>
-                <Input {...register('to_city')} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>درجة الحرارة</Label>
-                <Input type="number" step="0.1" {...register('temperature', optionalNumber)} />
-              </div>
-              <div className="space-y-2">
-                <Label>معلومات المركبة</Label>
-                <Input {...register('vehicle_info')} />
-              </div>
-            </div>
-
-            <div className="flex gap-3 justify-end pt-2">
-              <Button type="button" variant="outline" onClick={closeDialog}>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 إلغاء
               </Button>
               <Button type="submit" disabled={isPending}>
                 {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-                {editingContainer ? 'حفظ التعديلات' : 'إضافة'}
+                حفظ
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </div>
+      )}
     </div>
   )
 }

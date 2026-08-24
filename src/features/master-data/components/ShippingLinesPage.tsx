@@ -1,5 +1,1 @@
-import { ListPageShell } from '@/components/shared/ListPageShell'
-
-export function ShippingLinesPage() {
-  return <ListPageShell title="شركات الشحن" subtitle="إدارة خطوط الشحن البحرية" />
-}
+export { ShippingLinesListPage as ShippingLinesPage } from '@/features/shipping-lines/components/ShippingLinesListPage'

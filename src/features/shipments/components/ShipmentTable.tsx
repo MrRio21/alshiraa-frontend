@@ -85,10 +85,7 @@ export function ShipmentTable({
               />
             ) : (
               table.getRowModel().rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="bg-white transition-colors hover:bg-slate-50/70"
-                >
+                <tr key={row.id} className="bg-white transition-colors hover:bg-slate-50/70">
                   {row.getVisibleCells().map((cell) => (
                     <td
                       key={cell.id}

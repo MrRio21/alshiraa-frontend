@@ -1,8 +1,9 @@
-import { axiosInstance } from '@/lib/axios'
-import type { Shipment } from '../types/shipment.type'
-import type { ShipmentPayload } from './createShipment'
+import { shipmentService } from './shipmentService'
+import type { Shipment, UpdateShipmentInput } from '../types/shipment.type'
 
-export const updateShipment = async (id: number, data: ShipmentPayload): Promise<Shipment> => {
-  const response = await axiosInstance.put<Shipment>(`/shipments/${id}`, data)
-  return response.data
+export const updateShipment = async (
+  id: number,
+  data: UpdateShipmentInput
+): Promise<Shipment> => {
+  return shipmentService.update(id, data)
 }

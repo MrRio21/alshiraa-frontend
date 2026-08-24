@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   Printer,
   LogOut,
-  Truck,
   Package,
   AlertTriangle,
   X,
@@ -17,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePrintReceiptStore } from '@/store/printReceiptStore'
 import { useYardServiceRates } from '@/features/yard-service-rates/hooks/useYardServiceRates'
-import { SERVICE_KEY } from '@/features/yard-service-rates/types/yardServiceRate.type'
+import { SERVICE_CODE } from '@/features/yard-service-rates/types/yardServiceRate.type'
 import {
   groupEntriesByBatch,
   estimateDaysSince,
@@ -36,16 +35,16 @@ export function YardOutboundPage() {
 
   const { data, isLoading, error } = useYardEntries({
     per_page: 200,
-    sort_by: 'entry_date',
+    sort_by: 'entered_at',
     sort_dir: 'desc',
   })
   const entries = getPaginatedItems(data)
 
   const { data: ratesData } = useYardServiceRates({ per_page: 200 })
   const rates = getPaginatedItems(ratesData)
-  const dailyStorageRate = rates.find((r) => r.service_key === SERVICE_KEY.DAILY_STORAGE)
-  const handlingRate = rates.find((r) => r.service_key === SERVICE_KEY.HANDLING)
-  const wrappingRate = rates.find((r) => r.service_key === SERVICE_KEY.WRAPPING)
+  const dailyStorageRate = rates.find((r) => r.service_code === SERVICE_CODE.DAILY_STORAGE)
+  const handlingRate = rates.find((r) => r.service_code === SERVICE_CODE.HANDLING)
+  const wrappingRate = rates.find((r) => r.service_code === SERVICE_CODE.WRAPPING)
 
   const allGroups = useMemo(() => groupEntriesByBatch(entries), [entries])
 
@@ -85,19 +84,17 @@ export function YardOutboundPage() {
 
   const preview = selectedEntries.reduce(
     (acc, entry) => {
-      const days = estimateDaysSince(entry.entry_date)
-      const dailyRate = entry.price ?? dailyStorageRate?.amount ?? 0
+      const days = estimateDaysSince(entry.entered_at)
+      const dailyRate = dailyStorageRate?.rate ?? 0
       const storage = days * dailyRate
-      const handling = handlingRate?.amount ?? 0
-      const wrapping = wrappingRate?.amount ?? 0
+      const services = (handlingRate?.rate ?? 0) + (wrappingRate?.rate ?? 0)
       return {
         storage: acc.storage + storage,
-        handling: acc.handling + handling,
-        wrapping: acc.wrapping + wrapping,
-        total: acc.total + storage + handling + wrapping,
+        services: acc.services + services,
+        total: acc.total + storage + services,
       }
     },
-    { storage: 0, handling: 0, wrapping: 0, total: 0 }
+    { storage: 0, services: 0, total: 0 }
   )
 
   const handleExitDone = ({ succeededIds }: { succeededIds: number[]; failedIds: number[] }) => {
@@ -109,30 +106,20 @@ export function YardOutboundPage() {
   }
 
   const handlePrintBatch = (group: EntryBatchGroup) => {
+    const first = group.entries[0]
     openReceipt({
-      reference: group.reference,
-      clientName: group.clientName,
-      driverName: group.driverName,
-      driverPhone: group.driverPhone,
-      vehiclePlate: group.vehiclePlate,
-      containerNumber: group.containerNumber,
-      goodsDescription: group.goodsDescription,
-      date: new Date().toISOString(),
-      entries: group.entries.map((e) => ({
-        entry_reference_number: e.entry_reference_number,
-        yard_slot_number: entrySlotLabel(e),
-        packages_count: e.packages_count,
-        status_label: ENTRY_STATUS_LABELS[e.status as YardEntryStatus],
-      })),
-      financials: group.entries
-        .filter((e) => e.exit)
-        .map((e) => ({
-          entry_reference_number: e.entry_reference_number,
-          storage_fees: e.exit!.storage_fees,
-          handling_fees: e.exit!.handling_fees,
-          extra_fees: e.exit!.extra_fees,
-          total_amount: e.exit!.total_amount,
-        })),
+      entry_number: first.entry_number,
+      external_reference: group.externalReference,
+      displayReference: group.reference,
+      batches: [
+        {
+          external_reference: group.reference,
+          entries: group.entries.map((e) => ({
+            entry_number: e.entry_number,
+            yard_slot_code: entrySlotLabel(e),
+          })),
+        },
+      ],
     })
   }
 
@@ -150,15 +137,15 @@ export function YardOutboundPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-            <Link to="/yards/dashboard" className="hover:text-navy-700 transition-colors">
-              الساحات
+            <Link to="/yard-entries" className="hover:text-navy-700 transition-colors">
+              سجلات الدخول
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>الخروج والفوترة</span>
+            <span>تسجيل الخروج</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">الخروج والفوترة الجزئية (Outbound)</h1>
+          <h1 className="text-xl font-bold text-slate-800">تسجيل الخروج (Check-out)</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            كل عملية خروج تتم على مستوى طلبية (Pallet) واحدة، حتى عند تحديد أكثر من صف
+            كل عملية خروج تتم على مستوى سجل واحد
           </p>
         </div>
       </div>
@@ -208,16 +195,13 @@ export function YardOutboundPage() {
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
           <div className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between gap-4 flex-wrap mr-64">
             <div className="flex items-center gap-4 text-sm flex-wrap">
-              <span className="font-semibold text-slate-800">{selectedIds.size} طلبية محددة</span>
+              <span className="font-semibold text-slate-800">{selectedIds.size} سجل محدد</span>
               <span className="text-slate-400">|</span>
               <span className="text-slate-500">
                 تقديري — تخزين: {preview.storage.toLocaleString('ar-SA')} ر.س
               </span>
               <span className="text-slate-500">
-                مناولة: {preview.handling.toLocaleString('ar-SA')} ر.س
-              </span>
-              <span className="text-slate-500">
-                إضافي: {preview.wrapping.toLocaleString('ar-SA')} ر.س
+                خدمات: {preview.services.toLocaleString('ar-SA')} ر.س
               </span>
               <span className="font-bold text-navy-700">
                 الإجمالي التقديري: {preview.total.toLocaleString('ar-SA')} ر.س
@@ -244,8 +228,7 @@ export function YardOutboundPage() {
       {exitModalOpen && selectedEntries.length > 0 && (
         <YardOutboundExitModal
           entries={selectedEntries}
-          defaultHandlingFee={handlingRate?.amount ?? 0}
-          defaultExtraFee={wrappingRate?.amount ?? 0}
+          defaultServicesAmount={(handlingRate?.rate ?? 0) + (wrappingRate?.rate ?? 0)}
           onClose={() => setExitModalOpen(false)}
           onDone={handleExitDone}
         />
@@ -292,13 +275,8 @@ function BatchList({
                 <h3 className="font-mono font-bold text-slate-800" dir="ltr">
                   {group.reference}
                 </h3>
-                {group.isHazardous && (
-                  <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
-                    خطرة
-                  </span>
-                )}
                 <span className="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">
-                  {group.entries.length} طلبية
+                  {group.entries.length} سجل
                 </span>
               </div>
               <div className="flex items-center gap-3 text-sm text-slate-500 mt-1 flex-wrap">
@@ -309,19 +287,9 @@ function BatchList({
                     <span dir="ltr">{group.containerNumber}</span>
                   </span>
                 )}
-                {group.driverName && (
-                  <span className="flex items-center gap-1">
-                    <Truck className="h-3.5 w-3.5" />
-                    {group.driverName}
-                  </span>
-                )}
               </div>
             </div>
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() => onPrint(group)}
-            >
+            <button type="button" className="btn-secondary btn-sm" onClick={() => onPrint(group)}>
               <Printer className="h-4 w-4" />
               طباعة العقد
             </button>
@@ -332,15 +300,14 @@ function BatchList({
               <thead className="table-header">
                 <tr>
                   <th className="table-header-cell w-10" />
-                  <th className="table-header-cell">رمز الطلبية</th>
+                  <th className="table-header-cell">رقم السجل</th>
                   <th className="table-header-cell">الموقع</th>
-                  <th className="table-header-cell">عدد الطرود</th>
                   <th className="table-header-cell">الحالة</th>
                 </tr>
               </thead>
               <tbody>
                 {group.entries.map((entry) => {
-                  const isInYard = entry.status === 0
+                  const isInYard = entry.status === 'active'
                   return (
                     <tr key={entry.id} className="table-row">
                       <td className="table-cell">
@@ -354,12 +321,11 @@ function BatchList({
                         )}
                       </td>
                       <td className="table-cell font-mono" dir="ltr">
-                        {entry.entry_reference_number}
+                        {entry.entry_number}
                       </td>
                       <td className="table-cell font-mono text-slate-600" dir="ltr">
                         {entrySlotLabel(entry)}
                       </td>
-                      <td className="table-cell">{entry.packages_count ?? '—'}</td>
                       <td className="table-cell">
                         <span
                           className={`text-xs font-medium px-2 py-0.5 rounded-full ${ENTRY_STATUS_COLORS[entry.status as YardEntryStatus]}`}

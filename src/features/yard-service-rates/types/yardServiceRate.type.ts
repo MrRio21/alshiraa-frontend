@@ -1,28 +1,51 @@
-export type YardPricingBasis = 0 | 1 | 2
+import type { PaginationParams } from '@/types/api.type'
 
-export const PRICING_BASIS_LABELS: Record<YardPricingBasis, string> = {
-  0: 'يومي',
-  1: 'ساعي',
-  2: 'مقطوع',
+export type YardBillingUnit = 'fixed' | 'day' | 'unit' | 'ton' | 'hour'
+
+export const BILLING_UNIT_LABELS: Record<YardBillingUnit, string> = {
+  fixed: 'مقطوع',
+  day: 'يوم',
+  unit: 'وحدة',
+  ton: 'طن',
+  hour: 'ساعة',
 }
 
 export interface YardServiceRate {
   id: number
-  service_key: string
-  name_ar: string
-  name_en: string | null
-  amount: number
-  pricing_basis: YardPricingBasis | null
+  yard_id: number
+  service_code: string
+  service_name_ar: string
+  service_name_en: string | null
+  /** Localized display name from YardServiceRateResource. */
+  name?: string
+  billing_unit: YardBillingUnit
+  rate: number
+  currency_code: string
   is_active: boolean
   created_at: string
   updated_at: string
+  yard?: { id: number; code?: string; name_ar: string; name?: string } | null
 }
 
-export type CreateYardServiceRateInput = Omit<YardServiceRate, 'id' | 'created_at' | 'updated_at'>
+export interface YardServiceRateListParams extends PaginationParams {
+  yard_id?: number
+}
+
+export interface CreateYardServiceRateInput {
+  yard_id: number
+  service_code: string
+  service_name_ar: string
+  service_name_en?: string | null
+  billing_unit: YardBillingUnit
+  rate: number
+  currency_code?: string
+  is_active?: boolean
+}
+
 export type UpdateYardServiceRateInput = Partial<CreateYardServiceRateInput>
 
-/** Well-known service keys used across Inbound/Outbound default pricing. */
-export const SERVICE_KEY = {
+/** Well-known service codes used across Inbound/Outbound default pricing. */
+export const SERVICE_CODE = {
   DAILY_STORAGE: 'daily_storage',
   HANDLING: 'handling',
   WRAPPING: 'wrapping',

@@ -1,38 +1,47 @@
-export type YardSlotStatus = 0 | 1 | 2 | 3
+export type YardSlotStatus = 'available' | 'occupied' | 'reserved' | 'maintenance' | 'inactive'
+
+export const YARD_SLOT_STATUSES: YardSlotStatus[] = [
+  'available',
+  'occupied',
+  'reserved',
+  'maintenance',
+  'inactive',
+]
 
 export const YARD_SLOT_STATUS_LABELS: Record<YardSlotStatus, string> = {
-  0: 'فارغ',
-  1: 'مشغول',
-  2: 'محجوز',
-  3: 'مغلق',
+  available: 'متاح',
+  occupied: 'مشغول',
+  reserved: 'محجوز',
+  maintenance: 'صيانة',
+  inactive: 'غير نشط',
 }
 
 export const YARD_SLOT_STATUS_COLORS: Record<YardSlotStatus, string> = {
-  0: 'bg-emerald-100 text-emerald-700',
-  1: 'bg-red-100 text-red-700',
-  2: 'bg-amber-100 text-amber-700',
-  3: 'bg-slate-100 text-slate-600',
+  available: 'bg-emerald-100 text-emerald-700',
+  occupied: 'bg-red-100 text-red-700',
+  reserved: 'bg-amber-100 text-amber-700',
+  maintenance: 'bg-orange-100 text-orange-700',
+  inactive: 'bg-slate-100 text-slate-600',
 }
 
 export interface YardSlot {
   id: number
   yard_id: number
-  slot_number: string
-  zone: string | null
-  row: number | null
-  column: number | null
+  slot_code: string
+  slot_type: string | null
+  capacity_units: number | null
   status: YardSlotStatus
-  active_entry_id: number | null
+  notes: string | null
   created_at: string
   updated_at: string
 }
 
 export interface CreateYardSlotInput {
-  slot_number: string
-  zone?: string | null
-  row?: number | null
-  column?: number | null
+  slot_code: string
+  slot_type?: string | null
+  capacity_units?: number | null
   status?: YardSlotStatus
+  notes?: string | null
 }
 
 export type UpdateYardSlotInput = Partial<CreateYardSlotInput>

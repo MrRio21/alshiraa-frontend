@@ -1,11 +1,83 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { yardExitService } from '../api/yardExitService'
-import { yardExitKeys } from '@/lib/query-keys'
+import { yardEntryKeys, yardExitKeys, yardSlotKeys } from '@/lib/query-keys'
+import { getValidationErrors, getErrorMessage } from '@/lib/axios'
+import type { CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
 
-export function useYardExits(params?: Record<string, unknown>) {
+export function useYardExits(params?: Record<string, unknown>, enabled = true) {
   return useQuery({
     queryKey: yardExitKeys.list(params),
     queryFn: () => yardExitService.getAll(params),
+    enabled,
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useYardExit(entryId: number | undefined) {
+  return useQuery({
+    queryKey: yardExitKeys.detail(entryId!),
+    queryFn: () => yardExitService.getByEntryId(entryId!),
+    enabled: entryId !== undefined && entryId > 0,
+    retry: false,
+  })
+}
+
+export function useCreateYardExit(entryId: number, yardId?: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateYardExitInput) => yardExitService.create(entryId, data),
+    onSuccess: (newExit) => {
+      queryClient.invalidateQueries({ queryKey: yardExitKeys.lists() })
+      queryClient.setQueryData(yardExitKeys.detail(entryId), newExit)
+      queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
+      queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
+      if (yardId) {
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+      }
+      toast.success('تم تسجيل الخروج بنجاح')
+    },
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'حدث خطأ أثناء تسجيل الخروج'))
+    },
+  })
+}
+
+export function useUpdateYardExit(entryId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: UpdateYardExitInput) => yardExitService.update(entryId, data),
+    onSuccess: (updatedExit) => {
+      queryClient.setQueryData(yardExitKeys.detail(entryId), updatedExit)
+      queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
+      toast.success('تم تحديث بيانات الخروج بنجاح')
+    },
+    onError: (error: unknown) => {
+      const fieldErrors = getValidationErrors(error)
+      if (fieldErrors) {
+        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        return
+      }
+      toast.error(getErrorMessage(error, 'حدث خطأ أثناء تحديث بيانات الخروج'))
+    },
+  })
+}
+
+export function useDeleteYardExit(entryId: number, yardId?: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => yardExitService.remove(entryId),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: yardExitKeys.detail(entryId) })
+      queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
+      queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
+      if (yardId) {
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+      }
+      toast.success('تم إلغاء الخروج — السجل عاد إلى "داخل الساحة"')
+    },
+    onError: (error: unknown) => {
+      toast.error(getErrorMessage(error, 'فشل في إلغاء الخروج'))
+    },
   })
 }

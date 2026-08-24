@@ -18,12 +18,10 @@ const driverHooks = createTransportHooks<
   service: transportDriverService,
   labels: {
     createSuccess: 'تم إنشاء السائق بنجاح',
-    updateSuccess: 'تم تحديث بيانات السائق',
-    statusSuccess: 'تم تحديث حالة السائق',
+    updateSuccess: 'تم تحديث السائق',
     deleteSuccess: 'تم حذف السائق',
     createError: 'فشل إنشاء السائق',
     updateError: 'فشل تحديث السائق',
-    statusError: 'فشل تحديث حالة السائق',
     deleteError: 'فشل حذف السائق',
   },
 })
@@ -32,5 +30,4 @@ export const useTransportDrivers = driverHooks.useList
 export const useTransportDriver = driverHooks.useDetail
 export const useCreateTransportDriver = driverHooks.useCreate
 export const useUpdateTransportDriver = driverHooks.useUpdate
-export const useChangeTransportDriverStatus = driverHooks.useChangeStatus
 export const useDeleteTransportDriver = driverHooks.useDelete!

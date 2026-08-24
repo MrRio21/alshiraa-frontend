@@ -18,23 +18,20 @@ interface YardExitModalProps {
 }
 
 const CREATE_DEFAULTS: YardExitFormInput = {
-  condition_on_exit: 0,
-  handling_fees: 0,
-  extra_fees: 0,
-  storage_fees: 0,
+  condition_on_exit: '',
+  services_amount: 0,
+  storage_amount: 0,
 }
 
 function toFormValues(exit: YardExit): YardExitFormInput {
   return {
-    exit_date: exit.exit_date?.slice(0, 16),
-    grace_period_days: exit.grace_period_days,
-    storage_fees: exit.storage_fees,
-    handling_fees: exit.handling_fees,
-    extra_fees: exit.extra_fees,
-    condition_on_exit: exit.condition_on_exit,
-    inspection_notes: exit.inspection_notes ?? '',
-    receiver_name: exit.receiver_name ?? '',
-    receiver_phone: exit.receiver_phone ?? '',
+    exited_at: exit.exited_at?.slice(0, 16),
+    free_days_used: exit.free_days_used,
+    storage_amount: exit.storage_amount,
+    services_amount: exit.services_amount,
+    condition_on_exit: exit.condition_on_exit ?? '',
+    released_to_name: exit.released_to_name ?? '',
+    released_to_phone: exit.released_to_phone ?? '',
     notes: exit.notes ?? '',
   }
 }
@@ -70,15 +67,13 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
     const clean = (v: string | null | undefined) => v || null
 
     const payload: CreateYardExitInput = {
-      exit_date: data.exit_date || undefined,
-      grace_period_days: data.grace_period_days ?? null,
-      storage_fees: data.storage_fees,
-      handling_fees: data.handling_fees,
-      extra_fees: data.extra_fees,
-      condition_on_exit: data.condition_on_exit as CreateYardExitInput['condition_on_exit'],
-      inspection_notes: clean(data.inspection_notes),
-      receiver_name: clean(data.receiver_name),
-      receiver_phone: clean(data.receiver_phone),
+      exited_at: data.exited_at || undefined,
+      free_days_used: data.free_days_used ?? null,
+      storage_amount: data.storage_amount ?? null,
+      services_amount: data.services_amount ?? null,
+      condition_on_exit: clean(data.condition_on_exit),
+      released_to_name: clean(data.released_to_name),
+      released_to_phone: clean(data.released_to_phone),
       notes: clean(data.notes),
     }
 
@@ -112,52 +107,40 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>تاريخ الخروج</Label>
-              <Input type="datetime-local" {...register('exit_date')} dir="ltr" />
+              <Input type="datetime-local" {...register('exited_at')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>أيام السماح (تجاوز تلقائي)</Label>
+              <Label>أيام مجانية مستخدمة</Label>
               <Input
                 type="number"
                 min={0}
-                {...register('grace_period_days', {
-                  setValueAs: toOptionalNum,
-                })}
-                placeholder="يُحسب تلقائيًا"
+                {...register('free_days_used', { setValueAs: toOptionalNum })}
+                placeholder="تلقائي"
               />
-              {errors.grace_period_days && (
-                <p className="text-sm text-red-500">{errors.grace_period_days.message}</p>
+              {errors.free_days_used && (
+                <p className="text-sm text-red-500">{errors.free_days_used.message}</p>
               )}
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>رسوم التخزين</Label>
               <Input
                 type="number"
                 step="0.01"
                 min={0}
-                {...register('storage_fees', { setValueAs: toRequiredNum })}
+                {...register('storage_amount', { setValueAs: toRequiredNum })}
                 placeholder="0.00"
               />
             </div>
             <div className="space-y-2">
-              <Label>رسوم المناولة</Label>
+              <Label>رسوم الخدمات</Label>
               <Input
                 type="number"
                 step="0.01"
                 min={0}
-                {...register('handling_fees', { setValueAs: toRequiredNum })}
-                placeholder="0.00"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>رسوم إضافية</Label>
-              <Input
-                type="number"
-                step="0.01"
-                min={0}
-                {...register('extra_fees', { setValueAs: toRequiredNum })}
+                {...register('services_amount', { setValueAs: toRequiredNum })}
                 placeholder="0.00"
               />
             </div>
@@ -165,36 +148,22 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
 
           <div className="space-y-2">
             <Label>حالة البضاعة عند الخروج</Label>
-            <select
-              {...register('condition_on_exit', {
-                setValueAs: (v) => (v === '' ? 0 : Number(v)),
-              })}
-              className="w-full border rounded-md px-3 py-2 text-sm bg-background"
-            >
-              <option value="0">سليم</option>
-              <option value="1">تالف</option>
-              <option value="2">تلف جزئي</option>
-            </select>
+            <Input {...register('condition_on_exit')} placeholder="سليم / تالف..." />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>اسم المستلِم</Label>
-              <Input {...register('receiver_name')} placeholder="اسم المستلِم" />
+              <Input {...register('released_to_name')} placeholder="اسم المستلِم" />
             </div>
             <div className="space-y-2">
               <Label>رقم هاتف المستلِم</Label>
-              <Input {...register('receiver_phone')} placeholder="05xxxxxxxx" dir="ltr" />
+              <Input {...register('released_to_phone')} placeholder="05xxxxxxxx" dir="ltr" />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>ملاحظات الفحص</Label>
-            <Input {...register('inspection_notes')} placeholder="ملاحظات عند الخروج" />
-          </div>
-
-          <div className="space-y-2">
-            <Label>ملاحظات عامة</Label>
+            <Label>ملاحظات</Label>
             <textarea
               {...register('notes')}
               rows={2}

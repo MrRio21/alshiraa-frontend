@@ -1,10 +1,9 @@
 import { Link, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Pencil, Users, IdCard } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
-import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { useTransportDriver } from '../../hooks/useTransportDrivers'
-import { TransportDriverStatusBadge } from '../shared/TransportDriverStatusBadge'
+import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
 import { getTransportDriverTypeLabel } from '../../utils/transportEnums'
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
@@ -65,26 +64,15 @@ export function DriverDetailPage() {
           <div className="space-y-3">
             <DetailRow label="الرمز:" value={<span dir="ltr">{driver.driver_code}</span>} />
             <DetailRow label="النوع:" value={getTransportDriverTypeLabel(driver.driver_type)} />
-            <DetailRow label="الناقل:" value={driver.carrier?.name_ar ?? '—'} />
-            <DetailRow label="الهاتف:" value={driver.phone ? <span dir="ltr">{driver.phone}</span> : '—'} />
-            <DetailRow label="الجنسية:" value={driver.nationality ?? '—'} />
+            <DetailRow label="الشركة:" value={driver.carrier?.name_ar ?? '—'} />
             <DetailRow
               label="الحالة:"
-              value={
-                <TransportDriverStatusBadge status={driver.status} label={driver.status_label} />
-              }
+              value={<TransportEntityStatusBadge isActive={driver.is_active} />}
             />
-            {driver.is_available != null && (
-              <DetailRow
-                label="التوفر:"
-                value={
-                  <StatusBadge
-                    variant={driver.is_available ? 'success' : 'neutral'}
-                    label={driver.is_available ? 'متاح' : 'غير متاح'}
-                  />
-                }
-              />
-            )}
+            <DetailRow
+              label="الهاتف:"
+              value={driver.phone ? <span dir="ltr">{driver.phone}</span> : '—'}
+            />
           </div>
         </div>
 
@@ -94,26 +82,9 @@ export function DriverDetailPage() {
             <h2 className="font-semibold text-slate-800">الهوية والرخصة</h2>
           </div>
           <div className="space-y-3">
-            <DetailRow
-              label="رقم الهوية:"
-              value={driver.identity_number ? <span dir="ltr">{driver.identity_number}</span> : '—'}
-            />
-            <DetailRow
-              label="انتهاء الهوية:"
-              value={
-                driver.identity_expiry_date
-                  ? new Date(driver.identity_expiry_date).toLocaleDateString('ar-SA')
-                  : '—'
-              }
-            />
-            <DetailRow
-              label="رقم الرخصة:"
-              value={driver.license_number ? <span dir="ltr">{driver.license_number}</span> : '—'}
-            />
-            <DetailRow
-              label="انتهاء الرخصة:"
-              value={new Date(driver.license_expiry_date).toLocaleDateString('ar-SA')}
-            />
+            <DetailRow label="رقم الهوية:" value={driver.identity_number ?? '—'} />
+            <DetailRow label="رقم الرخصة:" value={driver.license_number ?? '—'} />
+            <DetailRow label="انتهاء الرخصة:" value={driver.license_expiry_date ?? '—'} />
           </div>
         </div>
       </div>

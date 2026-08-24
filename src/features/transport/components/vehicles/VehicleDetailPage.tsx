@@ -1,13 +1,11 @@
 import { Link, useParams } from 'react-router-dom'
-import { Loader2, ChevronLeft, Pencil, Truck, Calendar } from 'lucide-react'
+import { Loader2, ChevronLeft, Pencil, Truck } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
-import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { useTransportVehicle } from '../../hooks/useTransportVehicles'
-import { TransportVehicleStatusBadge } from '../shared/TransportVehicleStatusBadge'
+import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
 import {
   formatVehiclePlate,
-  getTransportVehicleCategoryLabel,
   getTransportVehicleOwnershipLabel,
 } from '../../utils/transportEnums'
 
@@ -65,88 +63,27 @@ export function VehicleDetailPage() {
         </Can>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="card p-6">
-          <div className="flex items-center gap-2 mb-4 text-navy-700">
-            <Truck className="h-5 w-5" />
-            <h2 className="font-semibold text-slate-800">المعلومات الأساسية</h2>
-          </div>
-          <div className="space-y-3">
-            <DetailRow label="الفئة:" value={getTransportVehicleCategoryLabel(vehicle.vehicle_category)} />
-            <DetailRow label="الملكية:" value={getTransportVehicleOwnershipLabel(vehicle.ownership_type)} />
-            <DetailRow label="الناقل:" value={vehicle.carrier?.name_ar ?? '—'} />
-            <DetailRow
-              label="المركبة الأم:"
-              value={
-                vehicle.parent_vehicle
-                  ? `${vehicle.parent_vehicle.vehicle_code} — ${formatVehiclePlate(vehicle.parent_vehicle)}`
-                  : '—'
-              }
-            />
-            <DetailRow
-              label="الماركة/الموديل:"
-              value={[vehicle.make, vehicle.model, vehicle.model_year].filter(Boolean).join(' ') || '—'}
-            />
-            <DetailRow label="اللون:" value={vehicle.color ?? '—'} />
-            <DetailRow
-              label="الحالة:"
-              value={
-                <TransportVehicleStatusBadge status={vehicle.status} label={vehicle.status_label} />
-              }
-            />
-            {vehicle.is_available != null && (
-              <DetailRow
-                label="التوفر:"
-                value={
-                  <StatusBadge
-                    variant={vehicle.is_available ? 'success' : 'neutral'}
-                    label={vehicle.is_available ? 'متاح' : 'غير متاح'}
-                  />
-                }
-              />
-            )}
-          </div>
+      <div className="card p-6">
+        <div className="flex items-center gap-2 mb-4 text-navy-700">
+          <Truck className="h-5 w-5" />
+          <h2 className="font-semibold text-slate-800">المعلومات الأساسية</h2>
         </div>
-
-        <div className="card p-6">
-          <div className="flex items-center gap-2 mb-4 text-navy-700">
-            <Calendar className="h-5 w-5" />
-            <h2 className="font-semibold text-slate-800">تواريخ الانتهاء</h2>
-          </div>
-          <div className="space-y-3">
-            <DetailRow
-              label="التسجيل:"
-              value={
-                vehicle.registration_expiry_date
-                  ? new Date(vehicle.registration_expiry_date).toLocaleDateString('ar-SA')
-                  : '—'
-              }
-            />
-            <DetailRow
-              label="التأمين:"
-              value={
-                vehicle.insurance_expiry_date
-                  ? new Date(vehicle.insurance_expiry_date).toLocaleDateString('ar-SA')
-                  : '—'
-              }
-            />
-            <DetailRow
-              label="بطاقة التشغيل:"
-              value={
-                vehicle.operating_card_expiry_date
-                  ? new Date(vehicle.operating_card_expiry_date).toLocaleDateString('ar-SA')
-                  : '—'
-              }
-            />
-            <DetailRow
-              label="الفحص:"
-              value={
-                vehicle.inspection_expiry_date
-                  ? new Date(vehicle.inspection_expiry_date).toLocaleDateString('ar-SA')
-                  : '—'
-              }
-            />
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <DetailRow label="نوع المركبة:" value={vehicle.vehicle_type ?? '—'} />
+          <DetailRow
+            label="الملكية:"
+            value={getTransportVehicleOwnershipLabel(vehicle.ownership_type)}
+          />
+          <DetailRow label="نوع اللوحة:" value={vehicle.plate_type ?? '—'} />
+          <DetailRow label="الناقل:" value={vehicle.carrier?.name_ar ?? '—'} />
+          <DetailRow label="الصانع:" value={vehicle.make ?? '—'} />
+          <DetailRow label="الموديل:" value={vehicle.model ?? '—'} />
+          <DetailRow label="سنة الموديل:" value={vehicle.model_year ?? '—'} />
+          <DetailRow label="سعة الوزن:" value={vehicle.capacity_weight_kg ?? '—'} />
+          <DetailRow
+            label="الحالة:"
+            value={<TransportEntityStatusBadge isActive={vehicle.is_active} />}
+          />
         </div>
       </div>
     </div>

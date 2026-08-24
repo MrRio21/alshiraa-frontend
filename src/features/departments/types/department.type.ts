@@ -1,0 +1,43 @@
+import type { BaseEntity, PaginationParams } from '@/types/api.type'
+
+/** DepartmentResource — GET/POST /departments */
+export interface Department extends BaseEntity {
+  code: string
+  /** Locale-aware display name returned by the resource. */
+  name?: string
+  name_ar: string
+  name_en: string
+  is_active: boolean
+}
+
+/** Nested department summary on UserResource (nullable). */
+export interface UserDepartmentSummary {
+  id: number
+  code: string
+  name_ar: string
+  name_en: string
+  is_active: boolean
+}
+
+export interface DepartmentListParams extends PaginationParams {
+  is_active?: boolean | string
+}
+
+export interface CreateDepartmentInput {
+  code: string
+  name_ar: string
+  name_en: string
+  is_active?: boolean
+}
+
+export type UpdateDepartmentInput = Partial<CreateDepartmentInput>
+
+export interface ChangeDepartmentStatusInput {
+  is_active: boolean
+}
+
+/** Seeded organizational code used to resolve the Entry assignee picker. Not a database id. */
+export const ENTRY_DEPARTMENT_CODE = 'entry'
+
+/** Seeded department code for Representative / مندوب — session field, not a role name. */
+export const REPRESENTATIVE_DEPARTMENT_CODE = 'representative'

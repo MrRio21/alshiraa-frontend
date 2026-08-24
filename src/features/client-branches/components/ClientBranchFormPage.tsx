@@ -17,6 +17,8 @@ import { getPaginatedItems } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { getValidationErrors } from '@/lib/axios'
+import { Can } from '@/components/shared/Can'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -29,7 +31,6 @@ const clientIdField = {
 
 const CREATE_DEFAULTS: ClientBranchFormInput = {
   client_id: 0,
-  name: '',
   name_ar: '',
   name_en: '',
 }
@@ -37,7 +38,6 @@ const CREATE_DEFAULTS: ClientBranchFormInput = {
 function toFormValues(branch: ClientBranch): ClientBranchFormInput {
   return {
     client_id: branch.client_id,
-    name: branch.name,
     name_ar: branch.name_ar,
     name_en: branch.name_en ?? '',
   }
@@ -46,7 +46,6 @@ function toFormValues(branch: ClientBranch): ClientBranchFormInput {
 function toPayload(data: ClientBranchFormInput): CreateClientBranchInput {
   return {
     client_id: data.client_id,
-    name: data.name,
     name_ar: data.name_ar,
     name_en: data.name_en || null,
   }
@@ -81,7 +80,7 @@ export function ClientBranchFormPage() {
   )
   const { mutate: createBranch, isPending: isCreating } = useCreateClientBranch()
   const { mutate: updateBranch, isPending: isUpdating } = useUpdateClientBranch()
-  const { data: clientsData } = useClients({ per_page: 100 })
+  const { data: clientsData } = useClients({ per_page: 100, status: 'active' })
   const clients = getPaginatedItems(clientsData)
   const isPending = isCreating || isUpdating
 
@@ -89,6 +88,7 @@ export function ClientBranchFormPage() {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
   } = useForm<ClientBranchFormInput>({
     resolver: zodResolver(clientBranchSchema),
@@ -101,15 +101,32 @@ export function ClientBranchFormPage() {
     }
   }, [branch, reset])
 
+  const applyServerErrors = (error: unknown) => {
+    const fieldErrors = getValidationErrors(error)
+    if (!fieldErrors) return
+    for (const [field, messages] of Object.entries(fieldErrors)) {
+      setError(field as keyof ClientBranchFormInput, {
+        type: 'server',
+        message: messages[0],
+      })
+    }
+  }
+
   const onSubmit = (data: ClientBranchFormInput) => {
     const payload = toPayload(data)
     if (isEdit) {
       updateBranch(
         { id: branchId, data: payload as UpdateClientBranchInput },
-        { onSuccess: () => navigate('/client-branches') }
+        {
+          onSuccess: () => navigate('/client-branches'),
+          onError: applyServerErrors,
+        }
       )
     } else {
-      createBranch(payload, { onSuccess: () => navigate('/client-branches') })
+      createBranch(payload, {
+        onSuccess: () => navigate('/client-branches'),
+        onError: applyServerErrors,
+      })
     }
   }
 
@@ -137,11 +154,8 @@ export function ClientBranchFormPage() {
             <span>{isEdit ? 'تعديل فرع' : 'إضافة عميل فرعي'}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${branch?.name}` : 'إضافة عميل فرعي جديد'}
+            {isEdit ? `تعديل: ${branch?.name || branch?.name_ar}` : 'إضافة عميل فرعي جديد'}
           </h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            {isEdit ? 'تحديث بيانات الفرع في النظام' : 'إدخال بيانات عميل فرعي جديد'}
-          </p>
         </div>
         <Link to="/client-branches">
           <Button variant="outline">العودة للقائمة</Button>
@@ -149,7 +163,7 @@ export function ClientBranchFormPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<GitBranch className="h-5 w-5" />} title="بيانات الفرع">
+        <FormSectionCard icon={<GitBranch className="h-5 w-5" />} title="بيانات العميل الفرعي">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2 md:col-span-2">
               <Label>
@@ -159,7 +173,8 @@ export function ClientBranchFormPage() {
                 <option value="">— اختر العميل —</option>
                 {clients.map((client) => (
                   <option key={client.id} value={client.id}>
-                    {client.name || client.name_ar} — {client.client_code}
+                    {client.name || client.name_ar}
+                    {client.code ? ` — ${client.code}` : ''}
                   </option>
                 ))}
               </select>
@@ -169,23 +184,16 @@ export function ClientBranchFormPage() {
             </div>
             <div className="space-y-2">
               <Label>
-                الاسم <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('name')} placeholder="Jeddah Branch" />
-              {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label>
                 الاسم بالعربية <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('name_ar')} placeholder="فرع جدة" />
+              <Input {...register('name_ar')} placeholder="عميل فرعي" />
               {errors.name_ar && (
                 <p className="text-sm text-red-500">{errors.name_ar.message}</p>
               )}
             </div>
-            <div className="space-y-2 md:col-span-2">
+            <div className="space-y-2">
               <Label>الاسم بالإنجليزية</Label>
-              <Input {...register('name_en')} placeholder="Jeddah Branch" dir="ltr" />
+              <Input {...register('name_en')} placeholder="Sub Client" dir="ltr" />
             </div>
           </div>
         </FormSectionCard>
@@ -196,10 +204,12 @@ export function ClientBranchFormPage() {
               إلغاء
             </Button>
           </Link>
-          <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء عميل فرعي'}
-          </Button>
+          <Can permission={isEdit ? 'sub-clients.update' : 'sub-clients.store'}>
+            <Button type="submit" disabled={isPending} className="min-w-[150px]">
+              {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
+              {isEdit ? 'حفظ التعديلات' : 'إنشاء عميل فرعي'}
+            </Button>
+          </Can>
         </div>
       </form>
     </div>

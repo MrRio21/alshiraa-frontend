@@ -1,25 +1,36 @@
 import type { LucideIcon } from 'lucide-react'
-import { Plane, Ship } from 'lucide-react'
+import { Plane, Ship, Truck } from 'lucide-react'
+import type { PortType } from '../types/port.type'
 
-export type PortFacilityType = 'sea' | 'air'
+export type PortFacilityType = PortType
 
-/** يحدد نوع المرفق (ميناء بحري / مطار) من الاسم أو الكود — لا يوجد حقل type في الـ API حالياً */
+const LABELS: Record<PortType, string> = {
+  sea: 'بحري',
+  air: 'جوي',
+  land: 'بري',
+}
+
 export function getPortFacilityType(port: {
-  name_ar: string
+  port_type?: PortType | null
+  name_ar?: string
   name_en?: string | null
-  code: string
+  code?: string
 }): PortFacilityType {
-  const haystack = `${port.name_ar} ${port.name_en ?? ''} ${port.code}`.toLowerCase()
-  if (/مطار|airport|aviation|طيران|طائرة|flight|\bair\b/.test(haystack)) {
-    return 'air'
+  if (port.port_type === 'sea' || port.port_type === 'air' || port.port_type === 'land') {
+    return port.port_type
   }
+  const haystack = `${port.name_ar ?? ''} ${port.name_en ?? ''} ${port.code ?? ''}`.toLowerCase()
+  if (/مطار|airport|aviation|طيران|\bair\b/.test(haystack)) return 'air'
+  if (/بري|land|border|منفذ/.test(haystack)) return 'land'
   return 'sea'
 }
 
 export function getPortFacilityIcon(type: PortFacilityType): LucideIcon {
-  return type === 'air' ? Plane : Ship
+  if (type === 'air') return Plane
+  if (type === 'land') return Truck
+  return Ship
 }
 
 export function getPortFacilityLabel(type: PortFacilityType): string {
-  return type === 'air' ? 'مطار' : 'ميناء'
+  return LABELS[type] ?? type
 }

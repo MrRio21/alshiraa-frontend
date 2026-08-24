@@ -1,20 +1,16 @@
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { EntityStatus } from '@/features/master-data/types'
-import {
-  getTransportEntityStatusLabel,
-  getTransportEntityStatusVariant,
-} from '../../utils/transportEnums'
+import { getActiveLabel, getActiveVariant } from '../../utils/transportEnums'
 
 interface TransportEntityStatusBadgeProps {
-  status: EntityStatus
+  isActive: boolean
   label?: string
 }
 
-export function TransportEntityStatusBadge({ status, label }: TransportEntityStatusBadgeProps) {
+export function TransportEntityStatusBadge({ isActive, label }: TransportEntityStatusBadgeProps) {
   return (
     <StatusBadge
-      variant={getTransportEntityStatusVariant(status)}
-      label={label ?? getTransportEntityStatusLabel(status)}
+      variant={getActiveVariant(isActive)}
+      label={label ?? getActiveLabel(isActive)}
     />
   )
 }
