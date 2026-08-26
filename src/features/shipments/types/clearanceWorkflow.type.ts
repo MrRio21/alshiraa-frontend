@@ -222,7 +222,7 @@ export interface ShipmentDeliveryDetail extends BaseEntity {
   shipment_id: number
   pickup_city_id: number | null
   pickup_city?: City | null
-  delivery_city_id: number
+  delivery_city_id: number | null
   delivery_city?: City | null
   recipient_name: string | null
   recipient_phone: string
@@ -290,6 +290,20 @@ export interface ShipmentCharge extends BaseEntity {
   created_by: number | null
   invoice_url?: string | null
   invoice_file_url?: string | null
+  has_invoice?: boolean
+  has_receipt?: boolean
+  invoice?: {
+    original_name?: string | null
+    mime_type?: string | null
+    file_size?: number | null
+    download_url?: string | null
+  } | null
+  receipt?: {
+    original_name?: string | null
+    mime_type?: string | null
+    file_size?: number | null
+    download_url?: string | null
+  } | null
 }
 
 export interface CreateShipmentChargeInput {
@@ -310,6 +324,8 @@ export type UpdateShipmentChargeInput = Partial<
   CreateShipmentChargeInput & { payment_status: ChargePaymentStatus }
 >
 
+export type PaidFrom = 'bank' | 'cash'
+
 export interface PaymentRequest extends BaseEntity {
   shipment_charge_id: number
   shipment_id?: number | null
@@ -323,6 +339,16 @@ export interface PaymentRequest extends BaseEntity {
   paid_at: string | null
   paid_by: number | null
   notes: string | null
+  /** Not currently returned by PaymentRequestResource — prefer shipment lookup. */
+  transaction_number?: string | null
+  client?: { id: number; name?: string; name_ar?: string; name_en?: string | null } | null
+}
+
+export interface MarkPaymentRequestPaidInput {
+  status: 'paid'
+  paid_from?: PaidFrom
+  notes?: string | null
+  receipt?: File | null
 }
 
 export interface CreatePaymentRequestInput {
@@ -333,7 +359,9 @@ export interface CreatePaymentRequestInput {
 
 export type UpdatePaymentRequestInput = Partial<
   Pick<PaymentRequest, 'status' | 'assigned_accountant_id' | 'notes'>
->
+> & {
+  paid_from?: PaidFrom
+}
 
 export interface TransportReadinessRequirement {
   code: string

@@ -1,0 +1,225 @@
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table'
+import { AlertCircle, Inbox, RotateCcw, Search } from 'lucide-react'
+import { getErrorMessage } from '@/lib/axios'
+import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/shared/Pagination'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { getPaginatedItems, getPageCount } from '@/lib/normalizePagination'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { useAuthStore } from '@/store/authStore'
+import { isHttpStatus } from '../../utils/shipmentDetailPresentation'
+import { useRepresentativeQueue } from '../../hooks/useRepresentativeQueue'
+import { useRepresentativeQueueColumns } from '../../hooks/useRepresentativeQueueColumns'
+import {
+  canAttachRepresentativeDoInvoice,
+  REPRESENTATIVE_QUEUE_PAGE_LABEL,
+} from '../../utils/representativeQueue'
+import type { RepresentativeStatusFilter } from '../../types/shipment.type'
+
+const PER_PAGE = 15
+
+const TABS: {
+  id: RepresentativeStatusFilter
+  label: string
+  description: string
+  empty: string
+}[] = [
+  {
+    id: 'pending',
+    label: 'النشطة',
+    description: 'شحنات الحاويات البحرية من لحظة إنشائها (تشغيل أو إدخال أو متابعة) التي ما زال مطلوب تحديث إذن التسليم أو إيميل رجوع الحاوية عليها.',
+    empty: 'لا توجد أذونات تسليم تحتاج إجراء حاليًا.',
+  },
+  {
+    id: 'completed',
+    label: 'مكتملة',
+    description: 'أذونات التسليم المربوطة والتي لها إيميل رجوع حاوية.',
+    empty: 'لا توجد أذونات تسليم مكتملة.',
+  },
+]
+
+function parseTab(value: string | null): RepresentativeStatusFilter {
+  return value === 'completed' ? 'completed' : 'pending'
+}
+
+export function RepresentativeQueuePage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tab = parseTab(searchParams.get('tab'))
+  const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1)
+  const search = searchParams.get('search') ?? ''
+  const debouncedSearch = useDebouncedValue(search, 400)
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const canAttachInvoice = canAttachRepresentativeDoInvoice(hasPermission)
+  const currentTab = TABS.find((item) => item.id === tab) ?? TABS[0]
+
+  const params = useMemo(
+    () => ({
+      representative_status: currentTab.id,
+      page,
+      per_page: PER_PAGE,
+      search: debouncedSearch || undefined,
+    }),
+    [currentTab.id, debouncedSearch, page]
+  )
+
+  const { data, isLoading, isError, error, refetch } = useRepresentativeQueue(params)
+  const shipments = getPaginatedItems(data)
+  const pageCount = getPageCount(data)
+  const columns = useRepresentativeQueueColumns(canAttachInvoice)
+
+  const table = useReactTable({
+    data: shipments,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+    pageCount,
+    state: {
+      pagination: {
+        pageIndex: page - 1,
+        pageSize: PER_PAGE,
+      },
+    },
+  })
+
+  const setTab = (next: RepresentativeStatusFilter) => {
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('tab', next)
+    nextParams.set('page', '1')
+    setSearchParams(nextParams)
+  }
+
+  const updateParam = (key: string, value: string) => {
+    const nextParams = new URLSearchParams(searchParams)
+    if (value) nextParams.set(key, value)
+    else nextParams.delete(key)
+    nextParams.set('page', '1')
+    if (!nextParams.get('tab')) nextParams.set('tab', tab)
+    setSearchParams(nextParams)
+  }
+
+  const setPage = (nextPage: number) => {
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('tab', tab)
+    nextParams.set('page', String(nextPage))
+    if (search) nextParams.set('search', search)
+    else nextParams.delete('search')
+    setSearchParams(nextParams)
+  }
+
+  if (isError && isHttpStatus(error, 403)) {
+    return (
+      <div className="flex h-96 flex-col items-center justify-center gap-3 animate-slide-up">
+        <AlertCircle className="h-12 w-12 text-amber-500" />
+        <p className="font-medium text-slate-800">ليست لديك صلاحية لعرض أذونات التسليم</p>
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <div className="flex h-96 flex-col items-center justify-center gap-4 animate-slide-up">
+        <AlertCircle className="h-12 w-12 text-red-500" />
+        <p className="font-medium text-red-600">تعذر تحميل أذونات التسليم</p>
+        <p className="text-sm text-slate-500">{getErrorMessage(error)}</p>
+        <Button type="button" onClick={() => refetch()} className="btn-primary">
+          <RotateCcw className="mr-2 h-4 w-4" />
+          إعادة المحاولة
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-5 animate-slide-up">
+      <div>
+        <h1 className="text-xl font-bold text-slate-800">{REPRESENTATIVE_QUEUE_PAGE_LABEL}</h1>
+        <p className="mt-0.5 text-sm text-slate-500">{currentTab.description}</p>
+      </div>
+
+      <div className="flex flex-wrap gap-1 border-b border-slate-200">
+        {TABS.map((item) => {
+          const active = item.id === tab
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+                active
+                  ? 'border-navy-700 text-navy-700'
+                  : 'border-transparent text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              {item.label}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="card px-4 py-3">
+        <div className="relative min-w-[220px] flex-1">
+          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            className="input pr-10"
+            placeholder="البحث برقم البوليصة أو البيان أو المعاملة أو اسم العميل"
+            value={search}
+            onChange={(e) => updateParam('search', e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1100px] text-right" dir="rtl">
+            <thead>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50/80">
+                  {headerGroup.headers.map((header) => (
+                    <th
+                      key={header.id}
+                      className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-600"
+                    >
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody className="divide-y divide-slate-100 bg-white">
+              {isLoading ? (
+                <TableSkeleton rows={8} cols={columns.length - 1} />
+              ) : table.getRowModel().rows.length === 0 ? (
+                <EmptyState
+                  title={currentTab.empty}
+                  description="ستظهر هنا الشحنات حسب التبويب والبحث الحالي فقط."
+                  icon={Inbox}
+                  colSpan={columns.length}
+                />
+              ) : (
+                table.getRowModel().rows.map((row) => (
+                  <tr key={row.id} className="bg-white transition-colors hover:bg-slate-50/70">
+                    {row.getVisibleCells().map((cell) => (
+                      <td
+                        key={cell.id}
+                        className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700 align-middle"
+                      >
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {!isLoading && shipments.length > 0 && pageCount > 0 && (
+        <Pagination meta={data?.meta} onPageChange={setPage} />
+      )}
+    </div>
+  )
+}

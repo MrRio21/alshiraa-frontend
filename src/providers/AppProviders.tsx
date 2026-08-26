@@ -22,7 +22,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <BrowserRouter>
         <AuthBootstrap />
         <ErrorBoundary>{children}</ErrorBoundary>
-        <Toaster position="top-left" richColors />
+        <Toaster position="top-left" richColors closeButton />
       </BrowserRouter>
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>

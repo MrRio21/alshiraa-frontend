@@ -70,6 +70,10 @@ export const shipmentKeys = {
   myLists: () => ['shipments', 'my'] as const,
   my: (userId: number, params?: unknown) =>
     ['shipments', 'my', userId, params] as const,
+  /** GET /shipments?representative_status=pending|completed */
+  representativeLists: () => ['shipments', 'representative'] as const,
+  representativeList: (params?: unknown) =>
+    ['shipments', 'representative', params] as const,
   containers: (shipmentId: number) => ['shipments', shipmentId, 'containers'] as const,
   contractPrice: (shipmentId: number) =>
     ['shipments', shipmentId, 'contract-price'] as const,
@@ -90,6 +94,9 @@ export const shipmentKeys = {
   updates: (shipmentId: number) => ['shipments', shipmentId, 'updates'] as const,
   deliveryDetails: (shipmentId: number) =>
     ['shipments', shipmentId, 'delivery-details'] as const,
+  followUp: (shipmentId: number) => ['shipments', shipmentId, 'follow-up'] as const,
+  followUpDeliveryOrder: (shipmentId: number) =>
+    ['shipments', shipmentId, 'follow-up', 'delivery-order'] as const,
   deliveryOrders: (shipmentId: number) =>
     ['shipments', shipmentId, 'delivery-orders'] as const,
   charges: (shipmentId: number) => ['shipments', shipmentId, 'charges'] as const,
@@ -99,7 +106,18 @@ export const shipmentKeys = {
     ['shipments', shipmentId, 'transport-readiness'] as const,
   closureChecks: (shipmentId: number) =>
     ['shipments', shipmentId, 'closure-checks'] as const,
+  activity: (shipmentId: number, params?: unknown) =>
+    ['shipments', shipmentId, 'activity', params] as const,
 }
+
+export const notificationKeys = {
+  all: ['notifications'] as const,
+  lists: () => [...notificationKeys.all, 'list'] as const,
+  list: (params?: unknown) => [...notificationKeys.lists(), params] as const,
+  unreadCount: () => [...notificationKeys.all, 'unread-count'] as const,
+}
+
+export const paymentRequestKeys = createQueryKeys('payment-requests')
 
 export const attachmentNameKeys = createQueryKeys('attachment-names')
 

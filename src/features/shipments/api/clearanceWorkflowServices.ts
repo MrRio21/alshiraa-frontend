@@ -90,12 +90,18 @@ export const shipmentClearanceService = {
 }
 
 export const shipmentRequirementService = {
-  listDocumentRequirements: async (shipmentId: number) => {
+  listDocumentRequirements: async (
+    shipmentId: number,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ) => {
     const res = await axiosInstance.get<
       LaravelPaginatedPayload<
         import('../types/clearanceWorkflow.type').ShipmentDocumentRequirement
       >
-    >(`${base(shipmentId)}/document-requirements`, { params: { per_page: 100 } })
+    >(`${base(shipmentId)}/document-requirements`, {
+      params: { per_page: 100 },
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+    })
     return normalizePaginatedResponse(res.data)
   },
 
@@ -140,12 +146,15 @@ export const shipmentRequirementService = {
 }
 
 export const shipmentDocumentService = {
-  list: async (shipmentId: number): Promise<PaginatedResponse<
+  list: async (shipmentId: number, options?: { skipGlobalErrorHandler?: boolean }): Promise<PaginatedResponse<
     import('../types/clearanceWorkflow.type').ShipmentDocument
   >> => {
     const res = await axiosInstance.get<
       LaravelPaginatedPayload<import('../types/clearanceWorkflow.type').ShipmentDocument>
-    >(`${base(shipmentId)}/documents`, { params: { per_page: 100 } })
+    >(`${base(shipmentId)}/documents`, {
+      params: { per_page: 100 },
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+    })
     return normalizePaginatedResponse(res.data)
   },
 
@@ -247,6 +256,31 @@ export const shipmentDeliveryService = {
     return res.data
   },
 
+  saveDetails: async (
+    shipmentId: number,
+    exists: boolean,
+    data: import('../types/clearanceWorkflow.type').CreateDeliveryDetailInput
+  ) => {
+    if (exists) {
+      try {
+        return await shipmentDeliveryService.updateDetails(shipmentId, data)
+      } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
+          return shipmentDeliveryService.createDetails(shipmentId, data)
+        }
+        throw error
+      }
+    }
+    try {
+      return await shipmentDeliveryService.createDetails(shipmentId, data)
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        return shipmentDeliveryService.updateDetails(shipmentId, data)
+      }
+      throw error
+    }
+  },
+
   listOrders: async (shipmentId: number) => {
     const res = await axiosInstance.get<
       LaravelPaginatedPayload<
@@ -283,10 +317,13 @@ export const shipmentDeliveryService = {
 }
 
 export const shipmentChargeService = {
-  list: async (shipmentId: number) => {
+  list: async (shipmentId: number, options?: { skipGlobalErrorHandler?: boolean }) => {
     const res = await axiosInstance.get<
       LaravelPaginatedPayload<import('../types/clearanceWorkflow.type').ShipmentCharge>
-    >(`${base(shipmentId)}/charges`, { params: { per_page: 100 } })
+    >(`${base(shipmentId)}/charges`, {
+      params: { per_page: 100 },
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+    })
     return normalizePaginatedResponse(res.data)
   },
 
@@ -319,6 +356,26 @@ export const shipmentChargeService = {
 
   remove: async (shipmentId: number, chargeId: number) => {
     await axiosInstance.delete(`${base(shipmentId)}/charges/${chargeId}`)
+  },
+
+  uploadInvoice: async (shipmentId: number, chargeId: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await axiosInstance.post<
+      import('../types/clearanceWorkflow.type').ShipmentCharge
+    >(`${base(shipmentId)}/charges/${chargeId}/invoice`, form, {
+      timeout: 120_000,
+      skipGlobalErrorHandler: true,
+    })
+    return res.data
+  },
+
+  downloadInvoice: async (shipmentId: number, chargeId: number): Promise<Blob> => {
+    const res = await axiosInstance.get<Blob>(`${base(shipmentId)}/charges/${chargeId}/invoice`, {
+      responseType: 'blob',
+      skipGlobalErrorHandler: true,
+    })
+    return res.data
   },
 }
 

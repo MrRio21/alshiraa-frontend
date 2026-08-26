@@ -1,6 +1,7 @@
 import { ShipmentAssignmentSection } from '../workflow/ShipmentAssignmentSection'
 import { ShipmentStageSection } from '../workflow/ShipmentStageSection'
 import { ShipmentUpdatesTab } from '../workflow/ShipmentUpdatesTab'
+import { ShipmentActivityTimeline } from '../activity/ShipmentActivityTimeline'
 import { isOperationStage } from '../../utils/shipmentWorkflow'
 import type { Shipment } from '../../types/shipment.type'
 
@@ -12,10 +13,11 @@ interface ShipmentHistoryTabProps {
 export function ShipmentHistoryTab({ shipment, enabled = true }: ShipmentHistoryTabProps) {
   return (
     <div className="space-y-5">
+      <ShipmentActivityTimeline shipmentId={shipment.id} />
       <div className="card p-4">
-        <p className="font-medium text-slate-800">سجل تحديثات الشحنة</p>
+        <p className="font-medium text-slate-800">سجل التحديثات اليومية</p>
         <p className="text-xs text-slate-400 mt-1">
-          هذا السجل الزمني للشحنة — التحديث اليومي وحدة منفصلة ولا يُضمَّن نموذجه هنا.
+          للعرض والتقارير فقط — لا يُستخدم لتعديل الشحنة أو التحويل إلى النقل.
         </p>
       </div>
       <ShipmentUpdatesTab shipmentId={shipment.id} />

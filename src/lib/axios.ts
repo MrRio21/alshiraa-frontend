@@ -20,6 +20,7 @@ export const axiosInstance = axios.create({
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    'Accept-Language': 'ar',
     'X-Requested-With': 'XMLHttpRequest',
   },
   withCredentials: false,
@@ -113,13 +114,44 @@ axiosInstance.interceptors.response.use(
   }
 )
 
+const DEBUG_ERROR_KEYS = new Set(['sql', 'exception', 'file', 'line', 'trace'])
+
+function isFieldMessageList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+function looksLikeSqlDump(message: string): boolean {
+  const trimmed = message.trim()
+  const lower = trimmed.toLowerCase()
+  return (
+    lower.startsWith('sqlstate') ||
+    lower.startsWith('select ') ||
+    lower.startsWith('insert ') ||
+    lower.startsWith('update ') ||
+    lower.startsWith('delete ') ||
+    lower.includes('unknown column') ||
+    lower.includes('column not found')
+  )
+}
+
 /**
- * Extract the 422 validation errors map from a failed Axios error.
+ * Extract the 422/409 field-error map from a failed Axios error.
+ * Debug keys such as `sql` from 500 QueryExceptions are ignored.
  */
 export function getValidationErrors(error: unknown): Record<string, string[]> | null {
   if (!axios.isAxiosError(error)) return null
+  const status = error.response?.status
+  if (status !== 422 && status !== 409) return null
   const data = error.response?.data as ApiEnvelope<null> | undefined
-  return data?.errors ?? null
+  const errors = data?.errors
+  if (!errors || typeof errors !== 'object') return null
+
+  const fields: Record<string, string[]> = {}
+  for (const [key, value] of Object.entries(errors)) {
+    if (DEBUG_ERROR_KEYS.has(key) || !isFieldMessageList(value)) continue
+    fields[key] = value
+  }
+  return Object.keys(fields).length > 0 ? fields : null
 }
 
 /**
@@ -127,10 +159,14 @@ export function getValidationErrors(error: unknown): Record<string, string[]> | 
  */
 export function getErrorMessage(error: unknown, fallback = 'حدث خطأ غير متوقع'): string {
   if (!axios.isAxiosError<ApiEnvelope<null>>(error)) {
-    if (error instanceof Error && error.message) return error.message
+    if (error instanceof Error && error.message) {
+      return looksLikeSqlDump(error.message) ? fallback : error.message
+    }
     return fallback
   }
-  return error.response?.data?.message ?? error.message ?? fallback
+  const message = error.response?.data?.message ?? error.message
+  if (!message || looksLikeSqlDump(message)) return fallback
+  return message
 }
 
 /** Returns true when the global interceptor already surfaced this HTTP status. */

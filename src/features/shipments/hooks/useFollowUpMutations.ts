@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { dailyUpdateService } from '@/features/daily-updates/api/dailyUpdateService'
-import { dailyUpdateKeys, shipmentKeys } from '@/lib/query-keys'
+import { dailyUpdateKeys, paymentRequestKeys, shipmentKeys } from '@/lib/query-keys'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
+import { followUpService } from '../api/followUpService'
 import {
   shipmentChargeService,
   shipmentDeliveryService,
@@ -11,20 +11,21 @@ import {
 } from '../api/clearanceWorkflowServices'
 import { invalidateShipmentLists } from './useShipments'
 import type {
-  CreateDailyUpdatePayload,
-  UpdateDailyUpdatePayload,
-} from '@/features/daily-updates/types/dailyUpdate.type'
+  UpdateFollowUpDeliveryOrderInput,
+  UpdateShipmentFollowUpInput,
+} from '../types/followUp.type'
 import type {
   CreateDeliveryDetailInput,
   CreatePaymentRequestInput,
   CreateShipmentChargeInput,
-  UpdateDeliveryDetailInput,
   UpdatePaymentRequestInput,
   UpdateShipmentChargeInput,
   UploadShipmentDocumentInput,
 } from '../types/clearanceWorkflow.type'
 
 function invalidateFollowUp(queryClient: ReturnType<typeof useQueryClient>, shipmentId: number) {
+  queryClient.invalidateQueries({ queryKey: shipmentKeys.followUp(shipmentId) })
+  queryClient.invalidateQueries({ queryKey: shipmentKeys.followUpDeliveryOrder(shipmentId) })
   queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
   queryClient.invalidateQueries({ queryKey: dailyUpdateKeys.history(shipmentId) })
   queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
@@ -32,29 +33,38 @@ function invalidateFollowUp(queryClient: ReturnType<typeof useQueryClient>, ship
   queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
   queryClient.invalidateQueries({ queryKey: shipmentKeys.deliveryDetails(shipmentId) })
   queryClient.invalidateQueries({ queryKey: shipmentKeys.documents(shipmentId) })
+  queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
   invalidateShipmentLists(queryClient)
 }
 
-export function useFollowUpCreateDailyUpdate(shipmentId: number) {
+export function useFollowUpUpdateOperational(shipmentId: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (data: CreateDailyUpdatePayload) =>
-      dailyUpdateService.create(shipmentId, data, { skipGlobalErrorHandler: true }),
+    mutationFn: (data: UpdateShipmentFollowUpInput) => followUpService.update(shipmentId, data),
     onSuccess: () => {
       invalidateFollowUp(queryClient, shipmentId)
-      toast.success('تم حفظ التحديث اليومي')
+      toast.success('تم حفظ بيانات المتابعة')
     },
   })
 }
 
-export function useFollowUpUpdateDailyUpdate(shipmentId: number) {
+export function useFollowUpUpdateDeliveryOrder(shipmentId: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: UpdateDailyUpdatePayload }) =>
-      dailyUpdateService.update(id, data, { skipGlobalErrorHandler: true }),
-    onSuccess: () => {
-      invalidateFollowUp(queryClient, shipmentId)
-      toast.success('تم تحديث التحديث اليومي')
+    mutationFn: (data: UpdateFollowUpDeliveryOrderInput) =>
+      followUpService.updateDeliveryOrder(shipmentId, data),
+    onSuccess: async (record) => {
+      queryClient.setQueryData(shipmentKeys.followUpDeliveryOrder(shipmentId), record)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.followUp(shipmentId) }),
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.followUpDeliveryOrder(shipmentId) }),
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) }),
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.representativeLists() }),
+        queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) }),
+        queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] }),
+      ])
+      invalidateShipmentLists(queryClient)
+      toast.success('تم حفظ إذن التسليم')
     },
   })
 }
@@ -67,6 +77,7 @@ export function useFollowUpCreateCharge(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
       toast.success('تم إضافة الرسم')
     },
   })
@@ -86,6 +97,7 @@ export function useFollowUpUpdateCharge(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
       toast.success('تم تحديث حالة السداد')
     },
   })
@@ -99,6 +111,8 @@ export function useFollowUpCreatePaymentRequest(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
       toast.success('تم إرسال طلب السداد إلى الحسابات')
     },
   })
@@ -121,6 +135,7 @@ export function useFollowUpUpdatePaymentRequest(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
       toast.success('تم تحديث طلب السداد')
     },
   })
@@ -134,15 +149,14 @@ export function useFollowUpSaveDelivery(shipmentId: number) {
       data,
     }: {
       exists: boolean
-      data: CreateDeliveryDetailInput | UpdateDeliveryDetailInput
-    }) =>
-      exists
-        ? shipmentDeliveryService.updateDetails(shipmentId, data)
-        : shipmentDeliveryService.createDetails(shipmentId, data as CreateDeliveryDetailInput),
+      data: CreateDeliveryDetailInput
+    }) => shipmentDeliveryService.saveDetails(shipmentId, exists, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.deliveryDetails(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.followUp(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم حفظ بيانات التسليم')
+      queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
+      toast.success('تم حفظ مكان التسليم')
     },
   })
 }
@@ -160,11 +174,37 @@ export function useFollowUpUploadDocument(shipmentId: number) {
   })
 }
 
+export function useFollowUpUploadChargeInvoice(shipmentId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ chargeId, file }: { chargeId: number; file: File }) =>
+      shipmentChargeService.uploadInvoice(shipmentId, chargeId, file),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
+      toast.success('تم إرفاق الفاتورة')
+    },
+  })
+}
+
 export function followUpMutationError(error: unknown, fallback: string): string {
   const fields = getValidationErrors(error)
   if (fields) {
+    if (fields.delivery_city_id?.length || fields.location_url?.length) {
+      return 'أدخل مدينة التسليم أو رابط موقع التسليم.'
+    }
+    if (fields.storage_start_date?.length) {
+      return 'تاريخ بداية الأرضيات مطلوب عند تفعيل الأرضيات.'
+    }
     const first = Object.values(fields).flat()[0]
-    if (first) return first
+    if (first) {
+      if (/delivery_city_id|location_url|field is required/i.test(first)) {
+        return 'أدخل مدينة التسليم أو رابط موقع التسليم.'
+      }
+      return first
+    }
   }
   return getErrorMessage(error, fallback)
 }

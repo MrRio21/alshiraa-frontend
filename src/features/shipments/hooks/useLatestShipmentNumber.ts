@@ -3,28 +3,22 @@ import { getShipments } from '../api/getShipments'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { shipmentKeys } from '@/lib/query-keys'
 
+const TRANSACTION_PREFIX = 'CLC'
+const TRANSACTION_START = 8001
+const CLC_NUMBER_PATTERN = /^CLC(\d+)$/i
+
+function parseClcSequence(lastTransactionNumber: string | null | undefined): number | null {
+  if (!lastTransactionNumber) return null
+  const match = lastTransactionNumber.trim().match(CLC_NUMBER_PATTERN)
+  if (!match) return null
+  const num = Number.parseInt(match[1], 10)
+  return Number.isFinite(num) ? num : null
+}
+
 function generateNextNumber(lastTransactionNumber: string | null | undefined): string {
-  const currentYear = new Date().getFullYear()
-
-  if (!lastTransactionNumber) {
-    return `TXN-${currentYear}-001`
-  }
-
-  const match = lastTransactionNumber.match(/TXN-(\d{4})-(\d{3})/)
-  if (!match) {
-    return `TXN-${currentYear}-001`
-  }
-
-  const [, yearStr, numStr] = match
-  const year = parseInt(yearStr, 10)
-  const num = parseInt(numStr, 10)
-
-  if (year !== currentYear) {
-    return `TXN-${currentYear}-001`
-  }
-
-  const nextNum = num + 1
-  return `TXN-${currentYear}-${String(nextNum).padStart(3, '0')}`
+  const lastNum = parseClcSequence(lastTransactionNumber)
+  const nextNum = lastNum == null ? TRANSACTION_START : Math.max(lastNum + 1, TRANSACTION_START)
+  return `${TRANSACTION_PREFIX}${nextNum}`
 }
 
 export function useLatestShipmentNumber(enabled = true) {

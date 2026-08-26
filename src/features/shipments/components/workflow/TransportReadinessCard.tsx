@@ -77,9 +77,9 @@ export function TransportReadinessCard({
         }`}
       >
         {ready ? (
-          <p className="text-lg font-semibold text-green-800">READY FOR TRANSPORT</p>
+          <p className="text-lg font-semibold text-green-800">جاهزة للتحويل إلى النقل</p>
         ) : (
-          <p className="text-lg font-semibold text-amber-900">NOT READY FOR TRANSPORT</p>
+          <p className="text-lg font-semibold text-amber-900">غير جاهزة للنقل</p>
         )}
       </div>
 
@@ -99,16 +99,21 @@ export function TransportReadinessCard({
           <p className="text-sm font-medium text-slate-700 mb-2">التفاصيل</p>
           <ul className="space-y-1 text-sm text-slate-600">
             {Object.entries(details)
-              .filter(([key]) => key !== 'category' && key !== 'required_charge_codes')
+              .filter(
+                ([key, value]) =>
+                  typeof value === 'boolean' &&
+                  key !== 'category' &&
+                  key !== 'required_charge_codes' &&
+                  key !== 'missing_charge_codes' &&
+                  key !== 'unpaid_charge_codes' &&
+                  key !== 'charges'
+              )
               .map(([key, value]) => (
                 <li key={key}>
-                  {typeof value === 'boolean'
-                    ? getReadinessDetailLabel(key, value)
-                    : `${key}: ${String(value)}`}
+                  {getReadinessDetailLabel(key, value as boolean)}
                 </li>
               ))}
           </ul>
-          <p className="text-xs text-slate-400 mt-2">الفئة: {details.category}</p>
         </div>
       )}
 

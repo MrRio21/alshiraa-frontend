@@ -1,0 +1,141 @@
+import { Link, useParams } from 'react-router-dom'
+import { useAuthStore } from '@/store/authStore'
+import { getErrorMessage } from '@/lib/axios'
+import { useShipment } from '../../hooks/useShipments'
+import { ShipmentActivityTimeline } from '../activity/ShipmentActivityTimeline'
+import { FollowUpDocumentsCard } from '../follow-up/FollowUpDocumentsCard'
+import { RepresentativeDeliveryOrderForm } from './RepresentativeDeliveryOrderForm'
+import { RepresentativeDoInvoiceCard } from './RepresentativeDoInvoiceCard'
+import { CARGO_FORM_LABELS, SHIPMENT_MODE_LABELS, STAGE_COLORS, STAGE_LABELS } from '../../utils/shipmentLabels'
+import { entityName, isHttpStatus } from '../../utils/shipmentDetailPresentation'
+import {
+  canAttachRepresentativeDoInvoice,
+  canWriteRepresentativeDeliveryOrder,
+  REPRESENTATIVE_DO_UPDATE_PERMISSIONS,
+  REPRESENTATIVE_QUEUE_PAGE_LABEL,
+  shipmentArrivalPortName,
+  shipmentContainerCount,
+} from '../../utils/representativeQueue'
+
+export function RepresentativeShipmentPage() {
+  const { id } = useParams()
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const hasAnyPermission = useAuthStore((state) => state.hasAnyPermission)
+  const shipmentId = id ? Number.parseInt(id, 10) : 0
+  const { data: shipment, isLoading, error } = useShipment(shipmentId, { refetchOnMount: 'always' })
+  const canWriteDo = canWriteRepresentativeDeliveryOrder({
+    hasDoPermission: hasAnyPermission([...REPRESENTATIVE_DO_UPDATE_PERMISSIONS]),
+  })
+  const canAttachInvoice = canAttachRepresentativeDoInvoice(hasPermission)
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 animate-slide-up">
+        <div className="card h-24 p-4">
+          <div className="h-5 w-48 rounded bg-slate-100" />
+          <div className="mt-3 h-4 w-72 rounded bg-slate-100" />
+        </div>
+        <div className="card h-40 p-4">
+          <div className="h-5 w-40 rounded bg-slate-100" />
+          <div className="mt-3 h-24 w-full rounded bg-slate-100" />
+        </div>
+      </div>
+    )
+  }
+
+  if (error && isHttpStatus(error, 403)) {
+    return (
+      <div className="card p-6 text-center">
+        <p className="font-medium text-slate-800">ليست لديك صلاحية لعرض هذه الشحنة</p>
+      </div>
+    )
+  }
+
+  if (error && isHttpStatus(error, 404)) {
+    return <div className="card p-6 text-center text-slate-600">الشحنة غير موجودة</div>
+  }
+
+  if (error) {
+    return (
+      <div className="card p-6 text-center">
+        <p className="font-medium text-red-600">تعذر تحميل بيانات الشحنة</p>
+        <p className="mt-2 text-sm text-slate-500">{getErrorMessage(error)}</p>
+      </div>
+    )
+  }
+
+  if (!shipment) {
+    return <div className="card p-6 text-center text-slate-600">الشحنة غير موجودة</div>
+  }
+
+  const containers = shipmentContainerCount(shipment)
+  const stageLabel = STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage
+  const stageColor = STAGE_COLORS[shipment.current_stage]
+
+  return (
+    <div className="space-y-3 animate-slide-up">
+      <header className="card space-y-2 p-4">
+        <Link to="/shipments/representative" className="text-sm font-medium text-navy-700 hover:underline">
+          العودة إلى {REPRESENTATIVE_QUEUE_PAGE_LABEL}
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="font-mono text-lg font-bold text-slate-800">{shipment.transaction_number}</h1>
+          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+            {SHIPMENT_MODE_LABELS[shipment.shipment_mode] ?? shipment.shipment_mode}
+          </span>
+          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+            {CARGO_FORM_LABELS[shipment.cargo_form] ?? shipment.cargo_form}
+          </span>
+          <span
+            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+              stageColor ? `${stageColor.bg} ${stageColor.text}` : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            المرحلة: {stageLabel}
+          </span>
+        </div>
+        <p className="text-xs text-slate-500">
+          المرحلة للعرض فقط. يمكن تحديث إذن التسليم من التشغيل أو الإدخال أو المتابعة، ويمكن لأكثر من مندوب العمل على نفس الشحنة.
+        </p>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-sm sm:grid-cols-3 lg:grid-cols-5">
+          <div>
+            <p className="text-[11px] text-slate-500">رقم البوليصة</p>
+            <p className="truncate font-mono font-semibold text-slate-800">
+              {shipment.bl_number?.trim() || '—'}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500">رقم البيان</p>
+            <p className="truncate font-mono font-medium text-slate-800">
+              {shipment.bayan_number?.trim() || '—'}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500">ميناء الوصول</p>
+            <p className="truncate font-medium text-slate-800">
+              {shipmentArrivalPortName(shipment) || '—'}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500">العميل</p>
+            <p className="truncate font-medium text-slate-800">
+              {entityName(shipment.client, shipment.client_id)}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500">عدد الحاويات</p>
+            <p className="font-medium text-slate-800">{containers == null ? '—' : containers}</p>
+          </div>
+        </div>
+      </header>
+
+      <RepresentativeDeliveryOrderForm shipment={shipment} canWrite={canWriteDo} />
+
+      <RepresentativeDoInvoiceCard shipment={shipment} canAttach={canAttachInvoice} />
+
+      <FollowUpDocumentsCard shipmentId={shipment.id} canWrite={false} />
+
+      <ShipmentActivityTimeline shipmentId={shipment.id} emphasized />
+    </div>
+  )
+}

@@ -35,6 +35,15 @@ export interface ModuleNavItem {
   permission?: string
   /** Hide this item unless the user holds at least one listed permission. */
   anyPermissions?: string[]
+  /**
+   * Hide unless the session is representative department or a privileged role
+   * (developer / super-admin / admin). Combined with permission checks.
+   */
+  requiresRepresentativeAccess?: boolean
+  /** Hide from representative-department employees (privileged roles still see it). */
+  hideFromRepresentativeDepartment?: boolean
+  /** Hide from accounts-department employees (privileged roles still see it). */
+  hideFromAccountsDepartment?: boolean
 }
 
 export interface ModuleNavConfig {
@@ -56,6 +65,15 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         label: 'معاملاتي',
         icon: ClipboardCheck,
         permission: 'shipments.index',
+        hideFromRepresentativeDepartment: true,
+        hideFromAccountsDepartment: true,
+      },
+      {
+        path: '/shipments/representative',
+        label: 'أذونات التسليم',
+        icon: UserCheck,
+        permission: 'shipments.index',
+        requiresRepresentativeAccess: true,
       },
       {
         path: '/daily-updates',
@@ -217,6 +235,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
           'payment-requests.update',
         ],
       },
+      {
+        path: '/finance/payment-requests',
+        label: 'طلبات السداد',
+        icon: Receipt,
+        permission: 'payment-requests.index',
+      },
     ],
   },
   {
@@ -276,11 +300,25 @@ export function getModuleNav(moduleId: string | null): ModuleNavConfig | null {
 export function filterNavItemsByPermission(
   items: ModuleNavItem[],
   hasPermission: (permission: string) => boolean,
-  hasAnyPermission: (permissions: string[]) => boolean
+  hasAnyPermission: (permissions: string[]) => boolean,
+  options?: {
+    canAccessRepresentativeQueue?: boolean
+    hideMyShipmentsForRepresentative?: boolean
+    hideMyShipmentsForAccounts?: boolean
+  }
 ): ModuleNavItem[] {
-  return items.filter(
-    (item) =>
-      (!item.permission || hasPermission(item.permission)) &&
-      (!item.anyPermissions || hasAnyPermission(item.anyPermissions))
-  )
+  return items.filter((item) => {
+    if (item.hideFromRepresentativeDepartment && options?.hideMyShipmentsForRepresentative) {
+      return false
+    }
+    if (item.hideFromAccountsDepartment && options?.hideMyShipmentsForAccounts) {
+      return false
+    }
+    if (item.requiresRepresentativeAccess) {
+      return Boolean(options?.canAccessRepresentativeQueue)
+    }
+    if (item.permission && !hasPermission(item.permission)) return false
+    if (item.anyPermissions && !hasAnyPermission(item.anyPermissions)) return false
+    return true
+  })
 }

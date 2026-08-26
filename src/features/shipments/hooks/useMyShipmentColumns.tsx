@@ -103,7 +103,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       },
       {
         id: 'expected_arrival',
-        header: 'موعد الوصول المتوقع',
+        header: 'تاريخ الوصول المتوقع',
         cell: ({ row }) => (
           <span className="text-xs text-slate-600">{followUpEta(row.original)}</span>
         ),

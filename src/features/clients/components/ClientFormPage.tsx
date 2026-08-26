@@ -314,7 +314,7 @@ export function ClientFormPage() {
                 className={selectClassName}
               >
                 <option value={PaymentResponsibility.Client}>العميل</option>
-                <option value={PaymentResponsibility.Agency}>الوكالة</option>
+                <option value={PaymentResponsibility.Agency}>شركتنا</option>
               </select>
             </div>
           </div>

@@ -1,8 +1,9 @@
 import { Outlet } from 'react-router-dom'
-import { Search, Bell } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { Sidebar } from './Sidebar'
 import { BreadcrumbNav } from './BreadcrumbNav'
 import { PrintableReceipt } from '@/components/shared/PrintableReceipt'
+import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 
 export function AppShell() {
   return (
@@ -20,10 +21,7 @@ export function AppShell() {
               <span className="text-slate-400 text-xs">بحث سريع...</span>
               <kbd className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-400">⌘K</kbd>
             </button>
-            <button type="button" className="relative btn-ghost p-2">
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full" />
-            </button>
+            <NotificationBell />
           </div>
         </header>
 

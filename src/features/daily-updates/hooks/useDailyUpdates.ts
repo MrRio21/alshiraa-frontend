@@ -20,10 +20,17 @@ export function useDailyUpdate(id: number | undefined) {
   })
 }
 
-export function useShipmentDailyUpdateHistory(shipmentId: number | undefined) {
+export function useShipmentDailyUpdateHistory(
+  shipmentId: number | undefined,
+  options?: { enabled?: boolean; skipGlobalErrorHandler?: boolean }
+) {
   return useQuery({
     queryKey: dailyUpdateKeys.history(shipmentId!),
-    queryFn: () => dailyUpdateService.history(shipmentId!),
-    enabled: shipmentId !== undefined && shipmentId > 0,
+    queryFn: () =>
+      dailyUpdateService.history(shipmentId!, {
+        skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+      }),
+    enabled: shipmentId !== undefined && shipmentId > 0 && (options?.enabled ?? true),
+    retry: options?.skipGlobalErrorHandler ? false : undefined,
   })
 }

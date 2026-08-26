@@ -47,10 +47,10 @@ export const DELIVERY_ORDER_STATUS_LABELS: Record<DeliveryOrderStatus, string> =
 }
 
 export const CHARGE_PAYMENT_STATUS_LABELS: Record<ChargePaymentStatus, string> = {
-  pending: 'معلق',
-  payment_requested: 'طلب دفع',
-  paid: 'مدفوع',
-  cancelled: 'ملغى',
+  pending: 'غير مسدد',
+  payment_requested: 'بانتظار السداد',
+  paid: 'مسدد',
+  cancelled: 'ملغي',
 }
 
 export const PAYMENT_RESPONSIBILITY_LABELS: Record<PaymentResponsibility, string> = {
@@ -64,34 +64,35 @@ export const PAYMENT_REQUEST_STATUS_LABELS: Record<PaymentRequestStatus, string>
   cancelled: 'ملغى',
 }
 
-/** Known requirement / readiness codes returned by Backend */
+/** Known requirement / readiness codes returned by Backend — employee-facing only. */
 export const REQUIREMENT_CODE_LABELS: Record<string, string> = {
   bayan_final: 'بيان نهائي',
-  customs_fees_paid: 'رسوم الجمارك مدفوعة',
-  port_fees_paid: 'رسوم الميناء مدفوعة',
-  sal_fee_paid: 'رسوم SAL مدفوعة',
-  cutting_fee_paid: 'رسوم القطع مدفوعة',
-  delivery_order_linked: 'أمر تسليم مربوط',
+  customs_fees_paid: 'الرسوم الجمركية مسددة',
+  port_fees_paid: 'رسوم الميناء مسددة',
+  sal_fee_paid: 'رسوم SAL مسددة',
+  cutting_fee_paid: 'رسوم التقطيع مسددة',
+  delivery_order_linked: 'إذن التسليم مربوط',
   receiver_details_completed: 'بيانات المستلم مكتملة',
   required_documents_completed: 'المستندات المطلوبة مكتملة',
   STAGE_FOLLOW_UP: 'الشحنة في مرحلة المتابعة',
-  CLEARANCE_READY_FOR_CLEARANCE: 'حالة التخليص: جاهز للتخليص',
-  COMPANY_CHARGES_PAID: 'رسوم الشركة مدفوعة',
-  DELIVERY_ORDER_LINKED: 'أمر التسليم مربوط',
+  CLEARANCE_READY_FOR_CLEARANCE: 'الشحنة جاهزة للفسح',
+  COMPANY_CHARGES_PAID: 'رسوم الشركة مسددة',
+  DELIVERY_ORDER_LINKED: 'إذن التسليم مربوط',
   RECIPIENT_PHONE: 'رقم المستلم موجود',
-  DELIVERY_LOCATION: 'موقع التسليم موجود',
-  REQUIRED_CHARGE_MISSING: 'رسم مطلوب مفقود',
-  REQUIRED_CHARGE_NOT_PAID: 'رسم مطلوب غير مدفوع',
+  DELIVERY_LOCATION: 'تم تحديد مكان التسليم',
+  REQUIRED_CHARGE_MISSING: 'رسم مطلوب غير مسجّل',
+  REQUIRED_CHARGE_NOT_PAID: 'رسوم الشركة لم تُسدّد',
   DELIVERY_ORDER_NOT_LINKED: 'إذن التسليم غير مربوط',
-  RECIPIENT_PHONE_MISSING: 'رقم هاتف المستلم مفقود',
-  DELIVERY_LOCATION_MISSING: 'موقع التسليم مفقود',
-  CLEARANCE_NOT_READY: 'التخليص غير جاهز',
-  CUTTING_NOT_COMPLETED: 'لم يكتمل القص',
+  RECIPIENT_PHONE_MISSING: 'رقم المستلم غير موجود',
+  DELIVERY_LOCATION_MISSING: 'يجب تحديد مكان التسليم',
+  CLEARANCE_NOT_READY: 'الشحنة لم تصبح جاهزة للفسح',
+  CUTTING_NOT_COMPLETED: 'بيانات التقطيع غير مكتملة',
+  CUTTING_COMPLETED: 'بيانات التقطيع مكتملة',
   stage_follow_up: 'الشحنة في مرحلة المتابعة',
-  clearance_ready_for_clearance: 'حالة التخليص: جاهز للتخليص',
-  company_charges_paid: 'رسوم الشركة مدفوعة',
+  clearance_ready_for_clearance: 'الشحنة جاهزة للفسح',
+  company_charges_paid: 'رسوم الشركة مسددة',
   recipient_phone: 'رقم المستلم موجود',
-  delivery_location: 'موقع التسليم موجود',
+  delivery_location: 'تم تحديد مكان التسليم',
 }
 
 export function getRequirementLabel(code: string): string {

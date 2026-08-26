@@ -37,9 +37,13 @@ export const dailyUpdateService = {
     return normalizePaginatedResponse(res.data)
   },
 
-  history: async (shipmentId: number): Promise<ShipmentDailyUpdate[]> => {
+  history: async (
+    shipmentId: number,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<ShipmentDailyUpdate[]> => {
     const res = await axiosInstance.get<ShipmentDailyUpdate[]>(
-      `/shipments/${shipmentId}/daily-updates`
+      `/shipments/${shipmentId}/daily-updates`,
+      { skipGlobalErrorHandler: options?.skipGlobalErrorHandler }
     )
     const raw = res.data
     return Array.isArray(raw) ? raw : []

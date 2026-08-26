@@ -1,0 +1,74 @@
+/**
+ * Central Arabic labels for notification/activity event types.
+ * Never show the raw event_type string to employees when a mapping exists.
+ */
+
+export const EVENT_TYPE_LABELS: Record<string, string> = {
+  shipment_created: 'تم إنشاء الشحنة',
+  shipment_assigned: 'تم تعيين الشحنة',
+  shipment_stage_changed: 'تم نقل الشحنة إلى مرحلة أخرى',
+  shipment_status_changed: 'تم تحديث حالة الشحنة',
+  shipment_override_used: 'تم تجاوز متطلبات المرحلة',
+  shipment_closed: 'تم إغلاق الشحنة',
+  shipment_cancelled: 'تم إلغاء الشحنة',
+  shipment_ready_for_transport: 'الشحنة جاهزة للنقل',
+  shipment_ready_to_close: 'الشحنة جاهزة للإغلاق',
+  shipment_bayan_added: 'تم إضافة رقم البيان',
+  shipment_bayan_changed: 'تم تعديل رقم البيان',
+  shipment_clearance_status_changed: 'تم تغيير حالة التخليص',
+  shipment_ready_for_release: 'الشحنة جاهزة للفسح',
+  shipment_vessel_status_changed: 'تم تحديث حالة وصول الشحنة',
+  shipment_storage_started: 'بدأت الأرضيات',
+  shipment_storage_stopped: 'تم إيقاف الأرضيات',
+  shipment_storage_start_date_changed: 'تم تعديل تاريخ بداية الأرضيات',
+  shipment_charge_created: 'تم إضافة رسم',
+  shipment_charge_invoice_uploaded: 'تم إرفاق فاتورة رسم',
+  shipment_charge_status_changed: 'تم تحديث حالة الرسم',
+  charge_paid: 'تم سداد الرسم',
+  payment_request_created: 'طلب سداد جديد',
+  payment_request_paid: 'تم سداد الفاتورة',
+  payment_request_cancelled: 'تم إلغاء طلب الصرف',
+  shipment_delivery_place_updated: 'تم تحديث مكان التسليم',
+  delivery_order_updated: 'تم تحديث إذن التسليم',
+  shipment_representative_work_available: 'شحنة جديدة للمندوب',
+  delivery_order_linked: 'تم ربط إذن التسليم',
+  representative_work_completed: 'تم استكمال عمل المندوب',
+  document_uploaded: 'تم رفع مستند',
+  document_requirement_updated: 'تم تحديث متطلب مستند',
+  invoice_issued: 'تم إصدار فاتورة عميل',
+  invoice_collected: 'تم تحصيل فاتورة عميل',
+  todo_assigned: 'تم تعيين مهمة',
+}
+
+const SNAKE_WORD_AR: Record<string, string> = {
+  shipment: 'الشحنة',
+  created: 'تم الإنشاء',
+  assigned: 'تم التعيين',
+  changed: 'تم التغيير',
+  updated: 'تم التحديث',
+  uploaded: 'تم الرفع',
+  paid: 'تم السداد',
+  started: 'بدأت',
+  stopped: 'تم الإيقاف',
+}
+
+function titleCaseWords(value: string): string {
+  return value
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ')
+}
+
+/** Human label for an event type. Never returns the raw snake_case code. */
+export function getEventTypeLabel(eventType: string | null | undefined): string {
+  if (!eventType?.trim()) return 'تحديث'
+  const key = eventType.trim()
+  if (EVENT_TYPE_LABELS[key]) return EVENT_TYPE_LABELS[key]
+  const words = key.split('_').filter(Boolean)
+  const translated = words.map((word) => SNAKE_WORD_AR[word]).filter(Boolean)
+  if (translated.length === words.length && translated.length > 0) {
+    return translated.join(' ')
+  }
+  return titleCaseWords(key)
+}

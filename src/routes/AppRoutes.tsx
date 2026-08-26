@@ -8,6 +8,10 @@ import { ShipmentsPage } from '@/features/shipments/components/ShipmentsPage'
 import { MyShipmentsPage } from '@/features/shipments/components/MyShipmentsPage'
 import { MyEntryShipmentWorkspacePage } from '@/features/shipments/components/MyEntryShipmentWorkspacePage'
 import { MyFollowUpShipmentWorkspacePage } from '@/features/shipments/components/MyFollowUpShipmentWorkspacePage'
+import { RepresentativeAccessGuard } from '@/features/shipments/components/representative/RepresentativeAccessGuard'
+import { HideMyShipmentsForRepresentative } from '@/features/shipments/components/representative/HideMyShipmentsForRepresentative'
+import { RepresentativeQueuePage } from '@/features/shipments/components/representative/RepresentativeQueuePage'
+import { RepresentativeShipmentPage } from '@/features/shipments/components/representative/RepresentativeShipmentPage'
 import { ClearanceReportsPage } from '@/features/shipments/components/ClearanceReportsPage'
 import { ShipmentDetailPage } from '@/features/shipments/components/ShipmentDetailPage'
 import { ShipmentFormPage } from '@/features/shipments/components/ShipmentFormPage'
@@ -31,6 +35,7 @@ import { AgentsListPage } from '@/features/agents/components/AgentsListPage'
 import { AgentFormPage } from '@/features/agents/components/AgentFormPage'
 import { AgentDetailPage } from '@/features/agents/components/AgentDetailPage'
 import { FinancePage } from '@/features/finance/components/FinancePage'
+import { PaymentRequestsPage } from '@/features/finance/components/PaymentRequestsPage'
 import { SuppliersListPage } from '@/features/suppliers/components/SuppliersListPage'
 import { SupplierFormPage } from '@/features/suppliers/components/SupplierFormPage'
 import { PortsListPage } from '@/features/ports/components/PortsListPage'
@@ -136,7 +141,9 @@ export function AppRoutes() {
           path="shipments/my"
           element={
             <ProtectedRoute requiredPermission="shipments.index">
-              <MyShipmentsPage />
+              <HideMyShipmentsForRepresentative>
+                <MyShipmentsPage />
+              </HideMyShipmentsForRepresentative>
             </ProtectedRoute>
           }
         />
@@ -144,7 +151,9 @@ export function AppRoutes() {
           path="shipments/my/follow-up/:id"
           element={
             <ProtectedRoute requiredPermission="shipments.show">
-              <MyFollowUpShipmentWorkspacePage />
+              <HideMyShipmentsForRepresentative>
+                <MyFollowUpShipmentWorkspacePage />
+              </HideMyShipmentsForRepresentative>
             </ProtectedRoute>
           }
         />
@@ -152,7 +161,29 @@ export function AppRoutes() {
           path="shipments/my/:id"
           element={
             <ProtectedRoute requiredPermission="shipments.show">
-              <MyEntryShipmentWorkspacePage />
+              <HideMyShipmentsForRepresentative>
+                <MyEntryShipmentWorkspacePage />
+              </HideMyShipmentsForRepresentative>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipments/representative"
+          element={
+            <ProtectedRoute>
+              <RepresentativeAccessGuard requiredPermission="shipments.index">
+                <RepresentativeQueuePage />
+              </RepresentativeAccessGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="shipments/representative/:id"
+          element={
+            <ProtectedRoute>
+              <RepresentativeAccessGuard requiredPermission="shipments.show">
+                <RepresentativeShipmentPage />
+              </RepresentativeAccessGuard>
             </ProtectedRoute>
           }
         />
@@ -414,6 +445,14 @@ export function AppRoutes() {
               ]}
             >
               <FinancePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/payment-requests"
+          element={
+            <ProtectedRoute requiredPermission="payment-requests.index">
+              <PaymentRequestsPage />
             </ProtectedRoute>
           }
         />

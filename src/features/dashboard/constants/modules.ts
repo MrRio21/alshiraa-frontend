@@ -69,10 +69,17 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
   {
     id: 'finance',
     title: 'الحسابات',
-    description: 'الفواتير والمدفوعات والحسابات',
+    description: 'طلبات السداد وفواتير رسوم الشركة',
     icon: Wallet,
     color: '#0d9488',
     route: '/finance',
+    requiredAnyPermission: [
+      'shipment-charges.index',
+      'shipment-charges.show',
+      'payment-requests.index',
+      'payment-requests.show',
+      'payment-requests.update',
+    ],
   },
   {
     id: 'admin',

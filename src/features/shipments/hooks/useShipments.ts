@@ -16,6 +16,7 @@ import type {
 export function invalidateShipmentLists(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: shipmentKeys.lists() })
   queryClient.invalidateQueries({ queryKey: shipmentKeys.myLists() })
+  queryClient.invalidateQueries({ queryKey: shipmentKeys.representativeLists() })
 }
 
 export function useShipments(params?: ShipmentListParams) {
@@ -36,11 +37,15 @@ export function useMyShipments(params?: MyShipmentListParams) {
   })
 }
 
-export function useShipment(id: number | undefined) {
+export function useShipment(
+  id: number | undefined,
+  options?: { refetchOnMount?: 'always' | boolean }
+) {
   return useQuery({
     queryKey: shipmentKeys.detail(id!),
     queryFn: () => shipmentService.getById(id!),
     enabled: id !== undefined && id > 0,
+    refetchOnMount: options?.refetchOnMount,
   })
 }
 

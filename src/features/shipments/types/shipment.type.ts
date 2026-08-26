@@ -173,6 +173,20 @@ export interface Shipment extends BaseEntity {
   actual_arrival_at: string | null
   discharged_at: string | null
 
+  /**
+   * Follow-up Delivery Order fields returned on list/show (`ShipmentResource`).
+   * Representative queue uses these for compact display.
+   */
+  delivery_order_status?: import('./followUp.type').FollowUpDeliveryOrderStatus | null
+  delivery_order_number?: string | null
+  delivery_order_agent_id?: number | null
+  delivery_order_issued_at?: string | null
+  delivery_order_expires_at?: string | null
+  delivery_order_linked_at?: string | null
+  delivery_order_linked_by?: number | null
+  delivery_order_notes?: string | null
+  container_return_email?: string | null
+
   /** Integer on shipment: 0 unpaid, 1 partial, 2 paid */
   customs_payment_status?: number | null
   /**
@@ -255,9 +269,13 @@ export type UpdateShipmentInput = Partial<CreateShipmentInput>
  * search / sort_by / sort_dir / per_page / page (+ status trash scope if applicable).
  * Dedicated client_id / stage / port filters are NOT implemented server-side.
  */
+/** GET /shipments?representative_status=pending|completed — Representative Work Queue. */
+export type RepresentativeStatusFilter = 'pending' | 'completed'
+
 export interface ShipmentListParams extends PaginationParams {
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
+  representative_status?: RepresentativeStatusFilter
 }
 
 /** GET /shipments/my bucket filter — Backend scopes by the authenticated token. */

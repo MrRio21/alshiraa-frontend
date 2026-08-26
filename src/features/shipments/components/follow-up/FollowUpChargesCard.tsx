@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { Loader2, Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Loader2, Paperclip, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { useChargeTypes } from '@/features/charge-types/hooks/useChargeTypes'
 import { getPaginatedItems } from '@/lib/normalizePagination'
-import { getValidationErrors } from '@/lib/axios'
+import { useAuthStore } from '@/store/authStore'
 import {
   useShipmentCharges,
+  useShipmentDocuments,
   useShipmentPaymentRequests,
 } from '../../hooks/useClearanceWorkflow'
 import {
@@ -14,20 +14,20 @@ import {
   useFollowUpCreateCharge,
   useFollowUpCreatePaymentRequest,
   useFollowUpUpdateCharge,
-  useFollowUpUpdatePaymentRequest,
+  useFollowUpUploadChargeInvoice,
 } from '../../hooks/useFollowUpMutations'
+import { shipmentChargeService } from '../../api/clearanceWorkflowServices'
 import type { Shipment } from '../../types/shipment.type'
-import { formatQty } from '../../utils/shipmentLabels'
-import { formatShipmentDateTime } from '../../utils/shipmentTableConstants'
+import type {
+  ChargePaymentStatus,
+  CreateShipmentChargeInput,
+  PaymentResponsibility,
+  ShipmentCharge,
+} from '../../types/clearanceWorkflow.type'
+import { chargePaymentStatusLabel, chargeTypeLabel } from '../../utils/followUpLabels'
+import { PAYMENT_RESPONSIBILITY_LABELS } from '../../utils/clearanceWorkflowLabels'
 import {
-  CHARGE_PAYMENT_STATUS_LABELS,
-  PAYMENT_REQUEST_STATUS_LABELS,
-  PAYMENT_RESPONSIBILITY_LABELS,
-} from '../../utils/clearanceWorkflowLabels'
-import {
-  FOLLOW_UP_CHARGE_CODE_LABELS,
   chargeHasInvoice,
-  fieldError,
   findChargeByCode,
   isChargePaid,
   openPaymentRequestForCharge,
@@ -35,8 +35,13 @@ import {
   resolveChargeTypeId,
 } from '../../utils/followUpWorkspace'
 import {
+  DELIVERY_ORDER_FEE_CODE,
+  isDeliveryOrderInvoiceDocument,
+} from '../../utils/representativeQueue'
+import {
   isClientPaymentResponsibility,
   isCompanyPaymentResponsibility,
+  normalizePaymentResponsibility,
 } from '../../utils/paymentResponsibility'
 
 interface FollowUpChargesCardProps {
@@ -48,10 +53,22 @@ interface FollowUpChargesCardProps {
   canUpdatePaymentRequest: boolean
 }
 
-function chargeTone(exists: boolean, paid: boolean): string {
-  if (!exists) return 'border-red-200 bg-red-50'
-  if (paid) return 'border-emerald-200 bg-emerald-50'
-  return 'border-amber-200 bg-amber-50'
+function paymentBadgeClass(status: ChargePaymentStatus | undefined, missing: boolean): string {
+  if (missing) return 'bg-amber-50 text-amber-800'
+  if (status === 'paid') return 'bg-emerald-50 text-emerald-800'
+  if (status === 'cancelled') return 'bg-slate-100 text-slate-500'
+  if (status === 'payment_requested') return 'bg-amber-50 text-amber-800'
+  return 'bg-rose-50 text-rose-800'
+}
+
+function followUpChargeCreatePayload(
+  chargeTypeId: number,
+  responsibility: PaymentResponsibility | null
+): CreateShipmentChargeInput {
+  return {
+    charge_type_id: chargeTypeId,
+    ...(responsibility ? { payment_responsibility: responsibility } : {}),
+  }
 }
 
 export function FollowUpChargesCard({
@@ -60,83 +77,93 @@ export function FollowUpChargesCard({
   canStoreCharge,
   canUpdateCharge,
   canStorePaymentRequest,
-  canUpdatePaymentRequest,
 }: FollowUpChargesCardProps) {
   const company = isCompanyPaymentResponsibility(shipment)
   const client = isClientPaymentResponsibility(shipment)
   const codes = requiredFollowUpChargeCodes(shipment)
+  const hasManageAttachment = useAuthStore((state) =>
+    state.hasPermission('shipment-charges.manage-attachments')
+  )
   const { data: chargesData, isLoading: chargesLoading } = useShipmentCharges(shipment.id)
+  const { data: documentsData } = useShipmentDocuments(shipment.id)
   const { data: paymentsData } = useShipmentPaymentRequests(shipment.id, company)
-  const { data: chargeTypesData } = useChargeTypes({ per_page: 100, status: 'active' })
+  const { data: chargeTypesData, isFetched: chargeTypesFetched } = useChargeTypes({
+    per_page: 200,
+    status: 'active',
+  })
   const { mutate: createCharge, isPending: creatingCharge } = useFollowUpCreateCharge(shipment.id)
   const { mutate: updateCharge, isPending: updatingCharge } = useFollowUpUpdateCharge(shipment.id)
+  const { mutate: uploadInvoice, isPending: uploading } = useFollowUpUploadChargeInvoice(shipment.id)
   const { mutate: createPayment, isPending: creatingPayment } = useFollowUpCreatePaymentRequest(shipment.id)
-  const { mutate: updatePayment, isPending: updatingPayment } = useFollowUpUpdatePaymentRequest(shipment.id)
 
   const charges = getPaginatedItems(chargesData)
+  const documents = getPaginatedItems(documentsData)
+  const representativeDoInvoice = documents.find(isDeliveryOrderInvoiceDocument)
   const payments = company ? getPaginatedItems(paymentsData) : []
   const chargeTypes = getPaginatedItems(chargeTypesData)
-
-  const [addingCode, setAddingCode] = useState<string | null>(null)
-  const [invoiceNumber, setInvoiceNumber] = useState('')
-  const [issuerName, setIssuerName] = useState('')
-  const [amount, setAmount] = useState('')
-  const [formError, setFormError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null)
+  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({})
+  const [busyCode, setBusyCode] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  const resetAddForm = () => {
-    setAddingCode(null)
-    setInvoiceNumber('')
-    setIssuerName('')
-    setAmount('')
-    setFormError(null)
-    setFieldErrors(null)
+  const responsibility =
+    normalizePaymentResponsibility(shipment.payment_responsibility) ??
+    (company ? 'company' : client ? 'client' : null)
+
+  const ensureCharge = (code: string, onReady: (charge: ShipmentCharge) => void) => {
+    setActionError(null)
+    const existing = findChargeByCode(charges, code)
+    if (existing) {
+      onReady(existing)
+      return
+    }
+    const chargeTypeId = resolveChargeTypeId(chargeTypes, code)
+    if (!chargeTypeId) {
+      if (!chargeTypesFetched) return
+      setActionError('نوع الرسم غير موجود في البيانات الأساسية')
+      return
+    }
+    setBusyCode(code)
+    createCharge(followUpChargeCreatePayload(chargeTypeId, responsibility), {
+      onSuccess: (created) => {
+        setBusyCode(null)
+        onReady(created)
+      },
+      onError: (error) => {
+        setBusyCode(null)
+        setActionError(followUpMutationError(error, 'فشل تسجيل الرسم'))
+      },
+    })
   }
 
-  const submitCharge = () => {
-    if (!addingCode) return
-    const chargeTypeId = resolveChargeTypeId(chargeTypes, addingCode)
-    if (!chargeTypeId) {
-      setFormError('نوع الرسم غير موجود في البيانات الأساسية')
+  const attachInvoice = (code: string, file: File | undefined) => {
+    if (!file) return
+    const existing = findChargeByCode(charges, code)
+    if (client && !existing) {
+      setActionError('سجّل الرسم أولاً، ثم يمكن إرفاق الفاتورة اختياريًا')
       return
     }
-    if (!invoiceNumber.trim()) {
-      setFormError('رقم الفاتورة مطلوب')
-      return
-    }
-    setFormError(null)
-    setFieldErrors(null)
-    createCharge(
-      {
-        charge_type_id: chargeTypeId,
-        invoice_number: invoiceNumber.trim(),
-        issuer_name: issuerName.trim() || null,
-        amount: amount ? Number(amount) : null,
-        currency_code: 'SAR',
-      },
-      {
-        onSuccess: () => resetAddForm(),
-        onError: (error) => {
-          setFieldErrors(getValidationErrors(error))
-          setFormError(followUpMutationError(error, 'فشل إضافة الرسم'))
-        },
-      }
-    )
+    ensureCharge(code, (charge) => {
+      setBusyCode(code)
+      uploadInvoice(
+        { chargeId: charge.id, file },
+        {
+          onSettled: () => setBusyCode(null),
+          onError: (error) => setActionError(followUpMutationError(error, 'فشل إرفاق الفاتورة')),
+        }
+      )
+    })
   }
 
   return (
-    <section className="card space-y-4 p-5">
+    <section className="card space-y-3 p-4">
       <div>
         <h2 className="font-semibold text-slate-800">الرسوم المطلوبة</h2>
         {company && (
-          <p className="mt-1 text-sm text-violet-800">
-            مسؤولية السداد على الشركة — أرسل طلب السداد إلى الحسابات بعد إرفاق الفاتورة
-          </p>
+          <p className="mt-1 text-sm text-slate-600">سداد الشركة: فاتورة ثم طلب للحسابات ثم السداد</p>
         )}
         {client && (
-          <p className="mt-1 text-sm text-sky-800">
-            مسؤولية السداد على العميل — أرفق الفاتورة للعميل ثم حدّث الحالة بعد السداد
+          <p className="mt-1 text-sm text-slate-600">
+            سداد العميل: أضف الرسم فقط. إرفاق الفاتورة وتعليم السداد اختياريان ولا يمنعان النقل
           </p>
         )}
       </div>
@@ -144,209 +171,218 @@ export function FollowUpChargesCard({
       {chargesLoading ? (
         <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
       ) : (
-        <div className="space-y-3">
+        <ul className="space-y-2">
           {codes.map((code) => {
             const charge = findChargeByCode(charges, code)
             const paid = isChargePaid(charge)
+            const cancelled = charge?.payment_status === 'cancelled'
             const openRequest = charge ? openPaymentRequestForCharge(payments, charge.id) : undefined
-            const invoiceReady = chargeHasInvoice(charge)
-            const label = FOLLOW_UP_CHARGE_CODE_LABELS[code] ?? charge?.charge_type?.name_ar ?? code
+            const invoiceFromRepresentative =
+              code === DELIVERY_ORDER_FEE_CODE && Boolean(representativeDoInvoice)
+            const invoiceReady = chargeHasInvoice(charge) || invoiceFromRepresentative
+            const label = chargeTypeLabel(code, charge?.charge_type?.name_ar)
+            const whoPays =
+              (charge ? PAYMENT_RESPONSIBILITY_LABELS[charge.payment_responsibility] : null) ??
+              shipment.payment_responsibility_label ??
+              (client ? 'العميل' : company ? 'الشركة' : '—')
+            const statusLabel = !charge
+              ? 'غير مسجّل'
+              : chargePaymentStatusLabel(charge.payment_status)
+            const busy = busyCode === code
 
             return (
-              <div key={code} className={`rounded-md border p-3 ${chargeTone(Boolean(charge), paid)}`}>
+              <li key={code} className="rounded-md border border-slate-200 p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-medium text-slate-800">{label}</p>
-                    <p className="text-xs text-slate-500">{code}</p>
+                    <p className="text-xs text-slate-500">المسؤول عن السداد: {whoPays}</p>
+                    {(charge || invoiceFromRepresentative) && (
+                      <p className="mt-1 text-xs text-slate-500">
+                        {code === DELIVERY_ORDER_FEE_CODE && invoiceReady
+                          ? 'فاتورة مرفقة من أذونات التسليم — غيّر حالة السداد من هنا'
+                          : invoiceReady
+                            ? 'تم إرفاق الفاتورة'
+                            : client
+                              ? 'فاتورة اختيارية — لم تُرفق'
+                              : 'لا توجد فاتورة'}
+                      </p>
+                    )}
                   </div>
-                  <span className="text-xs font-medium">
-                    {!charge ? 'مفقود' : paid ? 'مدفوع' : 'موجود وغير مدفوع'}
+                  <span
+                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${paymentBadgeClass(charge?.payment_status, !charge)}`}
+                  >
+                    {statusLabel}
                   </span>
                 </div>
 
-                {charge ? (
-                  <div className="mt-2 grid grid-cols-1 gap-1 text-sm md:grid-cols-2">
-                    <p>رقم الفاتورة: {charge.invoice_number ?? '—'}</p>
-                    <p>الجهة المصدرة: {charge.issuer_name ?? '—'}</p>
-                    <p>
-                      المبلغ: {formatQty(charge.amount)} {charge.currency_code ?? 'SAR'}
-                    </p>
-                    <p>
-                      مسؤولية السداد:{' '}
-                      {PAYMENT_RESPONSIBILITY_LABELS[charge.payment_responsibility] ??
-                        shipment.payment_responsibility_label ??
-                        '—'}
-                    </p>
-                    <p>حالة السداد: {CHARGE_PAYMENT_STATUS_LABELS[charge.payment_status] ?? charge.payment_status}</p>
-                    <p>
-                      الفاتورة:{' '}
-                      {charge.invoice_url || charge.invoice_file_url ? (
-                        <a
-                          href={charge.invoice_url ?? charge.invoice_file_url ?? '#'}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-navy-700 hover:underline"
-                        >
-                          عرض
-                        </a>
-                      ) : invoiceReady ? (
-                        charge.invoice_number
-                      ) : (
-                        'غير مرفقة'
-                      )}
-                    </p>
-                    {company && (
-                      <p>
-                        طلب السداد:{' '}
-                        {openRequest
-                          ? 'تم الإرسال للحسابات'
-                          : paid
-                            ? 'مدفوع'
-                            : invoiceReady
-                              ? 'بانتظار الإرسال'
-                              : 'بانتظار الفاتورة'}
-                      </p>
-                    )}
-                    <p>تاريخ السداد: {charge.paid_at ? formatShipmentDateTime(charge.paid_at) : '—'}</p>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-sm text-red-700">لم يُضف هذا الرسم بعد</p>
-                )}
+                <input
+                  ref={(el) => {
+                    fileRefs.current[code] = el
+                  }}
+                  type="file"
+                  className="hidden"
+                  accept="application/pdf,image/*"
+                  onChange={(e) => {
+                    attachInvoice(code, e.target.files?.[0])
+                    e.currentTarget.value = ''
+                  }}
+                />
 
-                {canWrite && !paid && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {!charge && canStoreCharge && addingCode !== code && (
-                      <Button type="button" className="btn-primary btn-sm" onClick={() => setAddingCode(code)}>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {canWrite && canStoreCharge && !charge && (
+                    <Button
+                      type="button"
+                      className="btn-primary btn-sm"
+                      disabled={busy}
+                      onClick={() => ensureCharge(code, () => undefined)}
+                    >
+                      {busy && creatingCharge ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
                         <Plus className="h-4 w-4" />
-                        إضافة الرسم والفاتورة
-                      </Button>
-                    )}
-                    {company &&
-                      charge &&
-                      invoiceReady &&
-                      !openRequest &&
-                      canStorePaymentRequest && (
-                        <Button
-                          type="button"
-                          className="btn-primary btn-sm"
-                          disabled={creatingPayment}
-                          onClick={() =>
-                            createPayment(
-                              { shipment_charge_id: charge.id },
-                              {
-                                onError: (error) =>
-                                  setActionError(followUpMutationError(error, 'فشل إرسال طلب السداد')),
-                              }
-                            )
-                          }
-                        >
-                          {creatingPayment ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                          إرسال طلب سداد للحسابات
-                        </Button>
                       )}
-                    {company && openRequest && canUpdatePaymentRequest && (
+                      إضافة الرسم
+                    </Button>
+                  )}
+                  {canWrite && hasManageAttachment && (company || charge) && (
+                    <Button
+                      type="button"
+                      variant={client ? 'outline' : 'default'}
+                      className={client ? 'btn-sm' : 'btn-primary btn-sm'}
+                      disabled={busy}
+                      onClick={() => fileRefs.current[code]?.click()}
+                    >
+                      {busy && uploading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Paperclip className="h-4 w-4" />
+                      )}
+                      إرفاق فاتورة
+                    </Button>
+                  )}
+                  {invoiceReady && (charge || representativeDoInvoice) && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="btn-sm"
+                      onClick={() => {
+                        if (charge && chargeHasInvoice(charge)) {
+                          shipmentChargeService
+                            .downloadInvoice(shipment.id, charge.id)
+                            .then((blob) => {
+                              const url = URL.createObjectURL(blob)
+                              window.open(url, '_blank', 'noopener')
+                            })
+                            .catch((error) =>
+                              setActionError(followUpMutationError(error, 'تعذر عرض الفاتورة'))
+                            )
+                          return
+                        }
+                        if (representativeDoInvoice?.file_url) {
+                          window.open(representativeDoInvoice.file_url, '_blank', 'noopener')
+                        }
+                      }}
+                    >
+                      عرض الفاتورة
+                    </Button>
+                  )}
+                  {canWrite &&
+                    company &&
+                    charge &&
+                    invoiceReady &&
+                    !paid &&
+                    !openRequest &&
+                    canStorePaymentRequest && (
                       <Button
                         type="button"
                         variant="outline"
-                        disabled={updatingPayment}
+                        className="btn-sm"
+                        disabled={creatingPayment}
                         onClick={() =>
-                          updatePayment(
-                            { paymentRequestId: openRequest.id, data: { status: 'paid' } },
+                          createPayment(
+                            { shipment_charge_id: charge.id },
                             {
                               onError: (error) =>
-                                setActionError(followUpMutationError(error, 'فشل تعليم الطلب مدفوعاً')),
+                                setActionError(followUpMutationError(error, 'فشل إرسال طلب السداد')),
                             }
                           )
                         }
                       >
-                        تعليم مدفوع
+                        إرسال طلب سداد للحسابات
                       </Button>
                     )}
-                    {client && charge && canUpdateCharge && (
+                  {company && openRequest && !paid && (
+                    <span className="self-center text-xs text-amber-800">بانتظار الحسابات</span>
+                  )}
+                  {canWrite &&
+                    canUpdateCharge &&
+                    !cancelled &&
+                    code === DELIVERY_ORDER_FEE_CODE &&
+                    (charge || (invoiceFromRepresentative && canStoreCharge)) && (
                       <Button
                         type="button"
-                        className="btn-primary btn-sm"
-                        disabled={updatingCharge}
-                        onClick={() =>
-                          updateCharge(
-                            { chargeId: charge.id, data: { payment_status: 'paid' } },
-                            {
-                              onError: (error) =>
-                                setActionError(followUpMutationError(error, 'فشل تأكيد سداد العميل')),
-                            }
-                          )
-                        }
+                        className={paid ? 'btn-sm' : 'btn-primary btn-sm'}
+                        variant={paid ? 'outline' : 'default'}
+                        disabled={(updatingCharge || creatingCharge) && busyCode === code}
+                        onClick={() => {
+                          const nextStatus = paid ? 'pending' : 'paid'
+                          const applyStatus = (chargeId: number) => {
+                            setBusyCode(code)
+                            updateCharge(
+                              {
+                                chargeId,
+                                data: { payment_status: nextStatus },
+                              },
+                              {
+                                onSettled: () => setBusyCode(null),
+                                onError: (error) =>
+                                  setActionError(
+                                    followUpMutationError(error, 'فشل تحديث حالة سداد إذن التسليم')
+                                  ),
+                              }
+                            )
+                          }
+                          if (charge) {
+                            applyStatus(charge.id)
+                            return
+                          }
+                          ensureCharge(code, (created) => applyStatus(created.id))
+                        }}
                       >
-                        تأكيد سداد العميل
+                        {(updatingCharge || creatingCharge) && busyCode === code ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : null}
+                        {paid ? 'تعليم كغير مسدد' : 'تعليم كمسدد'}
                       </Button>
                     )}
-                  </div>
-                )}
-
-                {company && charge && payments.filter((p) => p.shipment_charge_id === charge.id).length > 0 && (
-                  <ul className="mt-2 space-y-1 text-xs text-slate-600">
-                    {payments
-                      .filter((p) => p.shipment_charge_id === charge.id)
-                      .map((request) => (
-                        <li key={request.id}>
-                          طلب #{request.id}: {PAYMENT_REQUEST_STATUS_LABELS[request.status] ?? request.status}
-                          {request.status === 'cancelled' ? ' — ملغي' : ''}
-                        </li>
-                      ))}
-                  </ul>
-                )}
-
-                {client && charge && (
-                  <p className="mt-2 text-xs text-sky-800">الفاتورة ستكون ظاهرة للعميل. لا يُرسل طلب سداد للحسابات.</p>
-                )}
-
-                {canWrite && canStoreCharge && addingCode === code && (
-                  <div className="mt-3 space-y-2 rounded border border-white bg-white/80 p-3">
-                    <div>
-                      <Label>رقم الفاتورة *</Label>
-                      <input
-                        className="input mt-1 w-full"
-                        value={invoiceNumber}
-                        onChange={(e) => setInvoiceNumber(e.target.value)}
-                      />
-                      {fieldError(fieldErrors, 'invoice_number') && (
-                        <p className="text-xs text-red-600">{fieldError(fieldErrors, 'invoice_number')}</p>
-                      )}
-                    </div>
-                    <div>
-                      <Label>الجهة المصدرة</Label>
-                      <input
-                        className="input mt-1 w-full"
-                        value={issuerName}
-                        onChange={(e) => setIssuerName(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <Label>المبلغ</Label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        className="input mt-1 w-full"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                      />
-                    </div>
-                    {formError && <p className="text-sm text-red-600">{formError}</p>}
-                    <div className="flex gap-2">
-                      <Button type="button" variant="outline" onClick={resetAddForm}>
-                        إلغاء
-                      </Button>
-                      <Button type="button" className="btn-primary" disabled={creatingCharge} onClick={submitCharge}>
-                        {creatingCharge ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حفظ الرسم'}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
+                  {canWrite && client && charge && !paid && !cancelled && canUpdateCharge && code !== DELIVERY_ORDER_FEE_CODE && (
+                    <Button
+                      type="button"
+                      className="btn-primary btn-sm"
+                      disabled={updatingCharge && busyCode === code}
+                      onClick={() => {
+                        setBusyCode(code)
+                        updateCharge(
+                          { chargeId: charge.id, data: { payment_status: 'paid' } },
+                          {
+                            onSettled: () => setBusyCode(null),
+                            onError: (error) =>
+                              setActionError(followUpMutationError(error, 'فشل تأكيد سداد العميل')),
+                          }
+                        )
+                      }}
+                    >
+                      {updatingCharge && busyCode === code ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : null}
+                      تعليم كمسدد
+                    </Button>
+                  )}
+                </div>
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
 
       {actionError && (

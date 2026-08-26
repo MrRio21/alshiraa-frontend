@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,26 +14,212 @@ import { Can } from '@/components/shared/Can'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useTransferShipmentStage, useTransportReadiness } from '../../hooks/useClearanceWorkflow'
 import type { Shipment } from '../../types/shipment.type'
+import type { TransportReadiness } from '../../types/clearanceWorkflow.type'
+import { normalizeReadinessItems, REQUIREMENT_CODE_LABELS } from '../../utils/clearanceWorkflowLabels'
+import { chargeTypeLabel, readinessCodeLabel } from '../../utils/followUpLabels'
 import {
-  getRequirementLabel,
-  normalizeReadinessItems,
-} from '../../utils/clearanceWorkflowLabels'
-import { getPaymentResponsibilityLabel } from '../../utils/paymentResponsibility'
+  getPaymentResponsibilityLabel,
+  normalizePaymentResponsibility,
+} from '../../utils/paymentResponsibility'
 import { FOLLOW_UP_STAGE_TRANSFER_PERMISSION } from '../../utils/followUpWorkspace'
+
+export type FollowUpWorkspaceTab = 'clearance' | 'charges' | 'delivery'
 
 interface FollowUpReadinessCardProps {
   shipment: Shipment
   canTransfer: boolean
+  onNavigateToTab?: (tab: FollowUpWorkspaceTab) => void
 }
 
-function detailValue(value: unknown): string {
-  if (typeof value === 'boolean') return value ? 'مكتمل' : 'ناقص'
-  if (Array.isArray(value)) return value.join('، ')
-  if (value == null) return '—'
-  return String(value)
+const CHARGE_LABELS: Record<string, string> = {
+  customs_duty: 'الرسوم الجمركية',
+  delivery_order_fee: 'رسوم إذن التسليم',
+  labor_charges: 'رسوم العمالة',
+  port_fee: 'رسوم الميناء',
+  sal_fee: 'رسوم SAL',
+  bulk_depot_fee: 'رسوم الإيداع/الفرط',
+  cutting_fee: 'رسوم القص/التقطيع',
 }
 
-export function FollowUpReadinessCard({ shipment, canTransfer }: FollowUpReadinessCardProps) {
+interface ChecklistItem {
+  code: string
+  message: string
+  met: boolean
+  tab: FollowUpWorkspaceTab
+}
+
+function tabForCode(code: string, message = ''): FollowUpWorkspaceTab {
+  const key = `${code} ${message}`.toLowerCase()
+  if (key.includes('charge') || key.includes('fee') || Object.keys(CHARGE_LABELS).some((c) => key.includes(c))) {
+    return 'charges'
+  }
+  if (
+    key.includes('recipient') ||
+    key.includes('receiver') ||
+    key.includes('document') ||
+    key.includes('phone') ||
+    key.includes('location')
+  ) {
+    return 'delivery'
+  }
+  return 'clearance'
+}
+
+function extractChargeCode(code: string, message = ''): string | null {
+  const haystack = `${code} ${message}`.toLowerCase()
+  for (const chargeCode of Object.keys(CHARGE_LABELS)) {
+    if (haystack.includes(chargeCode)) return chargeCode
+  }
+  const quoted = haystack.match(/["']([a-z_]+)["']/)
+  if (quoted && CHARGE_LABELS[quoted[1]]) return quoted[1]
+  return null
+}
+
+function isUnpaidCharge(code: string, message = ''): boolean {
+  const haystack = `${code} ${message}`.toLowerCase()
+  return haystack.includes('not_paid') || haystack.includes('not paid') || haystack.includes('unpaid')
+}
+
+function isInvoiceRequirement(code: string, message = ''): boolean {
+  const haystack = `${code} ${message}`.toLowerCase()
+  return (
+    haystack.includes('invoice') ||
+    haystack.includes('فاتورة') ||
+    haystack.includes('has_invoice') ||
+    haystack.includes('missing_invoice')
+  )
+}
+
+function containsLatin(value: string): boolean {
+  return /[A-Za-z_]/.test(value)
+}
+
+function toEmployeeLabel(code: string, message: string, met: boolean): string {
+  const chargeCode = extractChargeCode(code, message)
+  if (chargeCode) {
+    const name = chargeTypeLabel(chargeCode, CHARGE_LABELS[chargeCode])
+    if (met) return `${name}: مكتمل`
+    if (isUnpaidCharge(code, message)) return 'رسوم الشركة لم تُسدّد'
+    return `${name}: غير مسجّل`
+  }
+
+  const mapped = REQUIREMENT_CODE_LABELS[code] ?? readinessCodeLabel(code, message)
+  if (mapped && mapped !== code) {
+    if (met && !mapped.includes('مكتمل') && !mapped.includes('موجود') && !mapped.includes('مسدد') && !mapped.includes('مربوط')) {
+      return mapped
+    }
+    return mapped
+  }
+
+  const haystack = `${code} ${message}`.toLowerCase()
+
+  if (haystack.includes('clearance') || haystack.includes('فسح') || haystack.includes('تخليص')) {
+    return met ? 'الشحنة جاهزة للفسح' : 'الشحنة لم تصبح جاهزة للفسح'
+  }
+  if (haystack.includes('delivery_order') || haystack.includes('delivery order')) {
+    return met ? 'إذن التسليم مربوط' : 'إذن التسليم غير مربوط'
+  }
+  if (haystack.includes('phone') || haystack.includes('recipient') || haystack.includes('receiver')) {
+    return met ? 'رقم المستلم موجود' : 'رقم المستلم غير موجود'
+  }
+  if (haystack.includes('location') || haystack.includes('delivery_location') || haystack.includes('city')) {
+    return met ? 'تم تحديد مكان التسليم' : 'يجب تحديد مكان التسليم'
+  }
+  if (haystack.includes('cutting') || haystack.includes('قص')) {
+    return met ? 'بيانات التقطيع مكتملة' : 'بيانات التقطيع غير مكتملة'
+  }
+  if (haystack.includes('company_charge') || haystack.includes('not_paid') || haystack.includes('unpaid')) {
+    return met ? 'رسوم الشركة مسددة' : 'رسوم الشركة لم تُسدّد'
+  }
+  if (haystack.includes('bayan') || haystack.includes('بيان')) {
+    return met ? 'تم إضافة البيان' : 'يجب إضافة البيان'
+  }
+
+  if (message && !containsLatin(message)) return message
+  return met ? 'مكتمل' : 'غير مكتمل'
+}
+
+function chargeCodesFromUnknown(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (typeof item === 'string') return extractChargeCode(item, item) ? [extractChargeCode(item, item)!] : []
+    if (item && typeof item === 'object' && 'code' in item && typeof item.code === 'string') {
+      return extractChargeCode(item.code, '') ? [item.code] : []
+    }
+    return []
+  })
+}
+
+function chargeResponsibilityFromDetails(
+  data: TransportReadiness | undefined,
+  code: string,
+  message: string
+): string | null {
+  const charges = data?.details?.charges
+  if (!Array.isArray(charges)) return null
+  const extracted = extractChargeCode(code, message)
+  for (const item of charges) {
+    if (!item || typeof item !== 'object') continue
+    const row = item as { code?: string; payment_responsibility?: string }
+    if (extracted && row.code === extracted) return row.payment_responsibility ?? null
+  }
+  return null
+}
+
+function buildChecklist(
+  data: TransportReadiness | undefined,
+  shipmentResponsibility: string | null
+): ChecklistItem[] {
+  const items: ChecklistItem[] = []
+  const seen = new Set<string>()
+
+  const pushItem = (code: string, message: string, met: boolean) => {
+    if (met && (code === 'STAGE_FOLLOW_UP' || code === 'stage_follow_up')) return
+    const chargeResponsibility =
+      chargeResponsibilityFromDetails(data, code, message) ??
+      (extractChargeCode(code, message) ? shipmentResponsibility : null)
+    const treatAsClient =
+      chargeResponsibility === 'client' ||
+      (!chargeResponsibility && shipmentResponsibility === 'client')
+    if (
+      !met &&
+      treatAsClient &&
+      (code === 'REQUIRED_CHARGE_NOT_PAID' || isUnpaidCharge(code, message) || isInvoiceRequirement(code, message))
+    ) {
+      return
+    }
+    const label = toEmployeeLabel(code, message, met)
+    if (/[A-Z_]{4,}/.test(label) && label === code) return
+    const key = `${label}-${met ? 'met' : 'missing'}`
+    if (seen.has(key)) return
+    seen.add(key)
+    items.push({
+      code,
+      message: label,
+      met,
+      tab: tabForCode(code, message),
+    })
+  }
+
+  for (const item of normalizeReadinessItems(data?.missing_requirements)) {
+    pushItem(item.code, item.message, false)
+  }
+
+  const details = data?.details
+  if (details) {
+    for (const chargeCode of chargeCodesFromUnknown(details.missing_charge_codes)) {
+      pushItem(chargeCode, chargeCode, false)
+    }
+  }
+
+  return items
+}
+
+export function FollowUpReadinessCard({
+  shipment,
+  canTransfer,
+  onNavigateToTab,
+}: FollowUpReadinessCardProps) {
   const navigate = useNavigate()
   const { data, isLoading } = useTransportReadiness(shipment.id)
   const { mutate: transfer, isPending } = useTransferShipmentStage(shipment.id, {
@@ -43,8 +229,11 @@ export function FollowUpReadinessCard({ shipment, canTransfer }: FollowUpReadine
   const [transferError, setTransferError] = useState<string | null>(null)
 
   const ready = Boolean(data?.ready ?? data?.is_ready_for_transport)
-  const missing = normalizeReadinessItems(data?.missing_requirements)
-  const met = normalizeReadinessItems(data?.met_requirements)
+  const shipmentResponsibility = normalizePaymentResponsibility(shipment.payment_responsibility)
+  const items = useMemo(
+    () => buildChecklist(data, shipmentResponsibility),
+    [data, shipmentResponsibility]
+  )
   const showTransfer = canTransfer && ready && shipment.current_stage === 'follow_up'
 
   const submitTransfer = () => {
@@ -60,7 +249,9 @@ export function FollowUpReadinessCard({ shipment, canTransfer }: FollowUpReadine
           const fields = getValidationErrors(error)
           const missingCodes = fields?.missing_requirements
           if (missingCodes?.length) {
-            setTransferError(`متطلبات ناقصة: ${missingCodes.map(getRequirementLabel).join('، ')}`)
+            setTransferError(
+              `متطلبات ناقصة: ${missingCodes.map((code) => toEmployeeLabel(code, code, false)).join('، ')}`
+            )
             return
           }
           setTransferError(getErrorMessage(error, 'فشل التحويل إلى النقل'))
@@ -70,67 +261,66 @@ export function FollowUpReadinessCard({ shipment, canTransfer }: FollowUpReadine
   }
 
   return (
-    <section className="card space-y-4 p-5">
-      <div>
-        <h2 className="font-semibold text-slate-800">جاهزية التحويل إلى النقل</h2>
-        <p className="text-xs text-slate-500">النتيجة من Backend فقط. التحويل يدوي ولا يُنشئ أمر نقل أو رحلة.</p>
+    <section className="card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-800">جاهزية النقل</h2>
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+          ) : (
+            <span
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                ready ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
+              }`}
+            >
+              {ready ? 'جاهزة للتحويل' : 'غير جاهزة'}
+            </span>
+          )}
+        </div>
+        {showTransfer && (
+          <Can permission={FOLLOW_UP_STAGE_TRANSFER_PERMISSION}>
+            <Button type="button" className="btn-primary" onClick={() => setConfirmOpen(true)}>
+              <Truck className="h-4 w-4" />
+              إنهاء المتابعة والتحويل إلى النقل
+            </Button>
+          </Can>
+        )}
       </div>
 
-      {isLoading ? (
-        <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
-      ) : (
-        <>
-          <div
-            className={`rounded-md p-3 font-semibold ${
-              ready ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'
-            }`}
-          >
-            {ready ? 'جاهزة للتحويل إلى النقل' : 'غير جاهزة للتحويل إلى النقل'}
-          </div>
-
-          {met.length > 0 && (
-            <div>
-              <p className="mb-1 text-sm font-medium text-emerald-800">شروط مكتملة</p>
-              <ul className="space-y-1 text-sm text-emerald-700">
-                {met.map((item) => (
-                  <li key={item.code}>✓ {item.message}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {missing.length > 0 && (
-            <div>
-              <p className="mb-1 text-sm font-medium text-red-800">شروط ناقصة</p>
-              <ul className="space-y-1 text-sm text-red-700">
-                {missing.map((item) => (
-                  <li key={item.code}>✗ {item.message}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {data?.details && (
-            <ul className="space-y-1 text-sm text-slate-600">
-              {Object.entries(data.details)
-                .filter(([key]) => key !== 'category')
-                .map(([key, value]) => (
-                  <li key={key}>
-                    {getRequirementLabel(key)}: {detailValue(value)}
-                  </li>
-                ))}
-            </ul>
-          )}
-        </>
-      )}
-
-      {showTransfer && (
-        <Can permission={FOLLOW_UP_STAGE_TRANSFER_PERMISSION}>
-          <Button type="button" className="btn-primary" onClick={() => setConfirmOpen(true)}>
-            <Truck className="h-4 w-4" />
-            إنهاء المتابعة والتحويل إلى النقل
-          </Button>
-        </Can>
+      {!isLoading && items.length > 0 && (
+        <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          {items.map((item) => {
+            const content = (
+              <>
+                <span aria-hidden>{item.met ? '✅' : '❌'}</span>
+                <span>{item.message}</span>
+              </>
+            )
+            if (!item.met && onNavigateToTab) {
+              return (
+                <li key={`${item.code}-${item.met ? 'met' : 'missing'}`}>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToTab(item.tab)}
+                    className="inline-flex items-center gap-1.5 text-sm text-amber-800 hover:underline"
+                  >
+                    {content}
+                  </button>
+                </li>
+              )
+            }
+            return (
+              <li
+                key={`${item.code}-${item.met ? 'met' : 'missing'}`}
+                className={`inline-flex items-center gap-1.5 text-sm ${
+                  item.met ? 'text-emerald-800' : 'text-amber-800'
+                }`}
+              >
+                {content}
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
@@ -138,7 +328,7 @@ export function FollowUpReadinessCard({ shipment, canTransfer }: FollowUpReadine
           <DialogHeader>
             <DialogTitle>تأكيد التحويل إلى النقل</DialogTitle>
             <DialogDescription>
-              التحويل يدوي حسب جاهزية Backend، ولا يُنشئ أمر نقل أو رحلة تلقائياً.
+              التحويل يدوي بعد اكتمال الجاهزية، ولا يُنشئ أمر نقل أو رحلة تلقائياً.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm text-slate-700">

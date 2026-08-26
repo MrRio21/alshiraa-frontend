@@ -24,7 +24,7 @@ export const INVOICE_TYPE_SHORT_LABELS: Record<InvoiceType, string> = {
 
 export const PAYMENT_RESPONSIBILITY_LABELS: Record<PaymentResponsibility, string> = {
   [PaymentResponsibility.Client]: 'العميل',
-  [PaymentResponsibility.Agency]: 'الوكالة',
+  [PaymentResponsibility.Agency]: 'شركتنا',
 }
 
 export function getInvoiceTypeLabel(value: number): string {

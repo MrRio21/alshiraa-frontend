@@ -1,0 +1,58 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import axios from 'axios'
+import { toast } from 'sonner'
+import { notificationKeys, paymentRequestKeys, shipmentKeys } from '@/lib/query-keys'
+import { getErrorMessage, getValidationErrors } from '@/lib/axios'
+import { invalidateShipmentLists } from '@/features/shipments/hooks/useShipments'
+import { paymentRequestService } from '../api/paymentRequestService'
+import { PAYMENT_REQUEST_ERROR_MESSAGES } from '../utils/paymentRequestLabels'
+import { paymentRequestShipmentId } from '../utils/paymentRequestDisplay'
+import type { MarkPaymentRequestPaidInput, PaymentRequest } from '../types/paymentRequest.type'
+
+function humanPaymentError(error: unknown, fallback: string): string {
+  const fields = getValidationErrors(error)
+  if (fields) {
+    const first = Object.values(fields).flat()[0]
+    if (first) return PAYMENT_REQUEST_ERROR_MESSAGES[first] ?? first
+  }
+  const raw = getErrorMessage(error, fallback)
+  return PAYMENT_REQUEST_ERROR_MESSAGES[raw] ?? raw
+}
+
+function invalidateAfterPaid(queryClient: ReturnType<typeof useQueryClient>, request: PaymentRequest) {
+  const shipmentId = paymentRequestShipmentId(request)
+  queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
+  queryClient.invalidateQueries({ queryKey: paymentRequestKeys.detail(request.id) })
+  queryClient.invalidateQueries({ queryKey: notificationKeys.all })
+  if (shipmentId) {
+    queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
+    queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
+    queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
+    queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
+  }
+  invalidateShipmentLists(queryClient)
+}
+
+export function useMarkPaymentRequestPaid() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      data,
+    }: {
+      id: number
+      data: MarkPaymentRequestPaidInput
+    }) => paymentRequestService.markPaid(id, data, { skipGlobalErrorHandler: true }),
+    onSuccess: (request) => {
+      invalidateAfterPaid(queryClient, request)
+      toast.success('تم تسجيل السداد بنجاح')
+    },
+    onError: (error: unknown) => {
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        toast.error('ليس لديك صلاحية لتسجيل السداد')
+        return
+      }
+      toast.error(humanPaymentError(error, 'تعذر تسجيل السداد'))
+    },
+  })
+}

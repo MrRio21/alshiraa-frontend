@@ -75,16 +75,17 @@ export function ShipmentDeliveryTab({
   const orders = getPaginatedItems(ordersData)
 
   const saveDetails = () => {
-    if (!form.delivery_city_id || !form.recipient_phone.trim()) return
+    if (!form.recipient_phone.trim()) return
+    if (!form.delivery_city_id && !form.location_url.trim()) return
     const payload = {
       delivery_city_id: form.delivery_city_id,
       pickup_city_id: form.pickup_city_id,
       recipient_name: form.recipient_name || null,
       recipient_phone: form.recipient_phone.trim(),
-      location_url: form.location_url || null,
+      location_url: form.location_url.trim() || null,
       delivery_notes: form.delivery_notes || null,
     }
-    if (details) updateDetails(payload)
+    if (details?.id) updateDetails(payload)
     else createDetails(payload)
   }
 
@@ -122,12 +123,14 @@ export function ShipmentDeliveryTab({
     <div className="space-y-6">
       <div className="card p-6 space-y-4 max-w-3xl">
         <h2 className="font-semibold text-slate-800">بيانات التسليم</h2>
+        <p className="text-xs text-slate-500">أدخل مدينة التسليم أو رابط موقع التسليم — يكفي أحدهما.</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <Label>مدينة التسليم *</Label>
+            <Label>مدينة التسليم</Label>
             <CitySelect
               value={form.delivery_city_id}
               onChange={(id) => setForm((f) => ({ ...f, delivery_city_id: id }))}
+              allowEmpty
             />
           </div>
           <div>
@@ -155,7 +158,7 @@ export function ShipmentDeliveryTab({
             />
           </div>
           <div className="md:col-span-2">
-            <Label>رابط الموقع</Label>
+            <Label>رابط موقع التسليم</Label>
             <input
               className="input w-full mt-1"
               value={form.location_url}

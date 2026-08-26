@@ -110,11 +110,11 @@ export function MyShipmentsPage() {
     <div className="space-y-5 animate-slide-up">
       <div>
         <h1 className="text-xl font-bold text-slate-800">معاملاتي</h1>
-        <p className="text-slate-500 text-sm mt-0.5">
-          المعاملات المعيّنة إليك حسب التبويب الحالي — النشطة، في النقل، والمكتملة
-        </p>
+          {/* <p className="text-slate-500 text-sm mt-0.5">
+            المعاملات المعيّنة إليك حسب التبويب الحالي — النشطة، في النقل، والمكتملة
+          </p> */}
         {data?.bucket && (
-          <p className="mt-1 text-xs text-slate-400">bucket من الاستجابة: {data.bucket}</p>
+          <p className="mt-1 text-xs text-slate-400">  {data.bucket}</p>
         )}
       </div>
 

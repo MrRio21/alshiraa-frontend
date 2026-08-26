@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { shipmentKeys } from '@/lib/query-keys'
+import { paymentRequestKeys, shipmentKeys } from '@/lib/query-keys'
 import {
   getErrorMessage,
   getValidationErrors,
@@ -404,7 +404,7 @@ export function useCreateDeliveryDetails(shipmentId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (data: CreateDeliveryDetailInput) =>
-      shipmentDeliveryService.createDetails(shipmentId, data),
+      shipmentDeliveryService.saveDetails(shipmentId, false, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.deliveryDetails(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
@@ -562,6 +562,7 @@ export function useCreatePaymentRequest(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
       toast.success('تم إنشاء طلب الدفع')
     },
     onError: (error: unknown) => showMutationError(error, 'فشل إنشاء طلب الدفع'),
@@ -582,6 +583,7 @@ export function useUpdatePaymentRequest(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
       toast.success('تم تحديث طلب الدفع')
     },
     onError: (error: unknown) => showMutationError(error, 'فشل تحديث طلب الدفع'),

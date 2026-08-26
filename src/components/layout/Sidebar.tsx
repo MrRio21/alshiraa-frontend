@@ -9,6 +9,8 @@ import {
   getModuleNav,
   filterNavItemsByPermission,
 } from '@/config/moduleNavigation'
+import { canShowRepresentativeQueue, isRepresentativeDepartmentOnlyUser } from '@/features/shipments/utils/representativeQueue'
+import { isAccountsDepartmentOnlyUser } from '@/features/finance/utils/accountsSession'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { cn } from '@/lib/utils'
 
@@ -29,7 +31,11 @@ export function Sidebar() {
   const moduleNav = getModuleNav(currentModule)
   const visibleItems =
     isSessionReady && moduleNav
-      ? filterNavItemsByPermission(moduleNav.items, hasPermission, hasAnyPermission)
+      ? filterNavItemsByPermission(moduleNav.items, hasPermission, hasAnyPermission, {
+          canAccessRepresentativeQueue: canShowRepresentativeQueue(user, hasPermission),
+          hideMyShipmentsForRepresentative: isRepresentativeDepartmentOnlyUser(user),
+          hideMyShipmentsForAccounts: isAccountsDepartmentOnlyUser(user),
+        })
       : []
 
   return (

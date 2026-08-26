@@ -51,10 +51,10 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
   }
 
   return (
-    <section className="card space-y-3 p-5">
+    <section className="card space-y-3 p-4">
       <div>
         <h2 className="font-semibold text-slate-800">المستندات</h2>
-        <p className="text-xs text-slate-500">عرض مختصر. المستندات ليست شرطاً للنقل من الواجهة — الجاهزية من Backend.</p>
+        <p className="text-xs text-slate-500">رفع المستندات التشغيلية عند الحاجة.</p>
       </div>
       <Can permission="documents.index" fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض المستندات.</p>}>
         {isLoading ? (

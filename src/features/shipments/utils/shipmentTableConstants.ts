@@ -39,6 +39,13 @@ export function formatShipmentDateTime(date: string | null | undefined) {
   return parsed.toLocaleString('ar-SA')
 }
 
+export function formatShipmentTime(date: string | null | undefined) {
+  if (!date) return '—'
+  const parsed = new Date(date)
+  if (Number.isNaN(parsed.getTime())) return '—'
+  return parsed.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })
+}
+
 export const SHIPMENT_TYPE_COLORS: Record<
   number,
   { bg: string; text: string; label: string }

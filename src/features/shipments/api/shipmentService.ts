@@ -57,6 +57,28 @@ export const shipmentService = {
     return normalizePaginatedResponse(res.data)
   },
 
+  /**
+   * Official Representative Work Queue.
+   * Sends `representative_status=pending` or `completed`. Does not add extra filters.
+   */
+  getRepresentativeQueue: async (
+    params?: ShipmentListParams
+  ): Promise<PaginatedResponse<Shipment>> => {
+    const query: ShipmentListParams = {
+      representative_status: params?.representative_status === 'completed' ? 'completed' : 'pending',
+    }
+    if (params?.page != null) query.page = params.page
+    if (params?.per_page != null) query.per_page = params.per_page
+    if (params?.search) query.search = params.search
+    if (params?.sort_by) query.sort_by = params.sort_by
+    if (params?.sort_dir) query.sort_dir = params.sort_dir
+    const res = await axiosInstance.get<LaravelPaginatedPayload<Shipment>>('/shipments', {
+      params: query,
+      skipGlobalErrorHandler: true,
+    })
+    return normalizePaginatedResponse(res.data)
+  },
+
   getMyShipments: async (
     params?: MyShipmentListParams
   ): Promise<MyShipmentsListResponse> => {
@@ -70,8 +92,13 @@ export const shipmentService = {
     }
   },
 
-  getById: async (id: number): Promise<Shipment> => {
-    const res = await axiosInstance.get<Shipment>(`/shipments/${id}`)
+  getById: async (
+    id: number,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<Shipment> => {
+    const res = await axiosInstance.get<Shipment>(`/shipments/${id}`, {
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+    })
     return res.data
   },
 

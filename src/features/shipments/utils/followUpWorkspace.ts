@@ -1,35 +1,31 @@
 import type { AuthUser } from '@/features/auth/types/auth.type'
 import { REPRESENTATIVE_DEPARTMENT_CODE } from '@/features/departments/types/department.type'
-import type {
-  CreateDailyUpdatePayload,
-  DailyUpdateCuttingStatus,
-  DailyUpdateDoStatus,
-  DailyUpdateDoStatusCode,
-  ShipmentDailyUpdate,
-} from '@/features/daily-updates/types/dailyUpdate.type'
 import type { ChargeType } from '@/features/charge-types/types/chargeType.type'
 import type { PaymentRequest, ShipmentCharge } from '../types/clearanceWorkflow.type'
 import type { Shipment, ShipmentStage } from '../types/shipment.type'
+import type {
+  FollowUpCuttingStatus,
+  FollowUpDeliveryOrder,
+  FollowUpDeliveryOrderStatus,
+  FollowUpDeliveryOrderStatusCode,
+  FollowUpNestedDeliveryOrder,
+  ShipmentFollowUp,
+  UpdateFollowUpDeliveryOrderInput,
+  UpdateShipmentFollowUpInput,
+} from '../types/followUp.type'
 import { isAirShipment, isBulkCargo, isCurrentShipmentAssignee, isSeaContainer } from './shipmentWorkflow'
 
+export const FOLLOW_UP_UPDATE_PERMISSION = 'daily-updates.update'
 export const FOLLOW_UP_DO_UPDATE_PERMISSION = 'daily-updates.update-delivery-order'
 export const FOLLOW_UP_STAGE_TRANSFER_PERMISSION = 'shipment-stages.transfer'
 
-export const FOLLOW_UP_CUTTING_LABELS: Record<DailyUpdateCuttingStatus, string> = {
+export const FOLLOW_UP_CUTTING_LABELS: Record<FollowUpCuttingStatus, string> = {
   not_started: 'لم يبدأ القص',
   in_progress: 'القص جارٍ',
   completed: 'تم القص',
 }
 
-export const FOLLOW_UP_CHARGE_CODE_LABELS: Record<string, string> = {
-  customs_duty: 'الرسوم الجمركية',
-  delivery_order_fee: 'رسوم إذن التسليم',
-  labor_charges: 'الأجور/المناولة',
-  port_fee: 'رسوم الموانئ',
-  sal_fee: 'رسوم SAL',
-  bulk_depot_fee: 'رسوم الإيداع/الفرط',
-  cutting_fee: 'رسوم القص/التقطيع',
-}
+export { FOLLOW_UP_CHARGE_CODE_LABELS } from './followUpLabels'
 
 export function requiredFollowUpChargeCodes(
   shipment: Pick<Shipment, 'shipment_mode' | 'cargo_form'> | null | undefined
@@ -101,29 +97,93 @@ export function canWriteFollowUpWorkspace(options: {
 }
 
 export function canEditFollowUpDeliveryOrder(options: {
-  shipment: Pick<Shipment, 'current_stage' | 'current_assignee_id' | 'shipment_mode' | 'cargo_form'> | null | undefined
+  shipment: Pick<Shipment, 'current_stage' | 'current_assignee_id'> | null | undefined
   user: AuthUser | null | undefined
+  hasFollowUpUpdatePermission: boolean
   hasDoPermission: boolean
+  deliveryOrderApplicable: boolean
   readOnly: boolean
 }): boolean {
-  if (options.readOnly || !options.hasDoPermission) return false
-  if (!isSeaContainer(options.shipment)) return false
+  if (options.readOnly || !options.deliveryOrderApplicable) return false
   if (options.shipment?.current_stage !== 'follow_up') return false
-  return (
-    isCurrentShipmentAssignee(options.shipment, options.user) ||
-    isRepresentativeSession(options.user)
-  )
+  if (isRepresentativeSession(options.user)) return options.hasDoPermission
+  if (!isCurrentShipmentAssignee(options.shipment, options.user)) return false
+  return options.hasFollowUpUpdatePermission || options.hasDoPermission
 }
 
-export function normalizeDailyUpdateDoStatus(
-  value: DailyUpdateDoStatus | null | undefined
-): DailyUpdateDoStatusCode {
+export function normalizeFollowUpDoStatus(
+  value: FollowUpDeliveryOrderStatus | null | undefined
+): FollowUpDeliveryOrderStatusCode {
   if (value === 'linked' || value === 1 || value === '1') return 'linked'
   return 'not_linked'
 }
 
-export function isDailyUpdateDoLinked(value: DailyUpdateDoStatus | null | undefined): boolean {
-  return normalizeDailyUpdateDoStatus(value) === 'linked'
+export function isFollowUpDoLinked(value: FollowUpDeliveryOrderStatus | null | undefined): boolean {
+  return normalizeFollowUpDoStatus(value) === 'linked'
+}
+
+export function hasFollowUpDoStatus(
+  value: FollowUpDeliveryOrderStatus | null | undefined
+): boolean {
+  return (
+    value === 'linked' ||
+    value === 'not_linked' ||
+    value === 1 ||
+    value === 0 ||
+    value === '1' ||
+    value === '0'
+  )
+}
+
+export function isFollowUpDeliveryOrderVisible(options: {
+  dedicatedRecord: FollowUpDeliveryOrder | null | undefined
+  dedicatedSuccess: boolean
+  nested?: FollowUpNestedDeliveryOrder | null
+  seaContainerFallback?: boolean
+}): boolean {
+  if (options.dedicatedSuccess && options.dedicatedRecord == null) return false
+  if (options.dedicatedRecord) return true
+  if (hasFollowUpDoStatus(options.nested?.status ?? options.nested?.delivery_order_status ?? null)) {
+    return true
+  }
+  return options.seaContainerFallback === true
+}
+
+export function resolveFollowUpDeliveryOrderSource(options: {
+  dedicatedRecord: FollowUpDeliveryOrder | null | undefined
+  nested?: FollowUpNestedDeliveryOrder | null
+}): {
+  status: FollowUpDeliveryOrderStatus | null
+  delivery_order_number: string | null
+  agent_id: number | null
+  issued_at: string | null
+  expires_at: string | null
+  linked_at: string | null
+  notes: string | null
+  container_return_email: string | null
+} {
+  if (options.dedicatedRecord) {
+    return {
+      status: options.dedicatedRecord.status,
+      delivery_order_number: options.dedicatedRecord.delivery_order_number,
+      agent_id: options.dedicatedRecord.agent_id,
+      issued_at: options.dedicatedRecord.issued_at,
+      expires_at: options.dedicatedRecord.expires_at,
+      linked_at: options.dedicatedRecord.linked_at,
+      notes: options.dedicatedRecord.notes,
+      container_return_email: options.dedicatedRecord.container_return_email ?? null,
+    }
+  }
+  return {
+    status: options.nested?.status ?? options.nested?.delivery_order_status ?? null,
+    delivery_order_number: options.nested?.delivery_order_number ?? null,
+    agent_id: options.nested?.agent_id ?? null,
+    issued_at: options.nested?.issued_at ?? null,
+    expires_at: options.nested?.expires_at ?? null,
+    linked_at: options.nested?.linked_at ?? null,
+    notes: options.nested?.notes ?? null,
+    container_return_email: options.nested?.container_return_email ?? null,
+  }
 }
 
 export function toDateTimeLocalValue(value: string | null | undefined): string {
@@ -143,95 +203,98 @@ export function toBackendDateTime(value: string | null | undefined): string | nu
   return trimmed
 }
 
-export function todayDateInput(): string {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+export function toDateInputValue(value: string | null | undefined): string {
+  if (!value) return ''
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const parsed = new Date(value)
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10)
+  return value.length >= 10 ? value.slice(0, 10) : value
 }
 
 export function latestFollowUpEta(
-  shipment: Shipment | null | undefined,
-  history: ShipmentDailyUpdate[] | undefined
+  followUp: ShipmentFollowUp | null | undefined,
+  shipment?: Shipment | null
 ): string | null {
-  const latestWithEta = (history ?? []).find((item) => item.expected_arrival_at)
   return (
-    latestWithEta?.expected_arrival_at ??
+    followUp?.follow_up_expected_arrival_at ??
     shipment?.latest_expected_arrival_at ??
     null
   )
 }
 
-export function buildFollowUpDailyUpdatePayload(input: {
-  shipment: Pick<Shipment, 'shipment_mode' | 'cargo_form'>
+export function buildFollowUpUpdatePayload(input: {
   clearanceStatusId: number | null
   vesselStatusId: number | null
-  expectedArrivalAt: string
-  clientVisibleText: string
-  internalNote: string
-  isClientVisible: boolean
-  doStatus: DailyUpdateDoStatusCode
-  doNumber: string
-  doLinkedAt: string
-  doExpiry: string
-  doIssuedAt: string
-  agentId: number | null
-  containerReturnEmail: string
-  doNotes: string
-  cuttingStatus: DailyUpdateCuttingStatus | ''
-}): CreateDailyUpdatePayload {
-  const payload: CreateDailyUpdatePayload = {
-    update_date: todayDateInput(),
+  followUpExpectedArrivalAt: string
+  cuttingStatus: FollowUpCuttingStatus | ''
+  includeCutting: boolean
+}): UpdateShipmentFollowUpInput {
+  const payload: UpdateShipmentFollowUpInput = {
     clearance_status_id: input.clearanceStatusId,
     vessel_status_id: input.vesselStatusId,
-    expected_arrival_at: toBackendDateTime(input.expectedArrivalAt),
-    notes: input.clientVisibleText.trim() || null,
-    internal_note: input.internalNote.trim() || null,
-    is_client_visible: input.isClientVisible,
+    follow_up_expected_arrival_at: toBackendDateTime(input.followUpExpectedArrivalAt),
   }
-
-  if (isSeaContainer(input.shipment)) {
-    payload.delivery_order_status = input.doStatus
-    payload.delivery_order_number = input.doNumber.trim() || null
-    payload.delivery_order_linked_at = toBackendDateTime(input.doLinkedAt)
-    payload.delivery_order_expiry_date = input.doExpiry.trim() || null
-    payload.delivery_order_issued_at = toBackendDateTime(input.doIssuedAt)
-    payload.agent_id = input.agentId
-    payload.container_return_email = input.containerReturnEmail.trim() || null
-    payload.delivery_order_notes = input.doNotes.trim() || null
+  if (input.includeCutting) {
+    payload.cutting_status = input.cuttingStatus || null
   }
-
-  if (isBulkCargo(input.shipment) && input.cuttingStatus) {
-    payload.cutting_status = input.cuttingStatus
-  }
-
   return payload
 }
 
-export function buildFollowUpDoOnlyPayload(input: {
-  doStatus: DailyUpdateDoStatusCode
-  doNumber: string
-  doLinkedAt: string
-  doExpiry: string
-  doIssuedAt: string
+export function buildFollowUpDeliveryOrderPayload(input: {
+  status: FollowUpDeliveryOrderStatusCode
+  deliveryOrderNumber: string
   agentId: number | null
+  issuedAt: string
+  expiresAt: string
+  notes: string
   containerReturnEmail: string
-  doNotes: string
-}): CreateDailyUpdatePayload {
+}): UpdateFollowUpDeliveryOrderInput {
   return {
-    update_date: todayDateInput(),
-    delivery_order_status: input.doStatus,
-    delivery_order_number: input.doNumber.trim() || null,
-    delivery_order_linked_at: toBackendDateTime(input.doLinkedAt),
-    delivery_order_expiry_date: input.doExpiry.trim() || null,
-    delivery_order_issued_at: toBackendDateTime(input.doIssuedAt),
+    status: input.status,
+    delivery_order_number: input.deliveryOrderNumber.trim() || null,
     agent_id: input.agentId,
+    issued_at: toBackendDateTime(input.issuedAt),
+    expires_at: input.expiresAt.trim() || null,
+    notes: input.notes.trim() || null,
     container_return_email: input.containerReturnEmail.trim() || null,
-    delivery_order_notes: input.doNotes.trim() || null,
   }
 }
 
+const CHARGE_CODE_CANONICAL: Record<string, string> = {
+  labour_charges: 'labor_charges',
+  labor: 'labor_charges',
+  labour: 'labor_charges',
+  handling: 'labor_charges',
+  handling_charges: 'labor_charges',
+  handling_fee: 'labor_charges',
+  port_fees: 'port_fee',
+  customs_fees: 'customs_duty',
+  customs_fee: 'customs_duty',
+  storage: 'storage_fee',
+  storage_fees: 'storage_fee',
+  do_fee: 'delivery_order_fee',
+}
+
+function normalizeChargeCode(value: string | null | undefined): string {
+  return (value ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_')
+}
+
+function canonicalChargeCode(value: string | null | undefined): string {
+  const normalized = normalizeChargeCode(value)
+  return CHARGE_CODE_CANONICAL[normalized] ?? normalized
+}
+
+export function chargeCodesEquivalent(
+  left: string | null | undefined,
+  right: string | null | undefined
+): boolean {
+  const a = canonicalChargeCode(left)
+  const b = canonicalChargeCode(right)
+  return Boolean(a && b && a === b)
+}
+
 export function chargeMatchesCode(charge: ShipmentCharge, code: string): boolean {
-  return charge.charge_type?.code === code
+  return chargeCodesEquivalent(charge.charge_type?.code, code)
 }
 
 export function findChargeByCode(charges: ShipmentCharge[], code: string): ShipmentCharge | undefined {
@@ -241,7 +304,10 @@ export function findChargeByCode(charges: ShipmentCharge[], code: string): Shipm
 export function chargeHasInvoice(charge: ShipmentCharge | undefined): boolean {
   if (!charge) return false
   return Boolean(
-    charge.invoice_number?.trim() || charge.invoice_url || charge.invoice_file_url
+    charge.has_invoice ||
+      charge.invoice?.download_url ||
+      charge.invoice_url ||
+      charge.invoice_file_url
   )
 }
 
@@ -268,7 +334,8 @@ export function openPaymentRequestForCharge(
 }
 
 export function resolveChargeTypeId(types: ChargeType[], code: string): number | null {
-  return types.find((type) => type.code === code && type.is_active)?.id ?? types.find((type) => type.code === code)?.id ?? null
+  const matched = types.filter((type) => chargeCodesEquivalent(type.code, code))
+  return matched.find((type) => type.is_active)?.id ?? matched[0]?.id ?? null
 }
 
 export function fieldError(
