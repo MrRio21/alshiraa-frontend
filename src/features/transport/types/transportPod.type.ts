@@ -2,17 +2,20 @@ import type { BaseEntity } from '@/types/api.type'
 
 export type TransportPodDeliveryStatus = 'delivered' | 'partial' | 'rejected'
 
+export type TransportPodRecordStatus = 'draft' | 'finalized'
+
 export interface TransportPodTripSummary {
   id: number
   trip_number: string
   status: string
   status_label?: string
+  delivered_at?: string | null
 }
 
 export interface TransportPodOrderSummary {
   id: number
   order_number: string
-  status?: string
+  status?: string | null
   status_label?: string
 }
 
@@ -35,17 +38,9 @@ export interface TransportPodUserSummary {
   name: string
 }
 
-export interface TransportPodAttachment {
-  id: number
-  document_type: string
+/** Evidence file as returned by Backend (`{ url }` only — no storage path). */
+export interface TransportPodEvidenceFile {
   url: string | null
-  uploaded_by?: number | null
-  created_at?: string | null
-}
-
-export interface TransportPodAttachmentsGroup {
-  signature: TransportPodAttachment | null
-  stamp: TransportPodAttachment | null
 }
 
 export interface TransportPod extends BaseEntity {
@@ -55,16 +50,23 @@ export interface TransportPod extends BaseEntity {
   order?: TransportPodOrderSummary | null
   client?: TransportPodClientSummary | null
   shipment?: TransportPodShipmentSummary | null
-  receiver_name: string
+  receiver_name?: string | null
   receiver_phone?: string | null
   receiver_job_title?: string | null
   delivered_at?: string | null
-  delivery_status: TransportPodDeliveryStatus
-  delivery_status_label?: string
+  delivery_status?: TransportPodDeliveryStatus | string | null
+  delivery_status_label?: string | null
+  status?: TransportPodRecordStatus | string | null
+  status_label?: string | null
+  finalized?: boolean
+  finalized_at?: string | null
   delivered_quantity?: string | number | null
   shortage_quantity?: string | number | null
+  damaged_quantity?: string | number | null
   notes?: string | null
-  attachments?: TransportPodAttachmentsGroup
+  signature?: TransportPodEvidenceFile | null
+  stamp?: TransportPodEvidenceFile | null
+  /** True until a PDF has been generated (`pdf_generated_at` lock). */
   editable: boolean
   pdf_generated: boolean
   pdf_ready: boolean
@@ -78,17 +80,20 @@ export interface TransportPod extends BaseEntity {
 export type TransportPodDetails = TransportPod
 
 export interface CreateTransportPodPayload {
-  receiver_name: string
+  receiver_name?: string | null
   receiver_phone?: string | null
   receiver_job_title?: string | null
   delivered_at?: string | null
-  delivery_status?: TransportPodDeliveryStatus
+  delivery_status?: TransportPodDeliveryStatus | null
   delivered_quantity?: number | null
   shortage_quantity?: number | null
+  damaged_quantity?: number | null
   notes?: string | null
 }
 
 export type UpdateTransportPodPayload = Partial<CreateTransportPodPayload>
+
+export type FinalizeTransportPodPayload = Partial<CreateTransportPodPayload>
 
 export interface TransportPodPdfDownloadResult {
   blob: Blob

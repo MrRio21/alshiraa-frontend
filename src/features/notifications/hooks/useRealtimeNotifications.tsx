@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/authStore'
 import { API_CONFIG } from '@/lib/apiConfig'
 import { EVENT_TYPE_LABELS, getEventTypeLabel } from '@/lib/eventLabels'
 import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
+import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { pathForNotification } from '../utils/notificationNavigation'
 import type { AppNotification } from '../types/notification.type'
 import type { PaginatedResponse } from '@/types/api.type'
@@ -67,10 +68,20 @@ export function useRealtimeNotifications() {
   const canOpenPaymentRequests = useAuthStore((state) =>
     state.hasPermission('payment-requests.index')
   )
+  const canOpenTransportWorkQueue = useAuthStore((state) =>
+    state.hasPermission('transport-work-queue.index')
+  )
   const canOpenPaymentRequestsRef = useRef(canOpenPaymentRequests)
-  canOpenPaymentRequestsRef.current = canOpenPaymentRequests
+  const canOpenTransportWorkQueueRef = useRef(canOpenTransportWorkQueue)
   const openRepresentativeWorkRef = useRef(isRepresentativeSession(user))
-  openRepresentativeWorkRef.current = isRepresentativeSession(user)
+  const openTransportWorkRef = useRef(isTransportDepartmentOnlyUser(user))
+
+  useEffect(() => {
+    canOpenPaymentRequestsRef.current = canOpenPaymentRequests
+    canOpenTransportWorkQueueRef.current = canOpenTransportWorkQueue
+    openRepresentativeWorkRef.current = isRepresentativeSession(user)
+    openTransportWorkRef.current = isTransportDepartmentOnlyUser(user)
+  }, [canOpenPaymentRequests, canOpenTransportWorkQueue, user])
 
   useEffect(() => {
     seenRealtimeIds.clear()
@@ -101,6 +112,8 @@ export function useRealtimeNotifications() {
       const path = pathForNotification(payload, {
         canOpenPaymentRequests: canOpenPaymentRequestsRef.current,
         openRepresentativeWork: openRepresentativeWorkRef.current,
+        openTransportWork: openTransportWorkRef.current,
+        canOpenTransportWorkQueue: canOpenTransportWorkQueueRef.current,
       })
       const title = notificationTitle(payload)
       const description = notificationBody(payload)

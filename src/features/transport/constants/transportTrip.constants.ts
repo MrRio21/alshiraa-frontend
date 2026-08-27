@@ -17,16 +17,16 @@ export const TRANSPORT_TRIP_STATUS_FLOW: TransportTripStatus[] = [
 ]
 
 export const TRANSPORT_TRIP_STATUS_OPTIONS = [
-  { value: 'planned' as const, label: 'مخططة' },
-  { value: 'assigned' as const, label: 'معيّنة' },
-  { value: 'heading_to_pickup' as const, label: 'في الطريق للتحميل' },
-  { value: 'at_pickup' as const, label: 'في موقع التحميل' },
-  { value: 'loaded' as const, label: 'تم التحميل' },
-  { value: 'port_exited' as const, label: 'خرجت من الميناء' },
-  { value: 'in_transit' as const, label: 'في الطريق' },
-  { value: 'arrived' as const, label: 'وصلت' },
+  { value: 'planned' as const, label: 'مخطط لها' },
+  { value: 'assigned' as const, label: 'مُسنَدة' },
+  { value: 'heading_to_pickup' as const, label: 'جاري التوجه للاستلام' },
+  { value: 'at_pickup' as const, label: 'وصلت السيارة لموقع الاستلام' },
+  { value: 'loaded' as const, label: 'تم تحميل الشحنة' },
+  { value: 'port_exited' as const, label: 'خرجت الشحنة من موقع الاستلام' },
+  { value: 'in_transit' as const, label: 'الشحنة في الطريق' },
+  { value: 'arrived' as const, label: 'وصلت لموقع التسليم' },
   { value: 'delivered' as const, label: 'تم التسليم' },
-  { value: 'completed' as const, label: 'مكتملة' },
+  { value: 'completed' as const, label: 'اكتمل النقل' },
   { value: 'cancelled' as const, label: 'ملغاة' },
 ]
 
@@ -43,7 +43,13 @@ export const TRANSPORT_TRIP_SORT_OPTIONS = [
   { value: 'updated_at', label: 'آخر تحديث' },
 ]
 
-export function getTransportTripStatusLabel(status: TransportTripStatus | string): string {
+export function getTransportTripStatusLabel(
+  status: TransportTripStatus | string,
+  options?: { pickupIsPort?: boolean }
+): string {
+  if (status === 'port_exited' && options?.pickupIsPort) {
+    return 'خرجت الشحنة من الميناء'
+  }
   return TRANSPORT_TRIP_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? String(status)
 }
 
@@ -72,7 +78,52 @@ export function getTransportTripStatusVariant(status: TransportTripStatus | stri
 
 export const TRIP_ASSIGNMENT_EDITABLE_STATUSES: TransportTripStatus[] = ['planned', 'assigned']
 
+export const TRIP_CARGO_MUTABLE_STATUSES: TransportTripStatus[] = ['planned', 'assigned']
+
 export const TRIP_TERMINAL_STATUSES: TransportTripStatus[] = ['completed', 'cancelled']
+
+export const TRIP_EXECUTION_STATUSES: TransportTripStatus[] = [
+  'heading_to_pickup',
+  'at_pickup',
+  'loaded',
+  'port_exited',
+  'in_transit',
+  'arrived',
+  'delivered',
+  'completed',
+]
+
+/** Trip statuses that allow creating a draft POD (Backend `allowsPodDraft`). */
+export const TRIP_POD_DRAFT_STATUSES: TransportTripStatus[] = [
+  'assigned',
+  'heading_to_pickup',
+  'at_pickup',
+  'loaded',
+  'port_exited',
+  'in_transit',
+  'arrived',
+  'delivered',
+  'completed',
+]
+
+export const TRIP_POD_FINALIZE_STATUSES: TransportTripStatus[] = ['delivered', 'completed']
+
+export const TRANSPORT_TRIP_PERMISSIONS = {
+  index: 'transport-trips.index',
+  show: 'transport-trips.show',
+  store: 'transport-trips.store',
+  update: 'transport-trips.update',
+  assign: 'transport-trips.assign',
+  transition: 'transport-trips.transition',
+  cancel: 'transport-trips.cancel',
+  statusLogsIndex: 'transport-trip-status-logs.index',
+  containersIndex: 'transport-trip-containers.index',
+  containersStore: 'transport-trip-containers.store',
+  containersDestroy: 'transport-trip-containers.destroy',
+} as const
+
+export const SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE =
+  'يجب ربط حاوية واحدة على الأقل بالرحلة قبل بدء التنفيذ.'
 
 /** Next status in the happy-path flow, or null if terminal/unknown. */
 export function getNextTripStatus(
@@ -83,30 +134,41 @@ export function getNextTripStatus(
   return TRANSPORT_TRIP_STATUS_FLOW[idx + 1]
 }
 
+/**
+ * Next status the officer can send through the transition API.
+ * `planned → assigned` is assignment, not an execution transition.
+ */
+export function getExecutableNextStatus(
+  current: TransportTripStatus | string
+): TransportTripStatus | null {
+  const next = getNextTripStatus(current)
+  if (!next || next === 'assigned') return null
+  return next
+}
+
 /** Action label for the single next-step transition button. */
 export function getTripTransitionActionLabel(
-  nextStatus: TransportTripStatus | string
+  nextStatus: TransportTripStatus | string,
+  options?: { pickupIsPort?: boolean }
 ): string {
   switch (nextStatus) {
-    case 'assigned':
-      return 'تعيين (عبر زر التعيين)'
     case 'heading_to_pickup':
-      return 'بدء التوجه للتحميل'
+      return 'بدأ التوجه للاستلام'
     case 'at_pickup':
-      return 'الوصول لموقع التحميل'
+      return 'وصل إلى موقع الاستلام'
     case 'loaded':
-      return 'تأكيد التحميل'
+      return 'تم التحميل'
     case 'port_exited':
-      return 'تأكيد الخروج من الميناء'
+      return options?.pickupIsPort ? 'خرج من الميناء' : 'خرج من موقع الاستلام'
     case 'in_transit':
-      return 'بدء النقل'
+      return 'في الطريق'
     case 'arrived':
-      return 'تأكيد الوصول'
+      return 'وصل إلى موقع التسليم'
     case 'delivered':
-      return 'تأكيد التسليم'
+      return 'تم التسليم'
     case 'completed':
       return 'إكمال الرحلة'
     default:
-      return `الانتقال إلى: ${getTransportTripStatusLabel(nextStatus)}`
+      return getTransportTripStatusLabel(nextStatus, options)
   }
 }

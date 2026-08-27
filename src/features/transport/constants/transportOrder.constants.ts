@@ -22,6 +22,31 @@ export const TRANSPORT_EXECUTION_TYPE_OPTIONS = [
   { value: 'external' as const, label: 'ناقل خارجي' },
 ]
 
+export const TRANSPORT_ORDER_SOURCE_OPTIONS = [
+  { value: 'shipment_queue' as const, label: 'قائمة عمل النقل' },
+  { value: 'transport_request' as const, label: 'مسار سابق' },
+]
+
+export const TRANSPORT_LOCATION_TYPE_OPTIONS = [
+  { value: 0, label: 'ميناء' },
+  { value: 1, label: 'محطة' },
+  { value: 2, label: 'مستودع' },
+  { value: 3, label: 'موقع عميل' },
+  { value: 4, label: 'ساحة' },
+  { value: 5, label: 'أخرى' },
+]
+
+export const TRANSPORT_ORDER_PERMISSIONS = {
+  index: 'transport-orders.index',
+  show: 'transport-orders.show',
+  store: 'transport-orders.store',
+  update: 'transport-orders.update',
+  cancel: 'transport-orders.cancel',
+  assign: 'transport-orders.assign',
+  costSummary: 'transport-orders.cost-summary',
+  billingReadiness: 'transport-orders.billing-readiness',
+} as const
+
 export const TRANSPORT_ORDER_SORT_OPTIONS = [
   { value: 'created_at', label: 'تاريخ الإنشاء' },
   { value: 'order_number', label: 'رقم الأمر' },
@@ -54,4 +79,22 @@ export function getTransportOrderStatusVariant(status: TransportOrderStatus | st
 
 export function getTransportExecutionTypeLabel(type: TransportExecutionType | string): string {
   return TRANSPORT_EXECUTION_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? String(type)
+}
+
+export function getTransportLocationTypeLabel(
+  type: number | string | null | undefined,
+  fallback?: string | null
+): string {
+  if (fallback?.trim()) return fallback
+  if (type == null || type === '') return '—'
+  const numeric = typeof type === 'number' ? type : Number.parseInt(String(type), 10)
+  if (!Number.isNaN(numeric)) {
+    return TRANSPORT_LOCATION_TYPE_OPTIONS.find((option) => option.value === numeric)?.label ?? String(type)
+  }
+  return String(type)
+}
+
+export function getTransportOrderSourceLabel(source: string | null | undefined): string {
+  if (!source) return '—'
+  return TRANSPORT_ORDER_SOURCE_OPTIONS.find((option) => option.value === source)?.label ?? source
 }

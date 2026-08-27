@@ -2,14 +2,14 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTransportVehicle, useTransportVehicles } from '../../hooks/useTransportVehicles'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getErrorMessage } from '@/lib/axios'
-import type { TransportVehicleOwnershipType } from '../../types/transportVehicle.types'
+import type { TransportVehicle, TransportVehicleOwnershipType } from '../../types/transportVehicle.types'
 import { formatVehiclePlate } from '../../utils/transportEnums'
 import { SearchableSelect } from './SearchableSelect'
 import { formatVehicleLabel } from '../../utils/transportTrip.helpers'
 
 interface TransportVehicleSelectProps {
   value: number | null | undefined
-  onChange: (value: number | null) => void
+  onChange: (value: number | null, vehicle?: TransportVehicle | null) => void
   disabled?: boolean
   ownershipType?: TransportVehicleOwnershipType
   carrierId?: number | null
@@ -76,7 +76,12 @@ export function TransportVehicleSelect({
   return (
     <SearchableSelect
       value={value}
-      onChange={onChange}
+      onChange={(id) =>
+        onChange(
+          id,
+          id == null ? null : (vehicles.find((vehicle) => vehicle.id === id) ?? selectedVehicle ?? null)
+        )
+      }
       options={options}
       onSearchChange={handleSearchChange}
       isLoading={isLoading}

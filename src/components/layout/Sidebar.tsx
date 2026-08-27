@@ -11,6 +11,7 @@ import {
 } from '@/config/moduleNavigation'
 import { canShowRepresentativeQueue, isRepresentativeDepartmentOnlyUser } from '@/features/shipments/utils/representativeQueue'
 import { isAccountsDepartmentOnlyUser } from '@/features/finance/utils/accountsSession'
+import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { cn } from '@/lib/utils'
 
@@ -35,6 +36,7 @@ export function Sidebar() {
           canAccessRepresentativeQueue: canShowRepresentativeQueue(user, hasPermission),
           hideMyShipmentsForRepresentative: isRepresentativeDepartmentOnlyUser(user),
           hideMyShipmentsForAccounts: isAccountsDepartmentOnlyUser(user),
+          hideClearanceForTransport: isTransportDepartmentOnlyUser(user),
         })
       : []
 

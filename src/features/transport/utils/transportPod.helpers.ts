@@ -5,28 +5,52 @@ import {
   fromDatetimeLocalValue,
   toDatetimeLocalValue,
 } from '../utils/transportOrder.helpers'
-import type { TransportPod, TransportPodDeliveryStatus } from '../types/transportPod.type'
+import type {
+  CreateTransportPodPayload,
+  TransportPod,
+  TransportPodDeliveryStatus,
+} from '../types/transportPod.type'
 import type { TransportPodFormValues } from '../schemas/transportPod.schema'
 
 export function isPodLocked(pod: Pick<TransportPod, 'editable' | 'pdf_generated'>): boolean {
   return !pod.editable || pod.pdf_generated
 }
 
+export function isPodDraft(pod: Pick<TransportPod, 'status' | 'finalized'>): boolean {
+  if (pod.finalized === true) return false
+  if (pod.finalized === false) return true
+  return (pod.status ?? 'draft') === 'draft'
+}
+
+export function isPodFinalized(pod: Pick<TransportPod, 'status' | 'finalized'>): boolean {
+  if (pod.finalized === true) return true
+  return pod.status === 'finalized'
+}
+
+export function countPodEvidence(
+  pod: Pick<TransportPod, 'signature' | 'stamp'>
+): number {
+  return Number(Boolean(pod.signature?.url)) + Number(Boolean(pod.stamp?.url))
+}
+
 export function podToFormDefaults(pod: TransportPod): TransportPodFormValues {
+  const deliveryStatus = (pod.delivery_status ?? 'delivered') as TransportPodDeliveryStatus
   return {
-    receiver_name: pod.receiver_name,
+    receiver_name: pod.receiver_name ?? null,
     receiver_phone: pod.receiver_phone ?? null,
     receiver_job_title: pod.receiver_job_title ?? null,
     delivered_at: pod.delivered_at ? toDatetimeLocalValue(pod.delivered_at) : null,
-    delivery_status: pod.delivery_status as TransportPodDeliveryStatus,
+    delivery_status: deliveryStatus,
     delivered_quantity:
       pod.delivered_quantity != null ? Number(pod.delivered_quantity) : null,
     shortage_quantity: pod.shortage_quantity != null ? Number(pod.shortage_quantity) : null,
+    damaged_quantity: pod.damaged_quantity != null ? Number(pod.damaged_quantity) : null,
     notes: pod.notes ?? null,
   }
 }
 
-export function podFormToPayload(values: TransportPodFormValues) {
+export function podFormToPayload(values: TransportPodFormValues): CreateTransportPodPayload {
+  const delivered = values.delivery_status === 'delivered'
   return {
     receiver_name: values.receiver_name,
     receiver_phone: values.receiver_phone,
@@ -34,35 +58,10 @@ export function podFormToPayload(values: TransportPodFormValues) {
     delivered_at: values.delivered_at ? fromDatetimeLocalValue(values.delivered_at) : null,
     delivery_status: values.delivery_status,
     delivered_quantity: values.delivered_quantity,
-    shortage_quantity: values.shortage_quantity,
+    shortage_quantity: delivered ? 0 : values.shortage_quantity,
+    damaged_quantity: delivered ? 0 : values.damaged_quantity,
     notes: values.notes,
   }
-}
-
-export function createPodFormDefaults(actualDeliveryAt?: string | null): TransportPodFormValues {
-  return {
-    receiver_name: '',
-    receiver_phone: null,
-    receiver_job_title: null,
-    delivered_at: actualDeliveryAt ? toDatetimeLocalValue(actualDeliveryAt) : null,
-    delivery_status: 'delivered',
-    delivered_quantity: null,
-    shortage_quantity: null,
-    notes: null,
-  }
-}
-
-export function getPodDeliveryStatusLabel(
-  status: TransportPodDeliveryStatus | string,
-  label?: string | null
-): string {
-  if (label) return label
-  const map: Record<string, string> = {
-    delivered: 'تم التسليم',
-    partial: 'جزئي',
-    rejected: 'مرفوض',
-  }
-  return map[status] ?? String(status)
 }
 
 export function parseContentDispositionFilename(disposition?: string): string | null {
@@ -94,6 +93,17 @@ export function triggerBlobDownload(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
+export function openBlobInNewTab(blob: Blob): boolean {
+  const url = URL.createObjectURL(blob)
+  const opened = window.open(url, '_blank', 'noopener')
+  if (!opened) {
+    URL.revokeObjectURL(url)
+    return false
+  }
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  return true
+}
+
 export function shouldRefreshPodOnError(error: unknown): boolean {
   return (
     axios.isAxiosError(error) &&
@@ -119,4 +129,14 @@ export async function extractBlobErrorMessage(
     }
   }
   return getErrorMessage(error, fallback)
+}
+
+export function firstValidationMessage(
+  fields: Record<string, string[]> | null | undefined
+): string | null {
+  if (!fields) return null
+  for (const messages of Object.values(fields)) {
+    if (messages[0]) return messages[0]
+  }
+  return null
 }

@@ -2,6 +2,7 @@ import axios from 'axios'
 import { axiosInstance } from '@/lib/axios'
 import type {
   CreateTransportPodPayload,
+  FinalizeTransportPodPayload,
   TransportPod,
   TransportPodPdfDownloadResult,
   UpdateTransportPodPayload,
@@ -26,6 +27,14 @@ export const transportPodService = {
 
   update: async (tripId: number, payload: UpdateTransportPodPayload): Promise<TransportPod> => {
     const res = await axiosInstance.patch<TransportPod>(tripEndpoint(tripId), payload)
+    return res.data
+  },
+
+  finalize: async (
+    tripId: number,
+    payload: FinalizeTransportPodPayload = {}
+  ): Promise<TransportPod> => {
+    const res = await axiosInstance.post<TransportPod>(`${tripEndpoint(tripId)}/finalize`, payload)
     return res.data
   },
 

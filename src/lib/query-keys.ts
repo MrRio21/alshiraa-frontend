@@ -118,6 +118,7 @@ export const notificationKeys = {
 }
 
 export const paymentRequestKeys = createQueryKeys('payment-requests')
+export const clientInvoiceKeys = createQueryKeys('client-invoices')
 
 export const attachmentNameKeys = createQueryKeys('attachment-names')
 
@@ -168,15 +169,24 @@ export const dailyUpdateKeys = {
 
 // ── Transport ─────────────────────────────────────────────────────────────────
 export const transportCarrierKeys = createQueryKeys('transport-carriers')
-export const transportDriverKeys = createQueryKeys('transport-drivers')
-export const transportVehicleKeys = createQueryKeys('transport-vehicles')
+export const transportDriverKeys = {
+  ...createQueryKeys('transport-drivers'),
+  availability: (id: number) => ['transport-drivers', 'detail', id, 'availability'] as const,
+}
+export const transportVehicleKeys = {
+  ...createQueryKeys('transport-vehicles'),
+  availability: (id: number) => ['transport-vehicles', 'detail', id, 'availability'] as const,
+}
 export const transportLocationKeys = createQueryKeys('transport-locations')
 
 export const transportRequestKeys = createQueryKeys('transport-requests')
+export const transportWorkQueueKeys = createQueryKeys('transport-work-queue')
 
 export const transportOrderKeys = {
   ...createQueryKeys('transport-orders'),
   containers: (id: number) => ['transport-orders', 'detail', id, 'containers'] as const,
+  containerProgress: (id: number) =>
+    ['transport-orders', 'detail', id, 'container-progress'] as const,
   costSummary: (id: number) => ['transport-orders', 'detail', id, 'cost-summary'] as const,
   billingReadiness: (id: number) =>
     ['transport-orders', 'detail', id, 'billing-readiness'] as const,
@@ -185,6 +195,7 @@ export const transportOrderKeys = {
 export const transportTripKeys = {
   ...createQueryKeys('transport-trips'),
   statusHistory: (id: number) => ['transport-trips', 'detail', id, 'status-history'] as const,
+  containers: (id: number) => ['transport-trips', 'detail', id, 'containers'] as const,
 }
 
 export const transportPodKeys = {

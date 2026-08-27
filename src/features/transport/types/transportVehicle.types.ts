@@ -11,8 +11,19 @@ export interface TransportVehicleSummary {
   vehicle_type?: string | null
 }
 
+export interface TransportVehicleDefaultDriver {
+  id: number
+  driver_code?: string | null
+  name?: string | null
+  name_ar?: string | null
+  phone?: string | null
+  is_active?: boolean
+}
+
 export interface TransportVehicle extends BaseEntity {
   carrier_id: number | null
+  default_driver_id?: number | null
+  default_driver?: TransportVehicleDefaultDriver | null
   vehicle_code: string
   plate_number: string | null
   plate_type: string | null

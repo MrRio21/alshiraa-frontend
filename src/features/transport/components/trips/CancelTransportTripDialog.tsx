@@ -70,7 +70,7 @@ export function CancelTransportTripDialog({
             <span dir="ltr" className="font-mono">
               {trip.trip_number}
             </span>
-            .
+            {' '}وإيقاف تنفيذها نهائياً. لا يمكن التراجع عن هذا الإجراء.
           </DialogDescription>
         </DialogHeader>
 

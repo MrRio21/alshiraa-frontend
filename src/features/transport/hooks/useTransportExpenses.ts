@@ -8,6 +8,11 @@ import {
   transportTripKeys,
 } from '@/lib/query-keys'
 import { transportExpenseService } from '../api/transportExpenseService'
+import {
+  extractBlobErrorMessage,
+  openBlobInNewTab,
+  triggerBlobDownload,
+} from '../utils/transportPod.helpers'
 import type {
   CancelTransportExpensePayload,
   CreateTransportExpensePayload,
@@ -36,12 +41,14 @@ export function invalidateTransportExpenseQueries(
       queryKey: transportExpenseKeys.detail(tripId, expenseId),
     })
   }
+  queryClient.invalidateQueries({ queryKey: transportTripKeys.lists() })
   queryClient.invalidateQueries({ queryKey: transportTripKeys.detail(tripId) })
   if (orderId) {
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.lists() })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.costSummary(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.billingReadiness(orderId) })
+    queryClient.invalidateQueries({ queryKey: transportOrderKeys.containerProgress(orderId) })
   }
 }
 
@@ -88,7 +95,7 @@ export function useCreateTransportExpense() {
         expense.id,
         variables.orderId
       )
-      toast.success('تم إنشاء المصروف')
+      toast.success('تم إنشاء المصروف قيد المراجعة')
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
@@ -205,6 +212,103 @@ export function useDeleteTransportExpense() {
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
       toast.error(getErrorMessage(error, 'فشل حذف المصروف'))
+    },
+  })
+}
+
+export function useUploadTransportExpenseReceipt() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      tripId,
+      expenseId,
+      file,
+    }: {
+      tripId: number
+      expenseId: number
+      orderId?: number
+      file: File
+    }) => transportExpenseService.uploadReceipt(tripId, expenseId, file),
+    onSuccess: (expense, variables) => {
+      invalidateTransportExpenseQueries(
+        queryClient,
+        variables.tripId,
+        expense.id,
+        variables.orderId
+      )
+      toast.success('تم رفع إيصال المصروف')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل رفع الإيصال'))
+    },
+  })
+}
+
+export function useRemoveTransportExpenseReceipt() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      tripId,
+      expenseId,
+    }: {
+      tripId: number
+      expenseId: number
+      orderId?: number
+    }) => transportExpenseService.removeReceipt(tripId, expenseId),
+    onSuccess: (expense, variables) => {
+      invalidateTransportExpenseQueries(
+        queryClient,
+        variables.tripId,
+        expense.id,
+        variables.orderId
+      )
+      toast.success('تم حذف إيصال المصروف')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل حذف الإيصال'))
+    },
+  })
+}
+
+export function useDownloadTransportExpenseReceipt() {
+  return useMutation({
+    mutationFn: async ({
+      tripId,
+      expenseId,
+    }: {
+      tripId: number
+      expenseId: number
+    }) => {
+      const result = await transportExpenseService.downloadReceipt(tripId, expenseId)
+      triggerBlobDownload(result.blob, result.filename)
+    },
+    onError: async (error: unknown) => {
+      const message = await extractBlobErrorMessage(error, 'فشل تحميل الإيصال')
+      toast.error(message)
+    },
+  })
+}
+
+export function useViewTransportExpenseReceipt() {
+  return useMutation({
+    mutationFn: async ({
+      tripId,
+      expenseId,
+    }: {
+      tripId: number
+      expenseId: number
+    }) => {
+      const result = await transportExpenseService.downloadReceipt(tripId, expenseId)
+      const opened = openBlobInNewTab(result.blob)
+      if (!opened) {
+        triggerBlobDownload(result.blob, result.filename)
+      }
+    },
+    onError: async (error: unknown) => {
+      const message = await extractBlobErrorMessage(error, 'فشل عرض الإيصال')
+      toast.error(message)
     },
   })
 }

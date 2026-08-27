@@ -13,7 +13,6 @@ import {
   TRANSPORT_TRIP_SORT_OPTIONS,
   TRANSPORT_TRIP_STATUS_FILTER_OPTIONS,
 } from '../../constants/transportTrip.constants'
-import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import type { TransportTripListParams, TransportTripStatus } from '../../types/transportTrip.type'
 
@@ -130,22 +129,23 @@ export function TransportTripsListPage() {
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">الرحلة</th>
+                <th className="table-header-cell">المعاملة</th>
                 <th className="table-header-cell">الأمر</th>
                 <th className="table-header-cell">السائق</th>
                 <th className="table-header-cell">المركبة</th>
-                <th className="table-header-cell">البدء المخطط</th>
+                <th className="table-header-cell">الحاويات</th>
                 <th className="table-header-cell">الحالة</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={6} />
+                <TableSkeleton rows={8} cols={7} />
               ) : trips.length === 0 ? (
                 <EmptyState
                   title="لا توجد رحلات"
                   description="أنشئ رحلة من أمر نقل جاهز"
                   icon={Route}
-                  colSpan={6}
+                  colSpan={7}
                   action={
                     hasPermission('transport-trips.store')
                       ? {
@@ -166,6 +166,9 @@ export function TransportTripsListPage() {
                         {trip.trip_number}
                       </Link>
                     </td>
+                    <td className="table-cell font-mono text-sm" dir="ltr">
+                      {trip.transport_order?.shipment?.transaction_number ?? '—'}
+                    </td>
                     <td className="table-cell text-sm" dir="ltr">
                       {trip.transport_order?.order_number ?? trip.transport_order_id}
                     </td>
@@ -175,8 +178,12 @@ export function TransportTripsListPage() {
                     <td className="table-cell" dir="ltr">
                       {trip.vehicle?.plate_number ?? trip.vehicle?.vehicle_code ?? '—'}
                     </td>
-                    <td className="table-cell text-sm">
-                      {formatTransportDateTime(trip.planned_start_at)}
+                    <td className="table-cell text-sm" dir="ltr">
+                      {trip.containers_count != null && trip.containers_count > 0
+                        ? `${trip.containers_count}`
+                        : trip.containers?.length
+                          ? String(trip.containers.length)
+                          : '—'}
                     </td>
                     <td className="table-cell">
                       <TransportTripStatusBadge

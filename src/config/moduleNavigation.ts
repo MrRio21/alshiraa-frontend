@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   KeyRound,
   LayoutDashboard,
+  ListTodo,
   DollarSign,
   Globe,
   MapPin,
@@ -44,6 +45,8 @@ export interface ModuleNavItem {
   hideFromRepresentativeDepartment?: boolean
   /** Hide from accounts-department employees (privileged roles still see it). */
   hideFromAccountsDepartment?: boolean
+  /** Hide from transport-department employees (privileged roles still see it). */
+  hideFromTransportDepartment?: boolean
 }
 
 export interface ModuleNavConfig {
@@ -59,7 +62,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
     title: 'التخليص الجمركي',
     homeRoute: '/shipments',
     items: [
-      { path: '/shipments', label: 'جميع الشحنات', icon: Ship, permission: 'shipments.index' },
+      {
+        path: '/shipments',
+        label: 'جميع الشحنات',
+        icon: Ship,
+        permission: 'shipments.index',
+      },
       {
         path: '/shipments/my',
         label: 'معاملاتي',
@@ -67,6 +75,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         permission: 'shipments.index',
         hideFromRepresentativeDepartment: true,
         hideFromAccountsDepartment: true,
+        hideFromTransportDepartment: true,
       },
       {
         path: '/shipments/representative',
@@ -80,6 +89,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         label: 'التحديث اليومي',
         icon: ClipboardList,
         permission: 'daily-updates.index',
+        hideFromTransportDepartment: true,
       },
       {
         path: '/clearance/reports',
@@ -158,10 +168,10 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
     items: [
       { path: '/transport', label: 'نظرة عامة', icon: LayoutDashboard },
       {
-        path: '/transport/requests',
-        label: 'طلبات النقل',
-        icon: ClipboardList,
-        permission: 'transport-requests.index',
+        path: '/transport/work-queue',
+        label: 'قائمة العمل',
+        icon: ListTodo,
+        permission: 'transport-work-queue.index',
       },
       {
         path: '/transport/orders',
@@ -233,6 +243,9 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
           'payment-requests.show',
           'payment-requests.store',
           'payment-requests.update',
+          'client-invoices.index',
+          'client-invoices.show',
+          'client-invoices.store',
         ],
       },
       {
@@ -240,6 +253,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         label: 'طلبات السداد',
         icon: Receipt,
         permission: 'payment-requests.index',
+      },
+      {
+        path: '/finance/transport-invoices',
+        label: 'فوترة النقل',
+        icon: FileText,
+        anyPermissions: ['client-invoices.index', 'client-invoices.store'],
       },
     ],
   },
@@ -305,6 +324,7 @@ export function filterNavItemsByPermission(
     canAccessRepresentativeQueue?: boolean
     hideMyShipmentsForRepresentative?: boolean
     hideMyShipmentsForAccounts?: boolean
+    hideClearanceForTransport?: boolean
   }
 ): ModuleNavItem[] {
   return items.filter((item) => {
@@ -312,6 +332,9 @@ export function filterNavItemsByPermission(
       return false
     }
     if (item.hideFromAccountsDepartment && options?.hideMyShipmentsForAccounts) {
+      return false
+    }
+    if (item.hideFromTransportDepartment && options?.hideClearanceForTransport) {
       return false
     }
     if (item.requiresRepresentativeAccess) {

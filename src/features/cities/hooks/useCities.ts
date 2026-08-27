@@ -6,11 +6,12 @@ import { cityKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CityListParams, CreateCityInput, UpdateCityInput } from '../types/city.type'
 
-export function useCities(params?: CityListParams) {
+export function useCities(params?: CityListParams, enabled = true) {
   return useQuery({
     queryKey: cityKeys.list(params),
     queryFn: () => cityService.getAll(params),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

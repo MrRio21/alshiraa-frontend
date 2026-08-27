@@ -7,11 +7,9 @@ import { TransportExpensesList } from './TransportExpensesList'
 import { TransportExpenseFormDialog } from './TransportExpenseFormDialog'
 import { TransportExpenseDetailsDialog } from './TransportExpenseDetailsDialog'
 import { ApproveTransportExpenseDialog } from './ApproveTransportExpenseDialog'
+import { CancelTransportExpenseDialog } from './CancelTransportExpenseDialog'
+import { DeleteTransportExpenseDialog } from './DeleteTransportExpenseDialog'
 import type { TransportExpense } from '../../types/transportExpense.type'
-import {
-  useCancelTransportExpense,
-  useDeleteTransportExpense,
-} from '../../hooks/useTransportExpenses'
 
 interface TransportExpensesSectionProps {
   tripId: number
@@ -28,8 +26,8 @@ export function TransportExpensesSection({
   const [editExpense, setEditExpense] = useState<TransportExpense | null>(null)
   const [viewExpense, setViewExpense] = useState<TransportExpense | null>(null)
   const [approveExpense, setApproveExpense] = useState<TransportExpense | null>(null)
-  const { mutate: cancelExpense } = useCancelTransportExpense()
-  const { mutate: deleteExpense } = useDeleteTransportExpense()
+  const [cancelExpense, setCancelExpense] = useState<TransportExpense | null>(null)
+  const [deleteExpense, setDeleteExpense] = useState<TransportExpense | null>(null)
 
   return (
     <div className="card p-6 space-y-4">
@@ -37,7 +35,8 @@ export function TransportExpensesSection({
         <div>
           <h2 className="font-semibold text-slate-800">مصروفات الرحلة</h2>
           <p className="text-xs text-slate-500 mt-1">
-            المصروفات المعلّقة لا تدخل ملخص التكلفة حتى الاعتماد
+            المصروف قيد المراجعة يمنع جاهزية الفوترة حتى الاعتماد أو الإلغاء. التكلفة التشغيلية تعتمد
+            على المصروفات المعتمدة فقط.
           </p>
         </div>
         <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.store}>
@@ -48,7 +47,14 @@ export function TransportExpensesSection({
         </Can>
       </div>
 
-      <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.index}>
+      <Can
+        permission={TRANSPORT_EXPENSE_PERMISSIONS.index}
+        fallback={
+          <div className="rounded-md border border-dashed border-slate-200 p-6 text-sm text-slate-500">
+            ليست لديك صلاحية عرض مصروفات الرحلة.
+          </div>
+        }
+      >
         {enabled ? (
           <TransportExpensesList
             tripId={tripId}
@@ -57,16 +63,8 @@ export function TransportExpensesSection({
             onView={setViewExpense}
             onEdit={setEditExpense}
             onApprove={setApproveExpense}
-            onCancel={(expense) => {
-              if (confirm('إلغاء المصروف؟')) {
-                cancelExpense({ tripId, expenseId: expense.id, orderId })
-              }
-            }}
-            onDelete={(expense) => {
-              if (confirm('حذف المصروف؟')) {
-                deleteExpense({ tripId, expenseId: expense.id, orderId })
-              }
-            }}
+            onCancel={setCancelExpense}
+            onDelete={setDeleteExpense}
           />
         ) : null}
       </Can>
@@ -108,6 +106,26 @@ export function TransportExpensesSection({
         open={approveExpense != null}
         onOpenChange={(open) => {
           if (!open) setApproveExpense(null)
+        }}
+      />
+
+      <CancelTransportExpenseDialog
+        tripId={tripId}
+        orderId={orderId}
+        expense={cancelExpense}
+        open={cancelExpense != null}
+        onOpenChange={(open) => {
+          if (!open) setCancelExpense(null)
+        }}
+      />
+
+      <DeleteTransportExpenseDialog
+        tripId={tripId}
+        orderId={orderId}
+        expense={deleteExpense}
+        open={deleteExpense != null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteExpense(null)
         }}
       />
     </div>

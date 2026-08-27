@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useApproveTransportExpense } from '../../hooks/useTransportExpenses'
+import { getTransportExpenseTypeLabel } from '../../constants/transportExpense.constants'
 import { formatTransportDate, formatTransportMoney } from '../../utils/transportOrder.helpers'
 import { TransportExpenseStatusBadge } from './TransportExpenseStatusBadge'
 import type { TransportExpense } from '../../types/transportExpense.type'
@@ -47,16 +48,14 @@ export function ApproveTransportExpenseDialog({
         <DialogHeader>
           <DialogTitle>اعتماد المصروف</DialogTitle>
           <DialogDescription className="text-right leading-relaxed">
-            سيتم اعتماد المصروف وتحديث ملخص تكلفة أمر النقل.
+            سيتم اعتماد المصروف ويصبح للعرض فقط. يدخل المبلغ في التكلفة التشغيلية وملخص أمر النقل.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2 text-sm">
           <div className="flex justify-between gap-3">
-            <span className="text-slate-500">النوع:</span>
-            <span className="font-medium">
-              {expense.expense_type_label ?? expense.expense_type}
-            </span>
+            <span className="text-slate-500">نوع المصروف:</span>
+            <span className="font-medium">{getTransportExpenseTypeLabel(expense.expense_type)}</span>
           </div>
           <div className="flex justify-between gap-3">
             <span className="text-slate-500">المبلغ:</span>
@@ -65,12 +64,12 @@ export function ApproveTransportExpenseDialog({
             </span>
           </div>
           <div className="flex justify-between gap-3">
-            <span className="text-slate-500">التاريخ:</span>
+            <span className="text-slate-500">تاريخ المصروف:</span>
             <span>{formatTransportDate(expense.expense_date)}</span>
           </div>
           <div className="flex justify-between gap-3 items-center">
-            <span className="text-slate-500">الحالة:</span>
-            <TransportExpenseStatusBadge status={expense.status} label={expense.status_label} />
+            <span className="text-slate-500">الحالة الحالية:</span>
+            <TransportExpenseStatusBadge status={expense.status} />
           </div>
         </div>
 
@@ -80,7 +79,7 @@ export function ApproveTransportExpenseDialog({
           </Button>
           <Button type="button" onClick={handleApprove} disabled={isPending}>
             {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            اعتماد
+            تأكيد الاعتماد
           </Button>
         </DialogFooter>
       </DialogContent>

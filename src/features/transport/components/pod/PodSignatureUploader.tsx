@@ -6,13 +6,13 @@ import { Can } from '@/components/shared/Can'
 import { POD_FILE_LIMITS_LABEL, TRANSPORT_POD_PERMISSIONS } from '../../constants/transportPod.constants'
 import { useDeletePodSignature, useUploadPodSignature } from '../../hooks/useTransportPod'
 import { validatePodImageFile } from '../../utils/podFileValidation'
-import type { TransportPodAttachment } from '../../types/transportPod.type'
+import type { TransportPodEvidenceFile } from '../../types/transportPod.type'
 import { PodAttachmentPreview } from './PodAttachmentPreview'
 
 interface PodSignatureUploaderProps {
   tripId: number
   orderId?: number
-  signature: TransportPodAttachment | null | undefined
+  signature: TransportPodEvidenceFile | null | undefined
   disabled?: boolean
 }
 
@@ -76,8 +76,8 @@ export function PodSignatureUploader({
         <span className="text-xs text-slate-500">{POD_FILE_LIMITS_LABEL}</span>
       </div>
 
-      {signature ? (
-        <PodAttachmentPreview attachment={signature} label="توقيع المستلم" />
+      {signature?.url ? (
+        <PodAttachmentPreview evidence={signature} label="توقيع المستلم" />
       ) : pendingPreview ? (
         <div className="rounded-md border border-dashed border-slate-300 p-3">
           <img src={pendingPreview} alt="معاينة التوقيع" className="max-h-32 rounded" />
@@ -109,10 +109,10 @@ export function PodSignatureUploader({
               ) : (
                 <Upload className="h-4 w-4 ml-2" />
               )}
-              {signature ? 'استبدال التوقيع' : 'رفع التوقيع'}
+              {signature?.url ? 'استبدال التوقيع' : 'رفع التوقيع'}
             </Button>
 
-            {signature && (
+            {signature?.url && (
               <Button
                 type="button"
                 variant="destructive"

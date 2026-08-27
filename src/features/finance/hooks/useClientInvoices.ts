@@ -1,0 +1,62 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import axios from 'axios'
+import { clientInvoiceKeys } from '@/lib/query-keys'
+import type { PaginationParams } from '@/types/api.type'
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useAuthStore } from '@/store/authStore'
+import { CLIENT_INVOICE_PERMISSIONS } from '../constants/clientInvoice.constants'
+import { clientInvoiceService } from '../api/clientInvoiceService'
+import type { ClientInvoice, ClientInvoiceListParams } from '../types/clientInvoice.type'
+
+export function useClientInvoices(params?: ClientInvoiceListParams, enabled = true) {
+  const canIndex = useAuthStore((state) => state.hasPermission(CLIENT_INVOICE_PERMISSIONS.index))
+  return useQuery({
+    queryKey: clientInvoiceKeys.list(params as PaginationParams | undefined),
+    queryFn: () => clientInvoiceService.list(params, { skipGlobalErrorHandler: true }),
+    enabled: enabled && canIndex,
+    placeholderData: keepPreviousData,
+    retry: (count, error) => {
+      if (axios.isAxiosError(error) && error.response?.status === 403) return false
+      return count < 1
+    },
+  })
+}
+
+export function useClientInvoice(id: number | undefined, enabled = true) {
+  const canShow = useAuthStore((state) => state.hasPermission(CLIENT_INVOICE_PERMISSIONS.show))
+  return useQuery({
+    queryKey: clientInvoiceKeys.detail(id ?? 0),
+    queryFn: () => clientInvoiceService.getById(id!, { skipGlobalErrorHandler: true }),
+    enabled: enabled && canShow && id != null && id > 0,
+    retry: (count, error) => {
+      if (axios.isAxiosError(error) && (error.response?.status === 403 || error.response?.status === 404)) {
+        return false
+      }
+      return count < 1
+    },
+  })
+}
+
+/** Authoritative existing-invoice lookup: GET /client-invoices?transport_order_id={id} */
+export function useTransportOrderClientInvoices(
+  transportOrderId: number | undefined,
+  enabled = true
+) {
+  const query = useClientInvoices(
+    {
+      transport_order_id: transportOrderId,
+      per_page: 20,
+    },
+    enabled && transportOrderId != null && transportOrderId > 0
+  )
+
+  const invoices: ClientInvoice[] = getPaginatedItems(query.data)
+  const existingInvoice = invoices[0] ?? null
+
+  return {
+    ...query,
+    invoices,
+    existingInvoice,
+    hasExistingInvoice: existingInvoice != null,
+  }
+}

@@ -17,6 +17,7 @@ interface TransportTripAssignmentCardProps {
   trip: TransportTrip
 }
 
+/** Read-only assignment summary. Interactive assignment lives in TransportTripFleetAssignment. */
 export function TransportTripAssignmentCard({ trip }: TransportTripAssignmentCardProps) {
   if (!trip.driver_id && !trip.vehicle_id) {
     return (

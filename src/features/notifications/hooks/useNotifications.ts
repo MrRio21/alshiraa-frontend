@@ -10,7 +10,11 @@ export const NOTIFICATIONS_INDEX_PERMISSION = 'notifications.index'
 export const NOTIFICATIONS_READ_PERMISSION = 'notifications.read'
 
 export function useCanReadNotifications() {
-  return useAuthStore((state) => state.hasPermission(NOTIFICATIONS_INDEX_PERMISSION))
+  return useAuthStore(
+    (state) =>
+      state.hasPermission(NOTIFICATIONS_INDEX_PERMISSION) ||
+      state.hasPermission(NOTIFICATIONS_READ_PERMISSION)
+  )
 }
 
 export function useNotificationsInbox(params?: NotificationsListParams, enabled = true) {

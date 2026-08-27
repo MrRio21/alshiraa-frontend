@@ -1,4 +1,10 @@
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
+import type { TransportOrderPlanningPoint } from './transportOrder.type'
+import type {
+  TransportDriverAvailability,
+  TransportVehicleAvailability,
+} from './transportAvailability.type'
+import type { TransportTripEmbeddedContainer } from './transportTripContainer.type'
 
 export type TransportTripStatus =
   | 'planned'
@@ -16,6 +22,7 @@ export type TransportTripStatus =
 export interface TransportTripOrderSummary {
   id: number
   order_number: string
+  execution_type?: string | null
   status?: string | null
   status_label?: string
   client?: {
@@ -29,6 +36,8 @@ export interface TransportTripOrderSummary {
     shipment_number?: string | null
     transaction_number?: string | null
     bl_number?: string | null
+    cargo_form?: string | null
+    shipment_mode?: string | null
   } | null
 }
 
@@ -38,6 +47,7 @@ export interface TransportTripDriverSummary {
   name_ar?: string | null
   name?: string | null
   phone?: string | null
+  driver_type?: string | null
   is_active?: boolean
 }
 
@@ -46,6 +56,7 @@ export interface TransportTripVehicleSummary {
   vehicle_code?: string | null
   plate_number?: string | null
   plate_type?: string | null
+  ownership_type?: string | null
   is_active?: boolean
 }
 
@@ -61,7 +72,10 @@ export interface TransportTripStatusLog {
   from_status_label?: string
   to_status_label?: string
   notes?: string | null
+  occurred_at?: string | null
   created_at: string
+  changed_by?: number | null
+  changed_by_user?: TransportTripUserSummary | null
   created_by?: number | null
   created_by_user?: TransportTripUserSummary | null
 }
@@ -70,6 +84,8 @@ export interface TransportTrip extends BaseEntity {
   trip_number: string
   transport_order_id: number
   transport_order?: TransportTripOrderSummary | null
+  pickup?: TransportOrderPlanningPoint | null
+  delivery?: TransportOrderPlanningPoint | null
   driver_id?: number | null
   driver?: TransportTripDriverSummary | null
   vehicle_id?: number | null
@@ -77,10 +93,31 @@ export interface TransportTrip extends BaseEntity {
   is_assigned?: boolean
   status: TransportTripStatus
   status_label?: string
+  client_status_label?: string
+  containers_count?: number
+  containers?: TransportTripEmbeddedContainer[] | null
+  driver_availability?: TransportDriverAvailability | null
+  vehicle_availability?: TransportVehicleAvailability | null
   planned_start_at?: string | null
+  planned_pickup_at?: string | null
+  planned_delivery_at?: string | null
+  expected_return_at?: string | null
   notes?: string | null
   cancellation_reason?: string | null
   has_pod?: boolean
+  pod_status?: 'none' | 'draft' | 'finalized' | string | null
+  pod_required?: boolean
+  actual_start_at?: string | null
+  actual_arrival_pickup_at?: string | null
+  actual_pickup_at?: string | null
+  port_arrived_at?: string | null
+  loaded_at?: string | null
+  port_exited_at?: string | null
+  arrived_at?: string | null
+  delivered_at?: string | null
+  completed_at?: string | null
+  expected_departure_at?: string | null
+  departure_delay_minutes?: number | null
   status_logs_count?: number
   latest_status_log?: TransportTripStatusLog | null
   created_by?: number | null
@@ -113,6 +150,7 @@ export interface CreateTransportTripPayload {
   notes?: string | null
   driver_id?: number | null
   vehicle_id?: number | null
+  container_ids?: number[]
 }
 
 export interface UpdateTransportTripPayload {
@@ -121,13 +159,14 @@ export interface UpdateTransportTripPayload {
 }
 
 export interface AssignTransportTripPayload {
-  driver_id: number
-  vehicle_id: number
+  driver_id?: number | null
+  vehicle_id?: number | null
 }
 
 export interface TransitionTransportTripPayload {
   status: TransportTripStatus
   notes?: string | null
+  occurred_at?: string | null
 }
 
 export interface CancelTransportTripPayload {

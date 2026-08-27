@@ -1,22 +1,24 @@
 import { useState } from 'react'
-import { Eye, Loader2, Pencil, CheckCircle, Ban, Trash2 } from 'lucide-react'
+import { Eye, Loader2, Pencil, CheckCircle, Ban, Trash2, FileText } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { Pagination } from '@/components/shared/Pagination'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import {
   TRANSPORT_EXPENSE_PERMISSIONS,
   TRANSPORT_EXPENSE_STATUS_FILTER_OPTIONS,
-  TRANSPORT_EXPENSE_TYPE_SUGGESTIONS,
+  getTransportExpenseTypeLabel,
 } from '../../constants/transportExpense.constants'
-import { useTransportExpenses } from '../../hooks/useTransportExpenses'
+import { useTransportExpenses, useViewTransportExpenseReceipt } from '../../hooks/useTransportExpenses'
 import {
   canApproveExpense,
   canCancelExpense,
   canDeleteExpense,
   canEditExpense,
+  expenseHasReceipt,
 } from '../../utils/transportExpense.helpers'
 import {
   formatTransportDate,
+  formatTransportDateTime,
   formatTransportMoney,
 } from '../../utils/transportOrder.helpers'
 import { TransportExpenseStatusBadge } from './TransportExpenseStatusBadge'
@@ -44,8 +46,8 @@ export function TransportExpensesList({
 }: TransportExpensesListProps) {
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState('')
-  const [typeFilter, setTypeFilter] = useState('')
   const [search, setSearch] = useState('')
+  const { mutate: viewReceipt, isPending: isViewingReceipt } = useViewTransportExpenseReceipt()
 
   const params: TransportExpenseListParams = {
     page,
@@ -54,7 +56,6 @@ export function TransportExpensesList({
     sort_dir: 'desc',
     ...(search.trim() ? { search: search.trim() } : {}),
     ...(statusFilter !== '' ? { status: statusFilter as TransportExpenseStatus } : {}),
-    ...(typeFilter !== '' ? { expense_type: typeFilter } : {}),
   }
 
   const { data, isLoading, error } = useTransportExpenses(tripId, params, enabled)
@@ -83,7 +84,7 @@ export function TransportExpensesList({
         <input
           type="search"
           className="input w-auto min-w-[180px]"
-          placeholder="بحث..."
+          placeholder="بحث في النوع أو الملاحظات..."
           value={search}
           onChange={(event) => {
             setSearch(event.target.value)
@@ -91,7 +92,7 @@ export function TransportExpensesList({
           }}
         />
         <select
-          className="input w-auto min-w-[140px]"
+          className="input w-auto min-w-[160px]"
           value={statusFilter}
           onChange={(event) => {
             setStatusFilter(event.target.value)
@@ -104,124 +105,166 @@ export function TransportExpensesList({
             </option>
           ))}
         </select>
-        <select
-          className="input w-auto min-w-[140px]"
-          value={typeFilter}
-          onChange={(event) => {
-            setTypeFilter(event.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">جميع الأنواع</option>
-          {TRANSPORT_EXPENSE_TYPE_SUGGESTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
         <span className="text-xs text-slate-500 mr-auto">{total} مصروف</span>
       </div>
 
       {items.length === 0 ? (
         <div className="rounded-md border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
-          لا توجد مصروفات
+          لا توجد مصروفات على هذه الرحلة
         </div>
       ) : (
         <div className="overflow-x-auto rounded-md border border-slate-200">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
-                <th className="px-3 py-2 text-right font-medium">#</th>
-                <th className="px-3 py-2 text-right font-medium">النوع</th>
-                <th className="px-3 py-2 text-right font-medium">المبلغ</th>
-                <th className="px-3 py-2 text-right font-medium">التاريخ</th>
-                <th className="px-3 py-2 text-right font-medium">الحالة</th>
-                <th className="px-3 py-2 text-right font-medium">إجراءات</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">نوع المصروف</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">المبلغ</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">العملة</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">تاريخ المصروف</th>
+                <th className="px-3 py-2 text-right font-medium">ملاحظات</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">الحالة</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">الإيصال</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">مقدّم بواسطة</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">الاعتماد / الإلغاء</th>
+                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">إجراءات</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((expense) => (
-                <tr key={expense.id} className="border-t border-slate-100 hover:bg-slate-50/50">
-                  <td className="px-3 py-2" dir="ltr">
-                    {expense.id}
-                  </td>
-                  <td className="px-3 py-2">
-                    {expense.expense_type_label ?? expense.expense_type}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap" dir="ltr">
-                    {formatTransportMoney(expense.amount, expense.currency_code)}
-                  </td>
-                  <td className="px-3 py-2">{formatTransportDate(expense.expense_date)}</td>
-                  <td className="px-3 py-2">
-                    <TransportExpenseStatusBadge
-                      status={expense.status}
-                      label={expense.status_label}
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex items-center gap-1">
-                      <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.show}>
-                        <button
-                          type="button"
-                          className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
-                          title="عرض"
-                          onClick={() => onView(expense)}
+              {items.map((expense) => {
+                const pending = expense.status === 'pending'
+                return (
+                  <tr
+                    key={expense.id}
+                    className={`border-t border-slate-100 ${
+                      pending ? 'bg-amber-50/70' : 'hover:bg-slate-50/50'
+                    }`}
+                  >
+                    <td className="px-3 py-2 font-medium text-slate-800">
+                      {getTransportExpenseTypeLabel(expense.expense_type)}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap" dir="ltr">
+                      {formatTransportMoney(expense.amount)}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap" dir="ltr">
+                      {expense.currency_code || '—'}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {formatTransportDate(expense.expense_date)}
+                    </td>
+                    <td className="px-3 py-2 max-w-[180px] truncate" title={expense.notes ?? ''}>
+                      {expense.notes?.trim() ? expense.notes : '—'}
+                    </td>
+                    <td className="px-3 py-2">
+                      <TransportExpenseStatusBadge status={expense.status} />
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {expenseHasReceipt(expense) ? (
+                        <Can
+                          permission={TRANSPORT_EXPENSE_PERMISSIONS.show}
+                          fallback={<span className="text-emerald-700">متوفر</span>}
                         >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                      </Can>
-                      {canEditExpense(expense) && (
-                        <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.update}>
                           <button
                             type="button"
-                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                            title="تعديل"
-                            onClick={() => onEdit(expense)}
+                            className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900"
+                            title="عرض الإيصال"
+                            disabled={isViewingReceipt}
+                            onClick={() => viewReceipt({ tripId, expenseId: expense.id })}
                           >
-                            <Pencil className="h-4 w-4" />
+                            <FileText className="h-3.5 w-3.5" />
+                            متوفر
                           </button>
                         </Can>
+                      ) : (
+                        <span className="text-slate-400">غير مرفق</span>
                       )}
-                      {canApproveExpense(expense) && (
-                        <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.approve}>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {expense.submitted_by_user?.name ?? '—'}
+                    </td>
+                    <td className="px-3 py-2 text-xs leading-5">
+                      {expense.status === 'approved' ? (
+                        <div>
+                          <div>{expense.approved_by_user?.name ?? '—'}</div>
+                          <div className="text-slate-500">
+                            {formatTransportDateTime(expense.approved_at)}
+                          </div>
+                        </div>
+                      ) : expense.status === 'cancelled' ? (
+                        <div>
+                          <div>{expense.cancelled_by_user?.name ?? '—'}</div>
+                          <div className="text-slate-500">
+                            {formatTransportDateTime(expense.cancelled_at)}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-1">
+                        <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.show}>
                           <button
                             type="button"
-                            className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-md"
-                            title="اعتماد"
-                            onClick={() => onApprove(expense)}
+                            className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
+                            title="عرض"
+                            onClick={() => onView(expense)}
                           >
-                            <CheckCircle className="h-4 w-4" />
+                            <Eye className="h-4 w-4" />
                           </button>
                         </Can>
-                      )}
-                      {canCancelExpense(expense) && (
-                        <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.cancel}>
-                          <button
-                            type="button"
-                            className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-md"
-                            title="إلغاء"
-                            onClick={() => onCancel(expense)}
-                          >
-                            <Ban className="h-4 w-4" />
-                          </button>
-                        </Can>
-                      )}
-                      {canDeleteExpense(expense) && (
-                        <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.destroy}>
-                          <button
-                            type="button"
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                            title="حذف"
-                            onClick={() => onDelete(expense)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </Can>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {canEditExpense(expense) && (
+                          <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.update}>
+                            <button
+                              type="button"
+                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
+                              title="تعديل"
+                              onClick={() => onEdit(expense)}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          </Can>
+                        )}
+                        {canApproveExpense(expense) && (
+                          <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.approve}>
+                            <button
+                              type="button"
+                              className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-md"
+                              title="اعتماد"
+                              onClick={() => onApprove(expense)}
+                            >
+                              <CheckCircle className="h-4 w-4" />
+                            </button>
+                          </Can>
+                        )}
+                        {canCancelExpense(expense) && (
+                          <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.cancel}>
+                            <button
+                              type="button"
+                              className="p-1.5 text-amber-700 hover:bg-amber-50 rounded-md"
+                              title="إلغاء مع الاحتفاظ بالسجل"
+                              onClick={() => onCancel(expense)}
+                            >
+                              <Ban className="h-4 w-4" />
+                            </button>
+                          </Can>
+                        )}
+                        {canDeleteExpense(expense) && (
+                          <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.destroy}>
+                            <button
+                              type="button"
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                              title="حذف نهائي"
+                              onClick={() => onDelete(expense)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </Can>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

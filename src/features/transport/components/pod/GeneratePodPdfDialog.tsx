@@ -41,9 +41,9 @@ export function GeneratePodPdfDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir="rtl">
         <DialogHeader>
-          <DialogTitle>توليد ملف PDF</DialogTitle>
+          <DialogTitle>إنشاء PDF</DialogTitle>
           <DialogDescription className="text-right leading-relaxed">
-            سيتم توليد ملف PDF وقفل إثبات التسليم، ولن يمكن تعديل بياناته أو مرفقاته بعد ذلك.
+            سيتم توليد ملف PDF النهائي من الخادم وقفل إثبات التسليم. لن يمكن تعديل بياناته أو أدلته بعد ذلك.
           </DialogDescription>
         </DialogHeader>
 
@@ -65,7 +65,7 @@ export function GeneratePodPdfDialog({
                 جارٍ التوليد...
               </>
             ) : (
-              'توليد ملف PDF'
+              'إنشاء PDF'
             )}
           </Button>
         </DialogFooter>

@@ -6,12 +6,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useTransportExpense } from '../../hooks/useTransportExpenses'
+import { getTransportExpenseTypeLabel } from '../../constants/transportExpense.constants'
 import {
   formatTransportDate,
   formatTransportDateTime,
   formatTransportMoney,
 } from '../../utils/transportOrder.helpers'
+import { isExpenseReadOnly } from '../../utils/transportExpense.helpers'
 import { TransportExpenseStatusBadge } from './TransportExpenseStatusBadge'
+import { TransportExpenseReceiptPanel } from './TransportExpenseReceiptPanel'
 import type { TransportExpense } from '../../types/transportExpense.type'
 
 interface TransportExpenseDetailsDialogProps {
@@ -33,6 +36,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 
 export function TransportExpenseDetailsDialog({
   tripId,
+  orderId,
   expense,
   open,
   onOpenChange,
@@ -44,6 +48,7 @@ export function TransportExpenseDetailsDialog({
   )
 
   const record = freshExpense ?? expense
+  const locked = record ? isExpenseReadOnly(record) : false
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -65,36 +70,58 @@ export function TransportExpenseDetailsDialog({
         {record && (
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-slate-500">#{record.id}</span>
-              <TransportExpenseStatusBadge status={record.status} label={record.status_label} />
+              <span className="text-sm text-slate-500" dir="ltr">
+                #{record.id}
+              </span>
+              <TransportExpenseStatusBadge status={record.status} />
             </div>
 
+            {locked && (
+              <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                هذا المصروف للعرض فقط بعد الاعتماد أو الإلغاء.
+              </p>
+            )}
+
             <div className="space-y-2">
-              <DetailRow
-                label="النوع"
-                value={record.expense_type_label ?? record.expense_type}
-              />
+              <DetailRow label="نوع المصروف" value={getTransportExpenseTypeLabel(record.expense_type)} />
               <DetailRow
                 label="المبلغ"
-                value={formatTransportMoney(record.amount, record.currency_code)}
+                value={formatTransportMoney(record.amount)}
               />
-              <DetailRow label="التاريخ" value={formatTransportDate(record.expense_date)} />
-              <DetailRow label="ملاحظات" value={record.notes ?? '—'} />
+              <DetailRow label="العملة" value={record.currency_code || '—'} />
+              <DetailRow label="تاريخ المصروف" value={formatTransportDate(record.expense_date)} />
+              <DetailRow label="ملاحظات" value={record.notes?.trim() ? record.notes : '—'} />
               <DetailRow
                 label="مقدّم بواسطة"
                 value={record.submitted_by_user?.name ?? '—'}
               />
-              {record.approved_by_user && (
-                <DetailRow label="اعتمد بواسطة" value={record.approved_by_user.name} />
+              {record.status === 'approved' && (
+                <>
+                  <DetailRow
+                    label="اعتمد بواسطة"
+                    value={record.approved_by_user?.name ?? '—'}
+                  />
+                  <DetailRow
+                    label="تاريخ الاعتماد"
+                    value={formatTransportDateTime(record.approved_at)}
+                  />
+                </>
               )}
-              {record.approved_at && (
-                <DetailRow
-                  label="تاريخ الاعتماد"
-                  value={formatTransportDateTime(record.approved_at)}
-                />
+              {record.status === 'cancelled' && (
+                <>
+                  <DetailRow
+                    label="ألغى بواسطة"
+                    value={record.cancelled_by_user?.name ?? '—'}
+                  />
+                  <DetailRow
+                    label="تاريخ الإلغاء"
+                    value={formatTransportDateTime(record.cancelled_at)}
+                  />
+                </>
               )}
-              <DetailRow label="آخر تحديث" value={formatTransportDateTime(record.updated_at)} />
             </div>
+
+            <TransportExpenseReceiptPanel tripId={tripId} orderId={orderId} expense={record} />
           </div>
         )}
       </DialogContent>

@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom'
-import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
+import {
+  formatPlanningPointLabel,
+  formatTransportDateTime,
+} from '../../utils/transportOrder.helpers'
 import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import { TransportOrderStatusBadge } from '../orders/TransportOrderStatusBadge'
 import type { TransportTrip } from '../../types/transportTrip.type'
@@ -19,11 +22,14 @@ interface TransportTripSummaryCardProps {
 
 export function TransportTripSummaryCard({ trip }: TransportTripSummaryCardProps) {
   const order = trip.transport_order
+  const transactionNumber = order?.shipment?.transaction_number || order?.shipment?.shipment_number
+  const pickup = formatPlanningPointLabel(trip.pickup)
+  const delivery = formatPlanningPointLabel(trip.delivery)
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div className="card p-6 space-y-3">
-        <h2 className="font-semibold text-slate-800 mb-2">معلومات عامة</h2>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="card p-5 space-y-3">
+        <h2 className="font-semibold text-slate-800 mb-2">بيانات الرحلة</h2>
         <DetailRow
           label="رقم الرحلة:"
           value={
@@ -36,11 +42,25 @@ export function TransportTripSummaryCard({ trip }: TransportTripSummaryCardProps
           label="حالة الرحلة:"
           value={<TransportTripStatusBadge status={trip.status} label={trip.status_label} />}
         />
-        <DetailRow label="تاريخ الإنشاء:" value={formatTransportDateTime(trip.created_at)} />
-        <DetailRow label="آخر تحديث:" value={formatTransportDateTime(trip.updated_at)} />
+        <DetailRow
+          label="رقم المعاملة:"
+          value={
+            <span dir="ltr" className="font-mono">
+              {transactionNumber ?? '—'}
+            </span>
+          }
+        />
         <DetailRow
           label="موعد البدء المخطط:"
           value={formatTransportDateTime(trip.planned_start_at)}
+        />
+        <DetailRow
+          label="التحميل المخطط:"
+          value={formatTransportDateTime(trip.planned_pickup_at)}
+        />
+        <DetailRow
+          label="التسليم المخطط:"
+          value={formatTransportDateTime(trip.planned_delivery_at)}
         />
         {trip.notes && <DetailRow label="ملاحظات:" value={trip.notes} />}
         {trip.cancellation_reason && (
@@ -48,8 +68,8 @@ export function TransportTripSummaryCard({ trip }: TransportTripSummaryCardProps
         )}
       </div>
 
-      <div className="card p-6 space-y-3">
-        <h2 className="font-semibold text-slate-800 mb-2">أمر النقل</h2>
+      <div className="card p-5 space-y-3">
+        <h2 className="font-semibold text-slate-800 mb-2">الأمر والمسار</h2>
         {order ? (
           <>
             <DetailRow
@@ -74,19 +94,28 @@ export function TransportTripSummaryCard({ trip }: TransportTripSummaryCardProps
               label="العميل:"
               value={order.client?.name_ar ?? order.client?.name ?? '—'}
             />
-            <DetailRow
-              label="الشحنة:"
-              value={
-                <span dir="ltr">
-                  {order.shipment?.shipment_number ??
-                    order.shipment?.transaction_number ??
-                    '—'}
-                </span>
-              }
-            />
           </>
         ) : (
           <DetailRow label="أمر النقل:" value={`#${trip.transport_order_id}`} />
+        )}
+        <DetailRow label="الاستلام:" value={pickup} />
+        <DetailRow label="التسليم:" value={delivery} />
+        {(trip.actual_start_at || trip.port_exited_at || trip.delivered_at || trip.completed_at) && (
+          <>
+            <p className="pt-2 text-xs font-medium text-slate-400">تنفيذ (عرض فقط)</p>
+            {trip.actual_start_at && (
+              <DetailRow label="بدء فعلي:" value={formatTransportDateTime(trip.actual_start_at)} />
+            )}
+            {trip.port_exited_at && (
+              <DetailRow label="خروج الميناء:" value={formatTransportDateTime(trip.port_exited_at)} />
+            )}
+            {trip.delivered_at && (
+              <DetailRow label="تسليم فعلي:" value={formatTransportDateTime(trip.delivered_at)} />
+            )}
+            {trip.completed_at && (
+              <DetailRow label="اكتمال:" value={formatTransportDateTime(trip.completed_at)} />
+            )}
+          </>
         )}
       </div>
     </div>

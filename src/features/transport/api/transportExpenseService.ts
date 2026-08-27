@@ -10,10 +10,16 @@ import type {
   CreateTransportExpensePayload,
   TransportExpense,
   TransportExpenseListParams,
+  TransportExpenseReceiptDownloadResult,
   UpdateTransportExpensePayload,
 } from '../types/transportExpense.type'
+import { parseContentDispositionFilename } from '../utils/transportPod.helpers'
+import { buildExpenseReceiptFallbackFilename } from '../utils/transportExpense.helpers'
 
 const tripExpensesEndpoint = (tripId: number) => `/transport-trips/${tripId}/expenses`
+
+const receiptEndpoint = (tripId: number, expenseId: number) =>
+  `${tripExpensesEndpoint(tripId)}/${expenseId}/receipt`
 
 export const transportExpenseService = {
   getAll: async (
@@ -80,5 +86,42 @@ export const transportExpenseService = {
       payload ?? {}
     )
     return res.data
+  },
+
+  uploadReceipt: async (
+    tripId: number,
+    expenseId: number,
+    file: File
+  ): Promise<TransportExpense> => {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await axiosInstance.post<TransportExpense>(receiptEndpoint(tripId, expenseId), form, {
+      timeout: 60_000,
+    })
+    return res.data
+  },
+
+  removeReceipt: async (tripId: number, expenseId: number): Promise<TransportExpense> => {
+    const res = await axiosInstance.delete<TransportExpense>(receiptEndpoint(tripId, expenseId))
+    return res.data
+  },
+
+  downloadReceipt: async (
+    tripId: number,
+    expenseId: number
+  ): Promise<TransportExpenseReceiptDownloadResult> => {
+    const res = await axiosInstance.get<Blob>(receiptEndpoint(tripId, expenseId), {
+      responseType: 'blob',
+      timeout: 60_000,
+      skipGlobalErrorHandler: true,
+    })
+
+    const disposition = res.headers['content-disposition'] as string | undefined
+    const mimeType = (res.headers['content-type'] as string | undefined) ?? res.data.type
+    const filename =
+      parseContentDispositionFilename(disposition) ??
+      buildExpenseReceiptFallbackFilename(expenseId, mimeType)
+
+    return { blob: res.data, filename, mimeType }
   },
 } as const

@@ -1,15 +1,18 @@
 import { FileImage, ImageOff } from 'lucide-react'
-import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
-import type { TransportPodAttachment } from '../../types/transportPod.type'
+import type { TransportPodEvidenceFile } from '../../types/transportPod.type'
 
 interface PodAttachmentPreviewProps {
-  attachment: TransportPodAttachment
+  evidence: TransportPodEvidenceFile
   label: string
   compact?: boolean
 }
 
-export function PodAttachmentPreview({ attachment, label, compact = false }: PodAttachmentPreviewProps) {
-  const hasUrl = Boolean(attachment.url)
+export function PodAttachmentPreview({
+  evidence,
+  label,
+  compact = false,
+}: PodAttachmentPreviewProps) {
+  const hasUrl = Boolean(evidence.url)
 
   return (
     <div className={`rounded-md border border-slate-200 bg-white ${compact ? 'p-2' : 'p-3'}`}>
@@ -21,7 +24,7 @@ export function PodAttachmentPreview({ attachment, label, compact = false }: Pod
         >
           {hasUrl ? (
             <img
-              src={attachment.url!}
+              src={evidence.url!}
               alt={label}
               className="h-full w-full object-cover"
               loading="lazy"
@@ -36,22 +39,16 @@ export function PodAttachmentPreview({ attachment, label, compact = false }: Pod
 
         <div className="min-w-0 flex-1 space-y-1 text-sm">
           <p className="font-medium text-slate-800">{label}</p>
-          <p className="text-slate-500 break-all" dir="ltr">
-            {attachment.document_type || '—'}
-          </p>
-          {attachment.created_at && (
-            <p className="text-xs text-slate-400">
-              {formatTransportDateTime(attachment.created_at)}
-            </p>
-          )}
-          {!hasUrl && (
-            <p className="text-xs text-amber-700">المعاينة غير متاحة — يعرض النظام البيانات الوصفية فقط.</p>
+          {hasUrl ? (
+            <p className="text-xs text-slate-500">مرفق محفوظ</p>
+          ) : (
+            <p className="text-xs text-amber-700">المعاينة غير متاحة.</p>
           )}
         </div>
 
         {hasUrl && (
           <a
-            href={attachment.url!}
+            href={evidence.url!}
             target="_blank"
             rel="noopener noreferrer"
             className="shrink-0 text-navy-700 hover:text-navy-900"

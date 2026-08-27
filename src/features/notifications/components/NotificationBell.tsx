@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { Bell, CheckCheck, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EVENT_TYPE_LABELS, getEventTypeLabel } from '@/lib/eventLabels'
@@ -7,6 +7,7 @@ import { formatShipmentDateTime } from '@/features/shipments/utils/shipmentTable
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
+import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import {
   useCanReadNotifications,
   useMarkAllNotificationsRead,
@@ -27,13 +28,22 @@ function titleOf(notification: AppNotification): string {
   return getEventTypeLabel(notification.event_type)
 }
 
+function bodyOf(notification: AppNotification): string | null {
+  const body = notification.body_ar?.trim()
+  return body || null
+}
+
 export function NotificationBell() {
   const canRead = useCanReadNotifications()
   const user = useAuthStore((state) => state.user)
   const canOpenPaymentRequests = useAuthStore((state) =>
     state.hasPermission('payment-requests.index')
   )
+  const canOpenTransportWorkQueue = useAuthStore((state) =>
+    state.hasPermission('transport-work-queue.index')
+  )
   const openRepresentativeWork = isRepresentativeSession(user)
+  const openTransportWork = isTransportDepartmentOnlyUser(user)
   useRealtimeNotifications()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -66,6 +76,8 @@ export function NotificationBell() {
     const path = pathForNotification(notification, {
       canOpenPaymentRequests,
       openRepresentativeWork,
+      openTransportWork,
+      canOpenTransportWorkQueue,
     })
     setOpen(false)
     if (path) navigate(path)
@@ -121,6 +133,11 @@ export function NotificationBell() {
                         onClick={() => openItem(item)}
                       >
                         <p className="text-sm font-medium text-slate-800">{titleOf(item)}</p>
+                        {bodyOf(item) && (
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-slate-600">
+                            {bodyOf(item)}
+                          </p>
+                        )}
                         {item.transaction_number && (
                           <p className="mt-0.5 font-mono text-xs text-slate-500">{item.transaction_number}</p>
                         )}
@@ -146,6 +163,15 @@ export function NotificationBell() {
                 })}
               </ul>
             )}
+          </div>
+          <div className="border-t border-slate-100 px-3 py-2">
+            <Link
+              to="/notifications"
+              className="block text-center text-xs font-medium text-navy-700 hover:underline"
+              onClick={() => setOpen(false)}
+            >
+              عرض كل الإشعارات
+            </Link>
           </div>
         </div>
       )}

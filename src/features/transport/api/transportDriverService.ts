@@ -1,4 +1,6 @@
+import { axiosInstance } from '@/lib/axios'
 import { createTransportService } from './createTransportService'
+import type { TransportDriverAvailability } from '../types/transportAvailability.type'
 import type {
   TransportDriver,
   CreateTransportDriverInput,
@@ -6,9 +8,19 @@ import type {
   TransportDriverListParams,
 } from '../types/transportDriver.types'
 
-export const transportDriverService = createTransportService<
+const ENDPOINT = '/transport-drivers'
+
+const crud = createTransportService<
   TransportDriver,
   CreateTransportDriverInput,
   UpdateTransportDriverInput,
   TransportDriverListParams
->('/transport-drivers')
+>(ENDPOINT)
+
+export const transportDriverService = {
+  ...crud,
+  getAvailability: async (id: number): Promise<TransportDriverAvailability> => {
+    const res = await axiosInstance.get<TransportDriverAvailability>(`${ENDPOINT}/${id}/availability`)
+    return res.data
+  },
+} as const

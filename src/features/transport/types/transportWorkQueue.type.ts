@@ -1,0 +1,107 @@
+import type { PaginationParams } from '@/types/api.type'
+import type { CargoForm, ShipmentMode, ShipmentStage } from '@/features/shipments/types/shipment.type'
+
+export type TransportWorkItemStatus = 'new' | 'working'
+
+export interface TransportWorkQueueParty {
+  id: number
+  code?: string | null
+  name_ar?: string | null
+  name_en?: string | null
+}
+
+export interface TransportWorkQueueUser {
+  id: number
+  name?: string | null
+}
+
+export interface TransportWorkQueueCity {
+  id: number
+  name_ar?: string | null
+  name_en?: string | null
+}
+
+export interface TransportWorkQueueContainer {
+  id: number
+  container_number?: string | null
+  container_size?: string | number | null
+  container_type?: string | null
+  seal_number?: string | null
+  gross_weight?: string | number | null
+  free_days?: number | null
+  last_free_day?: string | null
+  return_due_at?: string | null
+  current_status?: string | null
+}
+
+export interface TransportWorkQueueCargo {
+  is_container_cargo: boolean
+  containers_count: number
+  containers?: TransportWorkQueueContainer[] | null
+  packages_count?: number | null
+  gross_weight?: string | number | null
+  net_weight?: string | number | null
+  volume_cbm?: string | number | null
+  discharged_at?: string | null
+}
+
+export interface TransportWorkQueueDelivery {
+  delivery_city_id?: number | null
+  delivery_city?: TransportWorkQueueCity | null
+  location_url?: string | null
+  recipient_name?: string | null
+  recipient_phone?: string | null
+  requested_delivery_at?: string | null
+}
+
+export interface TransportWorkQueueReadiness {
+  entered_transport_at?: string | null
+  entered_transport_by?: TransportWorkQueueUser | null
+  waiting_hours?: number | null
+  has_storage_fees: boolean
+  storage_start_date?: string | null
+  storage_days?: number | null
+  free_days?: number | null
+  discharged_at?: string | null
+}
+
+export interface TransportWorkQueueItem {
+  shipment_id: number
+  transaction_number?: string | null
+  current_stage?: ShipmentStage | string | null
+  shipment_mode?: ShipmentMode | string | null
+  cargo_form?: CargoForm | string | null
+  bl_number?: string | null
+  bayan_number?: string | null
+  bayan_date_hijri?: string | null
+  client?: TransportWorkQueueParty | null
+  sub_client?: TransportWorkQueueParty | null
+  transport_status: TransportWorkItemStatus | string
+  transport_status_label?: string | null
+  work_started_at?: string | null
+  work_started_by?: TransportWorkQueueUser | null
+  expected_departure_at?: string | null
+  expected_departure_updated_at?: string | null
+  expected_departure_updated_by?: TransportWorkQueueUser | null
+  cargo: TransportWorkQueueCargo
+  delivery: TransportWorkQueueDelivery
+  readiness: TransportWorkQueueReadiness
+  was_transferred_with_override: boolean
+  override_missing_requirements: string[]
+  created_at?: string | null
+  updated_at?: string | null
+}
+
+export interface TransportWorkQueueListParams extends PaginationParams {
+  search?: string
+  status?: TransportWorkItemStatus | ''
+  shipment_mode?: ShipmentMode | ''
+  cargo_form?: CargoForm | string
+  client_id?: number
+  sub_client_id?: number
+  has_storage_fees?: boolean
+}
+
+export interface SetExpectedDeparturePayload {
+  expected_departure_at: string | null
+}

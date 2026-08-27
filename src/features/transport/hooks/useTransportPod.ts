@@ -5,11 +5,13 @@ import { transportOrderKeys, transportPodKeys, transportTripKeys } from '@/lib/q
 import { isPodNotFoundError, transportPodService } from '../api/transportPodService'
 import type {
   CreateTransportPodPayload,
+  FinalizeTransportPodPayload,
   TransportPod,
   UpdateTransportPodPayload,
 } from '../types/transportPod.type'
 import {
   extractBlobErrorMessage,
+  openBlobInNewTab,
   shouldRefreshPodOnError,
   triggerBlobDownload,
 } from '../utils/transportPod.helpers'
@@ -34,6 +36,8 @@ export function invalidateTransportPodQueries(
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.billingReadiness(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.costSummary(orderId) })
+    queryClient.invalidateQueries({ queryKey: transportOrderKeys.containerProgress(orderId) })
+    queryClient.invalidateQueries({ queryKey: transportOrderKeys.containers(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.lists() })
   }
 }
@@ -41,7 +45,14 @@ export function invalidateTransportPodQueries(
 export function useTransportPod(tripId: number | undefined, enabled = true) {
   return useQuery({
     queryKey: transportPodKeys.byTrip(tripId!),
-    queryFn: () => transportPodService.getByTripId(tripId!),
+    queryFn: async () => {
+      try {
+        return await transportPodService.getByTripId(tripId!)
+      } catch (error) {
+        if (isPodNotFoundError(error)) return null
+        throw error
+      }
+    },
     enabled: enabled && tripId !== undefined && tripId > 0,
     retry: (failureCount, error) => {
       if (isPodNotFoundError(error)) return false
@@ -78,14 +89,20 @@ function createPodMutationHook<TPayload>(
 
 export const useCreateTransportPod = createPodMutationHook<CreateTransportPodPayload>(
   ({ tripId, data }) => transportPodService.create(tripId, data),
-  'تم إنشاء إثبات التسليم',
+  'تم إنشاء مسودة إثبات التسليم',
   'فشل إنشاء إثبات التسليم'
 )
 
 export const useUpdateTransportPod = createPodMutationHook<UpdateTransportPodPayload>(
   ({ tripId, data }) => transportPodService.update(tripId, data),
-  'تم تحديث إثبات التسليم',
+  'تم حفظ مسودة إثبات التسليم',
   'فشل تحديث إثبات التسليم'
+)
+
+export const useFinalizeTransportPod = createPodMutationHook<FinalizeTransportPodPayload>(
+  ({ tripId, data }) => transportPodService.finalize(tripId, data),
+  'تم اعتماد إثبات التسليم',
+  'فشل اعتماد إثبات التسليم'
 )
 
 export function useUploadPodSignature() {
@@ -222,6 +239,28 @@ export function useDownloadPodPdf() {
     },
     onError: async (error: unknown) => {
       const message = await extractBlobErrorMessage(error, 'فشل تحميل ملف POD')
+      toast.error(message)
+    },
+  })
+}
+
+export function useViewPodPdf() {
+  return useMutation({
+    mutationFn: async ({
+      tripId,
+      podNumber,
+    }: {
+      tripId: number
+      podNumber?: string | null
+    }) => {
+      const result = await transportPodService.downloadPdf(tripId, podNumber)
+      const opened = openBlobInNewTab(result.blob)
+      if (!opened) {
+        triggerBlobDownload(result.blob, result.filename)
+      }
+    },
+    onError: async (error: unknown) => {
+      const message = await extractBlobErrorMessage(error, 'فشل عرض ملف POD')
       toast.error(message)
     },
   })

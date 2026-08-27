@@ -1,5 +1,6 @@
 import { getMyShipmentOpenPath } from '@/features/shipments/utils/shipmentWorkflow'
 import { representativeShipmentPath } from '@/features/shipments/utils/representativeQueue'
+import { workQueueShipmentPath } from '@/features/transport/utils/transportSession'
 import type { ShipmentStage } from '@/features/shipments/types/shipment.type'
 import type { AppNotification } from '../types/notification.type'
 
@@ -11,10 +12,20 @@ function numericId(value: unknown): number | null {
   return null
 }
 
-function relatedLooksLikePaymentRequest(relatedType: string | null | undefined): boolean {
+function relatedLooksLike(relatedType: string | null | undefined, needles: string[]): boolean {
   if (!relatedType) return false
   const normalized = relatedType.toLowerCase().replace(/\\/g, '/')
-  return normalized.includes('paymentrequest') || normalized.includes('payment_request')
+  return needles.some((needle) => normalized.includes(needle))
+}
+
+function relatedLooksLikePaymentRequest(relatedType: string | null | undefined): boolean {
+  return relatedLooksLike(relatedType, ['paymentrequest', 'payment_request'])
+}
+
+function stringMeta(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed || null
 }
 
 export function shipmentIdFromNotification(notification: AppNotification): number | null {
@@ -55,6 +66,70 @@ export function accountsPaymentRequestPath(paymentRequestId?: number | null): st
   return '/finance/payment-requests'
 }
 
+export function tripIdFromNotification(notification: AppNotification): number | null {
+  const action = notification.action
+  if (action?.type === 'transport_trip' || action?.type === 'trip') {
+    const fromType = numericId(action.id)
+    if (fromType) return fromType
+  }
+  const fromAction =
+    numericId(action?.trip_id) ??
+    numericId(action?.transport_trip_id) ??
+    numericId(notification.meta?.trip_id) ??
+    numericId(notification.meta?.transport_trip_id)
+  if (fromAction) return fromAction
+  if (relatedLooksLike(notification.related_type, ['transporttrip', 'transport_trip'])) {
+    return numericId(notification.related_id)
+  }
+  return null
+}
+
+export function transportOrderIdFromNotification(notification: AppNotification): number | null {
+  const action = notification.action
+  if (action?.type === 'transport_order') {
+    const fromType = numericId(action.id)
+    if (fromType) return fromType
+  }
+  const fromAction =
+    numericId(action?.transport_order_id) ??
+    numericId(action?.order_id) ??
+    numericId(notification.meta?.transport_order_id) ??
+    numericId(notification.meta?.order_id)
+  if (fromAction) return fromAction
+  if (relatedLooksLike(notification.related_type, ['transportorder', 'transport_order'])) {
+    return numericId(notification.related_id)
+  }
+  return null
+}
+
+function stageFromNotification(notification: AppNotification): string | null {
+  const candidates = [
+    notification.action?.to_stage,
+    notification.action?.stage,
+    notification.action?.current_stage,
+    notification.meta?.to_stage,
+    notification.meta?.stage,
+    notification.meta?.current_stage,
+  ]
+  for (const candidate of candidates) {
+    const value = stringMeta(candidate)
+    if (value) return value.toLowerCase()
+  }
+  return null
+}
+
+export function isTransportHandoffNotification(notification: AppNotification): boolean {
+  const event = notification.event_type.toLowerCase()
+  if (
+    event === 'shipment_ready_for_transport' ||
+    event.includes('transferred_to_transport') ||
+    event.includes('transfer_to_transport')
+  ) {
+    return true
+  }
+  return stageFromNotification(notification) === 'transport'
+}
+
 const REPRESENTATIVE_WORK_AVAILABLE = 'shipment_representative_work_available'
 const DELIVERY_ORDER_LINKED = 'delivery_order_linked'
 const REPRESENTATIVE_WORK_COMPLETED = 'representative_work_completed'
@@ -71,11 +146,25 @@ function followUpShipmentPath(shipmentId: number): string {
   return getMyShipmentOpenPath({ id: shipmentId, current_stage: 'follow_up' as ShipmentStage })
 }
 
+function transportOperationalPath(notification: AppNotification): string | null {
+  const tripId = tripIdFromNotification(notification)
+  if (tripId) return `/transport/trips/${tripId}`
+  const orderId = transportOrderIdFromNotification(notification)
+  if (orderId) return `/transport/orders/${orderId}`
+  const shipmentId = shipmentIdFromNotification(notification)
+  if (shipmentId || isTransportHandoffNotification(notification)) {
+    return workQueueShipmentPath(shipmentId, notification.transaction_number)
+  }
+  return null
+}
+
 export function pathForNotification(
   notification: AppNotification,
   options?: {
     canOpenPaymentRequests?: boolean
     openRepresentativeWork?: boolean
+    openTransportWork?: boolean
+    canOpenTransportWorkQueue?: boolean
   }
 ): string | null {
   const paymentRequestId = paymentRequestIdFromNotification(notification)
@@ -119,6 +208,15 @@ export function pathForNotification(
 
   if (shipmentId && options?.openRepresentativeWork) {
     return representativeShipmentPath(shipmentId)
+  }
+
+  if (options?.openTransportWork) {
+    const transportPath = transportOperationalPath(notification)
+    if (transportPath) return transportPath
+  }
+
+  if (options?.canOpenTransportWorkQueue && isTransportHandoffNotification(notification)) {
+    return workQueueShipmentPath(shipmentId, notification.transaction_number)
   }
 
   if (shipmentId) {

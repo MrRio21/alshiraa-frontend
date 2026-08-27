@@ -1,4 +1,5 @@
 import { createTransportHooks } from './createTransportHooks'
+import { useQuery } from '@tanstack/react-query'
 import { transportDriverService } from '../api/transportDriverService'
 import { transportDriverKeys } from '@/lib/query-keys'
 import type {
@@ -31,3 +32,11 @@ export const useTransportDriver = driverHooks.useDetail
 export const useCreateTransportDriver = driverHooks.useCreate
 export const useUpdateTransportDriver = driverHooks.useUpdate
 export const useDeleteTransportDriver = driverHooks.useDelete!
+
+export function useTransportDriverAvailability(id: number | undefined, enabled = true) {
+  return useQuery({
+    queryKey: transportDriverKeys.availability(id!),
+    queryFn: () => transportDriverService.getAvailability(id!),
+    enabled: enabled && id !== undefined && id > 0,
+  })
+}

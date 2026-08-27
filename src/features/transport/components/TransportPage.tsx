@@ -5,8 +5,8 @@ import {
   Users,
   LayoutDashboard,
   ClipboardList,
+  ListTodo,
   Route,
-  FileInput,
 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { cn } from '@/lib/utils'
@@ -22,12 +22,12 @@ interface HubCard {
 
 const HUB_CARDS: HubCard[] = [
   {
-    key: 'requests',
-    title: 'طلبات النقل',
-    description: 'إنشاء وقبول وتحويل طلبات النقل من الشحنات',
-    href: '/transport/requests',
-    icon: FileInput,
-    permission: 'transport-requests.index',
+    key: 'work-queue',
+    title: 'قائمة العمل',
+    description: 'الشحنات المحوّلة إلى النقل — بدء العمل وتحديد موعد المغادرة',
+    href: '/transport/work-queue',
+    icon: ListTodo,
+    permission: 'transport-work-queue.index',
   },
   {
     key: 'orders',
@@ -97,7 +97,7 @@ export default function TransportPage() {
           <h1 className="text-xl font-bold text-slate-800">النقل</h1>
         </div>
         <p className="text-slate-500 text-sm">
-          إدارة طلبات وأوامر النقل والرحلات والبيانات الأساسية
+          قائمة عمل النقل وأوامر النقل والرحلات والبيانات الأساسية
         </p>
       </div>
 

@@ -7,8 +7,16 @@ export interface TransportExpenseUserSummary {
   name: string
 }
 
+export interface TransportExpenseTripSummary {
+  id: number
+  trip_number?: string | null
+  status?: string | null
+}
+
 export interface TransportExpense extends BaseEntity {
+  trip_id?: number
   transport_trip_id: number
+  trip?: TransportExpenseTripSummary | null
   expense_type: string
   expense_type_label?: string
   amount: string | number
@@ -22,6 +30,10 @@ export interface TransportExpense extends BaseEntity {
   approved_by?: number | null
   approved_by_user?: TransportExpenseUserSummary | null
   approved_at?: string | null
+  cancelled_by?: number | null
+  cancelled_by_user?: TransportExpenseUserSummary | null
+  cancelled_at?: string | null
+  receipt_exists?: boolean
 }
 
 export type TransportExpenseListItem = TransportExpense
@@ -49,4 +61,10 @@ export type ApproveTransportExpensePayload = Record<string, never>
 
 export interface CancelTransportExpensePayload {
   notes?: string | null
+}
+
+export interface TransportExpenseReceiptDownloadResult {
+  blob: Blob
+  filename: string
+  mimeType?: string | null
 }

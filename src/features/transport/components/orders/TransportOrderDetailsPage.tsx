@@ -3,21 +3,24 @@ import { Link, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Plus } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useAuthStore } from '@/store/authStore'
+import { useShipment } from '@/features/shipments/hooks/useShipments'
 import { useTransportOrder } from '../../hooks/useTransportOrders'
-import { useTransportTrips } from '../../hooks/useTransportTrips'
 import { TransportOrderSummaryCard } from './TransportOrderSummaryCard'
 import { TransportOrderStatusActions } from './TransportOrderStatusActions'
+import { TransportOrderBillingReadinessCard } from './TransportOrderBillingReadinessCard'
 import { TransportOrderCostBillingCards } from './TransportOrderCostBillingCards'
 import { TransportOrderContainersTab } from './TransportOrderContainersTab'
 import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
-import { TransportTripStatusBadge } from '../trips/TransportTripStatusBadge'
+import { TransportOrderTripsSection } from '../trips/TransportOrderTripsSection'
+import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
+import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
 
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
-  { id: 'containers', label: 'الحاويات' },
-  { id: 'trip', label: 'الرحلة' },
-  { id: 'costs', label: 'التكاليف والفوترة' },
+  { id: 'containers', label: 'حاويات الأمر' },
+  { id: 'trips', label: 'الرحلات' },
+  { id: 'costs', label: 'التكاليف' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -26,13 +29,12 @@ export function TransportOrderDetailsPage() {
   const { id } = useParams()
   const orderId = id ? parseInt(id, 10) : 0
   const [tab, setTab] = useState<TabId>('overview')
-  const { data: order, isLoading } = useTransportOrder(orderId)
-
-  const tripsQuery = useTransportTrips(
-    { transport_order_id: orderId, per_page: 50 },
-    tab === 'trip' && orderId > 0
+  const hasPermission = useAuthStore((s) => s.hasPermission)
+  const { data: order, isLoading, isError } = useTransportOrder(orderId)
+  const canShowShipment = hasPermission('shipments.show')
+  const { data: shipment } = useShipment(
+    canShowShipment ? order?.shipment_id ?? undefined : undefined
   )
-  const trips = getPaginatedItems(tripsQuery.data)
 
   if (isLoading) {
     return (
@@ -42,15 +44,26 @@ export function TransportOrderDetailsPage() {
     )
   }
 
-  if (!order) {
+  if (isError || !order) {
     return <div className="p-8 text-center text-slate-500">أمر النقل غير موجود</div>
   }
+
+  const transactionNumber =
+    shipment?.transaction_number ||
+    order.shipment?.transaction_number ||
+    order.shipment?.shipment_number
+  const canCreateTrip =
+    order.status === 'ready' || order.status === 'assigned' || order.status === 'in_progress'
 
   return (
     <div className="space-y-6 animate-slide-up">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
+            <Link to="/transport/work-queue" className="hover:text-navy-700 transition-colors">
+              قائمة عمل النقل
+            </Link>
+            <ChevronLeft className="h-4 w-4" />
             <Link to="/transport/orders" className="hover:text-navy-700 transition-colors">
               أوامر النقل
             </Link>
@@ -63,15 +76,25 @@ export function TransportOrderDetailsPage() {
             </h1>
             <TransportOrderStatusBadge status={order.status} label={order.status_label} />
           </div>
+          <p className="mt-1 text-sm text-slate-600">
+            رقم المعاملة:{' '}
+            <span dir="ltr" className="font-mono text-base font-semibold text-slate-900">
+              {transactionNumber ?? (order.shipment_id ? `#${order.shipment_id}` : '—')}
+            </span>
+          </p>
+          {order.status === 'completed' && (
+            <p className="mt-1 text-sm text-emerald-800">اكتمل تنفيذ النقل حسب حالة الأمر في النظام.</p>
+          )}
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Can permission="transport-trips.store">
-            {(order.status === 'ready' ||
-              order.status === 'assigned' ||
-              order.status === 'in_progress') && (
+          <Link to="/transport/work-queue">
+            <Button variant="outline">العودة إلى قائمة العمل</Button>
+          </Link>
+          <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
+            {canCreateTrip && (
               <Link to={`/transport/orders/${order.id}/trips/create`}>
-                <Button variant="outline">
+                <Button>
                   <Plus className="h-4 w-4 ml-2" />
                   إنشاء رحلة
                 </Button>
@@ -81,6 +104,12 @@ export function TransportOrderDetailsPage() {
           <TransportOrderStatusActions order={order} />
         </div>
       </div>
+
+      <TransportOrderBillingReadinessCard
+        orderId={order.id}
+        enabled
+        currencyCode={order.currency_code}
+      />
 
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
         {TABS.map((t) => (
@@ -95,6 +124,7 @@ export function TransportOrderDetailsPage() {
             }`}
           >
             {t.label}
+            {t.id === 'trips' && order.trips_count != null ? ` (${order.trips_count})` : ''}
           </button>
         ))}
       </div>
@@ -102,7 +132,14 @@ export function TransportOrderDetailsPage() {
       {tab === 'overview' && <TransportOrderSummaryCard order={order} />}
 
       {tab === 'containers' && (
-        <Can permission="transport-order-containers.index">
+        <Can
+          permission="transport-order-containers.index"
+          fallback={
+            <div className="card p-6 text-sm text-slate-500">
+              ليست لديك صلاحية عرض حاويات الأمر.
+            </div>
+          }
+        >
           <TransportOrderContainersTab
             orderId={order.id}
             shipmentId={order.shipment_id}
@@ -111,62 +148,23 @@ export function TransportOrderDetailsPage() {
         </Can>
       )}
 
-      {tab === 'trip' && (
-        <div className="space-y-3">
-          {tripsQuery.isLoading ? (
-            <Loader2 className="h-5 w-5 animate-spin text-navy-700" />
-          ) : trips.length === 0 ? (
-            <p className="text-sm text-slate-500">لا توجد رحلات لهذا الأمر</p>
-          ) : (
-            <div className="table-container">
-              <table className="w-full" dir="rtl">
-                <thead className="table-header">
-                  <tr>
-                    <th className="table-header-cell">الرحلة</th>
-                    <th className="table-header-cell">الحالة</th>
-                    <th className="table-header-cell">السائق</th>
-                    <th className="table-header-cell">المركبة</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {trips.map((trip) => (
-                    <tr key={trip.id} className="table-row">
-                      <td className="table-cell">
-                        <Link
-                          to={`/transport/trips/${trip.id}`}
-                          className="text-navy-700 hover:underline font-mono"
-                          dir="ltr"
-                        >
-                          {trip.trip_number}
-                        </Link>
-                      </td>
-                      <td className="table-cell">
-                        <TransportTripStatusBadge
-                          status={trip.status}
-                          label={trip.status_label}
-                        />
-                      </td>
-                      <td className="table-cell">
-                        {trip.driver?.name_ar ?? trip.driver?.name ?? '—'}
-                      </td>
-                      <td className="table-cell" dir="ltr">
-                        {trip.vehicle?.plate_number ?? trip.vehicle?.vehicle_code ?? '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
+      {tab === 'trips' && <TransportOrderTripsSection order={order} shipment={shipment} />}
 
       {tab === 'costs' && (
-        <TransportOrderCostBillingCards
-          orderId={order.id}
-          enabled
-          currencyCode={order.currency_code}
-        />
+        <Can
+          permission={TRANSPORT_ORDER_PERMISSIONS.costSummary}
+          fallback={
+            <div className="card p-6 text-sm text-slate-500">
+              ليست لديك صلاحية عرض ملخص التكلفة.
+            </div>
+          }
+        >
+          <TransportOrderCostBillingCards
+            orderId={order.id}
+            enabled
+            currencyCode={order.currency_code}
+          />
+        </Can>
       )}
     </div>
   )

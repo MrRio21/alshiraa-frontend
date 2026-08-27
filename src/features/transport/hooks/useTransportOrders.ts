@@ -3,7 +3,12 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { getValidationErrors, getErrorMessage, isGloballyHandledHttpError } from '@/lib/axios'
 import type { PaginationParams } from '@/types/api.type'
-import { transportOrderKeys, transportRequestKeys } from '@/lib/query-keys'
+import {
+  transportOrderKeys,
+  transportRequestKeys,
+  transportTripKeys,
+  transportWorkQueueKeys,
+} from '@/lib/query-keys'
 import { transportOrderService } from '../api/transportOrderService'
 import { transportOrderContainerService } from '../api/transportOrderContainerService'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -11,11 +16,14 @@ import type {
   AssignTransportOrderPayload,
   AttachTransportOrderContainerPayload,
   CancelTransportOrderPayload,
+  CreateTransportOrderFromShipmentPayload,
   CreateTransportOrderPayload,
   MarkReadyTransportOrderPayload,
+  TransportOrder,
   TransportOrderListParams,
   UpdateTransportOrderPayload,
 } from '../types/transportOrder.type'
+import { findActiveTransportOrder } from '../utils/transportOrder.helpers'
 
 function shouldSkipMutationToast(error: unknown): boolean {
   return (
@@ -32,23 +40,26 @@ function invalidateOrderQueries(
   queryClient.invalidateQueries({ queryKey: transportOrderKeys.lists() })
   queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(orderId) })
   queryClient.invalidateQueries({ queryKey: transportOrderKeys.containers(orderId) })
+  queryClient.invalidateQueries({ queryKey: transportOrderKeys.containerProgress(orderId) })
   queryClient.invalidateQueries({ queryKey: transportOrderKeys.costSummary(orderId) })
   queryClient.invalidateQueries({ queryKey: transportOrderKeys.billingReadiness(orderId) })
+  queryClient.invalidateQueries({ queryKey: transportTripKeys.lists() })
 }
 
-export function useTransportOrders(params?: TransportOrderListParams) {
+export function useTransportOrders(params?: TransportOrderListParams, enabled = true) {
   return useQuery({
     queryKey: transportOrderKeys.list(params as PaginationParams | undefined),
     queryFn: () => transportOrderService.getAll(params),
+    enabled,
     placeholderData: keepPreviousData,
   })
 }
 
-export function useTransportOrder(id: number | undefined) {
+export function useTransportOrder(id: number | undefined, enabled = true) {
   return useQuery({
     queryKey: transportOrderKeys.detail(id!),
     queryFn: () => transportOrderService.getById(id!),
-    enabled: id !== undefined && id > 0,
+    enabled: enabled && id !== undefined && id > 0,
   })
 }
 
@@ -79,6 +90,14 @@ export function useTransportOrderContainers(orderId: number | undefined, enabled
   })
 }
 
+export function useTransportOrderContainerProgress(orderId: number | undefined, enabled = true) {
+  return useQuery({
+    queryKey: transportOrderKeys.containerProgress(orderId!),
+    queryFn: () => transportOrderService.getContainerProgress(orderId!),
+    enabled: enabled && orderId !== undefined && orderId > 0,
+  })
+}
+
 export function useCreateTransportOrder() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -94,6 +113,57 @@ export function useCreateTransportOrder() {
       toast.error(getErrorMessage(error, 'فشل إنشاء أمر النقل'))
     },
   })
+}
+
+export function useCreateTransportOrderFromShipment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateTransportOrderFromShipmentPayload) =>
+      transportOrderService.createFromShipment(data),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: transportOrderKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: transportWorkQueueKeys.lists() })
+      if (created.shipment_id) {
+        queryClient.invalidateQueries({
+          queryKey: transportWorkQueueKeys.detail(created.shipment_id),
+        })
+      }
+      queryClient.setQueryData(transportOrderKeys.detail(created.id), created)
+      toast.success('تم إنشاء أمر النقل بنجاح')
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, 'فشل إنشاء أمر النقل'))
+    },
+  })
+}
+
+export function useActiveTransportOrderForShipment(
+  shipmentId: number | undefined,
+  enabled = true
+) {
+  const query = useQuery({
+    queryKey: transportOrderKeys.list({ shipment_id: shipmentId, per_page: 10 } as PaginationParams),
+    queryFn: () =>
+      transportOrderService.getAll({
+        shipment_id: shipmentId,
+        per_page: 10,
+        sort_by: 'created_at',
+        sort_dir: 'desc',
+      }),
+    enabled: enabled && shipmentId !== undefined && shipmentId > 0,
+    staleTime: 15_000,
+    retry: false,
+  })
+
+  const orders: TransportOrder[] = getPaginatedItems(query.data)
+  const activeOrder = findActiveTransportOrder(orders)
+
+  return {
+    ...query,
+    activeOrder,
+    orders,
+  }
 }
 
 export function useUpdateTransportOrder() {

@@ -10,11 +10,16 @@ export type TransportOrderStatus =
   | 'completed'
   | 'cancelled'
 
+export type TransportOrderSource = 'shipment_queue' | 'transport_request'
+
 export interface TransportOrderShipmentSummary {
   id: number
   shipment_number?: string | null
   transaction_number?: string | null
   bl_number?: string | null
+  current_stage?: string | null
+  cargo_form?: string | null
+  shipment_mode?: string | null
 }
 
 export interface TransportOrderRequestSummary {
@@ -27,6 +32,7 @@ export interface TransportOrderContainerSummary {
   id: number
   shipment_container_id?: number | null
   container_number?: string | null
+  created_at?: string | null
 }
 
 export interface TransportOrderClientSummary {
@@ -53,15 +59,44 @@ export interface TransportOrderUserSummary {
   name: string
 }
 
+export interface TransportOrderPlanningLocation {
+  id: number
+  location_code?: string | null
+  name?: string | null
+  name_ar?: string | null
+  name_en?: string | null
+  location_type?: number | string | null
+  location_type_label?: string | null
+  city?: string | null
+  address?: string | null
+}
+
+export interface TransportOrderPlanningPoint {
+  city_id?: number | null
+  city?: TransportOrderCitySummary | null
+  location_id?: number | null
+  location?: TransportOrderPlanningLocation | null
+  location_url?: string | null
+  notes?: string | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
+}
+
 export interface TransportOrderCostSummary {
+  order_id?: number
   customer_price: string | number | null
   contract_minimum_price: string | number | null
+  carrier_cost?: string | number | null
   approved_expenses_total: string | number | null
+  pending_expenses_total?: string | number | null
+  cancelled_expenses_total?: string | number | null
   margin_before_other_costs: string | number | null
   currency_code: string | null
   expense_count: number
+  calculated_at?: string | null
 }
 
+/** Backend-only evaluation. Frontend must not derive `ready` locally. */
 export interface TransportOrderBillingReadiness {
   ready: boolean
   missing_requirements: string[]
@@ -70,17 +105,32 @@ export interface TransportOrderBillingReadiness {
 
 export interface TransportOrder extends BaseEntity {
   order_number: string
-  transport_request_id: number
+  creation_source?: TransportOrderSource | string | null
+  transport_request_id?: number | null
   transport_request?: TransportOrderRequestSummary | null
   shipment_id?: number | null
   shipment?: TransportOrderShipmentSummary | null
   client_id?: number | null
   client?: TransportOrderClientSummary | null
+  sub_client_id?: number | null
+  sub_client?: TransportOrderClientSummary | null
   pickup_city_id?: number | null
   pickup_city?: TransportOrderCitySummary | null
   delivery_city_id?: number | null
   delivery_city?: TransportOrderCitySummary | null
+  pickup?: TransportOrderPlanningPoint | null
+  delivery?: TransportOrderPlanningPoint | null
+  pickup_location_id?: number | null
+  delivery_location_id?: number | null
+  pickup_location_url?: string | null
+  location_url?: string | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
+  containers?: TransportOrderContainerSummary[] | null
   cargo_category?: CargoCategory | string | null
+  cargo_description?: string | null
+  quantity?: number | string | null
+  weight_kg?: number | string | null
   execution_type?: TransportExecutionType | string | null
   execution_type_label?: string
   client_contract_id?: number | null
@@ -112,6 +162,7 @@ export interface TransportOrderListParams extends Omit<PaginationParams, 'status
   client_id?: number
   transport_request_id?: number
   cargo_category?: CargoCategory | string
+  creation_source?: string
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
 }
@@ -123,6 +174,19 @@ export interface CreateTransportOrderPayload {
   customer_price?: number | null
   currency_code?: string | null
   notes?: string | null
+}
+
+/** Operational path: POST /transport/orders — no Transport Request. */
+export interface CreateTransportOrderFromShipmentPayload {
+  shipment_id: number
+  pickup_city_id?: number
+  delivery_city_id?: number
+  pickup_location_id?: number | null
+  delivery_location_id?: number | null
+  pickup_location_url?: string | null
+  location_url?: string | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
 }
 
 export type UpdateTransportOrderPayload = Partial<{

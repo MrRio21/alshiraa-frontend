@@ -8,6 +8,7 @@ import type { PaginatedResponse } from '@/types/api.type'
 import type {
   AssignTransportOrderPayload,
   CancelTransportOrderPayload,
+  CreateTransportOrderFromShipmentPayload,
   CreateTransportOrderPayload,
   MarkReadyTransportOrderPayload,
   TransportOrder,
@@ -16,6 +17,7 @@ import type {
   TransportOrderListParams,
   UpdateTransportOrderPayload,
 } from '../types/transportOrder.type'
+import type { TransportContainerProgress } from '../types/transportTripContainer.type'
 
 const ENDPOINT = '/transport-orders'
 
@@ -41,6 +43,14 @@ export const transportOrderService = {
   },
 
   create: crud.create,
+
+  createFromShipment: async (
+    payload: CreateTransportOrderFromShipmentPayload
+  ): Promise<TransportOrder> => {
+    const res = await axiosInstance.post<TransportOrder>('/transport/orders', payload)
+    return res.data
+  },
+
   update: crud.update,
   remove: crud.remove,
 
@@ -67,6 +77,13 @@ export const transportOrderService = {
   getBillingReadiness: async (id: number): Promise<TransportOrderBillingReadiness> => {
     const res = await axiosInstance.get<TransportOrderBillingReadiness>(
       `${ENDPOINT}/${id}/billing-readiness`
+    )
+    return res.data
+  },
+
+  getContainerProgress: async (id: number): Promise<TransportContainerProgress> => {
+    const res = await axiosInstance.get<TransportContainerProgress>(
+      `${ENDPOINT}/${id}/container-progress`
     )
     return res.data
   },

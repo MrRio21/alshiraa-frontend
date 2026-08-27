@@ -28,6 +28,8 @@ const ACTION_LABELS_AR: Record<string, string> = {
   sync: 'مزامنة',
   'sync-roles': 'مزامنة الأدوار',
   'sync-permissions': 'مزامنة الصلاحيات',
+  'mark-working': 'بدء العمل',
+  'set-expected-departure': 'تحديد موعد المغادرة المتوقع',
 }
 
 /** Best-effort Arabic label for a permission action suffix; falls back to the raw slug. */

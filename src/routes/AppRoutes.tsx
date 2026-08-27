@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { ProtectedRoute } from './routeGuards'
 import { LoginPage } from '@/features/auth/components/LoginPage'
 import { ProfilePage } from '@/features/auth/components/ProfilePage'
@@ -10,6 +10,7 @@ import { MyEntryShipmentWorkspacePage } from '@/features/shipments/components/My
 import { MyFollowUpShipmentWorkspacePage } from '@/features/shipments/components/MyFollowUpShipmentWorkspacePage'
 import { RepresentativeAccessGuard } from '@/features/shipments/components/representative/RepresentativeAccessGuard'
 import { HideMyShipmentsForRepresentative } from '@/features/shipments/components/representative/HideMyShipmentsForRepresentative'
+import { HideClearanceOperationsFromTransport } from '@/features/shipments/components/HideClearanceOperationsFromTransport'
 import { RepresentativeQueuePage } from '@/features/shipments/components/representative/RepresentativeQueuePage'
 import { RepresentativeShipmentPage } from '@/features/shipments/components/representative/RepresentativeShipmentPage'
 import { ClearanceReportsPage } from '@/features/shipments/components/ClearanceReportsPage'
@@ -36,6 +37,8 @@ import { AgentFormPage } from '@/features/agents/components/AgentFormPage'
 import { AgentDetailPage } from '@/features/agents/components/AgentDetailPage'
 import { FinancePage } from '@/features/finance/components/FinancePage'
 import { PaymentRequestsPage } from '@/features/finance/components/PaymentRequestsPage'
+import { TransportInvoicingPage } from '@/features/finance/components/TransportInvoicingPage'
+import { TransportInvoiceOrderPage } from '@/features/finance/components/TransportInvoiceOrderPage'
 import { SuppliersListPage } from '@/features/suppliers/components/SuppliersListPage'
 import { SupplierFormPage } from '@/features/suppliers/components/SupplierFormPage'
 import { PortsListPage } from '@/features/ports/components/PortsListPage'
@@ -62,6 +65,7 @@ import { RoleDetailPage } from '@/features/roles/components/RoleDetailPage'
 import { PermissionsPage } from '@/features/permissions/components/PermissionsPage'
 import { UnauthorizedPage } from '@/components/UnauthorizedPage'
 import TransportPage from '@/features/transport/components/TransportPage'
+import { TransportWorkQueuePage } from '@/features/transport/components/work-queue/TransportWorkQueuePage'
 import { CarriersListPage } from '@/features/transport/components/carriers/CarriersListPage'
 import { CarrierFormPage } from '@/features/transport/components/carriers/CarrierFormPage'
 import { CarrierDetailPage } from '@/features/transport/components/carriers/CarrierDetailPage'
@@ -75,7 +79,7 @@ import { TransportRequestsListPage } from '@/features/transport/components/reque
 import { TransportRequestFormPage } from '@/features/transport/components/requests/TransportRequestFormPage'
 import { TransportRequestDetailsPage } from '@/features/transport/components/requests/TransportRequestDetailsPage'
 import { TransportOrdersListPage } from '@/features/transport/components/orders/TransportOrdersListPage'
-import { TransportOrderFormPage } from '@/features/transport/components/orders/TransportOrderFormPage'
+import { CreateTransportOrderFromShipmentPage } from '@/features/transport/components/orders/CreateTransportOrderFromShipmentPage'
 import { TransportOrderDetailsPage } from '@/features/transport/components/orders/TransportOrderDetailsPage'
 import { TransportTripsListPage } from '@/features/transport/components/trips/TransportTripsListPage'
 import { TransportTripCreatePage } from '@/features/transport/components/trips/TransportTripCreatePage'
@@ -92,6 +96,7 @@ import { YardDashboardPage } from '@/features/yards/components/dashboard/YardDas
 import { YardServiceRatesPage } from '@/features/yard-service-rates/components/YardServiceRatesPage'
 import AdminPage from '@/features/admin/components/AdminPage'
 import TasksPage from '@/features/tasks/components/TasksPage'
+import { NotificationsPage } from '@/features/notifications/components/NotificationsPage'
 
 function SettingsPlaceholder() {
   return (
@@ -105,6 +110,11 @@ function SettingsPlaceholder() {
       </div>
     </div>
   )
+}
+
+function RedirectToTransportOrder() {
+  const { id } = useParams()
+  return <Navigate to={id ? `/transport/orders/${id}` : '/transport/orders'} replace />
 }
 
 export function AppRoutes() {
@@ -133,7 +143,9 @@ export function AppRoutes() {
           path="shipments/create"
           element={
             <ProtectedRoute requiredPermission="shipments.store">
-              <ShipmentFormPage />
+              <HideClearanceOperationsFromTransport>
+                <ShipmentFormPage />
+              </HideClearanceOperationsFromTransport>
             </ProtectedRoute>
           }
         />
@@ -191,7 +203,9 @@ export function AppRoutes() {
           path="shipments/:id/edit"
           element={
             <ProtectedRoute requiredPermission="shipments.update">
-              <ShipmentFormPage />
+              <HideClearanceOperationsFromTransport>
+                <ShipmentFormPage />
+              </HideClearanceOperationsFromTransport>
             </ProtectedRoute>
           }
         />
@@ -223,7 +237,9 @@ export function AppRoutes() {
           path="daily-updates"
           element={
             <ProtectedRoute requiredPermission="daily-updates.index">
-              <DailyUpdatesPage />
+              <HideClearanceOperationsFromTransport>
+                <DailyUpdatesPage />
+              </HideClearanceOperationsFromTransport>
             </ProtectedRoute>
           }
         />
@@ -442,6 +458,9 @@ export function AppRoutes() {
                 'payment-requests.show',
                 'payment-requests.store',
                 'payment-requests.update',
+                'client-invoices.index',
+                'client-invoices.show',
+                'client-invoices.store',
               ]}
             >
               <FinancePage />
@@ -453,6 +472,26 @@ export function AppRoutes() {
           element={
             <ProtectedRoute requiredPermission="payment-requests.index">
               <PaymentRequestsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/transport-invoices/:orderId"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['client-invoices.index', 'client-invoices.store']}
+            >
+              <TransportInvoiceOrderPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/transport-invoices"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['client-invoices.index', 'client-invoices.store']}
+            >
+              <TransportInvoicingPage />
             </ProtectedRoute>
           }
         />
@@ -818,6 +857,22 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="transport/work-queue/:shipmentId/create-order"
+          element={
+            <ProtectedRoute requiredPermission="transport-orders.store">
+              <CreateTransportOrderFromShipmentPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="transport/work-queue"
+          element={
+            <ProtectedRoute requiredPermission="transport-work-queue.index">
+              <TransportWorkQueuePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="transport/requests/create"
           element={
             <ProtectedRoute requiredPermission="transport-requests.store">
@@ -851,20 +906,9 @@ export function AppRoutes() {
         />
         <Route
           path="transport/orders/create"
-          element={
-            <ProtectedRoute requiredPermission="transport-orders.store">
-              <TransportOrderFormPage />
-            </ProtectedRoute>
-          }
+          element={<Navigate to="/transport/work-queue" replace />}
         />
-        <Route
-          path="transport/orders/:id/edit"
-          element={
-            <ProtectedRoute requiredPermission="transport-orders.update">
-              <TransportOrderFormPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="transport/orders/:id/edit" element={<RedirectToTransportOrder />} />
         <Route
           path="transport/orders/:id"
           element={
@@ -918,10 +962,10 @@ export function AppRoutes() {
           element={
             <ProtectedRoute
               requiredAnyPermission={[
+                'transport-work-queue.index',
                 'transport-carriers.index',
                 'transport-drivers.index',
                 'transport-vehicles.index',
-                'transport-requests.index',
                 'transport-orders.index',
                 'transport-trips.index',
               ]}
@@ -1040,6 +1084,16 @@ export function AppRoutes() {
         <Route
           path="settings/yard-service-rates"
           element={<Navigate to="/yard-service-rates" replace />}
+        />
+        <Route
+          path="notifications"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['notifications.index', 'notifications.read']}
+            >
+              <NotificationsPage />
+            </ProtectedRoute>
+          }
         />
         <Route path="settings" element={<SettingsPlaceholder />} />
         <Route path="reports" element={<Navigate to="/clearance/reports" replace />} />

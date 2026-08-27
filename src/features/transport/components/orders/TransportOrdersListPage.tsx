@@ -61,7 +61,7 @@ export function TransportOrdersListPage() {
           <p className="text-slate-500 text-sm mt-0.5">إدارة أوامر النقل — {total} سجل</p>
         </div>
         <Can permission="transport-orders.store">
-          <Link to="/transport/orders/create">
+          <Link to="/transport/work-queue">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
               أمر جديد
@@ -157,14 +157,14 @@ export function TransportOrdersListPage() {
               ) : orders.length === 0 ? (
                 <EmptyState
                   title="لا توجد أوامر نقل"
-                  description="حوّل طلباً مقبولاً أو أنشئ أمراً مرتبطاً بطلب"
+                  description="أنشئ أمر النقل من قائمة العمل بعد تحويل الشحنة إلى النقل"
                   icon={ClipboardList}
                   colSpan={6}
                   action={
                     hasPermission('transport-orders.store')
                       ? {
-                          label: 'أمر جديد',
-                          onClick: () => navigate('/transport/orders/create'),
+                          label: 'قائمة العمل',
+                          onClick: () => navigate('/transport/work-queue'),
                         }
                       : undefined
                   }

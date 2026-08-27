@@ -64,13 +64,13 @@ export function CancelTransportOrderDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir="rtl">
         <DialogHeader>
-          <DialogTitle>إلغاء طلب النقل</DialogTitle>
+          <DialogTitle>إلغاء أمر النقل</DialogTitle>
           <DialogDescription>
-            سيتم إلغاء الطلب{' '}
+            سيتم إلغاء الأمر{' '}
             <span dir="ltr" className="font-mono">
               {order.order_number}
             </span>{' '}
-            مع الاحتفاظ بسجل الطلب. لا يمكن التراجع عن هذا الإجراء.
+            مع الاحتفاظ بسجل الأمر. لا يمكن التراجع عن هذا الإجراء.
           </DialogDescription>
         </DialogHeader>
 

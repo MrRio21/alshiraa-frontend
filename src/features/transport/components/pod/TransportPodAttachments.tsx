@@ -11,22 +11,27 @@ interface TransportPodAttachmentsProps {
 
 export function TransportPodAttachments({ tripId, orderId, pod }: TransportPodAttachmentsProps) {
   const locked = isPodLocked(pod)
-  const attachments = pod.attachments
 
   return (
-    <div className="space-y-6">
-      <PodSignatureUploader
-        tripId={tripId}
-        orderId={orderId}
-        signature={attachments?.signature}
-        disabled={locked}
-      />
-      <PodStampUploader
-        tripId={tripId}
-        orderId={orderId}
-        stamp={attachments?.stamp}
-        disabled={locked}
-      />
+    <div className="space-y-4">
+      <div>
+        <h3 className="font-medium text-slate-800">أدلة التسليم</h3>
+        <p className="text-xs text-slate-500 mt-1">توقيع وختم المستلم — JPEG / PNG / WEBP حتى 5 ميجابايت.</p>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <PodSignatureUploader
+          tripId={tripId}
+          orderId={orderId}
+          signature={pod.signature}
+          disabled={locked}
+        />
+        <PodStampUploader
+          tripId={tripId}
+          orderId={orderId}
+          stamp={pod.stamp}
+          disabled={locked}
+        />
+      </div>
     </div>
   )
 }

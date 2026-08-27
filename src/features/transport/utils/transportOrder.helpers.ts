@@ -1,4 +1,59 @@
-import type { TransportOrder, TransportOrderStatus } from '../types/transportOrder.type'
+import type {
+  TransportOrder,
+  TransportOrderCitySummary,
+  TransportOrderStatus,
+} from '../types/transportOrder.type'
+
+export function isOperationalTransportOrder(status: TransportOrderStatus | string): boolean {
+  return status !== 'cancelled'
+}
+
+export function findActiveTransportOrder(
+  orders: TransportOrder[] | null | undefined
+): TransportOrder | null {
+  if (!orders?.length) return null
+  return orders.find((order) => isOperationalTransportOrder(order.status)) ?? null
+}
+
+export function formatTransportCityName(
+  city?: TransportOrderCitySummary | { name_ar?: string | null; name_en?: string | null } | null
+): string | null {
+  if (!city) return null
+  return city.name_ar?.trim() || city.name_en?.trim() || null
+}
+
+export function formatPlanningLocationName(location?: {
+  name?: string | null
+  name_ar?: string | null
+  name_en?: string | null
+  location_code?: string | null
+} | null): string | null {
+  if (!location) return null
+  return (
+    location.name?.trim() ||
+    location.name_ar?.trim() ||
+    location.name_en?.trim() ||
+    location.location_code?.trim() ||
+    null
+  )
+}
+
+export function formatPlanningPointLabel(
+  point?: {
+    city?: TransportOrderCitySummary | null
+    location?: {
+      name?: string | null
+      name_ar?: string | null
+      name_en?: string | null
+      location_code?: string | null
+    } | null
+  } | null,
+  fallbackCity?: TransportOrderCitySummary | null
+): string {
+  const city = formatTransportCityName(point?.city ?? fallbackCity)
+  const location = formatPlanningLocationName(point?.location)
+  return [city, location].filter(Boolean).join(' — ') || '—'
+}
 
 export function isTransportOrderEditable(status: TransportOrderStatus | string): boolean {
   return status === 'draft' || status === 'ready' || status === 'assigned'

@@ -6,13 +6,13 @@ import { Can } from '@/components/shared/Can'
 import { POD_FILE_LIMITS_LABEL, TRANSPORT_POD_PERMISSIONS } from '../../constants/transportPod.constants'
 import { useDeletePodStamp, useUploadPodStamp } from '../../hooks/useTransportPod'
 import { validatePodImageFile } from '../../utils/podFileValidation'
-import type { TransportPodAttachment } from '../../types/transportPod.type'
+import type { TransportPodEvidenceFile } from '../../types/transportPod.type'
 import { PodAttachmentPreview } from './PodAttachmentPreview'
 
 interface PodStampUploaderProps {
   tripId: number
   orderId?: number
-  stamp: TransportPodAttachment | null | undefined
+  stamp: TransportPodEvidenceFile | null | undefined
   disabled?: boolean
 }
 
@@ -76,8 +76,8 @@ export function PodStampUploader({
         <span className="text-xs text-slate-500">{POD_FILE_LIMITS_LABEL}</span>
       </div>
 
-      {stamp ? (
-        <PodAttachmentPreview attachment={stamp} label="ختم المستلم" />
+      {stamp?.url ? (
+        <PodAttachmentPreview evidence={stamp} label="ختم المستلم" />
       ) : pendingPreview ? (
         <div className="rounded-md border border-dashed border-slate-300 p-3">
           <img src={pendingPreview} alt="معاينة الختم" className="max-h-32 rounded" />
@@ -109,10 +109,10 @@ export function PodStampUploader({
               ) : (
                 <Upload className="h-4 w-4 ml-2" />
               )}
-              {stamp ? 'استبدال الختم' : 'رفع الختم'}
+              {stamp?.url ? 'استبدال الختم' : 'رفع الختم'}
             </Button>
 
-            {stamp && (
+            {stamp?.url && (
               <Button
                 type="button"
                 variant="destructive"

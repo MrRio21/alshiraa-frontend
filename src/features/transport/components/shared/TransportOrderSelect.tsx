@@ -77,17 +77,17 @@ export function TransportOrderSelect({
         onSearchChange={setSearch}
         isLoading={isLoading}
         disabled={disabled}
-        placeholder="اختر طلب النقل"
-        emptyLabel="لا توجد طلبات"
+        placeholder="اختر أمر النقل"
+        emptyLabel="لا توجد أوامر نقل"
         selectedFallback={selectedFallback}
         errorMessage={
-          error ? `تعذر تحميل طلبات النقل — ${getErrorMessage(error)}` : undefined
+          error ? `تعذر تحميل أوامر النقل — ${getErrorMessage(error)}` : undefined
         }
       />
       {selectedOrder && (
         <div className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-md p-3 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span>حالة الطلب:</span>
+            <span>حالة الأمر:</span>
             <TransportOrderStatusBadge
               status={selectedOrder.status}
               label={selectedOrder.status_label}

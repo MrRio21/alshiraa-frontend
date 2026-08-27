@@ -3,6 +3,10 @@ import { Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { accountsHomePath, isAccountsDepartmentOnlyUser } from '@/features/finance/utils/accountsSession'
 import { isRepresentativeDepartmentOnlyUser } from '../../utils/representativeQueue'
+import {
+  isTransportDepartmentOnlyUser,
+  transportHomePath,
+} from '@/features/transport/utils/transportSession'
 
 interface HideMyShipmentsForRepresentativeProps {
   children: ReactNode
@@ -19,6 +23,10 @@ export function HideMyShipmentsForRepresentative({ children }: HideMyShipmentsFo
 
   if (isAccountsDepartmentOnlyUser(user)) {
     return <Navigate to={accountsHomePath(hasPermission)} replace />
+  }
+
+  if (isTransportDepartmentOnlyUser(user)) {
+    return <Navigate to={transportHomePath(hasPermission)} replace />
   }
 
   return <>{children}</>

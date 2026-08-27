@@ -44,3 +44,6 @@ export const REPRESENTATIVE_DEPARTMENT_CODE = 'representative'
 
 /** Seeded department code for Accounts / الحسابات — session field, not a role name. */
 export const ACCOUNTS_DEPARTMENT_CODE = 'accounts'
+
+/** Seeded department code for Transport / النقل — session field, not a role name. */
+export const TRANSPORT_DEPARTMENT_CODE = 'transport'
