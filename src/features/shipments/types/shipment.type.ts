@@ -197,6 +197,8 @@ export interface Shipment extends BaseEntity {
   payment_responsibility_label?: string | null
   /** Latest Customer Service ETA from Daily Updates when the list/show resource includes it. */
   latest_expected_arrival_at?: string | null
+  /** Follow-up ETA from `ShipmentResource` (`follow_up_expected_arrival_at`). */
+  follow_up_expected_arrival_at?: string | null
 
   shipment_status_id?: number | null
   clearance_status_id?: number | null
@@ -216,6 +218,8 @@ export interface Shipment extends BaseEntity {
     recipient_name?: string | null
     recipient_phone?: string | null
     location_url?: string | null
+    pickup_city_id?: number | null
+    pickup_city?: NamedEntity | null
     delivery_city_id?: number | null
     delivery_city?: NamedEntity | null
   } | null

@@ -1,6 +1,7 @@
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { CargoCategory } from '@/features/contracts/types/contract.type'
-import type { TransportExecutionType } from './transportRequest.type'
+
+export type TransportExecutionType = 'company' | 'external'
 
 export type TransportOrderStatus =
   | 'draft'
@@ -165,15 +166,6 @@ export interface TransportOrderListParams extends Omit<PaginationParams, 'status
   creation_source?: string
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
-}
-
-export interface CreateTransportOrderPayload {
-  transport_request_id: number
-  execution_type?: TransportExecutionType
-  client_contract_id?: number | null
-  customer_price?: number | null
-  currency_code?: string | null
-  notes?: string | null
 }
 
 /** Operational path: POST /transport/orders — no Transport Request. */

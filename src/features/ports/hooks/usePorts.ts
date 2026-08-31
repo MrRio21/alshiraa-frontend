@@ -33,7 +33,13 @@ export function useCreatePort() {
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        const [field, messages] = Object.entries(fieldErrors)[0] ?? []
+        const raw = messages?.[0] ?? 'بيانات غير صالحة'
+        const message =
+          field === 'code' && /taken|unique|مستخدم|موجود/i.test(raw)
+            ? 'هذا الكود مستخدم مسبقاً. اختر كوداً مختلفاً.'
+            : raw
+        toast.error(message)
         return
       }
       toast.error(getErrorMessage(error, 'فشل إضافة الميناء'))

@@ -9,6 +9,7 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/shared/ActiveStatusFilter'
 import { Can } from '@/components/shared/Can'
 import { CountrySelect } from '@/features/countries/components/CountrySelect'
 
@@ -17,11 +18,13 @@ export function CitiesListPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [countryId, setCountryId] = useState<number | null>(null)
+  const [status, setStatus] = useState<ActiveStatusFilterValue>('all')
   const { data, isLoading, error } = useCities({
     page,
     per_page: 10,
     search: search || undefined,
     country_id: countryId ?? undefined,
+    status,
   })
   const { data: countriesData } = useCountries({ per_page: 100, status: 'active' })
   const countries = getPaginatedItems(countriesData)
@@ -82,6 +85,13 @@ export function CitiesListPage() {
             emptyLabel="كل الدول"
           />
         </div>
+        <ActiveStatusFilter
+          value={status}
+          onChange={(value) => {
+            setStatus(value)
+            setPage(1)
+          }}
+        />
       </div>
 
       <div className="table-container">

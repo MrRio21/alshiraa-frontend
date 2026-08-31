@@ -20,6 +20,7 @@ import {
   TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS,
   TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS,
   formatVehiclePlate,
+  formatVehicleDefaultDriverName,
   getTransportVehicleOwnershipLabel,
 } from '../../utils/transportEnums'
 import type { TransportVehicleOwnershipType } from '../../types/transportVehicle.types'
@@ -30,7 +31,7 @@ export function VehiclesListPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [ownership, setOwnership] = useState<string>('')
-  const [status, setStatus] = useState<string>('')
+  const [status, setStatus] = useState<string>('all')
   const [carrierId, setCarrierId] = useState<string>('')
 
   const { data: carriersData } = useTransportCarriers({ per_page: 200, status: 'active' })
@@ -42,7 +43,7 @@ export function VehiclesListPage() {
     search: search || undefined,
     ownership_type:
       ownership === '' ? undefined : (ownership as TransportVehicleOwnershipType),
-    status: status || undefined,
+    status: status || 'all',
     carrier_id: carrierId === '' ? undefined : Number(carrierId),
   })
   const { mutate: updateVehicle } = useUpdateTransportVehicle()
@@ -160,19 +161,20 @@ export function VehiclesListPage() {
                 <th className="table-header-cell">النوع</th>
                 <th className="table-header-cell">الملكية</th>
                 <th className="table-header-cell">الشركة</th>
+                <th className="table-header-cell">السائق الافتراضي</th>
                 <th className="table-header-cell">الحالة</th>
                 <th className="table-header-cell w-32">الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={7} />
+                <TableSkeleton rows={8} cols={8} />
               ) : vehicles.length === 0 ? (
                 <EmptyState
                   title="لا توجد مركبات"
                   description="أضف مركبة جديدة للبدء"
                   icon={Truck}
-                  colSpan={7}
+                  colSpan={8}
                   action={
                     hasPermission('transport-vehicles.store')
                       ? {
@@ -196,6 +198,9 @@ export function VehiclesListPage() {
                       {getTransportVehicleOwnershipLabel(vehicle.ownership_type)}
                     </td>
                     <td className="table-cell">{vehicle.carrier?.name_ar ?? '—'}</td>
+                    <td className="table-cell">
+                      {formatVehicleDefaultDriverName(vehicle.default_driver)}
+                    </td>
                     <td className="table-cell">
                       <TransportEntityStatusBadge isActive={vehicle.is_active} />
                     </td>

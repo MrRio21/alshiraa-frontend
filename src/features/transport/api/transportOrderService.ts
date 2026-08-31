@@ -9,7 +9,6 @@ import type {
   AssignTransportOrderPayload,
   CancelTransportOrderPayload,
   CreateTransportOrderFromShipmentPayload,
-  CreateTransportOrderPayload,
   MarkReadyTransportOrderPayload,
   TransportOrder,
   TransportOrderBillingReadiness,
@@ -23,7 +22,7 @@ const ENDPOINT = '/transport-orders'
 
 const crud = createCrudService<
   TransportOrder,
-  CreateTransportOrderPayload,
+  UpdateTransportOrderPayload,
   UpdateTransportOrderPayload
 >(ENDPOINT)
 
@@ -41,8 +40,6 @@ export const transportOrderService = {
     const res = await axiosInstance.get<TransportOrder>(`${ENDPOINT}/${id}`)
     return res.data
   },
-
-  create: crud.create,
 
   createFromShipment: async (
     payload: CreateTransportOrderFromShipmentPayload

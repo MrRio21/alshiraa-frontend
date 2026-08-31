@@ -5,7 +5,7 @@ import type { TransportVehicleOwnershipType } from '../types/transportVehicle.ty
 // ── Active / inactive (is_active) ─────────────────────────────────────────────
 
 export const TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'جميع الحالات' },
+  { value: 'all', label: 'جميع الحالات' },
   { value: 'active', label: 'نشط' },
   { value: 'inactive', label: 'غير نشط' },
 ] as const
@@ -59,4 +59,12 @@ export function formatVehiclePlate(vehicle: {
   const number = vehicle.plate_number ?? ''
   const type = vehicle.plate_type ?? ''
   return [number, type].filter(Boolean).join(' — ') || '—'
+}
+
+export function formatVehicleDefaultDriverName(driver?: {
+  name?: string | null
+  name_ar?: string | null
+} | null): string {
+  const name = driver?.name_ar?.trim() || driver?.name?.trim()
+  return name || 'غير محدد'
 }

@@ -21,7 +21,7 @@ export default function DashboardPage() {
   )
 
   return (
-    <div className="min-h-screen bg-[#f0f4f8]" dir="rtl">
+    <div className="flex min-h-screen flex-col bg-[#f0f4f8]" dir="rtl">
       <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-navy-700">
@@ -53,7 +53,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
         <div className="mb-8 rounded-2xl bg-gradient-to-l from-navy-800 to-navy-600 p-8 text-white shadow-lg">
           <h2 className="mb-2 text-2xl font-bold">مرحباً بك في نظام GSL ERP</h2>
           <p className="text-white/80">اختر الوحدة التي تريد العمل عليها من القائمة أدناه</p>
@@ -66,7 +66,7 @@ export default function DashboardPage() {
         </div>
       </main>
 
-      <footer className="mt-12 border-t border-slate-200 bg-white py-6 text-center text-sm text-slate-500">
+      <footer className="mt-auto border-t border-slate-200 bg-white py-6 text-center text-sm text-slate-500">
         © 2026 Global Sail Logistics. جميع الحقوق محفوظة.
       </footer>
     </div>

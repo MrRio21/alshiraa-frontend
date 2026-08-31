@@ -13,14 +13,13 @@ export function YardsListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [activeFilter, setActiveFilter] = useState<string>('active')
+  const [activeFilter, setActiveFilter] = useState<string>('all')
 
   const { data, isLoading, error } = useYards({
     page,
     per_page: 10,
     search: search || undefined,
-    ...(activeFilter === 'active' ? { is_active: true } : {}),
-    ...(activeFilter === 'inactive' ? { is_active: false } : {}),
+    status: activeFilter,
   })
   const { mutate: deleteYard } = useDeleteYard()
 
@@ -80,9 +79,9 @@ export function YardsListPage() {
             setPage(1)
           }}
         >
+          <option value="all">كل الحالات</option>
           <option value="active">نشط</option>
           <option value="inactive">غير نشط</option>
-          <option value="all">الكل</option>
         </select>
       </div>
 

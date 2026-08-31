@@ -65,6 +65,15 @@ export interface TransportWorkQueueReadiness {
   discharged_at?: string | null
 }
 
+export interface TransportWorkQueuePort {
+  id: number
+  name_ar?: string | null
+  name_en?: string | null
+  name?: string | null
+  city_id?: number | null
+  city?: TransportWorkQueueCity | null
+}
+
 export interface TransportWorkQueueItem {
   shipment_id: number
   transaction_number?: string | null
@@ -74,6 +83,8 @@ export interface TransportWorkQueueItem {
   bl_number?: string | null
   bayan_number?: string | null
   bayan_date_hijri?: string | null
+  port_of_entry_id?: number | null
+  port_of_entry?: TransportWorkQueuePort | null
   client?: TransportWorkQueueParty | null
   sub_client?: TransportWorkQueueParty | null
   transport_status: TransportWorkItemStatus | string

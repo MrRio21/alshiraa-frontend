@@ -75,9 +75,6 @@ import { DriverDetailPage } from '@/features/transport/components/drivers/Driver
 import { VehiclesListPage } from '@/features/transport/components/vehicles/VehiclesListPage'
 import { VehicleFormPage } from '@/features/transport/components/vehicles/VehicleFormPage'
 import { VehicleDetailPage } from '@/features/transport/components/vehicles/VehicleDetailPage'
-import { TransportRequestsListPage } from '@/features/transport/components/requests/TransportRequestsListPage'
-import { TransportRequestFormPage } from '@/features/transport/components/requests/TransportRequestFormPage'
-import { TransportRequestDetailsPage } from '@/features/transport/components/requests/TransportRequestDetailsPage'
 import { TransportOrdersListPage } from '@/features/transport/components/orders/TransportOrdersListPage'
 import { CreateTransportOrderFromShipmentPage } from '@/features/transport/components/orders/CreateTransportOrderFromShipmentPage'
 import { TransportOrderDetailsPage } from '@/features/transport/components/orders/TransportOrderDetailsPage'
@@ -873,36 +870,12 @@ export function AppRoutes() {
           }
         />
         <Route
-          path="transport/requests/create"
-          element={
-            <ProtectedRoute requiredPermission="transport-requests.store">
-              <TransportRequestFormPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="transport/requests/:id/edit"
-          element={
-            <ProtectedRoute requiredPermission="transport-requests.update">
-              <TransportRequestFormPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="transport/requests/:id"
-          element={
-            <ProtectedRoute requiredPermission="transport-requests.show">
-              <TransportRequestDetailsPage />
-            </ProtectedRoute>
-          }
+          path="transport/requests/*"
+          element={<Navigate to="/transport/work-queue" replace />}
         />
         <Route
           path="transport/requests"
-          element={
-            <ProtectedRoute requiredPermission="transport-requests.index">
-              <TransportRequestsListPage />
-            </ProtectedRoute>
-          }
+          element={<Navigate to="/transport/work-queue" replace />}
         />
         <Route
           path="transport/orders/create"

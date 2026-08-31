@@ -7,6 +7,7 @@ import {
   TRIP_ASSIGNMENT_EDITABLE_STATUSES,
   TRIP_CARGO_MUTABLE_STATUSES,
   TRIP_EXECUTION_STATUSES,
+  TRIP_MISSING_ASSIGNMENT_MESSAGE,
   TRIP_POD_DRAFT_STATUSES,
   TRIP_POD_FINALIZE_STATUSES,
   TRIP_TERMINAL_STATUSES,
@@ -103,27 +104,19 @@ export function canTransitionTrip(
 
   const next = getExecutableNextStatus(trip.status)
   if (!next) {
-    return {
-      allowed: false,
-      next: null,
-      reason:
-        trip.status === 'planned' ? 'أكمل تعيين السائق والمركبة قبل بدء التنفيذ.' : null,
-    }
+    return { allowed: false, next: null, reason: null }
   }
 
-  if (next === 'heading_to_pickup' && !tripHasDriverAndVehicle(trip)) {
-    return {
-      allowed: false,
-      next,
-      reason: 'يجب تعيين سائق ومركبة قبل بدء التنفيذ.',
+  if (next === 'heading_to_pickup') {
+    const missing: string[] = []
+    if (!tripHasDriverAndVehicle(trip)) {
+      missing.push(TRIP_MISSING_ASSIGNMENT_MESSAGE)
     }
-  }
-
-  if (next === 'heading_to_pickup' && seaContainerExecutionBlocked(trip, seaContainer)) {
-    return {
-      allowed: false,
-      next,
-      reason: SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE,
+    if (seaContainerExecutionBlocked(trip, seaContainer)) {
+      missing.push(SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE)
+    }
+    if (missing.length > 0) {
+      return { allowed: false, next, reason: missing.join(' ') }
     }
   }
 

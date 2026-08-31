@@ -6,6 +6,8 @@ import type {
 } from './transportAvailability.type'
 import type { TransportTripEmbeddedContainer } from './transportTripContainer.type'
 
+/** Current V1 execution: planned → heading_to_pickup → in_transit → delivered → completed.
+ *  assigned / at_pickup / loaded / port_exited / arrived are retired, kept for historical records. */
 export type TransportTripStatus =
   | 'planned'
   | 'assigned'

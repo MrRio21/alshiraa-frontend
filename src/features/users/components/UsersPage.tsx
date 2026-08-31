@@ -16,7 +16,7 @@ import { useAuthStore } from '@/store/authStore'
 import type { User } from '../types/user.types'
 
 const STATUS_FILTERS = [
-  { value: '', label: 'جميع الحالات' },
+  { value: 'all', label: 'جميع الحالات' },
   { value: 'active', label: 'نشط' },
   { value: 'inactive', label: 'غير نشط' },
 ] as const
@@ -27,9 +27,9 @@ export function UsersPage() {
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const initialStatus = searchParams.get('status') ?? ''
+  const initialStatus = searchParams.get('status') ?? 'all'
   const [status, setStatus] = useState<string>(
-    STATUS_FILTERS.some((f) => f.value === initialStatus) ? initialStatus : ''
+    STATUS_FILTERS.some((f) => f.value === initialStatus) ? initialStatus : 'all'
   )
 
   const { data, isLoading, error } = useUsers({
@@ -37,7 +37,7 @@ export function UsersPage() {
     page,
     per_page: 10,
     search: search || undefined,
-    status: status || undefined,
+    status,
   })
   const { mutate: changeStatus, isPending: isChangingStatus } = useChangeUserStatus()
   const { mutate: deleteUser } = useDeleteUser()

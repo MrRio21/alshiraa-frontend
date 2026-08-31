@@ -2,18 +2,22 @@ import type { TransportTripStatus } from '../types/transportTrip.type'
 
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 
-/** Ordered operational flow (excluding cancelled). */
+/** Current V1 operational flow (excluding cancelled). */
 export const TRANSPORT_TRIP_STATUS_FLOW: TransportTripStatus[] = [
   'planned',
-  'assigned',
   'heading_to_pickup',
+  'in_transit',
+  'delivered',
+  'completed',
+]
+
+/** Retired statuses kept only for historical Trip display. Not part of V1 execution. */
+export const RETIRED_TRIP_STATUSES: TransportTripStatus[] = [
+  'assigned',
   'at_pickup',
   'loaded',
   'port_exited',
-  'in_transit',
   'arrived',
-  'delivered',
-  'completed',
 ]
 
 export const TRANSPORT_TRIP_STATUS_OPTIONS = [
@@ -30,9 +34,18 @@ export const TRANSPORT_TRIP_STATUS_OPTIONS = [
   { value: 'cancelled' as const, label: 'ملغاة' },
 ]
 
+const ACTIVE_TRIP_FILTER_STATUSES = [
+  { value: 'planned' as const, label: 'مخطط لها' },
+  { value: 'heading_to_pickup' as const, label: 'جاري التوجه للاستلام' },
+  { value: 'in_transit' as const, label: 'الشحنة في الطريق' },
+  { value: 'delivered' as const, label: 'تم التسليم' },
+  { value: 'completed' as const, label: 'اكتمل النقل' },
+  { value: 'cancelled' as const, label: 'ملغاة' },
+]
+
 export const TRANSPORT_TRIP_STATUS_FILTER_OPTIONS = [
   { value: '', label: 'جميع الحالات' },
-  ...TRANSPORT_TRIP_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
+  ...ACTIVE_TRIP_FILTER_STATUSES.map((o) => ({ value: o.value, label: o.label })),
 ]
 
 export const TRANSPORT_TRIP_SORT_OPTIONS = [
@@ -42,6 +55,37 @@ export const TRANSPORT_TRIP_SORT_OPTIONS = [
   { value: 'status', label: 'حالة الرحلة' },
   { value: 'updated_at', label: 'آخر تحديث' },
 ]
+
+export function isRetiredTripStatus(status: TransportTripStatus | string): boolean {
+  return RETIRED_TRIP_STATUSES.includes(status as TransportTripStatus)
+}
+
+/**
+ * Map a (possibly historical) status onto the current V1 timeline step.
+ * Retired statuses never become timeline steps of their own.
+ */
+export function toActiveTripFlowStatus(
+  status: TransportTripStatus | string
+): TransportTripStatus | null {
+  switch (status) {
+    case 'assigned':
+      return 'planned'
+    case 'at_pickup':
+    case 'loaded':
+    case 'port_exited':
+      return 'heading_to_pickup'
+    case 'arrived':
+      return 'in_transit'
+    case 'planned':
+    case 'heading_to_pickup':
+    case 'in_transit':
+    case 'delivered':
+    case 'completed':
+      return status
+    default:
+      return null
+  }
+}
 
 export function getTransportTripStatusLabel(
   status: TransportTripStatus | string,
@@ -125,25 +169,44 @@ export const TRANSPORT_TRIP_PERMISSIONS = {
 export const SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE =
   'يجب ربط حاوية واحدة على الأقل بالرحلة قبل بدء التنفيذ.'
 
-/** Next status in the happy-path flow, or null if terminal/unknown. */
+export const TRIP_MISSING_ASSIGNMENT_MESSAGE = 'يجب تعيين سائق ومركبة قبل بدء التنفيذ.'
+
+/** Next V1 status in the happy-path flow, or null if terminal/unknown. */
 export function getNextTripStatus(
   current: TransportTripStatus | string
 ): TransportTripStatus | null {
-  const idx = TRANSPORT_TRIP_STATUS_FLOW.indexOf(current as TransportTripStatus)
+  const active = toActiveTripFlowStatus(current)
+  if (!active) return null
+  const idx = TRANSPORT_TRIP_STATUS_FLOW.indexOf(active)
   if (idx < 0 || idx >= TRANSPORT_TRIP_STATUS_FLOW.length - 1) return null
   return TRANSPORT_TRIP_STATUS_FLOW[idx + 1]
 }
 
 /**
  * Next status the officer can send through the transition API.
- * `planned → assigned` is assignment, not an execution transition.
+ * Assignment is planning data — never send `assigned`.
+ * Historical retired statuses jump forward to the next V1 status.
  */
 export function getExecutableNextStatus(
   current: TransportTripStatus | string
 ): TransportTripStatus | null {
-  const next = getNextTripStatus(current)
-  if (!next || next === 'assigned') return null
-  return next
+  switch (current) {
+    case 'planned':
+    case 'assigned':
+      return 'heading_to_pickup'
+    case 'heading_to_pickup':
+    case 'at_pickup':
+    case 'loaded':
+    case 'port_exited':
+      return 'in_transit'
+    case 'in_transit':
+    case 'arrived':
+      return 'delivered'
+    case 'delivered':
+      return 'completed'
+    default:
+      return null
+  }
 }
 
 /** Action label for the single next-step transition button. */
@@ -153,21 +216,13 @@ export function getTripTransitionActionLabel(
 ): string {
   switch (nextStatus) {
     case 'heading_to_pickup':
-      return 'بدأ التوجه للاستلام'
-    case 'at_pickup':
-      return 'وصل إلى موقع الاستلام'
-    case 'loaded':
-      return 'تم التحميل'
-    case 'port_exited':
-      return options?.pickupIsPort ? 'خرج من الميناء' : 'خرج من موقع الاستلام'
+      return 'بدء التوجه للاستلام'
     case 'in_transit':
-      return 'في الطريق'
-    case 'arrived':
-      return 'وصل إلى موقع التسليم'
+      return 'الشحنة في الطريق'
     case 'delivered':
       return 'تم التسليم'
     case 'completed':
-      return 'إكمال الرحلة'
+      return 'إكمال النقل'
     default:
       return getTransportTripStatusLabel(nextStatus, options)
   }

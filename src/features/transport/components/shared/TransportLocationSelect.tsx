@@ -1,15 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Check, ChevronDown, Loader2, Search, X } from 'lucide-react'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { cn } from '@/lib/utils'
 import { useTransportLocations } from '../../hooks/useTransportLocations'
-import { TRANSPORT_LOCATION_TYPE_OPTIONS, getTransportLocationTypeLabel } from '../../constants/transportOrder.constants'
-import { SearchableSelect } from './SearchableSelect'
-import { selectClassName } from './formUtils'
+import type { TransportLocation } from '../../types/transportLocation.type'
+import {
+  TRANSPORT_LOCATION_TYPE_OPTIONS,
+  getTransportLocationTypeLabel,
+} from '../../constants/transportOrder.constants'
 
 interface TransportLocationSelectProps {
   value: number | null | undefined
-  onChange: (value: number | null) => void
+  onChange: (value: number | null, location?: TransportLocation | null) => void
   disabled?: boolean
   placeholder?: string
+  defaultLocationType?: number | ''
+  selectedFallback?: { id: number; name: string } | null
 }
 
 function locationLabel(location: {
@@ -20,27 +26,44 @@ function locationLabel(location: {
   location_type?: number | string | null
   location_type_label?: string | null
 }): string {
-  const name =
+  return (
     location.name?.trim() ||
     location.name_ar?.trim() ||
     location.name_en?.trim() ||
     location.location_code?.trim() ||
     'موقع'
+  )
+}
+
+function locationHint(location: {
+  city?: string | null
+  location_type?: number | string | null
+  location_type_label?: string | null
+}): string | undefined {
   const type = getTransportLocationTypeLabel(location.location_type, location.location_type_label)
-  return type && type !== '—' ? `${name} — ${type}` : name
+  const parts = [location.city?.trim(), type && type !== '—' ? type : null].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : undefined
 }
 
 export function TransportLocationSelect({
   value,
   onChange,
   disabled,
-  placeholder = 'بدون موقع مسجّل',
+  placeholder = 'اختر موقعًا محفوظًا...',
+  defaultLocationType = '',
+  selectedFallback,
 }: TransportLocationSelectProps) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const [locationType, setLocationType] = useState<number | ''>('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [locationType, setLocationType] = useState<number | ''>(defaultLocationType)
+  const [showTypeFilter, setShowTypeFilter] = useState(false)
+
   const { data, isLoading, error } = useTransportLocations({
     per_page: 50,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     location_type: locationType === '' ? undefined : locationType,
     status: 'active',
   })
@@ -49,43 +72,195 @@ export function TransportLocationSelect({
   const options = useMemo(
     () =>
       locations.map((location) => ({
-        value: location.id,
+        id: location.id,
         label: locationLabel(location),
-        hint: location.city?.trim() || undefined,
+        hint: locationHint(location),
       })),
     [locations]
   )
 
+  const selected =
+    options.find((option) => option.id === value) ??
+    (selectedFallback && selectedFallback.id === value
+      ? { id: selectedFallback.id, label: selectedFallback.name, hint: undefined }
+      : null)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  useEffect(() => {
+    if (!open) return
+    searchRef.current?.focus()
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  if (error) {
+    return (
+      <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+        تعذر تحميل المواقع — تحقق من صلاحية عرض مواقع النقل
+      </p>
+    )
+  }
+
   return (
-    <div className="space-y-2">
-      <select
-        className={selectClassName}
-        value={locationType}
-        disabled={disabled}
-        onChange={(event) =>
-          setLocationType(event.target.value === '' ? '' : Number(event.target.value))
-        }
-      >
-        <option value="">كل الأنواع</option>
-        {TRANSPORT_LOCATION_TYPE_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <SearchableSelect
-        value={value}
-        onChange={onChange}
-        options={options}
-        onSearchChange={setSearch}
-        isLoading={isLoading}
-        errorMessage={
-          error ? 'تعذر تحميل المواقع — تحقق من صلاحية عرض مواقع النقل' : undefined
-        }
-        disabled={disabled}
-        placeholder={placeholder}
-        emptyLabel="لا توجد مواقع"
-      />
+    <div ref={rootRef} className="relative">
+      <div className="flex gap-1.5">
+        <button
+          type="button"
+          disabled={disabled}
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          onClick={() => setOpen((current) => !current)}
+          className={cn(
+            'input flex h-9 w-full items-center justify-between gap-2 py-1.5 text-right',
+            selected ? 'text-slate-800' : 'text-slate-400'
+          )}
+        >
+          <span className="min-w-0 truncate">{selected?.label ?? placeholder}</span>
+          <ChevronDown className={cn('h-4 w-4 shrink-0 text-slate-400', open && 'rotate-180')} />
+        </button>
+        {value ? (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-label="مسح الموقع"
+            onClick={() => onChange(null, null)}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
+      </div>
+
+      {open ? (
+        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+          <div className="border-b border-slate-100 p-1.5">
+            <div className="relative">
+              <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                ref={searchRef}
+                className="input h-8 py-1 pr-8 text-sm"
+                placeholder="بحث في المواقع..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                disabled={disabled}
+              />
+              {isLoading ? (
+                <Loader2 className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-slate-400" />
+              ) : null}
+            </div>
+            <button
+              type="button"
+              className="mt-1 px-1 text-[11px] text-slate-400 hover:text-navy-700"
+              onClick={() => setShowTypeFilter((current) => !current)}
+            >
+              {showTypeFilter ? 'إخفاء التصفية' : 'تصفية حسب النوع'}
+            </button>
+            {showTypeFilter ? (
+              <div className="mt-1 flex flex-wrap gap-1">
+                <TypeChip
+                  active={locationType === ''}
+                  onClick={() => setLocationType('')}
+                  label="الكل"
+                />
+                {TRANSPORT_LOCATION_TYPE_OPTIONS.map((option) => (
+                  <TypeChip
+                    key={option.value}
+                    active={locationType === option.value}
+                    onClick={() => setLocationType(option.value)}
+                    label={option.label}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <ul role="listbox" className="max-h-56 overflow-y-auto py-1">
+            <li>
+              <button
+                type="button"
+                className="flex w-full items-center px-3 py-1.5 text-right text-sm text-slate-500 hover:bg-slate-50"
+                onClick={() => {
+                  onChange(null, null)
+                  setOpen(false)
+                }}
+              >
+                بدون موقع
+              </button>
+            </li>
+            {options.length === 0 && !isLoading ? (
+              <li className="px-3 py-2 text-sm text-slate-400">لا توجد مواقع</li>
+            ) : (
+              options.map((option) => {
+                const isSelected = option.id === value
+                return (
+                  <li key={option.id}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      className={cn(
+                        'flex w-full items-start justify-between gap-2 px-3 py-1.5 text-right hover:bg-slate-50',
+                        isSelected && 'bg-navy-50'
+                      )}
+                      onClick={() => {
+                        onChange(
+                          option.id,
+                          locations.find((location) => location.id === option.id) ?? null
+                        )
+                        setOpen(false)
+                      }}
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm text-slate-800">{option.label}</span>
+                        {option.hint ? (
+                          <span className="block truncate text-[11px] text-slate-400">{option.hint}</span>
+                        ) : null}
+                      </span>
+                      {isSelected ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-700" /> : null}
+                    </button>
+                  </li>
+                )
+              })
+            )}
+          </ul>
+        </div>
+      ) : null}
     </div>
+  )
+}
+
+function TypeChip({
+  active,
+  label,
+  onClick,
+}: {
+  active: boolean
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-full px-2 py-0.5 text-[11px]',
+        active ? 'bg-navy-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+      )}
+    >
+      {label}
+    </button>
   )
 }

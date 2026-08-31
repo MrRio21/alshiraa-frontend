@@ -3,9 +3,36 @@ import type { TransportVehicleOwnershipType } from '../types/transportVehicle.ty
 
 const ownershipTypes = ['company', 'external'] as const satisfies readonly TransportVehicleOwnershipType[]
 
+/** Empty number inputs arrive as "" / NaN and must not block submit silently. */
+const optionalNullableNumber = z.preprocess((value) => {
+  if (value === '' || value === null || value === undefined) return null
+  const num = Number(value)
+  return Number.isNaN(num) ? null : num
+}, z.number().min(0, 'يجب أن يكون 0 أو أكثر').nullable().optional())
+
+const optionalModelYear = z.preprocess((value) => {
+  if (value === '' || value === null || value === undefined) return null
+  const num = Number(value)
+  // Empty number inputs can surface as 0; year is optional so treat it as unset.
+  if (Number.isNaN(num) || num === 0) return null
+  return num
+}, z
+  .number()
+  .int('سنة الموديل يجب أن تكون رقماً صحيحاً')
+  .min(1900, 'سنة الموديل غير صالحة')
+  .max(2100, 'سنة الموديل غير صالحة')
+  .nullable()
+  .optional())
+
+/** HTML selects submit "true"/"false"; defaults and loaded records use boolean. */
+const formBoolean = z
+  .union([z.boolean(), z.enum(['true', 'false'])])
+  .transform((value) => value === true || value === 'true')
+
 export const vehicleFormSchema = z
   .object({
     carrier_id: z.number().nullable().optional(),
+    default_driver_id: z.number().nullable().optional(),
     vehicle_code: z.string().min(1, 'رمز المركبة مطلوب'),
     plate_number: z.string().min(1, 'رقم اللوحة مطلوب'),
     plate_type: z.string().optional().nullable(),
@@ -13,9 +40,9 @@ export const vehicleFormSchema = z
     ownership_type: z.enum(ownershipTypes),
     make: z.string().optional().nullable(),
     model: z.string().optional().nullable(),
-    model_year: z.number().nullable().optional(),
-    capacity_weight_kg: z.number().nullable().optional(),
-    is_active: z.boolean(),
+    model_year: optionalModelYear,
+    capacity_weight_kg: optionalNullableNumber,
+    is_active: formBoolean,
   })
   .superRefine((data, ctx) => {
     if (data.ownership_type === 'external' && !data.carrier_id) {
@@ -27,4 +54,5 @@ export const vehicleFormSchema = z
     }
   })
 
-export type VehicleFormInput = z.infer<typeof vehicleFormSchema>
+export type VehicleFormInput = z.input<typeof vehicleFormSchema>
+export type VehicleFormValues = z.output<typeof vehicleFormSchema>

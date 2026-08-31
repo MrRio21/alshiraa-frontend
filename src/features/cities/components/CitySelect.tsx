@@ -1,6 +1,5 @@
 import { useCities } from '../hooks/useCities'
 import { getPaginatedItems } from '@/lib/normalizePagination'
-import { useAuthStore } from '@/store/authStore'
 
 interface CitySelectFallback {
   id: number
@@ -31,11 +30,10 @@ export function CitySelect({
   className = 'input w-full',
   selectedFallback,
 }: CitySelectProps) {
-  const canListCities = useAuthStore((state) => state.hasPermission('cities.index'))
-  const enabled = (countryId == null || countryId > 0) && canListCities
-  const { data, isLoading } = useCities(
+  const enabled = countryId == null || countryId > 0
+  const { data, isLoading, error } = useCities(
     {
-      per_page: 100,
+      per_page: 200,
       status: 'active',
       country_id: countryId && countryId > 0 ? countryId : undefined,
     },
@@ -45,23 +43,33 @@ export function CitySelect({
   const hasFallback =
     selectedFallback != null && !cities.some((city) => city.id === selectedFallback.id)
 
+  if (error) {
+    return (
+      <p className="mt-1 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        تعذر تحميل المدن المسجلة — تأكد من صلاحية عرض المدن.
+      </p>
+    )
+  }
+
   return (
     <select
       className={className}
-      disabled={disabled || (canListCities && isLoading) || (countryId != null && countryId <= 0)}
+      disabled={disabled || isLoading || (countryId != null && countryId <= 0)}
       value={value ?? ''}
       onChange={(e) => {
         const raw = e.target.value
         onChange(raw === '' ? null : Number(raw))
       }}
     >
-      {(allowEmpty || value == null) && <option value="">{emptyLabel}</option>}
+      {(allowEmpty || value == null) && (
+        <option value="">{isLoading ? 'جارٍ تحميل المدن...' : emptyLabel}</option>
+      )}
       {hasFallback && (
         <option value={selectedFallback.id}>{selectedFallback.name}</option>
       )}
       {cities.map((city) => (
         <option key={city.id} value={city.id}>
-          {city.name_ar}
+          {city.name_ar || city.name}
           {city.code ? ` (${city.code})` : ''}
         </option>
       ))}

@@ -10,6 +10,7 @@ import {
 } from '../../constants/transportOrder.constants'
 import { useTransportOrderBillingReadiness } from '../../hooks/useTransportOrders'
 import {
+  billingPodRefsUseContainers,
   formatTripPodRefs,
   parseBillingReadinessDetails,
 } from '../../utils/billingReadiness.helpers'
@@ -85,6 +86,11 @@ function BillingReadinessBody({
   const draftPodTrips = missing.includes('pod_not_finalized')
     ? formatTripPodRefs(details.tripsWithDraftPod)
     : ''
+  const missingPodUsesContainers =
+    missing.includes('pod_missing') && billingPodRefsUseContainers(details.tripsMissingPod)
+  const draftPodUsesContainers =
+    missing.includes('pod_not_finalized') &&
+    billingPodRefsUseContainers(details.tripsWithDraftPod)
 
   return (
     <div className="card p-4 space-y-3">
@@ -160,10 +166,20 @@ function BillingReadinessBody({
                 })}
               </ul>
               {missingPodTrips ? (
-                <p className="mt-1 text-xs text-slate-500">رحلات بلا إثبات تسليم: {missingPodTrips}</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {missingPodUsesContainers
+                    ? 'حاويات بدون إثبات تسليم مكتمل'
+                    : 'رحلات بلا إثبات تسليم'}
+                  : {missingPodTrips}
+                </p>
               ) : null}
               {draftPodTrips ? (
-                <p className="mt-1 text-xs text-slate-500">رحلات بإثبات تسليم غير معتمد: {draftPodTrips}</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {draftPodUsesContainers
+                    ? 'حاويات بإثبات تسليم غير معتمد'
+                    : 'رحلات بإثبات تسليم غير معتمد'}
+                  : {draftPodTrips}
+                </p>
               ) : null}
             </div>
           )}

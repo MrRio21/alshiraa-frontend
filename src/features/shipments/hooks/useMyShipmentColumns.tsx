@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
+import { StatusBadge } from '@/components/shared/StatusBadge'
 import type { Shipment, ShipmentStage } from '../types/shipment.type'
 import { ColoredBadge } from '../components/ColoredBadge'
 import { PaymentResponsibilityBadge } from '../components/shared/PaymentResponsibilityBadge'
@@ -18,16 +19,36 @@ import {
   type MyShipmentListTab,
 } from '../utils/shipmentWorkflow'
 
+const TRANSFERRED_STAGES: ShipmentStage[] = ['transport', 'yard', 'closure', 'closed']
+
 function followUpEta(shipment: Shipment): string {
   return formatShipmentDateTime(
-    shipment.latest_expected_arrival_at ?? null
+    shipment.follow_up_expected_arrival_at ?? shipment.latest_expected_arrival_at ?? null
   )
 }
 
-function readinessLabel(shipment: Shipment): string {
+function isTransportReady(shipment: Shipment): boolean | null {
   const ready = shipment.transport_readiness?.ready ?? shipment.transport_readiness?.is_ready_for_transport
-  if (ready == null) return '—'
-  return ready ? 'جاهزة' : 'غير جاهزة'
+  if (typeof ready === 'boolean') return ready
+  return null
+}
+
+function ReadinessCell({ shipment }: { shipment: Shipment }) {
+  if (TRANSFERRED_STAGES.includes(shipment.current_stage)) {
+    return <StatusBadge variant="info" label="تم التحويل للنقل" />
+  }
+
+  const ready = isTransportReady(shipment)
+  if (ready == null) {
+    return <span className="text-xs text-slate-400">—</span>
+  }
+
+  return (
+    <StatusBadge
+      variant={ready ? 'success' : 'warning'}
+      label={ready ? 'جاهزة للنقل' : 'غير جاهزة للنقل'}
+    />
+  )
 }
 
 export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
@@ -110,10 +131,8 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       },
       {
         id: 'readiness',
-        header: 'الجاهزية',
-        cell: ({ row }) => (
-          <span className="text-xs text-slate-600">{readinessLabel(row.original)}</span>
-        ),
+        header: 'جاهزية النقل',
+        cell: ({ row }) => <ReadinessCell shipment={row.original} />,
       },
       {
         accessorKey: 'updated_at',

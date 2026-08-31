@@ -13,9 +13,9 @@ import { useAuthStore } from '@/store/authStore'
 import type { Department } from '../types/department.type'
 
 const STATUS_FILTERS = [
-  { value: '', label: 'النشطة' },
-  { value: 'inactive', label: 'غير النشطة' },
   { value: 'all', label: 'جميع الحالات' },
+  { value: 'active', label: 'النشطة' },
+  { value: 'inactive', label: 'غير النشطة' },
 ] as const
 
 export function DepartmentsListPage() {
@@ -23,13 +23,13 @@ export function DepartmentsListPage() {
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState('all')
 
   const { data, isLoading, error } = useDepartments({
     page,
     per_page: 10,
     search: search || undefined,
-    status: status || undefined,
+    status,
   })
   const { mutate: changeStatus, isPending: isChangingStatus } = useChangeDepartmentStatus()
   const departments = getPaginatedItems(data)

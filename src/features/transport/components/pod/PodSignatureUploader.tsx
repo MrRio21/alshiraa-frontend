@@ -12,6 +12,7 @@ import { PodAttachmentPreview } from './PodAttachmentPreview'
 interface PodSignatureUploaderProps {
   tripId: number
   orderId?: number
+  shipmentContainerId?: number | null
   signature: TransportPodEvidenceFile | null | undefined
   disabled?: boolean
 }
@@ -19,6 +20,7 @@ interface PodSignatureUploaderProps {
 export function PodSignatureUploader({
   tripId,
   orderId,
+  shipmentContainerId,
   signature,
   disabled = false,
 }: PodSignatureUploaderProps) {
@@ -52,7 +54,7 @@ export function PodSignatureUploader({
     setPreviewUrl(nextPreview)
 
     upload(
-      { tripId, orderId, file },
+      { tripId, orderId, shipmentContainerId, file },
       {
         onSettled: () => {
           URL.revokeObjectURL(nextPreview)
@@ -64,7 +66,7 @@ export function PodSignatureUploader({
 
   const handleRemove = () => {
     if (!window.confirm('هل تريد حذف توقيع المستلم؟')) return
-    remove({ tripId, orderId })
+    remove({ tripId, orderId, shipmentContainerId })
   }
 
   const pendingPreview = useMemo(() => previewUrl, [previewUrl])

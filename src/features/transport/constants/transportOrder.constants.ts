@@ -1,5 +1,7 @@
-import type { TransportOrderStatus } from '../types/transportOrder.type'
-import type { TransportExecutionType } from '../types/transportRequest.type'
+import type {
+  TransportExecutionType,
+  TransportOrderStatus,
+} from '../types/transportOrder.type'
 
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 

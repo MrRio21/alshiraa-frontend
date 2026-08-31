@@ -30,12 +30,13 @@ function stringMeta(value: unknown): string | null {
 
 export function shipmentIdFromNotification(notification: AppNotification): number | null {
   const action = notification.action
-  if (typeof action?.shipment_id === 'number' && action.shipment_id > 0) return action.shipment_id
-  if (typeof notification.shipment_id === 'number' && notification.shipment_id > 0) {
-    return notification.shipment_id
-  }
-  if (action?.type === 'shipment' && typeof action.id === 'number' && action.id > 0) {
-    return action.id
+  const fromFields =
+    numericId(action?.shipment_id) ??
+    numericId(notification.shipment_id) ??
+    numericId(notification.meta?.shipment_id)
+  if (fromFields) return fromFields
+  if (action?.type === 'shipment') {
+    return numericId(action.id)
   }
   return null
 }
@@ -146,6 +147,15 @@ function followUpShipmentPath(shipmentId: number): string {
   return getMyShipmentOpenPath({ id: shipmentId, current_stage: 'follow_up' as ShipmentStage })
 }
 
+function isCurrentTransportEvent(eventType: string): boolean {
+  const event = eventType.toLowerCase()
+  return (
+    event.startsWith('transport_order_') ||
+    event.startsWith('transport_trip_') ||
+    event === 'transport_status_changed'
+  )
+}
+
 function transportOperationalPath(notification: AppNotification): string | null {
   const tripId = tripIdFromNotification(notification)
   if (tripId) return `/transport/trips/${tripId}`
@@ -213,6 +223,10 @@ export function pathForNotification(
   if (options?.openTransportWork) {
     const transportPath = transportOperationalPath(notification)
     if (transportPath) return transportPath
+  }
+
+  if (shipmentId && isCurrentTransportEvent(notification.event_type)) {
+    return followUpShipmentPath(shipmentId)
   }
 
   if (options?.canOpenTransportWorkQueue && isTransportHandoffNotification(notification)) {

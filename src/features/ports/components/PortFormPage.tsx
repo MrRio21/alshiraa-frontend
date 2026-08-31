@@ -3,6 +3,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Anchor } from 'lucide-react'
+import { toast } from 'sonner'
 import { usePort, useCreatePort, useUpdatePort } from '../hooks/usePorts'
 import { portSchema, type PortFormInput } from '../schemas/port.schema'
 import type { CreatePortInput, UpdatePortInput } from '../types/port.type'
@@ -13,6 +14,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
+
+function localizePortFieldError(field: string, message: string): string {
+  if (field === 'code' && /taken|unique|مستخدم|موجود/i.test(message)) {
+    return 'هذا الكود مستخدم مسبقاً. اختر كوداً مختلفاً.'
+  }
+  return message
+}
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -73,15 +81,22 @@ export function PortFormPage() {
     port_type: data.port_type,
     country_id: data.country_id,
     city_id: data.city_id || null,
-    is_active: data.is_active,
+    is_active: data.is_active !== false,
   })
 
   const applyServerErrors = (error: unknown) => {
     const fieldErrors = getValidationErrors(error)
     if (!fieldErrors) return
     for (const [field, messages] of Object.entries(fieldErrors)) {
-      setError(field as keyof PortFormInput, { type: 'server', message: messages[0] })
+      setError(field as keyof PortFormInput, {
+        type: 'server',
+        message: localizePortFieldError(field, messages[0]),
+      })
     }
+  }
+
+  const onInvalid = () => {
+    toast.error('أكمل الحقول المطلوبة (الكود، الاسم بالعربية، والدولة)')
   }
 
   const onSubmit = (data: PortFormInput) => {
@@ -93,7 +108,7 @@ export function PortFormPage() {
       )
     } else {
       createPort(payload, {
-        onSuccess: () => navigate('/ports'),
+        onSuccess: () => navigate('/ports', { state: { createdCode: payload.code } }),
         onError: applyServerErrors,
       })
     }
@@ -122,7 +137,7 @@ export function PortFormPage() {
         </h1>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-6">
+      <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="card space-y-4 p-6">
         <div className="mb-2 flex items-center gap-2 text-navy-700">
           <Anchor className="h-5 w-5" />
           <h2 className="font-semibold">بيانات الميناء</h2>
@@ -133,6 +148,7 @@ export function PortFormPage() {
               الكود <span className="text-red-500">*</span>
             </Label>
             <Input {...register('code')} dir="ltr" className="font-mono" />
+            <p className="text-xs text-slate-400">يجب أن يكون فريداً — لا يمكن تكرار كود ميناء موجود</p>
             {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
           </div>
           <div className="space-y-2">
@@ -158,8 +174,14 @@ export function PortFormPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label>الاسم بالإنجليزية</Label>
+            <Label>
+              الاسم بالإنجليزية{' '}
+              <span className="font-normal text-slate-400">(اختياري)</span>
+            </Label>
             <Input {...register('name_en')} dir="ltr" />
+            <p className="text-xs text-slate-400">
+              غير مطلوب للحفظ — يفيد عند البحث بالإنجليزية لاحقاً
+            </p>
           </div>
           <div className="space-y-2">
             <Label>
@@ -201,15 +223,20 @@ export function PortFormPage() {
           </div>
           <div className="space-y-2">
             <Label>الحالة</Label>
-            <select
-              className={selectClassName}
-              {...register('is_active', {
-                setValueAs: (v: string) => v === 'true',
-              })}
-            >
-              <option value="true">نشط</option>
-              <option value="false">غير نشط</option>
-            </select>
+            <Controller
+              name="is_active"
+              control={control}
+              render={({ field }) => (
+                <select
+                  className={selectClassName}
+                  value={field.value ? 'true' : 'false'}
+                  onChange={(e) => field.onChange(e.target.value === 'true')}
+                >
+                  <option value="true">نشط</option>
+                  <option value="false">غير نشط</option>
+                </select>
+              )}
+            />
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-2">

@@ -21,13 +21,16 @@ export function WorkQueueItemActions({
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canStartWorking = item.transport_status === 'new'
   const canLookupOrder = hasPermission(TRANSPORT_ORDER_PERMISSIONS.index)
+  const canMarkWorking = hasPermission(TRANSPORT_WORK_QUEUE_PERMISSIONS.markWorking)
+  const emphasizeStart = canStartWorking && canMarkWorking
   const { activeOrder, isLoading: isOrderLookupLoading } = useActiveTransportOrderForShipment(
     item.shipment_id,
     canLookupOrder
   )
+  const orderActionClass = emphasizeStart ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {canStartWorking && (
         <Can permission={TRANSPORT_WORK_QUEUE_PERMISSIONS.markWorking}>
           <button
@@ -52,16 +55,16 @@ export function WorkQueueItemActions({
         </span>
       ) : activeOrder ? (
         <Can permission={TRANSPORT_ORDER_PERMISSIONS.show}>
-          <Link to={`/transport/orders/${activeOrder.id}`} className="btn-ghost btn-sm">
+          <Link to={`/transport/orders/${activeOrder.id}`} className={orderActionClass}>
             <Eye className="h-3.5 w-3.5" />
-            عرض أمر النقل
+            فتح أمر النقل
           </Link>
         </Can>
       ) : (
         <Can permission={TRANSPORT_ORDER_PERMISSIONS.store}>
           <Link
             to={`/transport/work-queue/${item.shipment_id}/create-order`}
-            className="btn-primary btn-sm"
+            className={orderActionClass}
           >
             <Plus className="h-3.5 w-3.5" />
             إنشاء أمر نقل

@@ -5,7 +5,6 @@ import { getValidationErrors, getErrorMessage, isGloballyHandledHttpError } from
 import type { PaginationParams } from '@/types/api.type'
 import {
   transportOrderKeys,
-  transportRequestKeys,
   transportTripKeys,
   transportWorkQueueKeys,
 } from '@/lib/query-keys'
@@ -17,7 +16,6 @@ import type {
   AttachTransportOrderContainerPayload,
   CancelTransportOrderPayload,
   CreateTransportOrderFromShipmentPayload,
-  CreateTransportOrderPayload,
   MarkReadyTransportOrderPayload,
   TransportOrder,
   TransportOrderListParams,
@@ -95,23 +93,6 @@ export function useTransportOrderContainerProgress(orderId: number | undefined, 
     queryKey: transportOrderKeys.containerProgress(orderId!),
     queryFn: () => transportOrderService.getContainerProgress(orderId!),
     enabled: enabled && orderId !== undefined && orderId > 0,
-  })
-}
-
-export function useCreateTransportOrder() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (data: CreateTransportOrderPayload) => transportOrderService.create(data),
-    onSuccess: (created) => {
-      queryClient.invalidateQueries({ queryKey: transportOrderKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: transportRequestKeys.lists() })
-      queryClient.setQueryData(transportOrderKeys.detail(created.id), created)
-      toast.success('تم إنشاء أمر النقل بنجاح')
-    },
-    onError: (error: unknown) => {
-      if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إنشاء أمر النقل'))
-    },
   })
 }
 

@@ -12,6 +12,21 @@ interface TerminalSelectProps {
   className?: string
 }
 
+function terminalLabel(terminal: {
+  id: number
+  name_ar?: string | null
+  name?: string | null
+  name_en?: string | null
+  code?: string | null
+  port?: { name_ar?: string | null; name?: string | null } | null
+}): string {
+  const name =
+    terminal.name_ar?.trim() || terminal.name?.trim() || terminal.name_en?.trim() || `#${terminal.id}`
+  const portName = terminal.port?.name_ar?.trim() || terminal.port?.name?.trim()
+  const withPort = portName ? `${name} — ${portName}` : name
+  return terminal.code ? `${withPort} (${terminal.code})` : withPort
+}
+
 /** Simple reusable terminal picker; supports optional port_id filter. */
 export function TerminalSelect({
   value,
@@ -22,30 +37,56 @@ export function TerminalSelect({
   emptyLabel = '— اختر المحطة —',
   className = 'input w-full',
 }: TerminalSelectProps) {
-  const { data, isLoading } = useTerminals({
-    per_page: 100,
+  const selectedPortId = portId && portId > 0 ? portId : undefined
+  const { data, isLoading, error } = useTerminals({
+    per_page: 200,
     status: 'active',
-    port_id: portId ?? undefined,
+    port_id: selectedPortId,
   })
   const terminals = getPaginatedItems(data)
 
+  if (error) {
+    return (
+      <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+        تعذر تحميل المحطات. تأكد من صلاحية عرض المحطات أو إنشاء الشحنات.
+      </p>
+    )
+  }
+
+  const emptyHint = selectedPortId
+    ? 'لا توجد محطات نشطة لميناء الوصول المختار'
+    : 'لا توجد محطات نشطة'
+
   return (
-    <select
-      className={className}
-      disabled={disabled || isLoading || (portId != null && portId <= 0)}
-      value={value ?? ''}
-      onChange={(e) => {
-        const raw = e.target.value
-        onChange(raw === '' ? null : Number(raw))
-      }}
-    >
-      {(allowEmpty || value == null) && <option value="">{emptyLabel}</option>}
-      {terminals.map((terminal) => (
-        <option key={terminal.id} value={terminal.id}>
-          {terminal.name_ar}
-          {terminal.code ? ` (${terminal.code})` : ''}
-        </option>
-      ))}
-    </select>
+    <div className="space-y-1">
+      <select
+        className={className}
+        disabled={disabled || isLoading}
+        value={value ?? ''}
+        onChange={(e) => {
+          const raw = e.target.value
+          onChange(raw === '' ? null : Number(raw))
+        }}
+      >
+        {(allowEmpty || value == null) && (
+          <option value="">{isLoading ? 'جارٍ تحميل المحطات...' : emptyLabel}</option>
+        )}
+        {!isLoading && terminals.length === 0 && (
+          <option value="" disabled>
+            {emptyHint}
+          </option>
+        )}
+        {terminals.map((terminal) => (
+          <option key={terminal.id} value={terminal.id}>
+            {terminalLabel(terminal)}
+          </option>
+        ))}
+      </select>
+      {!isLoading && selectedPortId != null && terminals.length === 0 && (
+        <p className="text-xs text-slate-500">
+          لا توجد محطة مرتبطة بميناء الوصول. أضف محطة لهذا الميناء من شاشة المحطات.
+        </p>
+      )}
+    </div>
   )
 }

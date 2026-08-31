@@ -48,6 +48,7 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
     const showShortage = deliveryStatus === 'partial'
     const showDamaged = deliveryStatus === 'partial' || deliveryStatus === 'rejected'
     const showNotesHint = deliveryStatus === 'partial' || deliveryStatus === 'rejected'
+    const fieldId = (name: string) => `${formId}-${name}`
 
     useEffect(() => {
       reset(podToFormDefaults(pod))
@@ -79,24 +80,32 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
             <h3 className="font-medium text-slate-800">بيانات المستلم</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="receiver_name">اسم المستلم</Label>
-                <input id="receiver_name" className="input" {...register('receiver_name')} />
+                <Label htmlFor={fieldId('receiver_name')}>اسم المستلم</Label>
+                <input
+                  id={fieldId('receiver_name')}
+                  className="input"
+                  {...register('receiver_name')}
+                />
                 {errors.receiver_name && (
                   <p className="text-sm text-red-500">{errors.receiver_name.message}</p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="receiver_phone">هاتف المستلم</Label>
+                <Label htmlFor={fieldId('receiver_phone')}>هاتف المستلم</Label>
                 <input
-                  id="receiver_phone"
+                  id={fieldId('receiver_phone')}
                   className="input"
                   dir="ltr"
                   {...register('receiver_phone')}
                 />
               </div>
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="receiver_job_title">المسمى الوظيفي</Label>
-                <input id="receiver_job_title" className="input" {...register('receiver_job_title')} />
+                <Label htmlFor={fieldId('receiver_job_title')}>المسمى الوظيفي</Label>
+                <input
+                  id={fieldId('receiver_job_title')}
+                  className="input"
+                  {...register('receiver_job_title')}
+                />
               </div>
             </div>
           </section>
@@ -110,9 +119,9 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="delivered_at">وقت التسليم</Label>
+                <Label htmlFor={fieldId('delivered_at')}>وقت التسليم</Label>
                 <input
-                  id="delivered_at"
+                  id={fieldId('delivered_at')}
                   type="datetime-local"
                   className="input"
                   {...register('delivered_at')}
@@ -122,9 +131,9 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="delivery_status">حالة التسليم</Label>
+                <Label htmlFor={fieldId('delivery_status')}>حالة التسليم</Label>
                 <select
-                  id="delivery_status"
+                  id={fieldId('delivery_status')}
                   className={selectClassName}
                   {...register('delivery_status')}
                 >
@@ -139,9 +148,9 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="delivered_quantity">الكمية المسلّمة</Label>
+                <Label htmlFor={fieldId('delivered_quantity')}>الكمية المسلّمة</Label>
                 <input
-                  id="delivered_quantity"
+                  id={fieldId('delivered_quantity')}
                   type="number"
                   step="0.01"
                   min="0"
@@ -154,9 +163,9 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
               </div>
               {showShortage && (
                 <div className="space-y-2">
-                  <Label htmlFor="shortage_quantity">كمية النقص</Label>
+                  <Label htmlFor={fieldId('shortage_quantity')}>كمية النقص</Label>
                   <input
-                    id="shortage_quantity"
+                    id={fieldId('shortage_quantity')}
                     type="number"
                     step="0.01"
                     min="0"
@@ -170,9 +179,9 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
               )}
               {showDamaged && (
                 <div className="space-y-2">
-                  <Label htmlFor="damaged_quantity">الكمية التالفة</Label>
+                  <Label htmlFor={fieldId('damaged_quantity')}>الكمية التالفة</Label>
                   <input
-                    id="damaged_quantity"
+                    id={fieldId('damaged_quantity')}
                     type="number"
                     step="0.01"
                     min="0"
@@ -185,8 +194,12 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
                 </div>
               )}
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="notes">ملاحظات</Label>
-                <textarea id="notes" className="input min-h-[80px]" {...register('notes')} />
+                <Label htmlFor={fieldId('notes')}>ملاحظات</Label>
+                <textarea
+                  id={fieldId('notes')}
+                  className="input min-h-[80px]"
+                  {...register('notes')}
+                />
                 {showNotesHint && (
                   <p className="text-xs text-slate-500">
                     {deliveryStatus === 'rejected'

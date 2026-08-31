@@ -6,11 +6,18 @@ import { isPodLocked } from '../../utils/transportPod.helpers'
 interface TransportPodAttachmentsProps {
   tripId: number
   orderId?: number
+  shipmentContainerId?: number | null
   pod: TransportPod
 }
 
-export function TransportPodAttachments({ tripId, orderId, pod }: TransportPodAttachmentsProps) {
+export function TransportPodAttachments({
+  tripId,
+  orderId,
+  shipmentContainerId,
+  pod,
+}: TransportPodAttachmentsProps) {
   const locked = isPodLocked(pod)
+  const containerId = shipmentContainerId ?? pod.shipment_container_id ?? undefined
 
   return (
     <div className="space-y-4">
@@ -22,12 +29,14 @@ export function TransportPodAttachments({ tripId, orderId, pod }: TransportPodAt
         <PodSignatureUploader
           tripId={tripId}
           orderId={orderId}
+          shipmentContainerId={containerId}
           signature={pod.signature}
           disabled={locked}
         />
         <PodStampUploader
           tripId={tripId}
           orderId={orderId}
+          shipmentContainerId={containerId}
           stamp={pod.stamp}
           disabled={locked}
         />

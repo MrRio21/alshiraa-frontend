@@ -94,7 +94,22 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
           </div>
           <div>
             <Label>مدينة التسليم</Label>
-            <CitySelect value={cityId} onChange={setCityId} allowEmpty disabled={!canWrite} />
+            <CitySelect
+              value={cityId}
+              onChange={setCityId}
+              allowEmpty
+              disabled={!canWrite}
+              className="input mt-1 w-full"
+              emptyLabel="— المدن —"
+              selectedFallback={
+                details?.delivery_city
+                  ? {
+                      id: details.delivery_city.id,
+                      name: details.delivery_city.name_ar || details.delivery_city.name,
+                    }
+                  : null
+              }
+            />
             {fieldError(fieldErrors, 'delivery_city_id') && (
               <p className="text-xs text-red-600">أدخل مدينة التسليم أو رابط موقع التسليم.</p>
             )}

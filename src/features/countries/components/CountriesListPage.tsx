@@ -8,16 +8,19 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/shared/ActiveStatusFilter'
 import { Can } from '@/components/shared/Can'
 
 export function CountriesListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<ActiveStatusFilterValue>('all')
   const { data, isLoading, error } = useCountries({
     page,
     per_page: 10,
     search: search || undefined,
+    status,
   })
   const { mutate: deleteCountry } = useDeleteCountry()
   const countries = getPaginatedItems(data)
@@ -49,8 +52,8 @@ export function CountriesListPage() {
         </Can>
       </div>
 
-      <div className="card px-4 py-3">
-        <div className="relative max-w-md">
+      <div className="card px-4 py-3 flex flex-wrap gap-3 items-center">
+        <div className="relative max-w-md flex-1 min-w-[200px]">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
@@ -62,6 +65,13 @@ export function CountriesListPage() {
             }}
           />
         </div>
+        <ActiveStatusFilter
+          value={status}
+          onChange={(value) => {
+            setStatus(value)
+            setPage(1)
+          }}
+        />
       </div>
 
       <div className="table-container">

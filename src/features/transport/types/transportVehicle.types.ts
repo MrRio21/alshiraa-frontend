@@ -37,7 +37,10 @@ export interface TransportVehicle extends BaseEntity {
   carrier?: TransportCarrierSummary | null
 }
 
-export type CreateTransportVehicleInput = Omit<CreateInput<TransportVehicle>, 'carrier'>
+export type CreateTransportVehicleInput = Omit<
+  CreateInput<TransportVehicle>,
+  'carrier' | 'default_driver'
+>
 export type UpdateTransportVehicleInput = Partial<CreateTransportVehicleInput>
 
 export interface TransportVehicleListParams extends PaginationParams {

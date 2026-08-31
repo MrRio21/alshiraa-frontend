@@ -1,5 +1,15 @@
 # Transport Frontend Module
 
+> **SUPERSEDED / HISTORICAL — DO NOT USE FOR CURRENT TRANSPORT IMPLEMENTATION**
+>
+> Current source of truth: `docs/TRANSPORT_CURRENT_SOURCE.md`  
+> Backend: `docs/TRANSPORT_V1_CURRENT_FLOW.md`  
+> Transport Requests are retired. Do not implement from this document.
+
+> آخر مراجعة: 2026-07-28 (Batch 7 — Finalization)  
+> مرجع Backend: `C:\Users\Rio\Herd\logistics\docs\TRANSPORT_MODULE.md`  
+> Postman: `C:\Users\Rio\Herd\logistics\LogisticsFlowERP.postman_collection.json` (مجلد Transport)
+
 > آخر مراجعة: 2026-07-28 (Batch 7 — Finalization)  
 > مرجع Backend: `C:\Users\Rio\Herd\logistics\docs\TRANSPORT_MODULE.md`  
 > Postman: `C:\Users\Rio\Herd\logistics\LogisticsFlowERP.postman_collection.json` (مجلد Transport)

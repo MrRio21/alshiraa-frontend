@@ -3,13 +3,18 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Truck } from 'lucide-react'
-import { getValidationErrors } from '@/lib/axios'
+import { toast } from 'sonner'
+import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import {
   useTransportVehicle,
   useCreateTransportVehicle,
   useUpdateTransportVehicle,
 } from '../../hooks/useTransportVehicles'
-import { vehicleFormSchema, type VehicleFormInput } from '../../schemas/vehicle.schema'
+import {
+  vehicleFormSchema,
+  type VehicleFormInput,
+  type VehicleFormValues,
+} from '../../schemas/vehicle.schema'
 import type { TransportVehicle } from '../../types/transportVehicle.types'
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import {
@@ -19,12 +24,14 @@ import {
 import { FormSectionCard } from '../shared/FormSectionCard'
 import { selectClassName, nullableNumber } from '../shared/formUtils'
 import { CarrierSelect } from '../shared/CarrierSelect'
+import { TransportDriverSelect } from '../shared/TransportDriverSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 const CREATE_DEFAULTS: VehicleFormInput = {
   carrier_id: null,
+  default_driver_id: null,
   vehicle_code: '',
   plate_number: '',
   plate_type: '',
@@ -40,6 +47,7 @@ const CREATE_DEFAULTS: VehicleFormInput = {
 function toFormValues(vehicle: TransportVehicle): VehicleFormInput {
   return {
     carrier_id: vehicle.carrier_id,
+    default_driver_id: vehicle.default_driver_id ?? null,
     vehicle_code: vehicle.vehicle_code,
     plate_number: vehicle.plate_number ?? '',
     plate_type: vehicle.plate_type ?? '',
@@ -54,8 +62,7 @@ function toFormValues(vehicle: TransportVehicle): VehicleFormInput {
   }
 }
 
-function toPayload(data: VehicleFormInput) {
-  const requiresCarrier = vehicleRequiresCarrier(data.ownership_type)
+function toPayload(data: VehicleFormValues) {
   return {
     vehicle_code: data.vehicle_code,
     plate_number: data.plate_number || null,
@@ -64,9 +71,10 @@ function toPayload(data: VehicleFormInput) {
     ownership_type: data.ownership_type,
     make: data.make || null,
     model: data.model || null,
-    model_year: data.model_year ?? null,
+    model_year: data.model_year || null,
     capacity_weight_kg: data.capacity_weight_kg ?? null,
-    carrier_id: requiresCarrier ? (data.carrier_id ?? null) : data.carrier_id ?? null,
+    carrier_id: vehicleRequiresCarrier(data.ownership_type) ? (data.carrier_id ?? null) : null,
+    default_driver_id: data.default_driver_id ?? null,
     is_active: data.is_active,
   }
 }
@@ -92,7 +100,7 @@ export function VehicleFormPage() {
     watch,
     setError,
     formState: { errors },
-  } = useForm<VehicleFormInput>({
+  } = useForm<VehicleFormInput, unknown, VehicleFormValues>({
     resolver: zodResolver(vehicleFormSchema),
     defaultValues: CREATE_DEFAULTS,
   })
@@ -104,11 +112,16 @@ export function VehicleFormPage() {
     if (vehicle) reset(toFormValues(vehicle))
   }, [vehicle, reset])
 
-  const onSubmit = (data: VehicleFormInput) => {
+  const onSubmit = (data: VehicleFormValues) => {
     const payload = toPayload(data)
     const onError = (error: unknown) => {
       const validationErrors = getValidationErrors(error)
-      if (validationErrors) applyServerValidationErrors(validationErrors, setError)
+      if (validationErrors) {
+        const mapped = applyServerValidationErrors(validationErrors, setError)
+        if (!mapped) {
+          toast.error(getErrorMessage(error, isEdit ? 'فشل تحديث المركبة' : 'فشل إنشاء المركبة'))
+        }
+      }
     }
 
     if (isEdit) {
@@ -156,7 +169,12 @@ export function VehicleFormPage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form
+        onSubmit={handleSubmit(onSubmit, () => {
+          toast.error(isEdit ? 'تعذر الحفظ — تحقق من الحقول المطلوبة' : 'تعذر الإنشاء — تحقق من الحقول المطلوبة')
+        })}
+        className="space-y-5"
+      >
         <FormSectionCard icon={<Truck className="h-5 w-5" />} title="بيانات المركبة">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -179,6 +197,9 @@ export function VehicleFormPage() {
                   </option>
                 ))}
               </select>
+              {errors.ownership_type && (
+                <p className="text-sm text-red-500">{errors.ownership_type.message}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>
@@ -199,15 +220,13 @@ export function VehicleFormPage() {
             </div>
             <div className="space-y-2">
               <Label>الحالة</Label>
-              <select
-                {...register('is_active', {
-                  setValueAs: (v) => v === true || v === 'true',
-                })}
-                className={selectClassName}
-              >
+              <select {...register('is_active')} className={selectClassName}>
                 <option value="true">نشط</option>
                 <option value="false">غير نشط</option>
               </select>
+              {errors.is_active && (
+                <p className="text-sm text-red-500">{errors.is_active.message}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>الصانع</Label>
@@ -220,10 +239,16 @@ export function VehicleFormPage() {
             <div className="space-y-2">
               <Label>سنة الموديل</Label>
               <Input type="number" {...register('model_year', nullableNumber)} />
+              {errors.model_year && (
+                <p className="text-sm text-red-500">{errors.model_year.message}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>سعة الوزن (كجم)</Label>
               <Input type="number" step="0.01" {...register('capacity_weight_kg', nullableNumber)} />
+              {errors.capacity_weight_kg && (
+                <p className="text-sm text-red-500">{errors.capacity_weight_kg.message}</p>
+              )}
             </div>
             {needsCarrier && (
               <div className="space-y-2 md:col-span-2">
@@ -242,6 +267,23 @@ export function VehicleFormPage() {
                 )}
               </div>
             )}
+            <div className="space-y-2 md:col-span-2">
+              <Label>السائق الافتراضي</Label>
+              <Controller
+                name="default_driver_id"
+                control={control}
+                render={({ field }) => (
+                  <TransportDriverSelect
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="بدون سائق افتراضي"
+                  />
+                )}
+              />
+              {errors.default_driver_id && (
+                <p className="text-sm text-red-500">{errors.default_driver_id.message}</p>
+              )}
+            </div>
           </div>
         </FormSectionCard>
 

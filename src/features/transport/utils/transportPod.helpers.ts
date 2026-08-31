@@ -9,11 +9,13 @@ import type {
   CreateTransportPodPayload,
   TransportPod,
   TransportPodDeliveryStatus,
+  TransportPodPdfFallbackContext,
 } from '../types/transportPod.type'
 import type { TransportPodFormValues } from '../schemas/transportPod.schema'
 
-export function isPodLocked(pod: Pick<TransportPod, 'editable' | 'pdf_generated'>): boolean {
-  return !pod.editable || pod.pdf_generated
+/** Backend `editable` is the only lock. PDF generation does not lock the record. */
+export function isPodLocked(pod: Pick<TransportPod, 'editable'>): boolean {
+  return pod.editable === false
 }
 
 export function isPodDraft(pod: Pick<TransportPod, 'status' | 'finalized'>): boolean {
@@ -64,6 +66,32 @@ export function podFormToPayload(values: TransportPodFormValues): CreateTranspor
   }
 }
 
+export function withPodContainerId(
+  payload: CreateTransportPodPayload,
+  shipmentContainerId?: number | null
+): CreateTransportPodPayload {
+  if (shipmentContainerId == null) return payload
+  return { ...payload, shipment_container_id: shipmentContainerId }
+}
+
+export function findPodForContainer(
+  pods: TransportPod[] | undefined,
+  shipmentContainerId: number | null
+): TransportPod | null {
+  if (!pods?.length) return null
+  return (
+    pods.find((pod) => (pod.shipment_container_id ?? null) === shipmentContainerId) ?? null
+  )
+}
+
+export function historicalTripLevelPods(
+  pods: TransportPod[] | undefined,
+  seaContainer: boolean
+): TransportPod[] {
+  if (!seaContainer || !pods?.length) return []
+  return pods.filter((pod) => pod.shipment_container_id == null)
+}
+
 export function parseContentDispositionFilename(disposition?: string): string | null {
   if (!disposition) return null
   const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
@@ -78,8 +106,24 @@ export function parseContentDispositionFilename(disposition?: string): string | 
   return plainMatch?.[1] ?? null
 }
 
-export function buildPodPdfFallbackFilename(podNumber?: string | null): string {
-  return `pod-${podNumber ?? 'document'}.pdf`
+export function sanitizePodFilename(value: string): string {
+  const ascii = value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  const clean = ascii.replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^[._-]+|[._-]+$/g, '')
+  return clean || 'POD'
+}
+
+export function buildPodPdfFallbackFilename(
+  context: TransportPodPdfFallbackContext = {}
+): string {
+  const provided = context.downloadFilename?.trim()
+  if (provided) return provided.endsWith('.pdf') ? provided : `${provided}.pdf`
+  const client = sanitizePodFilename(context.clientName?.trim() || 'Shipment')
+  const container = context.containerNumber?.trim()
+  if (container) {
+    return `${client}_${sanitizePodFilename(container)}_POD.pdf`
+  }
+  const transaction = sanitizePodFilename(context.transactionNumber?.trim() || 'document')
+  return `${client}_${transaction}_POD.pdf`
 }
 
 export function triggerBlobDownload(blob: Blob, filename: string) {
@@ -139,4 +183,28 @@ export function firstValidationMessage(
     if (messages[0]) return messages[0]
   }
   return null
+}
+
+export function podClientName(pod?: Pick<TransportPod, 'client' | 'document'> | null): string | null {
+  return pod?.document?.client_name?.trim() || pod?.client?.name?.trim() || pod?.client?.name_ar?.trim() || null
+}
+
+export function podTransactionNumber(
+  pod?: Pick<TransportPod, 'shipment' | 'document'> | null
+): string | null {
+  return (
+    pod?.document?.transaction_number?.trim() ||
+    pod?.shipment?.transaction_number?.trim() ||
+    null
+  )
+}
+
+export function podContainerNumber(
+  pod?: Pick<TransportPod, 'container' | 'document'> | null
+): string | null {
+  return (
+    pod?.document?.container_number?.trim() ||
+    pod?.container?.container_number?.trim() ||
+    null
+  )
 }

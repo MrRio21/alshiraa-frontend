@@ -13,6 +13,7 @@ import { canShowRepresentativeQueue, isRepresentativeDepartmentOnlyUser } from '
 import { isAccountsDepartmentOnlyUser } from '@/features/finance/utils/accountsSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { UserAvatar } from '@/components/shared/UserAvatar'
+import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
 import { cn } from '@/lib/utils'
 
 export function Sidebar() {
@@ -113,7 +114,9 @@ export function Sidebar() {
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-white">{user?.name}</p>
-            <p className="truncate text-xs text-blue-300/50">{user?.email}</p>
+            <p className="truncate text-xs text-blue-300/50">
+              {getDepartmentDisplayName(user?.department)}
+            </p>
           </div>
         </NavLink>
         <button

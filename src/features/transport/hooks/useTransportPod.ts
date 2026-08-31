@@ -7,6 +7,8 @@ import type {
   CreateTransportPodPayload,
   FinalizeTransportPodPayload,
   TransportPod,
+  TransportPodMutationScope,
+  TransportPodPdfFallbackContext,
   UpdateTransportPodPayload,
 } from '../types/transportPod.type'
 import {
@@ -24,6 +26,25 @@ function shouldSkipPodMutationToast(error: unknown): boolean {
   )
 }
 
+function cachePod(
+  queryClient: ReturnType<typeof useQueryClient>,
+  tripId: number,
+  pod: TransportPod
+) {
+  const containerId = pod.shipment_container_id ?? null
+  queryClient.setQueryData(transportPodKeys.detail(tripId, containerId), pod)
+  queryClient.setQueryData<TransportPod[]>(transportPodKeys.list(tripId), (prev) => {
+    if (!prev) return [pod]
+    const index = prev.findIndex(
+      (row) => row.id === pod.id || (row.shipment_container_id ?? null) === containerId
+    )
+    if (index === -1) return [...prev, pod]
+    const next = [...prev]
+    next[index] = pod
+    return next
+  })
+}
+
 export function invalidateTransportPodQueries(
   queryClient: ReturnType<typeof useQueryClient>,
   tripId: number,
@@ -32,6 +53,7 @@ export function invalidateTransportPodQueries(
   queryClient.invalidateQueries({ queryKey: transportPodKeys.byTrip(tripId) })
   queryClient.invalidateQueries({ queryKey: transportTripKeys.detail(tripId) })
   queryClient.invalidateQueries({ queryKey: transportTripKeys.lists() })
+  queryClient.invalidateQueries({ queryKey: transportTripKeys.containers(tripId) })
   if (orderId) {
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.billingReadiness(orderId) })
@@ -42,12 +64,28 @@ export function invalidateTransportPodQueries(
   }
 }
 
-export function useTransportPod(tripId: number | undefined, enabled = true) {
+export function useTransportPods(tripId: number | undefined, enabled = true) {
   return useQuery({
-    queryKey: transportPodKeys.byTrip(tripId!),
+    queryKey: transportPodKeys.list(tripId!),
+    queryFn: () => transportPodService.listByTripId(tripId!),
+    enabled: enabled && tripId !== undefined && tripId > 0,
+    retry: (failureCount, error) => {
+      if (isPodNotFoundError(error)) return false
+      return failureCount < 1
+    },
+  })
+}
+
+export function useTransportPod(
+  tripId: number | undefined,
+  enabled = true,
+  shipmentContainerId?: number | null
+) {
+  return useQuery({
+    queryKey: transportPodKeys.detail(tripId!, shipmentContainerId),
     queryFn: async () => {
       try {
-        return await transportPodService.getByTripId(tripId!)
+        return await transportPodService.getByTripId(tripId!, shipmentContainerId)
       } catch (error) {
         if (isPodNotFoundError(error)) return null
         throw error
@@ -62,7 +100,9 @@ export function useTransportPod(tripId: number | undefined, enabled = true) {
 }
 
 function createPodMutationHook<TPayload>(
-  mutationFn: (args: { tripId: number; orderId?: number; data: TPayload }) => Promise<TransportPod>,
+  mutationFn: (
+    args: TransportPodMutationScope & { data: TPayload }
+  ) => Promise<TransportPod>,
   successMessage: string,
   errorFallback: string
 ) {
@@ -73,7 +113,7 @@ function createPodMutationHook<TPayload>(
       mutationFn,
       onSuccess: (pod, variables) => {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
-        queryClient.setQueryData(transportPodKeys.byTrip(variables.tripId), pod)
+        cachePod(queryClient, variables.tripId, pod)
         toast.success(successMessage)
       },
       onError: (error: unknown, variables) => {
@@ -88,31 +128,38 @@ function createPodMutationHook<TPayload>(
 }
 
 export const useCreateTransportPod = createPodMutationHook<CreateTransportPodPayload>(
-  ({ tripId, data }) => transportPodService.create(tripId, data),
+  ({ tripId, data, shipmentContainerId }) =>
+    transportPodService.create(tripId, data, shipmentContainerId),
   'تم إنشاء مسودة إثبات التسليم',
   'فشل إنشاء إثبات التسليم'
 )
 
 export const useUpdateTransportPod = createPodMutationHook<UpdateTransportPodPayload>(
-  ({ tripId, data }) => transportPodService.update(tripId, data),
-  'تم حفظ مسودة إثبات التسليم',
+  ({ tripId, data, shipmentContainerId }) =>
+    transportPodService.update(tripId, data, shipmentContainerId),
+  'تم حفظ بيانات إثبات التسليم',
   'فشل تحديث إثبات التسليم'
 )
 
 export const useFinalizeTransportPod = createPodMutationHook<FinalizeTransportPodPayload>(
-  ({ tripId, data }) => transportPodService.finalize(tripId, data),
-  'تم اعتماد إثبات التسليم',
+  ({ tripId, data, shipmentContainerId }) =>
+    transportPodService.finalize(tripId, data, shipmentContainerId),
+  'تم اعتماد إثبات التسليم للفوترة',
   'فشل اعتماد إثبات التسليم'
 )
 
 export function useUploadPodSignature() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ tripId, file }: { tripId: number; orderId?: number; file: File }) =>
-      transportPodService.uploadSignature(tripId, file),
+    mutationFn: ({
+      tripId,
+      file,
+      shipmentContainerId,
+    }: TransportPodMutationScope & { file: File }) =>
+      transportPodService.uploadSignature(tripId, file, shipmentContainerId),
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
-      queryClient.setQueryData(transportPodKeys.byTrip(variables.tripId), pod)
+      cachePod(queryClient, variables.tripId, pod)
       toast.success('تم رفع التوقيع')
     },
     onError: (error: unknown, variables) => {
@@ -128,11 +175,11 @@ export function useUploadPodSignature() {
 export function useDeletePodSignature() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ tripId }: { tripId: number; orderId?: number }) =>
-      transportPodService.deleteSignature(tripId),
+    mutationFn: ({ tripId, shipmentContainerId }: TransportPodMutationScope) =>
+      transportPodService.deleteSignature(tripId, shipmentContainerId),
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
-      queryClient.setQueryData(transportPodKeys.byTrip(variables.tripId), pod)
+      cachePod(queryClient, variables.tripId, pod)
       toast.success('تم حذف التوقيع')
     },
     onError: (error: unknown, variables) => {
@@ -148,11 +195,15 @@ export function useDeletePodSignature() {
 export function useUploadPodStamp() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ tripId, file }: { tripId: number; orderId?: number; file: File }) =>
-      transportPodService.uploadStamp(tripId, file),
+    mutationFn: ({
+      tripId,
+      file,
+      shipmentContainerId,
+    }: TransportPodMutationScope & { file: File }) =>
+      transportPodService.uploadStamp(tripId, file, shipmentContainerId),
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
-      queryClient.setQueryData(transportPodKeys.byTrip(variables.tripId), pod)
+      cachePod(queryClient, variables.tripId, pod)
       toast.success('تم رفع الختم')
     },
     onError: (error: unknown, variables) => {
@@ -168,11 +219,11 @@ export function useUploadPodStamp() {
 export function useDeletePodStamp() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ tripId }: { tripId: number; orderId?: number }) =>
-      transportPodService.deleteStamp(tripId),
+    mutationFn: ({ tripId, shipmentContainerId }: TransportPodMutationScope) =>
+      transportPodService.deleteStamp(tripId, shipmentContainerId),
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
-      queryClient.setQueryData(transportPodKeys.byTrip(variables.tripId), pod)
+      cachePod(queryClient, variables.tripId, pod)
       toast.success('تم حذف الختم')
     },
     onError: (error: unknown, variables) => {
@@ -188,12 +239,12 @@ export function useDeletePodStamp() {
 export function useGeneratePodPdf() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ tripId }: { tripId: number; orderId?: number }) =>
-      transportPodService.generatePdf(tripId),
+    mutationFn: ({ tripId, shipmentContainerId }: TransportPodMutationScope) =>
+      transportPodService.generatePdf(tripId, shipmentContainerId),
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
-      queryClient.setQueryData(transportPodKeys.byTrip(variables.tripId), pod)
-      toast.success('تم توليد ملف PDF وقفل إثبات التسليم')
+      cachePod(queryClient, variables.tripId, pod)
+      toast.success('تم تجهيز ملف PDF')
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
@@ -208,19 +259,19 @@ export function useGeneratePodPdf() {
 export function useRegeneratePodPdf() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ tripId }: { tripId: number; orderId?: number }) =>
-      transportPodService.regeneratePdf(tripId),
+    mutationFn: ({ tripId, shipmentContainerId }: TransportPodMutationScope) =>
+      transportPodService.regeneratePdf(tripId, shipmentContainerId),
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
-      queryClient.setQueryData(transportPodKeys.byTrip(variables.tripId), pod)
-      toast.success('تم إعادة توليد ملف PDF')
+      cachePod(queryClient, variables.tripId, pod)
+      toast.success('تم تحديث ملف PDF')
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إعادة توليد ملف PDF'))
+      toast.error(getErrorMessage(error, 'فشل تحديث ملف PDF'))
     },
   })
 }
@@ -229,12 +280,14 @@ export function useDownloadPodPdf() {
   return useMutation({
     mutationFn: async ({
       tripId,
-      podNumber,
-    }: {
-      tripId: number
-      podNumber?: string | null
-    }) => {
-      const result = await transportPodService.downloadPdf(tripId, podNumber)
+      shipmentContainerId,
+      fallback,
+    }: TransportPodMutationScope & { fallback?: TransportPodPdfFallbackContext }) => {
+      const result = await transportPodService.downloadPdf(
+        tripId,
+        fallback,
+        shipmentContainerId
+      )
       triggerBlobDownload(result.blob, result.filename)
     },
     onError: async (error: unknown) => {
@@ -248,12 +301,14 @@ export function useViewPodPdf() {
   return useMutation({
     mutationFn: async ({
       tripId,
-      podNumber,
-    }: {
-      tripId: number
-      podNumber?: string | null
-    }) => {
-      const result = await transportPodService.downloadPdf(tripId, podNumber)
+      shipmentContainerId,
+      fallback,
+    }: TransportPodMutationScope & { fallback?: TransportPodPdfFallbackContext }) => {
+      const result = await transportPodService.downloadPdf(
+        tripId,
+        fallback,
+        shipmentContainerId
+      )
       const opened = openBlobInNewTab(result.blob)
       if (!opened) {
         triggerBlobDownload(result.blob, result.filename)

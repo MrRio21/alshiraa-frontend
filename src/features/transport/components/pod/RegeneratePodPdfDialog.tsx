@@ -10,11 +10,13 @@ import { Button } from '@/components/ui/button'
 import { Loader2 } from 'lucide-react'
 import { useRegeneratePodPdf } from '../../hooks/useTransportPod'
 import type { TransportPod } from '../../types/transportPod.type'
+import { podContainerNumber } from '../../utils/transportPod.helpers'
 
 interface RegeneratePodPdfDialogProps {
   pod: TransportPod
   tripId: number
   orderId?: number
+  shipmentContainerId?: number | null
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -23,14 +25,20 @@ export function RegeneratePodPdfDialog({
   pod,
   tripId,
   orderId,
+  shipmentContainerId,
   open,
   onOpenChange,
 }: RegeneratePodPdfDialogProps) {
   const { mutate, isPending } = useRegeneratePodPdf()
+  const containerNumber = podContainerNumber(pod)
 
   const handleConfirm = () => {
     mutate(
-      { tripId, orderId },
+      {
+        tripId,
+        orderId,
+        shipmentContainerId: shipmentContainerId ?? pod.shipment_container_id,
+      },
       {
         onSuccess: () => onOpenChange(false),
       }
@@ -41,18 +49,27 @@ export function RegeneratePodPdfDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent dir="rtl">
         <DialogHeader>
-          <DialogTitle>إعادة توليد ملف PDF</DialogTitle>
+          <DialogTitle>تنزيل POD</DialogTitle>
           <DialogDescription className="text-right leading-relaxed">
-            سيتم استبدال ملف PDF الحالي بنسخة محدّثة. يبقى إثبات التسليم مقفلاً ولا يمكن تعديل
-            بياناته.
+            سيتم تجهيز ملف PDF من أحدث بيانات إثبات التسليم. يمكن تعديل الإثبات بعد التنزيل.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-          POD{' '}
-          <span dir="ltr" className="font-mono">
-            {pod.pod_number}
-          </span>
+        <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm space-y-1">
+          <p>
+            POD{' '}
+            <span dir="ltr" className="font-mono">
+              {pod.pod_number}
+            </span>
+          </p>
+          {containerNumber ? (
+            <p>
+              الحاوية{' '}
+              <span dir="ltr" className="font-mono">
+                {containerNumber}
+              </span>
+            </p>
+          ) : null}
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
@@ -63,10 +80,10 @@ export function RegeneratePodPdfDialog({
             {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin ml-2" />
-                جارٍ إعادة التوليد...
+                جارٍ التجهيز...
               </>
             ) : (
-              'إعادة توليد ملف PDF'
+              'تنزيل POD'
             )}
           </Button>
         </DialogFooter>

@@ -4,7 +4,11 @@ import {
   getTransportPodRecordStatusLabel,
 } from '../../constants/transportPod.constants'
 import type { TransportPod } from '../../types/transportPod.type'
-import { countPodEvidence, isPodFinalized } from '../../utils/transportPod.helpers'
+import {
+  countPodEvidence,
+  isPodFinalized,
+  podContainerNumber,
+} from '../../utils/transportPod.helpers'
 
 interface DetailRowProps {
   label: string
@@ -25,15 +29,28 @@ function DetailRow({ label, value, ltr = false }: DetailRowProps) {
 
 interface TransportPodDetailsProps {
   pod: TransportPod
+  showContainer?: boolean
 }
 
-export function TransportPodDetails({ pod }: TransportPodDetailsProps) {
+export function TransportPodDetails({ pod, showContainer = false }: TransportPodDetailsProps) {
   const evidenceCount = countPodEvidence(pod)
+  const containerNumber = podContainerNumber(pod)
+  const containerSizeType = [pod.container?.container_size, pod.container?.container_type]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <DetailRow label="رقم إثبات التسليم" value={pod.pod_number} ltr />
+        {showContainer && (
+          <>
+            <DetailRow label="رقم الحاوية" value={containerNumber || '—'} ltr />
+            {containerSizeType ? (
+              <DetailRow label="حجم / نوع الحاوية" value={containerSizeType} />
+            ) : null}
+          </>
+        )}
         <DetailRow
           label="حالة الإثبات"
           value={pod.status_label || getTransportPodRecordStatusLabel(pod.status)}

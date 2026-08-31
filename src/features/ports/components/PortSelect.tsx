@@ -10,6 +10,17 @@ interface PortSelectProps {
   className?: string
 }
 
+function portLabel(port: {
+  name_ar?: string | null
+  name?: string | null
+  name_en?: string | null
+  code?: string | null
+  id: number
+}): string {
+  const name = port.name_ar?.trim() || port.name?.trim() || port.name_en?.trim() || `#${port.id}`
+  return port.code ? `${name} (${port.code})` : name
+}
+
 /** Simple reusable port picker backed by GET /ports. */
 export function PortSelect({
   value,
@@ -19,8 +30,16 @@ export function PortSelect({
   emptyLabel = '— اختر الميناء —',
   className = 'input w-full',
 }: PortSelectProps) {
-  const { data, isLoading } = usePorts({ per_page: 100, status: 'active' })
+  const { data, isLoading, error } = usePorts({ per_page: 200, status: 'active' })
   const ports = getPaginatedItems(data)
+
+  if (error) {
+    return (
+      <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+        تعذر تحميل الموانئ. تأكد من صلاحية عرض الموانئ أو إنشاء الشحنات.
+      </p>
+    )
+  }
 
   return (
     <select
@@ -32,11 +51,17 @@ export function PortSelect({
         onChange(raw === '' ? null : Number(raw))
       }}
     >
-      {(allowEmpty || value == null) && <option value="">{emptyLabel}</option>}
+      {(allowEmpty || value == null) && (
+        <option value="">{isLoading ? 'جارٍ تحميل الموانئ...' : emptyLabel}</option>
+      )}
+      {!isLoading && ports.length === 0 && (
+        <option value="" disabled>
+          لا توجد موانئ نشطة
+        </option>
+      )}
       {ports.map((port) => (
         <option key={port.id} value={port.id}>
-          {port.name_ar}
-          {port.code ? ` (${port.code})` : ''}
+          {portLabel(port)}
         </option>
       ))}
     </select>

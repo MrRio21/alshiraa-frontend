@@ -78,8 +78,8 @@ export function TransportTripFleetAssignment({
 
   const handleVehicleChange = (id: number | null, vehicle?: TransportVehicle | null) => {
     const nextSuggested = vehicle?.default_driver_id ?? null
-    setDriverTouched(false)
     onVehicleChange(id)
+    if (driverTouched) return
     if (nextSuggested != null) {
       onDriverChange(nextSuggested)
     }

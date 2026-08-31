@@ -1,18 +1,23 @@
 import type { ReactNode } from 'react'
+import type {
+  CargoForm,
+  Shipment,
+  ShipmentContainer,
+  ShipmentMode,
+} from '@/features/shipments/types/shipment.type'
 import {
   CARGO_FORM_LABELS,
   SHIPMENT_MODE_LABELS,
-  formatQty,
 } from '@/features/shipments/utils/shipmentLabels'
-import type { CargoForm, ShipmentMode } from '@/features/shipments/types/shipment.type'
-import {
-  formatCargoQuantity,
-  workQueuePartyName,
-} from '../../utils/transportWorkQueue.helpers'
-import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
+import { workQueuePartyName } from '../../utils/transportWorkQueue.helpers'
+import type {
+  TransportWorkQueueContainer,
+  TransportWorkQueueItem,
+} from '../../types/transportWorkQueue.type'
 
 interface ShipmentOrderContextCardProps {
   item: TransportWorkQueueItem
+  shipment?: Shipment | null
 }
 
 function modeLabel(mode?: string | null): string | null {
@@ -25,71 +30,136 @@ function cargoFormLabel(form?: string | null): string | null {
   return CARGO_FORM_LABELS[form as CargoForm] ?? form
 }
 
-function ContextItem({ label, value }: { label: string; value: ReactNode }) {
+function Ltr({ children }: { children: string }) {
   return (
-    <div className="min-w-0">
-      <p className="text-[11px] text-slate-400">{label}</p>
-      <div className="mt-0.5 text-sm text-slate-700 break-words">{value || '—'}</div>
-    </div>
+    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
+      {children}
+    </span>
   )
 }
 
-export function ShipmentOrderContextCard({ item }: ShipmentOrderContextCardProps) {
-  const cargoSummary = formatCargoQuantity(item)
-  const containers = item.cargo.containers ?? []
-  const containerNumbers = containers
-    .map((container) => container.container_number)
+function containerMeta(
+  container: Pick<TransportWorkQueueContainer, 'container_size' | 'container_type'>
+): string | null {
+  const size = container.container_size != null ? String(container.container_size).trim() : ''
+  const type = container.container_type?.trim() ?? ''
+  const meta = [size, type].filter(Boolean).join('')
+  return meta || null
+}
+
+function toIdentityContainers(
+  cargoContainers: TransportWorkQueueContainer[] | null | undefined,
+  shipmentContainers: ShipmentContainer[] | undefined
+): Array<{ key: string; number: string; meta: string | null }> {
+  const source =
+    cargoContainers && cargoContainers.length > 0
+      ? cargoContainers
+      : (shipmentContainers ?? []).map((container) => ({
+          id: container.id,
+          container_number: container.container_number,
+          container_size: container.container_size,
+          container_type: container.container_type,
+        }))
+
+  return source.flatMap((container, index) => {
+    const number = container.container_number?.trim()
+    if (!number) return []
+    return [
+      {
+        key: String(container.id ?? `${number}-${index}`),
+        number,
+        meta: containerMeta(container),
+      },
+    ]
+  })
+}
+
+export function ShipmentOrderContextCard({ item, shipment }: ShipmentOrderContextCardProps) {
+  const client = workQueuePartyName(item.client)
+  const subClient = item.sub_client ? workQueuePartyName(item.sub_client) : null
+  const mode = modeLabel(item.shipment_mode ?? shipment?.shipment_mode)
+  const cargoForm = cargoFormLabel(item.cargo_form ?? shipment?.cargo_form)
+  const partyLine = [client !== '—' ? client : null, subClient && subClient !== '—' ? subClient : null]
     .filter(Boolean)
+    .join(' · ')
+  const typeLine = [mode, cargoForm].filter(Boolean).join(' • ')
+  const blNumber = item.bl_number?.trim() || shipment?.bl_number?.trim() || ''
+  const bayanNumber = item.bayan_number?.trim() || shipment?.bayan_number?.trim() || ''
+  const isContainerCargo =
+    item.cargo.is_container_cargo ||
+    ((item.shipment_mode ?? shipment?.shipment_mode) === 'sea' &&
+      (item.cargo_form ?? shipment?.cargo_form) === 'container')
+  const containers = isContainerCargo
+    ? toIdentityContainers(item.cargo.containers, shipment?.containers)
+    : []
+  const containerCount = isContainerCargo
+    ? item.cargo.containers_count || shipment?.containers_count || containers.length
+    : 0
 
   return (
-    <section className="card overflow-hidden">
-      <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
-        <p className="text-xs text-slate-500">الشحنة</p>
-        <p className="text-lg font-bold tracking-wide text-slate-900" dir="ltr">
-          {item.transaction_number || `#${item.shipment_id}`}
+    <section className="min-w-0 border-b border-slate-200/80 pb-3" aria-label="بيانات الشحنة">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+        <p className="font-mono text-xl font-bold leading-tight tracking-wide text-slate-900">
+          <Ltr>{item.transaction_number || shipment?.transaction_number || `#${item.shipment_id}`}</Ltr>
+        </p>
+        <p className="text-sm font-semibold text-slate-800">
+          {[partyLine || null, typeLine || null].filter(Boolean).join(' · ')}
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <ContextItem label="العميل" value={workQueuePartyName(item.client)} />
-        <ContextItem label="العميل الفرعي" value={workQueuePartyName(item.sub_client)} />
-        <ContextItem
-          label="بوليصة الشحن"
-          value={item.bl_number ? <span dir="ltr">{item.bl_number}</span> : null}
-        />
-        <ContextItem
-          label="رقم البيان"
-          value={item.bayan_number ? <span dir="ltr">{item.bayan_number}</span> : null}
-        />
-        <ContextItem label="وسيلة الشحن" value={modeLabel(item.shipment_mode)} />
-        <ContextItem label="شكل البضاعة" value={cargoFormLabel(item.cargo_form)} />
-        {!item.cargo.is_container_cargo && (
-          <>
-            <ContextItem
-              label="الوزن القائم"
-              value={
-                item.cargo.gross_weight != null && item.cargo.gross_weight !== ''
-                  ? `${formatQty(item.cargo.gross_weight)} كجم`
-                  : null
-              }
-            />
-            <ContextItem
-              label="عدد الطرود"
-              value={
-                item.cargo.packages_count != null ? formatQty(item.cargo.packages_count) : null
-              }
-            />
-          </>
-        )}
-        {cargoSummary && <ContextItem label="الكمية" value={cargoSummary} />}
-        {item.cargo.is_container_cargo && containerNumbers.length > 0 && (
-          <div className="sm:col-span-2 lg:col-span-3">
-            <p className="text-[11px] text-slate-400">الحاويات</p>
-            <p className="mt-0.5 text-sm text-slate-700" dir="ltr">
-              {containerNumbers.join(' · ')}
-            </p>
-          </div>
-        )}
+
+      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+        {blNumber ? (
+          <IdentityValue label="رقم البوليصة">
+            <Ltr>{blNumber}</Ltr>
+          </IdentityValue>
+        ) : null}
+        {bayanNumber ? (
+          <IdentityValue label="رقم البيان">
+            <Ltr>{bayanNumber}</Ltr>
+          </IdentityValue>
+        ) : null}
+        {isContainerCargo ? (
+          <IdentityValue label="عدد الحاويات">{containerCount.toLocaleString('ar-SA')}</IdentityValue>
+        ) : null}
       </div>
+
+      {isContainerCargo && containers.length > 0 ? (
+        <div className="mt-1.5">
+          <p className="text-sm font-semibold text-slate-800">
+            الحاويات — {containerCount.toLocaleString('ar-SA')}
+          </p>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {containers.map((container) => (
+              <li
+                key={container.key}
+                className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-sm font-semibold leading-6 text-slate-900"
+              >
+                <Ltr>{container.number}</Ltr>
+                {container.meta ? (
+                  <span className="mr-1 font-sans text-xs font-medium text-slate-600">
+                    · {container.meta}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
+  )
+}
+
+function IdentityValue({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <p className="text-sm font-semibold text-slate-900">
+      <span className="ml-1 font-medium text-slate-600">{label}:</span>
+      {children}
+    </p>
   )
 }

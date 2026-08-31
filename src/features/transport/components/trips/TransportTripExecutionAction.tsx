@@ -14,7 +14,6 @@ import { toDatetimeLocalValue } from '../../utils/transportOrder.helpers'
 import {
   canTransitionTrip,
   datetimeLocalToIso,
-  isPickupPort,
   latestTripExecutionTimestamp,
   nowDatetimeLocal,
 } from '../../utils/transportTrip.helpers'
@@ -35,15 +34,12 @@ export function TransportTripExecutionAction({
   const [occurredLocal, setOccurredLocal] = useState(nowDatetimeLocal)
   const [fieldError, setFieldError] = useState<string | null>(null)
 
-  const pickupIsPort = isPickupPort(trip)
   const gate = canTransitionTrip(trip, seaContainer)
   const previousStamp = latestTripExecutionTimestamp(trip)
   const maxOccurred = nowDatetimeLocal()
   const minCandidate = previousStamp ? toDatetimeLocalValue(previousStamp) : ''
   const minOccurred = minCandidate && minCandidate <= maxOccurred ? minCandidate : undefined
-  const actionLabel = gate.next
-    ? getTripTransitionActionLabel(gate.next, { pickupIsPort })
-    : null
+  const actionLabel = gate.next ? getTripTransitionActionLabel(gate.next) : null
 
   if (trip.status === 'cancelled' || trip.status === 'completed') {
     return null

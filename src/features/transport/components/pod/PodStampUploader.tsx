@@ -12,6 +12,7 @@ import { PodAttachmentPreview } from './PodAttachmentPreview'
 interface PodStampUploaderProps {
   tripId: number
   orderId?: number
+  shipmentContainerId?: number | null
   stamp: TransportPodEvidenceFile | null | undefined
   disabled?: boolean
 }
@@ -19,6 +20,7 @@ interface PodStampUploaderProps {
 export function PodStampUploader({
   tripId,
   orderId,
+  shipmentContainerId,
   stamp,
   disabled = false,
 }: PodStampUploaderProps) {
@@ -52,7 +54,7 @@ export function PodStampUploader({
     setPreviewUrl(nextPreview)
 
     upload(
-      { tripId, orderId, file },
+      { tripId, orderId, shipmentContainerId, file },
       {
         onSettled: () => {
           URL.revokeObjectURL(nextPreview)
@@ -64,7 +66,7 @@ export function PodStampUploader({
 
   const handleRemove = () => {
     if (!window.confirm('هل تريد حذف ختم المستلم؟')) return
-    remove({ tripId, orderId })
+    remove({ tripId, orderId, shipmentContainerId })
   }
 
   const pendingPreview = useMemo(() => previewUrl, [previewUrl])

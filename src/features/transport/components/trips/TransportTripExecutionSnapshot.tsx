@@ -7,7 +7,6 @@ import {
   formatDepartureDelay,
   formatDriverLabel,
   formatVehicleLabel,
-  isPickupPort,
   tripContainerLabel,
 } from '../../utils/transportTrip.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
@@ -64,7 +63,6 @@ export function TransportTripExecutionSnapshot({
   const pickupUrl = mapsHref(trip.pickup?.location_url ?? order?.pickup?.location_url)
   const deliveryUrl = mapsHref(trip.delivery?.location_url ?? order?.delivery?.location_url)
   const delay = formatDepartureDelay(trip.departure_delay_minutes)
-  const portPickup = isPickupPort(trip)
   const containers = trip.containers ?? []
   const cargoLabel = seaContainer
     ? containers.length > 0
@@ -180,7 +178,7 @@ export function TransportTripExecutionSnapshot({
           hint="من قائمة عمل النقل"
         />
         <Fact
-          label={portPickup ? 'الخروج الفعلي من الميناء' : 'الخروج الفعلي من موقع الاستلام'}
+          label="وقت بدء الشحنة في الطريق / وقت المغادرة الفعلي"
           value={formatTransportDateTime(trip.port_exited_at)}
           hint="من تنفيذ الرحلة"
         />

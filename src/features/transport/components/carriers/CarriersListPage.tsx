@@ -22,13 +22,13 @@ export function CarriersListPage() {
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState('all')
 
   const { data, isLoading, error } = useTransportCarriers({
     page,
     per_page: 10,
     search: search || undefined,
-    status: status || undefined,
+    status,
   })
   const { mutate: updateCarrier } = useUpdateTransportCarrier()
   const { mutate: deleteCarrier } = useDeleteTransportCarrier()

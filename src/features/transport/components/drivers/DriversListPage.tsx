@@ -29,7 +29,7 @@ export function DriversListPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [driverType, setDriverType] = useState<string>('')
-  const [status, setStatus] = useState<string>('')
+  const [status, setStatus] = useState<string>('all')
   const [carrierId, setCarrierId] = useState<string>('')
 
   const { data: carriersData } = useTransportCarriers({ per_page: 200, status: 'active' })
@@ -40,7 +40,7 @@ export function DriversListPage() {
     per_page: 10,
     search: search || undefined,
     driver_type: driverType === '' ? undefined : (driverType as TransportDriverType),
-    status: status || undefined,
+    status: status || 'all',
     carrier_id: carrierId === '' ? undefined : Number(carrierId),
   })
   const { mutate: updateDriver } = useUpdateTransportDriver()

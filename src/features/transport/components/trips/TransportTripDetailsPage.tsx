@@ -20,7 +20,7 @@ import { TransportTripExecutionTimeline } from './TransportTripExecutionTimeline
 import { TransportPodSection } from '../pod/TransportPodSection'
 import { TransportPodSummaryCard } from '../pod/TransportPodSummaryCard'
 import { TransportExpensesSection } from '../expenses/TransportExpensesSection'
-import { useTransportPod } from '../../hooks/useTransportPod'
+import { useTransportPod, useTransportPods } from '../../hooks/useTransportPod'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import {
   isPickupPort,
@@ -30,7 +30,6 @@ import {
   isTripCargoMutable,
   isTripExecutionStarted,
   resolveTripExpectedDeparture,
-  tripAllowsPodDraft,
 } from '../../utils/transportTrip.helpers'
 import { getTransportTripStatusLabel, TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
 import { TRANSPORT_POD_PERMISSIONS } from '../../constants/transportPod.constants'
@@ -192,7 +191,11 @@ export function TransportTripDetailsPage() {
             expectedDepartureAt={expectedDepartureAt}
           />
           <Can permission={TRANSPORT_POD_PERMISSIONS.show}>
-            <TripPodLifecycleSummary trip={trip} onOpenWorkspace={() => setTab('pod')} />
+            <TripPodLifecycleSummary
+              trip={trip}
+              seaContainer={seaContainer}
+              onOpenWorkspace={() => setTab('pod')}
+            />
           </Can>
           <TransportTripExecutionAction
             key={`${trip.id}-${trip.status}`}
@@ -262,7 +265,7 @@ export function TransportTripDetailsPage() {
             </div>
           }
         >
-          <TransportPodSection trip={trip} enabled />
+          <TransportPodSection trip={trip} seaContainer={seaContainer} enabled />
         </Can>
       )}
 
@@ -288,16 +291,22 @@ export function TransportTripDetailsPage() {
 
 function TripPodLifecycleSummary({
   trip,
+  seaContainer,
   onOpenWorkspace,
 }: {
   trip: TransportTrip
+  seaContainer: boolean
   onOpenWorkspace: () => void
 }) {
-  const { data: pod } = useTransportPod(trip.id, tripAllowsPodDraft(trip.status))
+  const enabled = trip.status !== 'cancelled'
+  const listQuery = useTransportPods(trip.id, enabled && seaContainer)
+  const detailQuery = useTransportPod(trip.id, enabled && !seaContainer)
   return (
     <TransportPodSummaryCard
       trip={trip}
-      pod={pod}
+      pod={detailQuery.data}
+      pods={listQuery.data}
+      seaContainer={seaContainer}
       compact
       onOpenWorkspace={onOpenWorkspace}
     />

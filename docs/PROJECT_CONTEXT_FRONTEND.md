@@ -103,7 +103,8 @@ Interceptor يفك `{ success, data, message, errors }` تلقائياً.
 
 **Postman reference:** `C:\Users\Rio\Herd\logistics\LogisticsFlowERP.postman_collection.json`  
 **Transport Backend handoff:** `C:\Users\Rio\Herd\logistics\docs\TRANSPORT_MODULE.md`  
-**Transport Frontend doc:** `docs/TRANSPORT_FRONTEND.md`
+**Transport current source:** `docs/TRANSPORT_CURRENT_SOURCE.md`  
+**Transport Frontend doc:** `docs/TRANSPORT_FRONTEND.md` — SUPERSEDED / HISTORICAL. Do not use for current Transport implementation.
 
 ---
 
@@ -120,7 +121,7 @@ Interceptor يفك `{ success, data, message, errors }` تلقائياً.
 | master-data pages (suppliers, shipping-lines, freight-forwarders, shipment-statuses) | Service only — UI shell |
 | users, roles, permissions | Routed with permission guards (Admin hub) |
 | customs | Hub (navigation cards) |
-| transport | **Fully integrated (Frontend V1)** — see `docs/TRANSPORT_FRONTEND.md` |
+| transport | Current V1 flow — see `docs/TRANSPORT_CURRENT_SOURCE.md`. `docs/TRANSPORT_FRONTEND.md` is historical. |
 | finance, tasks, daily-updates, container-extension | Stub |
 | notifications | Orphan (no route) |
 | dashboard KPI widgets | Partial — hooks exist, UI not routed |

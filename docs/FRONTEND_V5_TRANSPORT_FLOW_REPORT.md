@@ -1,5 +1,15 @@
 # Frontend V5 Transport Operational Flow Report
 
+> **SUPERSEDED / HISTORICAL — DO NOT USE FOR CURRENT TRANSPORT IMPLEMENTATION**
+>
+> Current source of truth: `docs/TRANSPORT_CURRENT_SOURCE.md`  
+> Backend: `docs/TRANSPORT_V1_CURRENT_FLOW.md`  
+> Transport Requests are retired. Do not implement from this document.
+
+> Logistics Flow ERP — Transport Request → Order → Trip → POD → Expenses → Cost Summary → Billing Readiness  
+> Date: 2026-08-07  
+> Scope: Transport Master Data + Operational Flow only. **No Yard / Finance Invoice / GPS / Notifications / Driver Mobile.**
+
 > Logistics Flow ERP — Transport Request → Order → Trip → POD → Expenses → Cost Summary → Billing Readiness  
 > Date: 2026-08-07  
 > Scope: Transport Master Data + Operational Flow only. **No Yard / Finance Invoice / GPS / Notifications / Driver Mobile.**

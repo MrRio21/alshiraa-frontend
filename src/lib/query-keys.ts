@@ -179,7 +179,6 @@ export const transportVehicleKeys = {
 }
 export const transportLocationKeys = createQueryKeys('transport-locations')
 
-export const transportRequestKeys = createQueryKeys('transport-requests')
 export const transportWorkQueueKeys = createQueryKeys('transport-work-queue')
 
 export const transportOrderKeys = {
@@ -200,7 +199,11 @@ export const transportTripKeys = {
 
 export const transportPodKeys = {
   all: ['transport-pod'] as const,
+  /** Prefix: invalidating this refreshes list + per-container details for the trip. */
   byTrip: (tripId: number) => ['transport-pod', 'trip', tripId] as const,
+  list: (tripId: number) => ['transport-pod', 'trip', tripId, 'list'] as const,
+  detail: (tripId: number, containerId?: number | null) =>
+    ['transport-pod', 'trip', tripId, 'detail', containerId ?? 'trip'] as const,
 }
 
 export const transportExpenseKeys = {

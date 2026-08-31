@@ -46,18 +46,18 @@ function InvoiceBadge({ type }: { type: number }) {
   )
 }
 
-type StatusFilter = '' | 'active' | 'inactive'
+type StatusFilter = 'all' | 'active' | 'inactive'
 
 export function ClientsListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const { data, isLoading, error } = useClients({
     page,
     per_page: 10,
     search: search || undefined,
-    status: statusFilter || undefined,
+    status: statusFilter,
   })
   const { mutate: deleteClient } = useDeleteClient()
 
@@ -162,7 +162,7 @@ export function ClientsListPage() {
             setPage(1)
           }}
         >
-          <option value="">كل الحالات</option>
+          <option value="all">كل الحالات</option>
           <option value="active">نشط</option>
           <option value="inactive">غير نشط</option>
         </select>

@@ -4,6 +4,8 @@ import {
   getExecutableNextStatus,
   getTransportTripStatusLabel,
   getTripTransitionActionLabel,
+  isRetiredTripStatus,
+  toActiveTripFlowStatus,
   TRANSPORT_TRIP_STATUS_FLOW,
 } from '../../constants/transportTrip.constants'
 import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
@@ -16,18 +18,12 @@ interface TransportTripExecutionTimelineProps {
 
 const TIMESTAMP_BY_STATUS: Partial<Record<TransportTripStatus, keyof TransportTrip>> = {
   heading_to_pickup: 'actual_start_at',
-  at_pickup: 'port_arrived_at',
-  loaded: 'loaded_at',
-  port_exited: 'port_exited_at',
-  arrived: 'arrived_at',
+  in_transit: 'port_exited_at',
   delivered: 'delivered_at',
   completed: 'completed_at',
 }
 
 function timestampFor(trip: TransportTrip, status: TransportTripStatus): string | null {
-  if (status === 'at_pickup') {
-    return trip.port_arrived_at || trip.actual_arrival_pickup_at || null
-  }
   const key = TIMESTAMP_BY_STATUS[status]
   if (!key) return null
   const value = trip[key]
@@ -37,23 +33,42 @@ function timestampFor(trip: TransportTrip, status: TransportTripStatus): string 
 const EXECUTION_STAMP_ROWS: Array<{
   status: TransportTripStatus
   label: string
-  portLabel?: string
 }> = [
   { status: 'heading_to_pickup', label: 'البدء الفعلي' },
-  { status: 'at_pickup', label: 'الوصول لموقع الاستلام' },
-  { status: 'loaded', label: 'التحميل' },
-  { status: 'port_exited', label: 'الخروج من موقع الاستلام', portLabel: 'الخروج من الميناء' },
-  { status: 'arrived', label: 'الوصول لموقع التسليم' },
+  { status: 'in_transit', label: 'وقت بدء الشحنة في الطريق / وقت المغادرة الفعلي' },
   { status: 'delivered', label: 'التسليم' },
-  { status: 'completed', label: 'اكتمال الرحلة' },
+  { status: 'completed', label: 'اكتمال النقل' },
 ]
+
+function historicalStampRows(
+  trip: TransportTrip
+): Array<{ key: string; label: string; value: string }> {
+  const pickupArrival = trip.port_arrived_at || trip.actual_arrival_pickup_at
+  const rows: Array<{ key: string; label: string; value: string }> = []
+  if (pickupArrival) {
+    rows.push({ key: 'pickup_arrival', label: 'الوصول لموقع الاستلام', value: pickupArrival })
+  }
+  if (trip.loaded_at) {
+    rows.push({ key: 'loaded_at', label: 'التحميل', value: trip.loaded_at })
+  }
+  if (trip.arrived_at) {
+    rows.push({ key: 'arrived_at', label: 'الوصول لموقع التسليم', value: trip.arrived_at })
+  }
+  return rows
+}
 
 export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionTimelineProps) {
   const pickupIsPort = isPickupPort(trip)
-  const currentIndex = TRANSPORT_TRIP_STATUS_FLOW.indexOf(trip.status)
+  const flowStatus = toActiveTripFlowStatus(trip.status)
+  const currentIndex = flowStatus ? TRANSPORT_TRIP_STATUS_FLOW.indexOf(flowStatus) : -1
   const cancelled = trip.status === 'cancelled'
   const nextStatus = cancelled ? null : getExecutableNextStatus(trip.status)
   const nextIndex = nextStatus ? TRANSPORT_TRIP_STATUS_FLOW.indexOf(nextStatus) : -1
+  const historical = isRetiredTripStatus(trip.status)
+  const planning =
+    !cancelled && (flowStatus === 'planned' || trip.status === 'planned' || trip.status === 'assigned')
+
+  const historicalStamps = historicalStampRows(trip)
 
   return (
     <section className="card p-4 sm:p-5">
@@ -63,21 +78,27 @@ export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionT
           <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">
             الرحلة ملغاة
           </span>
-        ) : trip.status !== 'planned' && trip.status !== 'assigned' ? (
-          <span className="rounded-full bg-navy-100 px-2.5 py-0.5 text-xs font-medium text-navy-800">
-            الرحلة قيد التنفيذ
-          </span>
-        ) : (
+        ) : planning ? (
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
             مرحلة التخطيط
+          </span>
+        ) : (
+          <span className="rounded-full bg-navy-100 px-2.5 py-0.5 text-xs font-medium text-navy-800">
+            الرحلة قيد التنفيذ
           </span>
         )}
       </div>
 
+      {historical ? (
+        <p className="mb-3 text-xs text-slate-500">
+          حالة تاريخية: {getTransportTripStatusLabel(trip.status, { pickupIsPort })}
+        </p>
+      ) : null}
+
       <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {TRANSPORT_TRIP_STATUS_FLOW.map((status, index) => {
           const done = !cancelled && currentIndex >= 0 && index < currentIndex
-          const current = !cancelled && status === trip.status
+          const current = !cancelled && flowStatus === status
           const upcoming = !cancelled && index === nextIndex
           const stamp = timestampFor(trip, status)
           return (
@@ -110,7 +131,7 @@ export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionT
                     current ? 'text-navy-900' : 'text-slate-800'
                   )}
                 >
-                  {getTransportTripStatusLabel(status, { pickupIsPort })}
+                  {getTransportTripStatusLabel(status)}
                 </p>
                 {stamp ? (
                   <p className="mt-0.5 text-[11px] text-slate-500" dir="ltr">
@@ -120,7 +141,7 @@ export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionT
                   <p className="mt-0.5 text-[11px] text-navy-700">المرحلة الحالية</p>
                 ) : upcoming ? (
                   <p className="mt-0.5 text-[11px] text-navy-700">
-                    التالي: {getTripTransitionActionLabel(nextStatus!, { pickupIsPort })}
+                    التالي: {getTripTransitionActionLabel(nextStatus!)}
                   </p>
                 ) : null}
               </div>
@@ -129,20 +150,26 @@ export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionT
         })}
       </ol>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-4">
         {EXECUTION_STAMP_ROWS.map((row) => {
           const stamp = timestampFor(trip, row.status)
           return (
             <div key={row.status}>
-              <dt className="text-[11px] text-slate-400">
-                {pickupIsPort && row.portLabel ? row.portLabel : row.label}
-              </dt>
+              <dt className="text-[11px] text-slate-400">{row.label}</dt>
               <dd className="mt-0.5 text-xs font-medium text-slate-800" dir="ltr">
                 {stamp ? formatTransportDateTime(stamp) : '—'}
               </dd>
             </div>
           )
         })}
+        {historicalStamps.map((row) => (
+          <div key={row.key}>
+            <dt className="text-[11px] text-slate-400">{row.label}</dt>
+            <dd className="mt-0.5 text-xs font-medium text-slate-800" dir="ltr">
+              {formatTransportDateTime(row.value)}
+            </dd>
+          </div>
+        ))}
       </dl>
     </section>
   )

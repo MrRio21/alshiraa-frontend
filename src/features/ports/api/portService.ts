@@ -17,8 +17,13 @@ export const portService = {
     return normalizePaginatedResponse(res.data)
   },
 
-  getById: async (id: number): Promise<Port> => {
-    const res = await axiosInstance.get<Port>(`/ports/${id}`)
+  getById: async (
+    id: number,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<Port> => {
+    const res = await axiosInstance.get<Port>(`/ports/${id}`, {
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+    })
     return res.data
   },
 

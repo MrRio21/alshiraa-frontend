@@ -6,6 +6,7 @@ import { useTransportVehicle } from '../../hooks/useTransportVehicles'
 import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
 import {
   formatVehiclePlate,
+  formatVehicleDefaultDriverName,
   getTransportVehicleOwnershipLabel,
 } from '../../utils/transportEnums'
 
@@ -69,6 +70,20 @@ export function VehicleDetailPage() {
           <h2 className="font-semibold text-slate-800">المعلومات الأساسية</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <DetailRow
+            label="المركبة:"
+            value={
+              <span dir="ltr" className="font-mono">
+                {vehicle.vehicle_code}
+              </span>
+            }
+          />
+          <DetailRow
+            label="اللوحة:"
+            value={
+              <span dir="ltr">{formatVehiclePlate(vehicle)}</span>
+            }
+          />
           <DetailRow label="نوع المركبة:" value={vehicle.vehicle_type ?? '—'} />
           <DetailRow
             label="الملكية:"
@@ -83,6 +98,10 @@ export function VehicleDetailPage() {
           <DetailRow
             label="الحالة:"
             value={<TransportEntityStatusBadge isActive={vehicle.is_active} />}
+          />
+          <DetailRow
+            label="السائق الافتراضي:"
+            value={formatVehicleDefaultDriverName(vehicle.default_driver)}
           />
         </div>
       </div>

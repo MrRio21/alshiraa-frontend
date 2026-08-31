@@ -31,6 +31,14 @@ export interface TransportPodShipmentSummary {
   shipment_number?: string | null
   transaction_number?: string | null
   bl_number?: string | null
+  bayan_number?: string | null
+}
+
+export interface TransportPodContainerSummary {
+  id: number
+  container_number?: string | null
+  container_size?: string | null
+  container_type?: string | null
 }
 
 export interface TransportPodUserSummary {
@@ -43,13 +51,43 @@ export interface TransportPodEvidenceFile {
   url: string | null
 }
 
+/** Backend document payload. Transport/customer price is never included. */
+export interface TransportPodDocument {
+  company_name?: string | null
+  company_phone?: string | null
+  company_email?: string | null
+  transaction_number?: string | null
+  client_name?: string | null
+  bl_number?: string | null
+  bayan_number?: string | null
+  container_number?: string | null
+  trip_number?: string | null
+  driver_name?: string | null
+  vehicle_plate?: string | null
+  pickup?: string | null
+  delivery?: string | null
+  cargo_description?: string | null
+  package_quantity?: string | number | null
+  weight_kg?: string | number | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
+  delivered_at?: string | null
+  delivery_status?: string | null
+  remarks?: string | null
+  has_signature?: boolean
+  has_stamp?: boolean
+}
+
 export interface TransportPod extends BaseEntity {
   pod_number: string
   transport_trip_id: number
+  shipment_container_id?: number | null
+  container?: TransportPodContainerSummary | null
   trip?: TransportPodTripSummary | null
   order?: TransportPodOrderSummary | null
   client?: TransportPodClientSummary | null
   shipment?: TransportPodShipmentSummary | null
+  document?: TransportPodDocument | null
   receiver_name?: string | null
   receiver_phone?: string | null
   receiver_job_title?: string | null
@@ -66,11 +104,12 @@ export interface TransportPod extends BaseEntity {
   notes?: string | null
   signature?: TransportPodEvidenceFile | null
   stamp?: TransportPodEvidenceFile | null
-  /** True until a PDF has been generated (`pdf_generated_at` lock). */
+  /** Backend remains the authority. PDF generation does not lock editing. */
   editable: boolean
   pdf_generated: boolean
   pdf_ready: boolean
   pdf_generated_at?: string | null
+  download_filename?: string | null
   created_by?: number | null
   updated_by?: number | null
   created_by_user?: TransportPodUserSummary | null
@@ -80,6 +119,7 @@ export interface TransportPod extends BaseEntity {
 export type TransportPodDetails = TransportPod
 
 export interface CreateTransportPodPayload {
+  shipment_container_id?: number | null
   receiver_name?: string | null
   receiver_phone?: string | null
   receiver_job_title?: string | null
@@ -98,4 +138,17 @@ export type FinalizeTransportPodPayload = Partial<CreateTransportPodPayload>
 export interface TransportPodPdfDownloadResult {
   blob: Blob
   filename: string
+}
+
+export interface TransportPodMutationScope {
+  tripId: number
+  orderId?: number
+  shipmentContainerId?: number | null
+}
+
+export interface TransportPodPdfFallbackContext {
+  clientName?: string | null
+  containerNumber?: string | null
+  transactionNumber?: string | null
+  downloadFilename?: string | null
 }

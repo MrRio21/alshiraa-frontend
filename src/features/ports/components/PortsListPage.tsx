@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, Anchor } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { usePorts, useDeletePort } from '../hooks/usePorts'
@@ -8,6 +8,7 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/shared/ActiveStatusFilter'
 import { Can } from '@/components/shared/Can'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
 import {
@@ -29,14 +30,19 @@ function countryLabel(port: {
 
 export function PortsListPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const createdCode =
+    (location.state as { createdCode?: string } | null)?.createdCode?.trim() ?? ''
   const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(createdCode)
   const [portType, setPortType] = useState<PortType | ''>('')
+  const [status, setStatus] = useState<ActiveStatusFilterValue>('all')
   const { data, isLoading, error } = usePorts({
     page,
     per_page: 10,
     search: search || undefined,
     port_type: portType || undefined,
+    status,
   })
   const { mutate: deletePort } = useDeletePort()
   const ports = getPaginatedItems(data)
@@ -94,6 +100,13 @@ export function PortsListPage() {
           <option value="air">جوي</option>
           <option value="land">بري</option>
         </select>
+        <ActiveStatusFilter
+          value={status}
+          onChange={(value) => {
+            setStatus(value)
+            setPage(1)
+          }}
+        />
       </div>
 
       <div className="table-container">

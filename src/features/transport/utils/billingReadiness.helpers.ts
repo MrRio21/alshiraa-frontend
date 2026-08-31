@@ -3,6 +3,8 @@ import type { TransportContainerProgressSummary } from '../types/transportTripCo
 export interface BillingTripPodRef {
   trip_id: number
   trip_number?: string | null
+  shipment_container_id?: number | null
+  container_number?: string | null
   pod_status?: string | null
 }
 
@@ -44,6 +46,8 @@ function asTripPodRef(value: unknown): BillingTripPodRef | null {
   return {
     trip_id: tripId,
     trip_number: asString(row.trip_number),
+    shipment_container_id: asNumber(row.shipment_container_id),
+    container_number: asString(row.container_number),
     pod_status: asString(row.pod_status),
   }
 }
@@ -95,9 +99,17 @@ export function parseBillingReadinessDetails(
   }
 }
 
+export function billingPodRefsUseContainers(refs: BillingTripPodRef[]): boolean {
+  return refs.some((ref) => Boolean(ref.container_number || ref.shipment_container_id))
+}
+
 export function formatTripPodRefs(refs: BillingTripPodRef[]): string {
   const labels = refs
-    .map((ref) => ref.trip_number?.trim() || `#${ref.trip_id}`)
+    .map((ref) => {
+      if (ref.container_number?.trim()) return ref.container_number.trim()
+      if (ref.shipment_container_id) return `#${ref.shipment_container_id}`
+      return ref.trip_number?.trim() || `#${ref.trip_id}`
+    })
     .filter(Boolean)
   return labels.join('، ')
 }

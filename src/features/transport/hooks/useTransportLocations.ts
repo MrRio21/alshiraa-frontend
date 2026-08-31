@@ -4,11 +4,12 @@ import type { PaginationParams } from '@/types/api.type'
 import { transportLocationService } from '../api/transportLocationService'
 import type { TransportLocationListParams } from '../types/transportLocation.type'
 
-export function useTransportLocations(params?: TransportLocationListParams) {
+export function useTransportLocations(params?: TransportLocationListParams, enabled = true) {
   return useQuery({
     queryKey: transportLocationKeys.list(params as PaginationParams | undefined),
     queryFn: () => transportLocationService.getAll(params),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

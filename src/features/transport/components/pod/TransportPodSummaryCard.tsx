@@ -10,12 +10,19 @@ import {
 import { getTransportTripStatusLabel } from '../../constants/transportTrip.constants'
 import type { TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
-import { countPodEvidence, isPodDraft, isPodFinalized } from '../../utils/transportPod.helpers'
+import {
+  countPodEvidence,
+  isPodDraft,
+  isPodFinalized,
+  podContainerNumber,
+} from '../../utils/transportPod.helpers'
 import { tripPodRecordStatus } from '../../utils/transportTrip.helpers'
 
 interface TransportPodSummaryCardProps {
   trip: TransportTrip
   pod?: TransportPod | null
+  pods?: TransportPod[] | null
+  seaContainer?: boolean
   compact?: boolean
   onOpenWorkspace?: () => void
 }
@@ -32,9 +39,22 @@ function Fact({ label, value }: { label: string; value: ReactNode }) {
 export function TransportPodSummaryCard({
   trip,
   pod,
+  pods,
+  seaContainer = false,
   compact = false,
   onOpenWorkspace,
 }: TransportPodSummaryCardProps) {
+  if (seaContainer) {
+    return (
+      <SeaPodSummaryCard
+        trip={trip}
+        pods={pods ?? (pod ? [pod] : [])}
+        compact={compact}
+        onOpenWorkspace={onOpenWorkspace}
+      />
+    )
+  }
+
   const recordStatus = pod
     ? isPodFinalized(pod)
       ? 'finalized'
@@ -96,6 +116,84 @@ export function TransportPodSummaryCard({
           المسودة لا تعني أن الرحلة أو الشحنة تم تسليمها. حالة الرحلة الحالية:{' '}
           {trip.status_label || getTransportTripStatusLabel(trip.status)}.
         </p>
+      )}
+    </section>
+  )
+}
+
+function SeaPodSummaryCard({
+  trip,
+  pods,
+  compact,
+  onOpenWorkspace,
+}: {
+  trip: TransportTrip
+  pods: TransportPod[]
+  compact: boolean
+  onOpenWorkspace?: () => void
+}) {
+  const containerCount = trip.containers_count ?? trip.containers?.length ?? 0
+  const containerPods = pods.filter((row) => row.shipment_container_id != null)
+  const created = containerPods.length
+  const finalized = containerPods.filter(isPodFinalized).length
+  const pdfReady = containerPods.filter((row) => row.pdf_ready).length
+  const missing = Math.max(containerCount - created, 0)
+  const statusLabel =
+    containerCount === 0
+      ? 'لا توجد حاويات'
+      : missing === 0 && finalized === containerCount
+        ? 'معتمد لكل الحاويات'
+        : created === 0
+          ? 'لا يوجد إثبات تسليم'
+          : 'قيد التوثيق'
+
+  return (
+    <section className="card overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 bg-slate-50">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h2 className="font-semibold text-slate-800">إثبات التسليم حسب الحاوية</h2>
+          <StatusBadge
+            variant={
+              missing === 0 && finalized === containerCount && containerCount > 0
+                ? 'success'
+                : created > 0
+                  ? 'warning'
+                  : 'neutral'
+            }
+            label={statusLabel}
+          />
+        </div>
+        {onOpenWorkspace && (
+          <button
+            type="button"
+            onClick={onOpenWorkspace}
+            className="text-sm text-navy-700 hover:underline"
+          >
+            فتح مساحة العمل
+          </button>
+        )}
+      </div>
+
+      <div
+        className={`grid grid-cols-2 gap-3 p-4 ${compact ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-3'}`}
+      >
+        <Fact label="الحاويات" value={String(containerCount || '—')} />
+        <Fact label="إثباتات منشأة" value={`${created} من ${containerCount || created}`} />
+        <Fact label="معتمدة للفوترة" value={String(finalized)} />
+        <Fact label="ملفات PDF" value={String(pdfReady)} />
+      </div>
+
+      {containerPods.length > 0 && (
+        <ul className="px-4 pb-4 space-y-1 text-xs text-slate-600">
+          {containerPods.map((row) => (
+            <li key={row.id} className="flex items-center justify-between gap-2">
+              <span className="font-mono" dir="ltr">
+                {podContainerNumber(row) || `#${row.shipment_container_id}`}
+              </span>
+              <span>{row.status_label || getTransportPodRecordStatusLabel(row.status)}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   )
