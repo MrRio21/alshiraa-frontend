@@ -268,18 +268,23 @@ export interface CreateShipmentInput {
 
 export type UpdateShipmentInput = Partial<CreateShipmentInput>
 
-/**
- * List params actually applied by Backend ShipmentRepository:
- * search / sort_by / sort_dir / per_page / page (+ status trash scope if applicable).
- * Dedicated client_id / stage / port filters are NOT implemented server-side.
- */
 /** GET /shipments?representative_status=pending|completed — Representative Work Queue. */
 export type RepresentativeStatusFilter = 'pending' | 'completed'
 
+/**
+ * GET /shipments query params. Enum filters match Backend `FiltersShipments`.
+ * Invalid enum values are ignored server-side.
+ */
 export interface ShipmentListParams extends PaginationParams {
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
   representative_status?: RepresentativeStatusFilter
+  operation_type?: OperationType
+  shipment_mode?: ShipmentMode
+  current_stage?: ShipmentStage
+  cargo_form?: CargoForm
+  client_id?: number
+  lifecycle_status?: ShipmentLifecycleStatus
 }
 
 /** GET /shipments/my bucket filter — Backend scopes by the authenticated token. */

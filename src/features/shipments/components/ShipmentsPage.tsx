@@ -49,13 +49,23 @@ export function ShipmentsPage() {
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const debouncedSearch = useDebouncedValue(filters.search, 400)
 
-  const { data, isLoading, isError, error, refetch } = useShipments({
-    page,
-    per_page: 10,
-    search: debouncedSearch || undefined,
-    sort_by: 'transaction_date',
-    sort_dir: 'desc',
-  })
+  const listParams = useMemo(
+    () => ({
+      page,
+      per_page: 10,
+      search: debouncedSearch || undefined,
+      operation_type: (filters.operation_type || undefined) as OperationType | undefined,
+      shipment_mode: (filters.shipment_mode || undefined) as ShipmentMode | undefined,
+      current_stage: (filters.current_stage || undefined) as ShipmentStage | undefined,
+      cargo_form: (filters.cargo_form || undefined) as CargoForm | undefined,
+      client_id: filters.client_id ? Number(filters.client_id) : undefined,
+      sort_by: 'transaction_date',
+      sort_dir: 'desc' as const,
+    }),
+    [page, debouncedSearch, filters]
+  )
+
+  const { data, isLoading, isError, error, refetch } = useShipments(listParams)
   const { mutate: deleteShipment } = useDeleteShipment()
   const { data: clientsData } = useClients({ per_page: 100 })
   const clients = getPaginatedItems(clientsData)
@@ -63,17 +73,6 @@ export function ShipmentsPage() {
   const shipments = getPaginatedItems(data)
   const pageCount = getPageCount(data)
   const total = getTotalCount(data)
-
-  const visibleShipments = useMemo(() => {
-    return shipments.filter((s) => {
-      if (filters.operation_type && s.operation_type !== filters.operation_type) return false
-      if (filters.shipment_mode && s.shipment_mode !== filters.shipment_mode) return false
-      if (filters.current_stage && s.current_stage !== filters.current_stage) return false
-      if (filters.cargo_form && s.cargo_form !== filters.cargo_form) return false
-      if (filters.client_id && String(s.client_id) !== filters.client_id) return false
-      return true
-    })
-  }, [shipments, filters])
 
   const activeFiltersCount = Object.entries(filters).filter(
     ([key, value]) => key !== 'search' && Boolean(value)
@@ -123,7 +122,7 @@ export function ShipmentsPage() {
         </div>
       </div>
 
-      <ShipmentStatsCards shipments={visibleShipments} totalCount={total} />
+      <ShipmentStatsCards shipments={shipments} totalCount={total} />
 
       <div className="card px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -230,14 +229,14 @@ export function ShipmentsPage() {
       </div>
 
       <ShipmentTable
-        data={visibleShipments}
+        data={shipments}
         isLoading={isLoading}
         pageCount={pageCount}
         currentPage={page}
         onView={(id) => navigate(`/shipments/${id}`)}
         onEdit={(id) => navigate(`/shipments/${id}/edit`)}
         onDelete={(id) => {
-          const row = visibleShipments.find((s) => s.id === id)
+          const row = shipments.find((s) => s.id === id)
           if (
             confirm(
               `هل أنت متأكد من حذف هذه الشحنة؟${row ? ` (${formatShipmentNumber(row)})` : ''}`
