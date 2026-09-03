@@ -17,6 +17,7 @@ import {
   isSeaContainerTripIncomplete,
 } from '../../utils/transportTrip.helpers'
 import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
+import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { Shipment } from '@/features/shipments/types/shipment.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
@@ -90,7 +91,7 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
           </p>
         </div>
         <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
-          {canCreateForStatus && (
+          {canCreateForStatus && !seaContainer && (
             <Link to={`/transport/orders/${order.id}/trips/create`}>
               <Button>
                 <Plus className="h-4 w-4 ml-2" />
@@ -99,17 +100,33 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
             </Link>
           )}
         </Can>
+        {seaContainer && (
+          <Link to={transportContainerWorkspacePath(order.id)} className="btn-primary btn-sm">
+            تشغيل الشحنة
+          </Link>
+        )}
       </div>
 
       {trips.length === 0 ? (
         <div className="card flex flex-col items-center py-12 text-center">
           <Route className="mb-3 h-8 w-8 text-slate-300" />
           <p className="font-medium text-slate-600">لا توجد رحلات لهذا الأمر</p>
-          <p className="mt-1 text-sm text-slate-400">أنشئ رحلة لتخطيط السائق والمركبة والحاويات</p>
-          {canCreate && canCreateForStatus && (
-            <Link to={`/transport/orders/${order.id}/trips/create`} className="mt-4">
-              <Button size="sm">إنشاء رحلة</Button>
+          {seaContainer ? (
+            <p className="mt-1 text-sm text-slate-400">شغّل الحاويات من شاشة تشغيل الشحنة</p>
+          ) : (
+            <p className="mt-1 text-sm text-slate-400">أنشئ رحلة لتخطيط السائق والمركبة</p>
+          )}
+          {seaContainer ? (
+            <Link to={transportContainerWorkspacePath(order.id)} className="mt-4">
+              <Button size="sm">تشغيل الشحنة</Button>
             </Link>
+          ) : (
+            canCreate &&
+            canCreateForStatus && (
+              <Link to={`/transport/orders/${order.id}/trips/create`} className="mt-4">
+                <Button size="sm">إنشاء رحلة</Button>
+              </Link>
+            )
           )}
         </div>
       ) : (

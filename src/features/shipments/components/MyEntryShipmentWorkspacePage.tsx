@@ -18,11 +18,11 @@ import { useClearanceStatuses } from '@/features/master-data/hooks/useClearanceS
 import { useAuthStore } from '@/store/authStore'
 import { useContainers } from '../hooks/useContainers'
 import { useShipment } from '../hooks/useShipments'
+import { EntryDocumentsCard } from './detail/EntryDocumentsCard'
 import {
   useCreateShipmentClearance,
   useShipmentAssignmentHistory,
   useShipmentClearance,
-  useShipmentDocuments,
   useShipmentStageHistory,
   useTransferShipmentStage,
   useUpdateShipmentClearance,
@@ -50,13 +50,6 @@ function row(label: string, value: string) {
       <span className="font-medium text-slate-800 text-left">{value}</span>
     </div>
   )
-}
-
-function formatBytes(size: number | null | undefined): string {
-  if (size == null) return '—'
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`
 }
 
 function assignmentByStage(history: ShipmentAssignmentLog[] | undefined) {
@@ -103,7 +96,6 @@ export function MyEntryShipmentWorkspacePage() {
     shipmentId,
     shipmentId > 0 && shipment?.cargo_form === 'container'
   )
-  const { data: documentsData, isLoading: documentsLoading } = useShipmentDocuments(shipmentId, shipmentId > 0)
   const { data: clearanceStatusesData, isLoading: clearanceStatusesLoading } = useClearanceStatuses({
     per_page: 100,
   })
@@ -127,7 +119,6 @@ export function MyEntryShipmentWorkspacePage() {
   const isSaving = creating || updating
   const stageColor = STAGE_COLORS.entry
   const assignmentMap = useMemo(() => assignmentByStage(assignmentHistory), [assignmentHistory])
-  const documents = getPaginatedItems(documentsData)
   const clearanceStatuses = getPaginatedItems(clearanceStatusesData)
   const statusOptions = useMemo(() => {
     return ENTRY_CLEARANCE_STATUS_OPTIONS.map((option) => {
@@ -442,54 +433,29 @@ export function MyEntryShipmentWorkspacePage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <section className="card p-4 lg:col-span-2">
-          <h3 className="mb-2 font-semibold text-slate-800">ملخص الشحنة</h3>
-          {summaryRows.length === 0 ? (
-            <p className="text-sm text-slate-500">لا توجد بيانات ملخص متاحة.</p>
-          ) : (
-            <div>{summaryRows.map((item) => <div key={item[0]}>{row(item[0], item[1])}</div>)}</div>
-          )}
-          {extraRows.length > 0 && (
-            <details className="mt-3 rounded-md border border-slate-200 p-2">
-              <summary className="cursor-pointer text-sm font-medium text-slate-700">تفاصيل إضافية</summary>
-              <div className="mt-2">{extraRows.map((item) => <div key={item[0]}>{row(item[0], item[1])}</div>)}</div>
-            </details>
-          )}
-        </section>
+      <EntryDocumentsCard
+        shipmentId={shipment.id}
+        canWrite={isAssignedToCurrentUser && hasPermission('documents.store')}
+      />
 
-        <section className="card p-4 space-y-3">
-          <h3 className="font-semibold text-slate-800">المستندات</h3>
-          <Can permission="documents.index" fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض المستندات.</p>}>
-            {documentsLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
-            ) : documents.length === 0 ? (
-              <p className="text-sm text-slate-500">لا توجد مستندات مرفقة</p>
-            ) : (
-              <div className="space-y-2">
-                {documents.map((doc) => (
-                  <div key={doc.id} className="rounded-md border border-slate-200 p-2 text-sm">
-                    <p className="font-medium text-slate-800">{doc.document_type?.name_ar ?? `#${doc.document_type_id}`}</p>
-                    <p className="text-xs text-slate-600">{doc.original_name ?? '—'} · {formatBytes(doc.file_size)}</p>
-                    <div className="mt-1 flex items-center justify-between">
-                      <span className="text-xs text-slate-500">{formatShipmentDate(doc.created_at)}</span>
-                      <Can permission="documents.show" fallback={<span className="text-xs text-slate-400">لا يتوفر تنزيل</span>}>
-                        {doc.file_url ? (
-                          <a href={doc.file_url} target="_blank" rel="noreferrer" className="text-xs font-medium text-navy-700 hover:underline">
-                            تنزيل
-                          </a>
-                        ) : (
-                          <span className="text-xs text-slate-400">لا يتوفر ملف</span>
-                        )}
-                      </Can>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Can>
-        </section>
-      </div>
+      <section className="card p-4">
+        <h3 className="mb-2 font-semibold text-slate-800">ملخص الشحنة</h3>
+        {summaryRows.length === 0 ? (
+          <p className="text-sm text-slate-500">لا توجد بيانات ملخص متاحة.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+            {summaryRows.map((item) => (
+              <div key={item[0]}>{row(item[0], item[1])}</div>
+            ))}
+          </div>
+        )}
+        {extraRows.length > 0 && (
+          <details className="mt-3 rounded-md border border-slate-200 p-2">
+            <summary className="cursor-pointer text-sm font-medium text-slate-700">تفاصيل إضافية</summary>
+            <div className="mt-2">{extraRows.map((item) => <div key={item[0]}>{row(item[0], item[1])}</div>)}</div>
+          </details>
+        )}
+      </section>
 
       <section className="card p-4">
         <details open>

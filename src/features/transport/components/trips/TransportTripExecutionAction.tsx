@@ -7,16 +7,20 @@ import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { useTransitionTransportTrip } from '../../hooks/useTransportTrips'
 import {
+  getTransportTripStatusLabel,
   getTripTransitionActionLabel,
+  getTripTransitionHint,
   TRANSPORT_TRIP_PERMISSIONS,
 } from '../../constants/transportTrip.constants'
 import { toDatetimeLocalValue } from '../../utils/transportOrder.helpers'
 import {
   canTransitionTrip,
   datetimeLocalToIso,
+  isPickupPort,
   latestTripExecutionTimestamp,
   nowDatetimeLocal,
 } from '../../utils/transportTrip.helpers'
+import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import type { TransportTrip } from '../../types/transportTrip.type'
 
 interface TransportTripExecutionActionProps {
@@ -34,16 +38,18 @@ export function TransportTripExecutionAction({
   const [occurredLocal, setOccurredLocal] = useState(nowDatetimeLocal)
   const [fieldError, setFieldError] = useState<string | null>(null)
 
+  const pickupIsPort = isPickupPort(trip)
   const gate = canTransitionTrip(trip, seaContainer)
   const previousStamp = latestTripExecutionTimestamp(trip)
   const maxOccurred = nowDatetimeLocal()
   const minCandidate = previousStamp ? toDatetimeLocalValue(previousStamp) : ''
   const minOccurred = minCandidate && minCandidate <= maxOccurred ? minCandidate : undefined
   const actionLabel = gate.next ? getTripTransitionActionLabel(gate.next) : null
-
-  if (trip.status === 'cancelled' || trip.status === 'completed') {
-    return null
-  }
+  const nextStatusLabel = gate.next
+    ? getTransportTripStatusLabel(gate.next, { pickupIsPort })
+    : null
+  const hint = gate.next ? getTripTransitionHint(gate.next) : null
+  const statusLabel = trip.status_label || getTransportTripStatusLabel(trip.status, { pickupIsPort })
 
   const submit = () => {
     if (!gate.next || !gate.allowed) return
@@ -78,44 +84,56 @@ export function TransportTripExecutionAction({
     )
   }
 
-  return (
-    <Can permission={TRANSPORT_TRIP_PERMISSIONS.transition}>
-      <div className="sticky bottom-0 z-10 -mx-6 border-y border-navy-100 bg-navy-50/95 p-3 shadow-[0_-6px_16px_rgba(15,23,42,0.06)] backdrop-blur sm:static sm:mx-0 sm:rounded-lg sm:border sm:shadow-none sm:backdrop-blur-none sm:p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-navy-800">الإجراء التالي</p>
-            {actionLabel ? (
-              <p className="mt-0.5 text-base font-semibold text-slate-900">{actionLabel}</p>
-            ) : (
-              <p className="mt-0.5 text-sm text-slate-600">
-                {gate.reason ?? 'لا يوجد إجراء تنفيذ في هذه الحالة'}
-              </p>
-            )}
-            {gate.reason && gate.next ? (
-              <p className="mt-1 text-sm text-amber-800">{gate.reason}</p>
-            ) : null}
-          </div>
+  const terminal =
+    trip.status === 'cancelled' ? (
+      <p className="text-sm text-red-800">هذه الرحلة ملغاة ولا يمكن متابعة تنفيذها.</p>
+    ) : trip.status === 'completed' ? (
+      <p className="text-sm text-emerald-800">اكتملت هذه الرحلة — لا يوجد إجراء تنفيذ.</p>
+    ) : null
 
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="space-y-1">
-              <span className="block text-[11px] text-slate-500">وقت الحدث</span>
-              <input
-                type="datetime-local"
-                className="input max-w-[210px] py-1.5 text-sm"
-                dir="ltr"
-                value={occurredLocal}
-                min={minOccurred}
-                max={maxOccurred}
-                disabled={isPending || !canTransition}
-                onChange={(event) => {
-                  setOccurredLocal(event.target.value)
-                  setFieldError(null)
-                }}
-              />
-            </label>
+  return (
+    <section className="rounded-lg border border-navy-200 bg-navy-50/70 px-3 py-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium text-navy-800">الإجراء التالي</p>
+          {terminal ? (
+            <div className="mt-1">{terminal}</div>
+          ) : nextStatusLabel ? (
+            <>
+              <p className="mt-0.5 text-base font-semibold leading-6 text-slate-900">{nextStatusLabel}</p>
+              {hint ? <p className="mt-0.5 text-xs leading-5 text-slate-600">{hint}</p> : null}
+              {gate.reason ? <p className="mt-1 text-xs text-amber-800">{gate.reason}</p> : null}
+            </>
+          ) : (
+            <p className="mt-0.5 text-sm text-slate-600">
+              {gate.reason ?? 'لا يوجد إجراء تنفيذ في هذه الحالة'}
+            </p>
+          )}
+        </div>
+        <TransportTripStatusBadge status={trip.status} label={statusLabel} />
+      </div>
+
+      {!terminal && (
+        <div className="mt-2.5 flex flex-wrap items-end gap-2">
+          <label className="space-y-1">
+            <span className="block text-[11px] text-slate-500">وقت الحدث</span>
+            <input
+              type="datetime-local"
+              className="input max-w-[210px] py-1.5 text-sm"
+              dir="ltr"
+              value={occurredLocal}
+              min={minOccurred}
+              max={maxOccurred}
+              disabled={isPending || !canTransition}
+              onChange={(event) => {
+                setOccurredLocal(event.target.value)
+                setFieldError(null)
+              }}
+            />
+          </label>
+          <Can permission={TRANSPORT_TRIP_PERMISSIONS.transition}>
             <Button
               type="button"
-              size="lg"
               className="min-w-[11rem]"
               disabled={isPending || !gate.allowed || !gate.next}
               onClick={submit}
@@ -123,10 +141,10 @@ export function TransportTripExecutionAction({
               {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               {actionLabel ?? 'لا إجراء'}
             </Button>
-          </div>
+          </Can>
         </div>
-        {fieldError && <p className="mt-2 text-sm text-red-600">{fieldError}</p>}
-      </div>
-    </Can>
+      )}
+      {fieldError && <p className="mt-2 text-sm text-red-600">{fieldError}</p>}
+    </section>
   )
 }

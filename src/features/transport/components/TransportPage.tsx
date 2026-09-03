@@ -18,29 +18,31 @@ interface HubCard {
   href: string
   icon: typeof Truck
   permission: string
+  featured?: boolean
 }
 
 const HUB_CARDS: HubCard[] = [
   {
     key: 'work-queue',
     title: 'قائمة العمل',
-    description: 'الشحنات المحوّلة إلى النقل — بدء العمل وتحديد موعد المغادرة',
+    description: 'بدء ومتابعة تشغيل الشحنات',
     href: '/transport/work-queue',
     icon: ListTodo,
     permission: 'transport-work-queue.index',
+    featured: true,
   },
   {
     key: 'orders',
-    title: 'أوامر النقل',
-    description: 'متابعة أوامر النقل والحاويات والتكاليف',
+    title: 'سجل أوامر النقل',
+    description: 'سجل ومتابعة أوامر النقل',
     href: '/transport/orders',
     icon: ClipboardList,
     permission: 'transport-orders.index',
   },
   {
     key: 'trips',
-    title: 'الرحلات',
-    description: 'تعيين الأسطول وانتقال حالات التشغيل',
+    title: 'سجل الرحلات',
+    description: 'سجل ومتابعة الرحلات',
     href: '/transport/trips',
     icon: Route,
     permission: 'transport-trips.index',
@@ -74,14 +76,22 @@ const HUB_CARDS: HubCard[] = [
 function HubCardItem({ card }: { card: HubCard }) {
   const Icon = card.icon
   return (
-    <Link to={card.href} className="block h-full">
-      <div className="card p-5 card-hover h-full flex items-start gap-3 group">
-        <div className="w-11 h-11 rounded-xl bg-navy-gradient shadow-navy text-white flex items-center justify-center flex-shrink-0">
-          <Icon className="w-5 h-5" />
+    <Link to={card.href} className={cn('block h-full', card.featured && 'sm:col-span-2 lg:col-span-1')}>
+      <div
+        className={cn(
+          'card card-hover group flex h-full items-start gap-3 p-5',
+          card.featured && 'border-[#1B4F9C]/30'
+        )}
+      >
+        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-navy-gradient text-white shadow-navy">
+          <Icon className="h-5 w-5" />
         </div>
         <div className="min-w-0">
+          {card.featured && (
+            <p className="mb-0.5 text-[11px] font-medium text-[#1B4F9C]">التشغيل اليومي</p>
+          )}
           <p className="font-semibold text-slate-800">{card.title}</p>
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed">{card.description}</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">{card.description}</p>
         </div>
       </div>
     </Link>
@@ -96,8 +106,8 @@ export default function TransportPage() {
           <LayoutDashboard className="w-5 h-5 text-navy-700" />
           <h1 className="text-xl font-bold text-slate-800">النقل</h1>
         </div>
-        <p className="text-slate-500 text-sm">
-          قائمة عمل النقل وأوامر النقل والرحلات والبيانات الأساسية
+        <p className="text-sm text-slate-500">
+          قائمة العمل هي موضع التشغيل اليومي. أوامر النقل والرحلات سجلات للمتابعة المتقدمة.
         </p>
       </div>
 

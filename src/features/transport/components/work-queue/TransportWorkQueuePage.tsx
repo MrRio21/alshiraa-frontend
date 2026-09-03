@@ -47,6 +47,8 @@ export function TransportWorkQueuePage() {
       search: debouncedSearch || undefined,
       status: status || undefined,
       shipment_mode: shipmentMode || undefined,
+      sort_by: 'entered_transport_at',
+      sort_dir: 'desc' as const,
     }),
     [debouncedSearch, page, shipmentMode, status]
   )

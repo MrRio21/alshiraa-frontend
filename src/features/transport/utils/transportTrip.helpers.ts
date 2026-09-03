@@ -307,6 +307,14 @@ export function formatVehicleLabel(vehicle: {
   return parts.join(' — ') || '—'
 }
 
+/** Best-effort match from the vehicles list (`default_driver_id`). No driver→vehicle API exists. */
+export function findSuggestedVehicleForDriver<
+  T extends { id: number; default_driver_id?: number | null },
+>(vehicles: T[], driverId: number | null | undefined): T | null {
+  if (!driverId) return null
+  return vehicles.find((vehicle) => vehicle.default_driver_id === driverId) ?? null
+}
+
 export function tripContainerLabel(container: {
   container_number?: string | null
   shipment_container_id?: number

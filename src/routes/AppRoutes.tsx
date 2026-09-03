@@ -90,6 +90,7 @@ import { TransportOrderDetailsPage } from '@/features/transport/components/order
 import { TransportTripsListPage } from '@/features/transport/components/trips/TransportTripsListPage'
 import { TransportTripCreatePage } from '@/features/transport/components/trips/TransportTripCreatePage'
 import { TransportTripDetailsPage } from '@/features/transport/components/trips/TransportTripDetailsPage'
+import { TransportContainerWorkspacePage } from '@/features/transport/components/container-workspace/TransportContainerWorkspacePage'
 import { YardsListPage } from '@/features/yards/components/YardsListPage'
 import { YardFormPage } from '@/features/yards/components/YardFormPage'
 import { YardDetailPage } from '@/features/yards/components/YardDetailPage'
@@ -103,20 +104,7 @@ import { YardServiceRatesPage } from '@/features/yard-service-rates/components/Y
 import AdminPage from '@/features/admin/components/AdminPage'
 import TasksPage from '@/features/tasks/components/TasksPage'
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage'
-
-function SettingsPlaceholder() {
-  return (
-    <div className="space-y-5 animate-slide-up">
-      <div>
-        <h1 className="text-xl font-bold text-slate-800">الإعدادات</h1>
-        <p className="text-slate-500 text-sm mt-0.5">إعدادات نظام GSL ERP</p>
-      </div>
-      <div className="card p-8">
-        <p className="text-slate-500">قيد التطوير — سيتم ربط البيانات قريباً.</p>
-      </div>
-    </div>
-  )
-}
+import { CompanySettingsPage } from '@/features/company-settings/components/CompanySettingsPage'
 
 function RedirectToTransportOrder() {
   const { id } = useParams()
@@ -984,6 +972,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="transport/orders/:orderId/workspace"
+          element={
+            <ProtectedRoute requiredPermission="transport-orders.show">
+              <TransportContainerWorkspacePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="transport/orders/:orderId/trips/create"
           element={
             <ProtectedRoute requiredPermission="transport-trips.store">
@@ -1162,7 +1158,22 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route path="settings" element={<SettingsPlaceholder />} />
+        <Route
+          path="settings/company"
+          element={
+            <ProtectedRoute requiredPermission="company-settings.show">
+              <CompanySettingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <ProtectedRoute requiredPermission="company-settings.show">
+              <Navigate to="/settings/company" replace />
+            </ProtectedRoute>
+          }
+        />
         <Route path="reports" element={<Navigate to="/clearance/reports" replace />} />
       </Route>
     </Routes>

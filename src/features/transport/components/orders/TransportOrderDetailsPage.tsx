@@ -15,6 +15,8 @@ import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
 import { TransportOrderTripsSection } from '../trips/TransportOrderTripsSection'
 import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
 import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
+import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
+import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
@@ -54,6 +56,7 @@ export function TransportOrderDetailsPage() {
     order.shipment?.shipment_number
   const canCreateTrip =
     order.status === 'ready' || order.status === 'assigned' || order.status === 'in_progress'
+  const seaContainer = isSeaContainerCargo(shipment, order)
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -88,19 +91,28 @@ export function TransportOrderDetailsPage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {seaContainer && (
+            <Can permission={TRANSPORT_ORDER_PERMISSIONS.show}>
+              <Link to={transportContainerWorkspacePath(order.id)}>
+                <Button>تشغيل الشحنة</Button>
+              </Link>
+            </Can>
+          )}
           <Link to="/transport/work-queue">
             <Button variant="outline">العودة إلى قائمة العمل</Button>
           </Link>
-          <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
-            {canCreateTrip && (
-              <Link to={`/transport/orders/${order.id}/trips/create`}>
-                <Button>
-                  <Plus className="h-4 w-4 ml-2" />
-                  إنشاء رحلة
-                </Button>
-              </Link>
-            )}
-          </Can>
+          {!seaContainer && (
+            <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
+              {canCreateTrip && (
+                <Link to={`/transport/orders/${order.id}/trips/create`}>
+                  <Button>
+                    <Plus className="h-4 w-4 ml-2" />
+                    إنشاء رحلة
+                  </Button>
+                </Link>
+              )}
+            </Can>
+          )}
           <TransportOrderStatusActions order={order} />
         </div>
       </div>

@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label'
 import { getErrorMessage } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { ShipmentContainersTab } from '../ShipmentContainersTab'
-import { ShipmentDocumentsTab } from '../workflow/ShipmentDocumentsTab'
+import { EntryDocumentsCard } from './EntryDocumentsCard'
 import {
   useCreateShipmentClearance,
   useShipmentAssignmentHistory,
@@ -136,12 +136,10 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
         </Can>
       </section>
 
-      <section className="space-y-3">
-        <h3 className="text-base font-semibold text-slate-800">المستندات — للقراءة فقط</h3>
-        <Can permission="documents.index" fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض المستندات.</p>}>
-          <ShipmentDocumentsTab shipmentId={shipment.id} readOnly />
-        </Can>
-      </section>
+      <EntryDocumentsCard
+        shipmentId={shipment.id}
+        canWrite={isAssignedToCurrentUser && hasPermission('documents.store')}
+      />
 
       <section className="card max-w-3xl space-y-4 p-6">
         <div>

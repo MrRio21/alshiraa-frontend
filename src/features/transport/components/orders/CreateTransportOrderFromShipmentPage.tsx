@@ -24,6 +24,8 @@ import {
 } from '../../schemas/transportOrder.schema'
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import { formatTransportCityName } from '../../utils/transportOrder.helpers'
+import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
+import { transportOrderDailyPath } from '../../utils/containerWorkspace.helpers'
 import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
 import { TransportLocationSelect } from '../shared/TransportLocationSelect'
 import { ShipmentOrderContextCard } from './ShipmentOrderContextCard'
@@ -62,6 +64,7 @@ export function CreateTransportOrderFromShipmentPage() {
     refetch: refetchActiveOrder,
   } = useActiveTransportOrderForShipment(shipmentId, canListOrders && shipmentId > 0)
   const { mutate: createOrder, isPending } = useCreateTransportOrderFromShipment()
+  const seaContainer = isSeaContainerCargo(null, null, item)
 
   const {
     register,
@@ -148,9 +151,20 @@ export function CreateTransportOrderFromShipmentPage() {
               {activeOrder.order_number}
             </span>
           </p>
-          <Link to={`/transport/orders/${activeOrder.id}`} className="btn-primary btn-sm mt-3">
-            فتح أمر النقل
+          <Link
+            to={transportOrderDailyPath(activeOrder.id, seaContainer)}
+            className="btn-primary btn-sm mt-3"
+          >
+            {seaContainer ? 'تشغيل الحاويات' : 'فتح أمر النقل'}
           </Link>
+          {seaContainer && (
+            <Link
+              to={`/transport/orders/${activeOrder.id}`}
+              className="mt-2 block text-xs font-medium text-slate-500 hover:text-navy-700 hover:underline"
+            >
+              تفاصيل الأمر
+            </Link>
+          )}
         </div>
       </div>
     )
@@ -159,7 +173,7 @@ export function CreateTransportOrderFromShipmentPage() {
   const onSubmit = (data: CreateTransportOrderFromShipmentFormInput) => {
     setSubmitError(null)
     createOrder(createTransportOrderFromShipmentFormToPayload(shipmentId, data), {
-      onSuccess: (created) => navigate(`/transport/orders/${created.id}`),
+      onSuccess: (created) => navigate(transportOrderDailyPath(created.id, seaContainer)),
       onError: (err) => {
         const fieldErrors = getValidationErrors(err)
         if (fieldErrors) applyServerValidationErrors(fieldErrors, setError)

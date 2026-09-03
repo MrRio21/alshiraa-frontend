@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { Label } from '@/components/ui/label'
 import { useAuthStore } from '@/store/authStore'
 import { getErrorMessage } from '@/lib/axios'
+import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAssignTransportTrip } from '../../hooks/useTransportTrips'
 import { useTransportDriverAvailability } from '../../hooks/useTransportDrivers'
 import {
   useTransportVehicle,
   useTransportVehicleAvailability,
+  useTransportVehicles,
 } from '../../hooks/useTransportVehicles'
 import { TransportDriverSelect } from '../shared/TransportDriverSelect'
 import { TransportVehicleSelect } from '../shared/TransportVehicleSelect'
@@ -17,7 +19,7 @@ import { TransportAvailabilityWarning } from './TransportAvailabilityWarning'
 import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
 import {
   extractAssignmentFormError,
-  formatDriverLabel,
+  findSuggestedVehicleForDriver,
   formatVehicleLabel,
   isTripAssignmentEditable,
 } from '../../utils/transportTrip.helpers'
@@ -33,6 +35,7 @@ interface TransportTripFleetAssignmentProps {
   /** When true, parent owns submit (create form). */
   standalone?: boolean
   disabled?: boolean
+  dense?: boolean
 }
 
 export function TransportTripFleetAssignment({
@@ -43,6 +46,7 @@ export function TransportTripFleetAssignment({
   onVehicleChange,
   standalone = false,
   disabled = false,
+  dense = false,
 }: TransportTripFleetAssignmentProps) {
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const canAssign = hasPermission(TRANSPORT_TRIP_PERMISSIONS.assign)
@@ -51,20 +55,47 @@ export function TransportTripFleetAssignment({
   const editable = !trip || isTripAssignmentEditable(trip.status)
   const locked = disabled || !editable
 
-  const [driverTouched, setDriverTouched] = useState(Boolean(trip?.driver_id || driverId))
+  const [vehicleTouched, setVehicleTouched] = useState(Boolean(trip?.vehicle_id || vehicleId))
   const [formError, setFormError] = useState<string | null>(null)
   const { mutate: assign, isPending } = useAssignTransportTrip()
+  const { data: vehiclesPage, isLoading: isVehiclesLoading } = useTransportVehicles({
+    per_page: 100,
+    page: 1,
+    status: 'active',
+  })
+  const vehicles = useMemo(() => getPaginatedItems(vehiclesPage), [vehiclesPage])
   const { data: selectedVehicle } = useTransportVehicle(
     vehicleId && vehicleId > 0 ? vehicleId : undefined
   )
 
-  const suggestedDriverId = selectedVehicle?.default_driver_id ?? null
-  const effectiveDriverId =
-    driverTouched || suggestedDriverId == null ? driverId : suggestedDriverId
+  const suggestedVehicle = useMemo(
+    () => findSuggestedVehicleForDriver(vehicles, driverId),
+    [vehicles, driverId]
+  )
+
+  useEffect(() => {
+    if (!standalone || vehicleTouched || isVehiclesLoading) return
+    const nextId = suggestedVehicle?.id ?? null
+    if (nextId === vehicleId) return
+    if (!driverId && vehicleId == null) return
+    if (!driverId) {
+      onVehicleChange(null)
+      return
+    }
+    onVehicleChange(nextId)
+  }, [
+    driverId,
+    isVehiclesLoading,
+    onVehicleChange,
+    standalone,
+    suggestedVehicle,
+    vehicleId,
+    vehicleTouched,
+  ])
 
   const { data: driverAvailability } = useTransportDriverAvailability(
-    effectiveDriverId ?? undefined,
-    Boolean(effectiveDriverId) && canViewDriverAvailability
+    driverId ?? undefined,
+    Boolean(driverId) && canViewDriverAvailability
   )
   const { data: vehicleAvailability } = useTransportVehicleAvailability(
     vehicleId ?? undefined,
@@ -72,16 +103,14 @@ export function TransportTripFleetAssignment({
   )
 
   const handleDriverChange = (id: number | null) => {
-    setDriverTouched(true)
     onDriverChange(id)
   }
 
   const handleVehicleChange = (id: number | null, vehicle?: TransportVehicle | null) => {
-    const nextSuggested = vehicle?.default_driver_id ?? null
+    setVehicleTouched(true)
     onVehicleChange(id)
-    if (driverTouched) return
-    if (nextSuggested != null) {
-      onDriverChange(nextSuggested)
+    if (!driverId && vehicle?.default_driver_id) {
+      onDriverChange(vehicle.default_driver_id)
     }
   }
 
@@ -92,7 +121,7 @@ export function TransportTripFleetAssignment({
       {
         id: trip.id,
         data: {
-          driver_id: effectiveDriverId,
+          driver_id: driverId,
           vehicle_id: vehicleId,
         },
       },
@@ -104,15 +133,17 @@ export function TransportTripFleetAssignment({
     )
   }
 
-  const suggestedDefault =
-    Boolean(suggestedDriverId) && effectiveDriverId === suggestedDriverId && !driverTouched
+  const suggestedApplied =
+    Boolean(suggestedVehicle) && vehicleId === suggestedVehicle?.id && !vehicleTouched
 
   return (
-    <section className="card p-5 space-y-4">
+    <section className={dense ? 'space-y-3' : 'card space-y-3 p-4'}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-slate-800">السائق والمركبة</h2>
-          <p className="text-xs text-slate-500">يمكن التعيين أو التغيير أثناء التخطيط</p>
+          {dense ? null : <h2 className="text-sm font-semibold text-slate-800">تعيين السائق والمركبة</h2>}
+          <p className={dense ? 'text-xs text-slate-500' : 'mt-0.5 text-xs text-slate-500'}>
+            ابدأ بالسائق — المركبة تُقترح تلقائياً إن وُجدت، ويمكن تغييرها يدوياً.
+          </p>
         </div>
         {trip && (
           <p className="text-xs text-slate-400">
@@ -121,57 +152,54 @@ export function TransportTripFleetAssignment({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="space-y-2">
-          <Label>المركبة</Label>
+          <Label className="text-sm font-semibold text-slate-800">السائق</Label>
+          <TransportDriverSelect
+            value={driverId}
+            onChange={handleDriverChange}
+            disabled={locked || (!standalone && !canAssign)}
+          />
+          <TransportAvailabilityWarning
+            kind="driver"
+            availability={driverAvailability}
+            excludeTripId={trip?.id}
+          />
+          {driverId &&
+            canViewDriverAvailability &&
+            driverAvailability?.status === 'available' &&
+            (driverAvailability.active_trips?.length ?? 0) === 0 && (
+              <p className="text-xs font-medium text-emerald-700">السائق متاح</p>
+            )}
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-sm font-semibold text-slate-800">المركبة</Label>
           <TransportVehicleSelect
             value={vehicleId}
             onChange={handleVehicleChange}
             disabled={locked || (!standalone && !canAssign)}
           />
-          {vehicleAvailability?.vehicle && (
-            <p className="text-xs text-slate-500" dir="ltr">
-              {formatVehicleLabel({
-                vehicle_code: vehicleAvailability.vehicle.vehicle_code,
-                plate_number: vehicleAvailability.vehicle.plate_number,
-              })}
-              {vehicleAvailability.status === 'available' ? ' · متاحة' : ''}
-              {vehicleAvailability.active_trips_count > 0
-                ? ` · رحلات نشطة: ${vehicleAvailability.active_trips_count}`
+          {suggestedApplied && (
+            <p className="text-xs text-slate-500">
+              المركبة المقترحة للسائق
+              {selectedVehicle || suggestedVehicle
+                ? ` — ${formatVehicleLabel({
+                    vehicle_code: (selectedVehicle ?? suggestedVehicle)?.vehicle_code,
+                    plate_number: (selectedVehicle ?? suggestedVehicle)?.plate_number,
+                  })}`
                 : ''}
+              {' — '}يمكن تغييرها لهذه الرحلة.
+            </p>
+          )}
+          {driverId && !suggestedVehicle && !isVehiclesLoading && !vehicleTouched && (
+            <p className="text-xs text-slate-500">
+              لا توجد مركبة افتراضية مرتبطة بهذا السائق — اختر المركبة يدوياً.
             </p>
           )}
           <TransportAvailabilityWarning
             kind="vehicle"
             availability={vehicleAvailability}
-            excludeTripId={trip?.id}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label>السائق</Label>
-          <TransportDriverSelect
-            value={effectiveDriverId}
-            onChange={handleDriverChange}
-            disabled={locked || (!standalone && !canAssign)}
-          />
-          {suggestedDefault && (
-            <p className="text-xs text-slate-500">
-              السائق الافتراضي للمركبة — يمكن تغييره لهذه الرحلة فقط.
-            </p>
-          )}
-          {driverAvailability?.driver && (
-            <p className="text-xs text-slate-500">
-              {formatDriverLabel({
-                driver_code: driverAvailability.driver.driver_code,
-                name: driverAvailability.driver.name,
-                phone: driverAvailability.driver.phone,
-              })}
-            </p>
-          )}
-          <TransportAvailabilityWarning
-            kind="driver"
-            availability={driverAvailability}
             excludeTripId={trip?.id}
           />
         </div>

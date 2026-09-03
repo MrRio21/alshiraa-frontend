@@ -38,9 +38,12 @@ export interface TransportTripOrderSummary {
     shipment_number?: string | null
     transaction_number?: string | null
     bl_number?: string | null
+    bayan_number?: string | null
     cargo_form?: string | null
     shipment_mode?: string | null
   } | null
+  weight_kg?: number | string | null
+  quantity?: number | string | null
 }
 
 export interface TransportTripDriverSummary {

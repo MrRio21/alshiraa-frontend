@@ -2,9 +2,11 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTransportDriver, useTransportDrivers } from '../../hooks/useTransportDrivers'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getErrorMessage } from '@/lib/axios'
-import type { TransportDriverType } from '../../types/transportDriver.types'
-import { SearchableSelect } from './SearchableSelect'
-import { formatDriverLabel } from '../../utils/transportTrip.helpers'
+import type { TransportDriver, TransportDriverType } from '../../types/transportDriver.types'
+import {
+  TransportResourceCombobox,
+  type TransportResourceOption,
+} from './TransportResourceCombobox'
 
 interface TransportDriverSelectProps {
   value: number | null | undefined
@@ -14,6 +16,18 @@ interface TransportDriverSelectProps {
   carrierId?: number | null
   placeholder?: string
   activeOnly?: boolean
+}
+
+function driverPrimaryName(driver: Pick<TransportDriver, 'name_ar' | 'name_en' | 'driver_code'>): string {
+  return driver.name_ar?.trim() || driver.name_en?.trim() || driver.driver_code || '—'
+}
+
+function toDriverOption(driver: TransportDriver): TransportResourceOption {
+  return {
+    value: driver.id,
+    primary: driverPrimaryName(driver),
+    code: driver.driver_code?.trim() || null,
+  }
 }
 
 export function TransportDriverSelect({
@@ -37,32 +51,11 @@ export function TransportDriverSelect({
   const { data: selectedDriver } = useTransportDriver(value && value > 0 ? value : undefined)
 
   const drivers = getPaginatedItems(data)
-  const options = useMemo(
-    () =>
-      drivers.map((driver) => ({
-        value: driver.id,
-        label: formatDriverLabel({
-          driver_code: driver.driver_code,
-          name: driver.name_ar,
-          phone: driver.phone,
-        }),
-        hint: driver.is_active ? 'نشط' : 'غير نشط',
-      })),
-    [drivers]
+  const options = useMemo(() => drivers.map(toDriverOption), [drivers])
+  const selectedFallback = useMemo(
+    () => (selectedDriver ? toDriverOption(selectedDriver) : null),
+    [selectedDriver]
   )
-
-  const selectedFallback = useMemo(() => {
-    if (!selectedDriver) return null
-    return {
-      value: selectedDriver.id,
-      label: formatDriverLabel({
-        driver_code: selectedDriver.driver_code,
-        name: selectedDriver.name_ar,
-        phone: selectedDriver.phone,
-      }),
-      hint: selectedDriver.is_active ? 'نشط' : 'غير نشط',
-    }
-  }, [selectedDriver])
 
   const handleSearchChange = useCallback(
     (nextSearch: string) => {
@@ -73,7 +66,7 @@ export function TransportDriverSelect({
   )
 
   return (
-    <SearchableSelect
+    <TransportResourceCombobox
       value={value}
       onChange={onChange}
       options={options}
@@ -81,11 +74,10 @@ export function TransportDriverSelect({
       isLoading={isLoading}
       disabled={disabled}
       placeholder={placeholder}
+      searchPlaceholder="بحث بالاسم أو الرمز..."
       emptyLabel="لا يوجد سائقون"
       selectedFallback={selectedFallback}
-      errorMessage={
-        error ? `تعذر تحميل السائقين — ${getErrorMessage(error)}` : undefined
-      }
+      errorMessage={error ? `تعذر تحميل السائقين — ${getErrorMessage(error)}` : undefined}
     />
   )
 }

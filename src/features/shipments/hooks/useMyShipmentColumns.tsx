@@ -18,6 +18,8 @@ import {
   getMyShipmentOpenPath,
   type MyShipmentListTab,
 } from '../utils/shipmentWorkflow'
+import { canViewTransportReadiness } from '../utils/shipmentDepartmentSession'
+import { useAuthStore } from '@/store/authStore'
 
 const TRANSFERRED_STAGES: ShipmentStage[] = ['transport', 'yard', 'closure', 'closed']
 
@@ -52,8 +54,12 @@ function ReadinessCell({ shipment }: { shipment: Shipment }) {
 }
 
 export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
-  return useMemo<ColumnDef<Shipment>[]>(
-    () => [
+  const user = useAuthStore((state) => state.user)
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const showReadiness = canViewTransportReadiness(user, hasPermission)
+
+  return useMemo<ColumnDef<Shipment>[]>(() => {
+    const columns: ColumnDef<Shipment>[] = [
       {
         accessorKey: 'transaction_number',
         header: 'رقم المعاملة',
@@ -129,11 +135,15 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
           <span className="text-xs text-slate-600">{followUpEta(row.original)}</span>
         ),
       },
-      {
-        id: 'readiness',
-        header: 'جاهزية النقل',
-        cell: ({ row }) => <ReadinessCell shipment={row.original} />,
-      },
+      ...(showReadiness
+        ? [
+            {
+              id: 'readiness',
+              header: 'جاهزية النقل',
+              cell: ({ row }) => <ReadinessCell shipment={row.original} />,
+            } as ColumnDef<Shipment>,
+          ]
+        : []),
       {
         accessorKey: 'updated_at',
         header: 'آخر تحديث',
@@ -155,7 +165,8 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
           </Link>
         ),
       },
-    ],
-    [tab]
-  )
+    ]
+
+    return columns
+  }, [showReadiness, tab])
 }

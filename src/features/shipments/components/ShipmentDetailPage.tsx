@@ -16,6 +16,7 @@ import { ShipmentMasterDataTab } from './detail/ShipmentMasterDataTab'
 import { ShipmentOverviewTab } from './detail/ShipmentOverviewTab'
 import { EntryStageWorkspace } from './detail/EntryStageWorkspace'
 import { useAuthStore } from '@/store/authStore'
+import { canViewTransportReadiness } from '../utils/shipmentDepartmentSession'
 import {
   isCoreFieldsLocked,
   isCurrentShipmentAssignee,
@@ -45,6 +46,7 @@ export function ShipmentDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const hasAnyPermission = useAuthStore((state) => state.hasAnyPermission)
+  const hasPermission = useAuthStore((state) => state.hasPermission)
   const user = useAuthStore((state) => state.user)
   const shipmentId = id ? parseInt(id, 10) : 0
   const [activeTab, setActiveTab] = useState<TabId>('overview')
@@ -52,6 +54,9 @@ export function ShipmentDetailPage() {
   const { data: shipment, isLoading, error } = useShipment(shipmentId)
 
   const isEntry = shipment?.current_stage === 'entry'
+  const isOperation = shipment?.current_stage === 'operation'
+  const showTransportTab =
+    canViewTransportReadiness(user, hasPermission) && !isEntry && !isOperation
   const canViewFinancials = hasAnyPermission([
     'shipment-charges.index',
     'shipment-charges.show',
@@ -65,11 +70,13 @@ export function ShipmentDetailPage() {
   ])
 
   const tabs = useMemo(
-    () =>
-      isEntry
+    () => {
+      const visible = isEntry
         ? TABS.filter((tab) => ['overview', 'master', 'entry', 'history'].includes(tab.id))
-        : TABS.filter((tab) => tab.id !== 'entry' && (tab.id !== 'charges' || canViewFinancials)),
-    [canViewFinancials, isEntry]
+        : TABS.filter((tab) => tab.id !== 'entry' && (tab.id !== 'charges' || canViewFinancials))
+      return showTransportTab ? visible : visible.filter((tab) => tab.id !== 'transport')
+    },
+    [canViewFinancials, isEntry, showTransportTab]
   )
 
   useEffect(() => {

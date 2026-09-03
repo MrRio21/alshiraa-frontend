@@ -177,13 +177,13 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
       },
       {
         path: '/transport/orders',
-        label: 'أوامر النقل',
+        label: 'سجل أوامر النقل',
         icon: ClipboardList,
         permission: 'transport-orders.index',
       },
       {
         path: '/transport/trips',
-        label: 'الرحلات',
+        label: 'سجل الرحلات',
         icon: Route,
         permission: 'transport-trips.index',
       },
@@ -348,7 +348,25 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         icon: Building2,
         permission: 'departments.index',
       },
-      { path: '/settings', label: 'الإعدادات', icon: Settings },
+      {
+        path: '/settings',
+        label: 'الإعدادات',
+        icon: Settings,
+        permission: 'company-settings.show',
+      },
+    ],
+  },
+  {
+    id: 'settings',
+    title: 'الإعدادات',
+    homeRoute: '/settings/company',
+    items: [
+      {
+        path: '/settings/company',
+        label: 'بيانات الشركة',
+        icon: Building2,
+        permission: 'company-settings.show',
+      },
     ],
   },
   {

@@ -3,9 +3,10 @@ import { useTransportVehicle, useTransportVehicles } from '../../hooks/useTransp
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getErrorMessage } from '@/lib/axios'
 import type { TransportVehicle, TransportVehicleOwnershipType } from '../../types/transportVehicle.types'
-import { formatVehiclePlate } from '../../utils/transportEnums'
-import { SearchableSelect } from './SearchableSelect'
-import { formatVehicleLabel } from '../../utils/transportTrip.helpers'
+import {
+  TransportResourceCombobox,
+  type TransportResourceOption,
+} from './TransportResourceCombobox'
 
 interface TransportVehicleSelectProps {
   value: number | null | undefined
@@ -16,6 +17,25 @@ interface TransportVehicleSelectProps {
   excludeVehicleId?: number | null
   placeholder?: string
   activeOnly?: boolean
+}
+
+function vehiclePrimaryName(
+  vehicle: Pick<TransportVehicle, 'make' | 'model' | 'plate_number' | 'vehicle_code'>
+): string {
+  const named = [vehicle.make, vehicle.model]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(' ')
+  if (named) return named
+  return vehicle.plate_number?.trim() || vehicle.vehicle_code || '—'
+}
+
+function toVehicleOption(vehicle: TransportVehicle): TransportResourceOption {
+  return {
+    value: vehicle.id,
+    primary: vehiclePrimaryName(vehicle),
+    code: vehicle.vehicle_code?.trim() || null,
+  }
 }
 
 export function TransportVehicleSelect({
@@ -40,30 +60,11 @@ export function TransportVehicleSelect({
   const { data: selectedVehicle } = useTransportVehicle(value && value > 0 ? value : undefined)
 
   const vehicles = getPaginatedItems(data).filter((v) => v.id !== excludeVehicleId)
-  const options = useMemo(
-    () =>
-      vehicles.map((vehicle) => ({
-        value: vehicle.id,
-        label: formatVehicleLabel({
-          vehicle_code: vehicle.vehicle_code,
-          plate_key: formatVehiclePlate(vehicle),
-        }),
-        hint: vehicle.is_active ? 'نشط' : 'غير نشط',
-      })),
-    [vehicles]
+  const options = useMemo(() => vehicles.map(toVehicleOption), [vehicles])
+  const selectedFallback = useMemo(
+    () => (selectedVehicle ? toVehicleOption(selectedVehicle) : null),
+    [selectedVehicle]
   )
-
-  const selectedFallback = useMemo(() => {
-    if (!selectedVehicle) return null
-    return {
-      value: selectedVehicle.id,
-      label: formatVehicleLabel({
-        vehicle_code: selectedVehicle.vehicle_code,
-        plate_key: formatVehiclePlate(selectedVehicle),
-      }),
-      hint: selectedVehicle.is_active ? 'نشط' : 'غير نشط',
-    }
-  }, [selectedVehicle])
 
   const handleSearchChange = useCallback(
     (nextSearch: string) => {
@@ -74,7 +75,7 @@ export function TransportVehicleSelect({
   )
 
   return (
-    <SearchableSelect
+    <TransportResourceCombobox
       value={value}
       onChange={(id) =>
         onChange(
@@ -87,11 +88,10 @@ export function TransportVehicleSelect({
       isLoading={isLoading}
       disabled={disabled}
       placeholder={placeholder}
+      searchPlaceholder="بحث باللوحة أو الرمز..."
       emptyLabel="لا توجد مركبات"
       selectedFallback={selectedFallback}
-      errorMessage={
-        error ? `تعذر تحميل المركبات — ${getErrorMessage(error)}` : undefined
-      }
+      errorMessage={error ? `تعذر تحميل المركبات — ${getErrorMessage(error)}` : undefined}
     />
   )
 }

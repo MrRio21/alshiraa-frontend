@@ -71,4 +71,7 @@ export const API_ROUTES = {
   },
   attachmentNames: '/attachment-names',
   attachments: '/attachments',
+  settings: {
+    company: '/settings/company',
+  },
 } as const

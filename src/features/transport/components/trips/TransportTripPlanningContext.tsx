@@ -8,10 +8,7 @@ import {
 import type { CargoForm, Shipment, ShipmentMode } from '@/features/shipments/types/shipment.type'
 import { CARGO_CATEGORY_LABELS } from '@/features/contracts/utils/contractLabels'
 import type { CargoCategory } from '@/features/contracts/types/contract.type'
-import {
-  formatPlanningPointLabel,
-  formatTransportCityName,
-} from '../../utils/transportOrder.helpers'
+import { formatTransportCityName } from '../../utils/transportOrder.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
 
 interface TransportTripPlanningContextProps {
@@ -32,12 +29,44 @@ function cargoFormLabel(form?: string | null, category?: string | null): string 
   return category || null
 }
 
-function ContextItem({ label, value }: { label: string; value: ReactNode }) {
+function Ltr({ children }: { children: ReactNode }) {
+  return (
+    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
+      {children}
+    </span>
+  )
+}
+
+function Identity({
+  label,
+  children,
+  emphasize = false,
+}: {
+  label: string
+  children: ReactNode
+  emphasize?: boolean
+}) {
   return (
     <div className="min-w-0">
-      <p className="text-[11px] text-slate-400">{label}</p>
-      <div className="mt-0.5 text-sm font-medium text-slate-800 break-words">{value || '—'}</div>
+      <p className="text-[11px] font-medium leading-none text-navy-700">{label}</p>
+      <div
+        className={`mt-1 truncate font-bold leading-tight text-slate-900 ${
+          emphasize ? 'font-mono text-xl tracking-wide' : 'font-mono text-base'
+        }`}
+      >
+        {children}
+      </div>
     </div>
+  )
+}
+
+function Meta({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null
+  return (
+    <span className="inline-flex items-baseline gap-1 text-sm text-slate-600">
+      <span>{label}</span>
+      <span className="font-semibold text-slate-800">{value}</span>
+    </span>
   )
 }
 
@@ -51,74 +80,69 @@ export function TransportTripPlanningContext({
     order.shipment?.shipment_number
   const cargoForm = shipment?.cargo_form ?? order.shipment?.cargo_form
   const shipmentMode = shipment?.shipment_mode ?? order.shipment?.shipment_mode
-  const pickupLabel = formatPlanningPointLabel(order.pickup, order.pickup_city)
-  const deliveryLabel = formatPlanningPointLabel(order.delivery, order.delivery_city)
-  const pickupCity = formatTransportCityName(order.pickup?.city ?? order.pickup_city)
   const deliveryCity = formatTransportCityName(order.delivery?.city ?? order.delivery_city)
+  const blNumber = shipment?.bl_number?.trim() || order.shipment?.bl_number?.trim() || ''
+  const bayanNumber = shipment?.bayan_number?.trim() || ''
+  const isContainer = cargoForm === 'container'
+  const containerCount =
+    shipment?.containers_count ??
+    order.containers?.length ??
+    (Array.isArray(shipment?.containers) ? shipment.containers.length : null)
+  const quantity =
+    order.quantity != null && order.quantity !== '' ? formatQty(order.quantity) : null
+  const weight =
+    order.weight_kg != null && order.weight_kg !== ''
+      ? `${formatQty(order.weight_kg)} كجم`
+      : shipment?.gross_weight != null && shipment.gross_weight !== ''
+        ? `${formatQty(shipment.gross_weight)} كجم`
+        : null
+  const cargoVolume = !isContainer
+    ? [quantity ? `${quantity} كمية` : null, weight].filter(Boolean).join(' · ')
+    : null
 
   return (
-    <section className="card overflow-hidden">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
-        <div>
-          <p className="text-xs text-slate-500">رقم المعاملة</p>
-          <p className="text-xl font-bold tracking-wide text-slate-900" dir="ltr">
+    <section
+      className="rounded-xl border border-navy-700/20 bg-[#1B4F9C]/[0.06] px-4 py-3"
+      aria-label="ملخص الشحنة وأمر النقل"
+    >
+      <div className="flex flex-wrap items-end gap-x-7 gap-y-2.5">
+        <Identity label="رقم المعاملة" emphasize>
+          <Ltr>
             {transactionNumber || (order.shipment_id ? `#${order.shipment_id}` : '—')}
-          </p>
-        </div>
-        <div className="text-left">
-          <p className="text-xs text-slate-500">أمر النقل</p>
+          </Ltr>
+        </Identity>
+        <Identity label="رقم أمر النقل" emphasize>
           <Link
             to={`/transport/orders/${order.id}`}
-            className="font-mono text-sm font-semibold text-navy-700 hover:underline"
-            dir="ltr"
+            className="text-navy-800 hover:underline"
           >
-            {order.order_number}
+            <Ltr>{order.order_number}</Ltr>
           </Link>
-        </div>
+        </Identity>
+        {blNumber ? (
+          <Identity label="البوليصة">
+            <Ltr>{blNumber}</Ltr>
+          </Identity>
+        ) : null}
+        {bayanNumber ? (
+          <Identity label="البيان">
+            <Ltr>{bayanNumber}</Ltr>
+          </Identity>
+        ) : null}
+        {isContainer ? (
+          <Identity label="عدد الحاويات">
+            {(containerCount ?? 0).toLocaleString('ar-SA')}
+          </Identity>
+        ) : cargoVolume ? (
+          <Identity label="الوزن / الكمية">{cargoVolume}</Identity>
+        ) : null}
       </div>
-      <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <ContextItem
-          label="العميل"
-          value={order.client?.name_ar ?? order.client?.name}
-        />
-        <ContextItem
-          label="شكل البضاعة"
-          value={cargoFormLabel(cargoForm, order.cargo_category)}
-        />
-        <ContextItem label="وسيلة الشحن" value={modeLabel(shipmentMode)} />
-        <ContextItem
-          label="الاستلام"
-          value={pickupLabel !== '—' ? pickupLabel : pickupCity}
-        />
-        <ContextItem
-          label="التسليم"
-          value={deliveryLabel !== '—' ? deliveryLabel : deliveryCity}
-        />
-        {!cargoForm || cargoForm !== 'container' ? (
-          <>
-            <ContextItem
-              label="الكمية"
-              value={
-                order.quantity != null && order.quantity !== ''
-                  ? formatQty(order.quantity)
-                  : null
-              }
-            />
-            <ContextItem
-              label="الوزن"
-              value={
-                order.weight_kg != null && order.weight_kg !== ''
-                  ? `${formatQty(order.weight_kg)} كجم`
-                  : null
-              }
-            />
-          </>
-        ) : null}
-        {order.cargo_description ? (
-          <div className="sm:col-span-2 lg:col-span-3">
-            <ContextItem label="وصف البضاعة" value={order.cargo_description} />
-          </div>
-        ) : null}
+
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-navy-700/10 pt-2">
+        <Meta label="العميل" value={order.client?.name_ar ?? order.client?.name ?? null} />
+        <Meta label="الوسيلة" value={modeLabel(shipmentMode)} />
+        <Meta label="شكل البضاعة" value={cargoFormLabel(cargoForm, order.cargo_category)} />
+        <Meta label="مدينة التسليم" value={deliveryCity} />
       </div>
     </section>
   )

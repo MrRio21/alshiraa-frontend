@@ -1,0 +1,63 @@
+import { Loader2 } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { TransportPodWorkspace } from '../pod/TransportPodSection'
+import { useTransportPod } from '../../hooks/useTransportPod'
+import { containerNumberLabel } from '../../utils/containerWorkspace.helpers'
+import type { TransportTrip } from '../../types/transportTrip.type'
+
+interface ContainerPodDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  trip: TransportTrip
+  shipmentContainerId: number
+  containerNumber?: string | null
+}
+
+export function ContainerPodDialog({
+  open,
+  onOpenChange,
+  trip,
+  shipmentContainerId,
+  containerNumber,
+}: ContainerPodDialogProps) {
+  const { data: pod, isLoading } = useTransportPod(trip.id, open, shipmentContainerId)
+  const titleNumber = containerNumberLabel({
+    container_number: containerNumber,
+    shipment_container_id: shipmentContainerId,
+  })
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            إثبات التسليم{' '}
+            <span className="font-mono font-semibold tracking-wide" dir="ltr">
+              {titleNumber}
+            </span>
+          </DialogTitle>
+          <DialogDescription className="sr-only">إثبات تسليم الحاوية</DialogDescription>
+        </DialogHeader>
+        {isLoading ? (
+          <div className="flex justify-center py-10">
+            <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
+          </div>
+        ) : (
+          <TransportPodWorkspace
+            trip={trip}
+            pod={pod ?? null}
+            shipmentContainerId={shipmentContainerId}
+            formId={`workspace-pod-${trip.id}-${shipmentContainerId}`}
+            showContainerDetails
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

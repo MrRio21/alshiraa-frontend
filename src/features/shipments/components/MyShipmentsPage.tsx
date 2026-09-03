@@ -46,6 +46,8 @@ export function MyShipmentsPage() {
       per_page: 10,
       search: debouncedSearch || undefined,
       shipment_mode: (shipmentMode || undefined) as ShipmentMode | undefined,
+      sort_by: 'id',
+      sort_dir: 'desc' as const,
     }),
     [currentTab.bucket, debouncedSearch, page, shipmentMode]
   )

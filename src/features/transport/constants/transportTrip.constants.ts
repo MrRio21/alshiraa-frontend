@@ -218,12 +218,28 @@ export function getTripTransitionActionLabel(
     case 'heading_to_pickup':
       return 'بدء التوجه للاستلام'
     case 'in_transit':
-      return 'الشحنة في الطريق'
+      return 'تأكيد أن الشحنة في الطريق'
     case 'delivered':
-      return 'تم التسليم'
+      return 'تأكيد التسليم'
     case 'completed':
       return 'إكمال النقل'
     default:
       return getTransportTripStatusLabel(nextStatus, options)
+  }
+}
+
+/** Short operational hint shown under the next-status title. */
+export function getTripTransitionHint(nextStatus: TransportTripStatus | string): string | null {
+  switch (nextStatus) {
+    case 'heading_to_pickup':
+      return 'سجّل بدء توجّه السائق إلى موقع الاستلام'
+    case 'in_transit':
+      return 'سجل وقت مغادرة الشحنة من موقع الاستلام'
+    case 'delivered':
+      return 'أكد تسليم الشحنة في موقع التسليم'
+    case 'completed':
+      return 'أكمل النقل بعد التأكد من التسليم'
+    default:
+      return null
   }
 }

@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, Loader2, Route } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ChevronLeft, Loader2 } from 'lucide-react'
 import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { getValidationErrors } from '@/lib/axios'
@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAuthStore } from '@/store/authStore'
 import { useShipment } from '@/features/shipments/hooks/useShipments'
-import { FormSectionCard } from '../shared/FormSectionCard'
 import { TransportOrderSelect } from '../shared/TransportOrderSelect'
 import { TransportTripPlanningContext } from './TransportTripPlanningContext'
 import { TransportTripManifestSection } from './TransportTripManifestSection'
@@ -21,6 +20,7 @@ import {
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import { fromDatetimeLocalValue } from '../../utils/transportOrder.helpers'
 import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
+import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import { useCreateTransportTrip } from '../../hooks/useTransportTrips'
 import { useTransportOrder } from '../../hooks/useTransportOrders'
 
@@ -64,11 +64,25 @@ export function TransportTripCreatePage() {
     selectedOrderId && selectedOrderId > 0 ? selectedOrderId : undefined
   )
   const canShowShipment = hasPermission('shipments.show')
-  const { data: shipment } = useShipment(
+  const { data: shipment, isLoading: isShipmentLoading } = useShipment(
     canShowShipment ? order?.shipment_id ?? undefined : undefined
   )
   const seaContainer = isSeaContainerCargo(shipment, order ?? null)
   const [showIncompleteHint, setShowIncompleteHint] = useState(false)
+
+  const handleDriverChange = useCallback(
+    (id: number | null) => {
+      setValue('driver_id', id)
+    },
+    [setValue]
+  )
+
+  const handleVehicleChange = useCallback(
+    (id: number | null) => {
+      setValue('vehicle_id', id)
+    },
+    [setValue]
+  )
 
   const onSubmit = (data: CreateTransportTripFormInput) => {
     mutate(
@@ -100,28 +114,89 @@ export function TransportTripCreatePage() {
     }
   }
 
-  return (
-    <div className="max-w-3xl mx-auto space-y-5 animate-slide-up">
-      <div>
-        <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-          {presetOrderId ? (
-            <Link to={`/transport/orders/${presetOrderId}`} className="hover:text-navy-700">
-              أمر النقل
-            </Link>
-          ) : (
-            <Link to="/transport/trips" className="hover:text-navy-700">
-              الرحلات
-            </Link>
-          )}
-          <ChevronLeft className="h-4 w-4" />
-          <span>تخطيط رحلة</span>
-        </div>
-        <h1 className="text-xl font-bold text-slate-800">إنشاء رحلة</h1>
-      </div>
+  const cancelTo = presetOrderId ? `/transport/orders/${presetOrderId}` : '/transport/trips'
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+  if (selectedOrderId > 0 && isOrderLoading) {
+    return (
+      <div className="flex h-48 items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin text-navy-700" />
+      </div>
+    )
+  }
+
+  if (
+    order &&
+    canShowShipment &&
+    isShipmentLoading &&
+    !order.shipment?.shipment_mode &&
+    !order.shipment?.cargo_form
+  ) {
+    return (
+      <div className="flex h-48 items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin text-navy-700" />
+      </div>
+    )
+  }
+
+  if (order && seaContainer) {
+    return <Navigate to={transportContainerWorkspacePath(order.id)} replace />
+  }
+
+  const renderActions = () => (
+    <div className="flex items-center gap-2">
+      <Link to={cancelTo}>
+        <Button type="button" variant="outline" className="min-w-[88px]">
+          إلغاء
+        </Button>
+      </Link>
+      <Button
+        type="submit"
+        disabled={isPending}
+        onClick={handleCreateClick}
+        className="min-w-[132px] bg-[#1B4F9C] hover:bg-[#163d7a]"
+      >
+        {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
+        إنشاء الرحلة
+      </Button>
+    </div>
+  )
+
+  return (
+    <div className="mx-auto max-w-5xl animate-slide-up">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="mb-1 flex items-center gap-1.5 text-xs text-slate-500">
+              {presetOrderId ? (
+                <Link to={`/transport/orders/${presetOrderId}`} className="hover:text-navy-700">
+                  أمر النقل
+                </Link>
+              ) : (
+                <Link to="/transport/trips" className="hover:text-navy-700">
+                  الرحلات
+                </Link>
+              )}
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>تخطيط رحلة</span>
+            </div>
+            <h1 className="text-lg font-bold text-slate-800">إنشاء رحلة</h1>
+          </div>
+          {renderActions()}
+        </div>
+
         {!presetOrderId && (
-          <FormSectionCard icon={<Route className="h-5 w-5" />} title="أمر النقل">
+          <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+            لتشغيل شحنات الحاويات البحرية استخدم{' '}
+            <Link to="/transport/work-queue" className="font-medium text-navy-700 hover:underline">
+              قائمة العمل
+            </Link>
+            {' '}ثم تشغيل الشحنة. هذه الصفحة مخصصة لأنماط النقل الأخرى.
+          </p>
+        )}
+
+        {!presetOrderId && (
+          <section className="card space-y-2 p-4">
+            <h2 className="text-sm font-semibold text-slate-800">أمر النقل</h2>
             <Controller
               name="transport_order_id"
               control={control}
@@ -133,42 +208,39 @@ export function TransportTripCreatePage() {
               )}
             />
             {errors.transport_order_id && (
-              <p className="mt-2 text-sm text-red-500">{errors.transport_order_id.message}</p>
+              <p className="text-sm text-red-500">{errors.transport_order_id.message}</p>
             )}
-          </FormSectionCard>
-        )}
-
-        {isOrderLoading && selectedOrderId > 0 && (
-          <div className="flex justify-center py-6">
-            <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
-          </div>
+          </section>
         )}
 
         {order && <TransportTripPlanningContext order={order} shipment={shipment} />}
 
-        <FormSectionCard icon={<Route className="h-5 w-5" />} title="التخطيط">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+          <section className="card space-y-3 p-4 lg:col-span-4">
+            <h2 className="text-sm font-semibold text-slate-800">التخطيط</h2>
             <div className="space-y-2">
-              <Label>موعد البدء المخطط</Label>
-              <input type="datetime-local" className="input" {...register('planned_start_at')} />
+              <Label className="text-xs text-slate-600">موعد البدء المخطط</Label>
+              <input type="datetime-local" className="input py-2" {...register('planned_start_at')} />
             </div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label>ملاحظات</Label>
-              <textarea className="input min-h-[72px]" {...register('notes')} />
+            <div className="space-y-2">
+              <Label className="text-xs text-slate-600">ملاحظات</Label>
+              <textarea className="input min-h-[72px] py-2" {...register('notes')} />
             </div>
-          </div>
-        </FormSectionCard>
+          </section>
 
-        <TransportTripFleetAssignment
-          driverId={driverId}
-          vehicleId={vehicleId}
-          onDriverChange={(id) => setValue('driver_id', id)}
-          onVehicleChange={(id) => setValue('vehicle_id', id)}
-          standalone
-        />
+          <div className="lg:col-span-8">
+            <TransportTripFleetAssignment
+              driverId={driverId}
+              vehicleId={vehicleId}
+              onDriverChange={handleDriverChange}
+              onVehicleChange={handleVehicleChange}
+              standalone
+            />
+          </div>
+        </div>
 
         {seaContainer && order && (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <TransportTripIncompleteBanner visible={showIncompleteHint && containerIds.length === 0} />
             <TransportTripManifestSection
               orderId={order.id}
@@ -180,22 +252,12 @@ export function TransportTripCreatePage() {
         )}
 
         {order && !seaContainer && (
-          <div className="card p-4 text-sm text-slate-600">
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
             البضاعة ليست حاويات بحرية — لا حاجة لبيان حاويات على هذه الرحلة.
-          </div>
+          </p>
         )}
 
-        <div className="flex justify-end gap-3">
-          <Link to={presetOrderId ? `/transport/orders/${presetOrderId}` : '/transport/trips'}>
-            <Button type="button" variant="outline">
-              إلغاء
-            </Button>
-          </Link>
-          <Button type="submit" disabled={isPending} onClick={handleCreateClick}>
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            إنشاء الرحلة
-          </Button>
-        </div>
+        <div className="flex justify-end border-t border-slate-200 pt-3">{renderActions()}</div>
       </form>
     </div>
   )

@@ -5,6 +5,8 @@ import { useAuthStore } from '@/store/authStore'
 import { TRANSPORT_WORK_QUEUE_PERMISSIONS } from '../../constants/transportWorkQueue.constants'
 import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
 import { useActiveTransportOrderForShipment } from '../../hooks/useTransportOrders'
+import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
+import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
 
 interface WorkQueueItemActionsProps {
@@ -27,7 +29,8 @@ export function WorkQueueItemActions({
     item.shipment_id,
     canLookupOrder
   )
-  const orderActionClass = emphasizeStart ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'
+  const seaContainer = isSeaContainerCargo(null, null, item)
+  const nonSeaOrderClass = emphasizeStart ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -35,7 +38,7 @@ export function WorkQueueItemActions({
         <Can permission={TRANSPORT_WORK_QUEUE_PERMISSIONS.markWorking}>
           <button
             type="button"
-            className="btn-primary btn-sm"
+            className={seaContainer ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}
             disabled={isStarting}
             onClick={onStartWorking}
           >
@@ -54,20 +57,41 @@ export function WorkQueueItemActions({
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
         </span>
       ) : activeOrder ? (
-        <Can permission={TRANSPORT_ORDER_PERMISSIONS.show}>
-          <Link to={`/transport/orders/${activeOrder.id}`} className={orderActionClass}>
-            <Eye className="h-3.5 w-3.5" />
-            فتح أمر النقل
-          </Link>
-        </Can>
+        seaContainer ? (
+          <>
+            <Can permission={TRANSPORT_ORDER_PERMISSIONS.show}>
+              <Link
+                to={transportContainerWorkspacePath(activeOrder.id)}
+                className="btn-primary btn-sm"
+              >
+                تشغيل الحاويات
+              </Link>
+            </Can>
+            <Can permission={TRANSPORT_ORDER_PERMISSIONS.show}>
+              <Link
+                to={`/transport/orders/${activeOrder.id}`}
+                className="text-[11px] font-medium text-slate-500 hover:text-navy-700 hover:underline"
+              >
+                تفاصيل الأمر
+              </Link>
+            </Can>
+          </>
+        ) : (
+          <Can permission={TRANSPORT_ORDER_PERMISSIONS.show}>
+            <Link to={`/transport/orders/${activeOrder.id}`} className={nonSeaOrderClass}>
+              <Eye className="h-3.5 w-3.5" />
+              فتح أمر النقل
+            </Link>
+          </Can>
+        )
       ) : (
         <Can permission={TRANSPORT_ORDER_PERMISSIONS.store}>
           <Link
             to={`/transport/work-queue/${item.shipment_id}/create-order`}
-            className={orderActionClass}
+            className={seaContainer ? 'btn-primary btn-sm' : nonSeaOrderClass}
           >
             <Plus className="h-3.5 w-3.5" />
-            إنشاء أمر نقل
+            {seaContainer ? 'بدء تشغيل النقل' : 'إنشاء أمر نقل'}
           </Link>
         </Can>
       )}

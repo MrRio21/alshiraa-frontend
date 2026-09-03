@@ -254,3 +254,10 @@ export const transportExpenseKeys = {
   detail: (tripId: number, expenseId: number) =>
     ['transport-expenses', 'detail', tripId, expenseId] as const,
 }
+
+// ── Company Settings ──────────────────────────────────────────────────────────
+export const companySettingsKeys = {
+  all: ['company-settings'] as const,
+  company: () => [...companySettingsKeys.all, 'company'] as const,
+  logo: () => [...companySettingsKeys.all, 'logo'] as const,
+}

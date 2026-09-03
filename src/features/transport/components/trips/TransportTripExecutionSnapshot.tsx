@@ -1,12 +1,16 @@
-import { Link } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { CARGO_FORM_LABELS } from '@/features/shipments/utils/shipmentLabels'
+import type { CargoForm } from '@/features/shipments/types/shipment.type'
+import { cn } from '@/lib/utils'
 import {
-  formatPlanningPointLabel,
+  formatPlanningLocationName,
+  formatTransportCityName,
   formatTransportDateTime,
 } from '../../utils/transportOrder.helpers'
 import {
   formatDepartureDelay,
-  formatDriverLabel,
   formatVehicleLabel,
+  isResourceBusyElsewhere,
   tripContainerLabel,
 } from '../../utils/transportTrip.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
@@ -19,20 +23,31 @@ interface TransportTripExecutionSnapshotProps {
   expectedDepartureAt?: string | null
 }
 
+function Tech({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <span dir="ltr" className={cn('inline-block font-mono [unicode-bidi:isolate]', className)}>
+      {children}
+    </span>
+  )
+}
+
 function Fact({
   label,
   value,
   hint,
+  className,
 }: {
   label: string
-  value: React.ReactNode
-  hint?: string
+  value: ReactNode
+  hint?: ReactNode
+  className?: string
 }) {
+  if (value == null || value === false) return null
   return (
-    <div className="min-w-0">
-      <p className="text-[11px] text-slate-400">{label}</p>
-      <div className="mt-0.5 text-sm font-semibold text-slate-900 break-words">{value}</div>
-      {hint ? <p className="mt-0.5 text-[11px] text-slate-500">{hint}</p> : null}
+    <div className={cn('min-w-0', className)}>
+      <p className="text-[11px] leading-4 text-slate-500">{label}</p>
+      <div className="mt-0.5 text-sm font-semibold leading-5 text-slate-900 break-words">{value}</div>
+      {hint ? <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{hint}</p> : null}
     </div>
   )
 }
@@ -49,143 +64,197 @@ function mapsHref(url?: string | null): string | null {
   return null
 }
 
+function stampLabel(value?: string | null): string | null {
+  if (!value) return null
+  const formatted = formatTransportDateTime(value)
+  return formatted === '—' ? null : formatted
+}
+
+function endpointLabel(
+  point?: TransportTrip['pickup'],
+  fallbackCity?: TransportOrder['pickup_city']
+): string | null {
+  return (
+    formatTransportCityName(point?.city ?? fallbackCity) ||
+    formatPlanningLocationName(point?.location) ||
+    null
+  )
+}
+
+function meaningfulQty(value: number | string | null | undefined): string | null {
+  if (value == null || value === '') return null
+  const numeric = typeof value === 'string' ? Number(value) : value
+  if (Number.isNaN(numeric) || numeric === 0) return null
+  return numeric.toLocaleString('ar-SA')
+}
+
+function cargoFormLabel(form?: string | null): string | null {
+  if (!form) return null
+  return CARGO_FORM_LABELS[form as CargoForm] ?? null
+}
+
 export function TransportTripExecutionSnapshot({
   trip,
   order,
   seaContainer,
   expectedDepartureAt,
 }: TransportTripExecutionSnapshotProps) {
-  const pickup = formatPlanningPointLabel(trip.pickup ?? order?.pickup, order?.pickup_city)
-  const delivery = formatPlanningPointLabel(
-    trip.delivery ?? order?.delivery,
-    order?.delivery_city
-  )
+  const pickup = endpointLabel(trip.pickup ?? order?.pickup, order?.pickup_city)
+  const delivery = endpointLabel(trip.delivery ?? order?.delivery, order?.delivery_city)
   const pickupUrl = mapsHref(trip.pickup?.location_url ?? order?.pickup?.location_url)
   const deliveryUrl = mapsHref(trip.delivery?.location_url ?? order?.delivery?.location_url)
   const delay = formatDepartureDelay(trip.departure_delay_minutes)
   const containers = trip.containers ?? []
-  const cargoLabel = seaContainer
-    ? containers.length > 0
-      ? containers.map((container) => tripContainerLabel(container)).join(' · ')
-      : 'بدون حاويات'
-    : 'بضاعة عامة / جوي / سائب'
+  const expected =
+    expectedDepartureAt === undefined ? trip.expected_departure_at : expectedDepartureAt
+  const expectedLabel = stampLabel(expected)
+  const actualLabel = stampLabel(trip.port_exited_at)
+  const driverName =
+    trip.driver?.name_ar?.trim() ||
+    trip.driver?.name?.trim() ||
+    trip.driver?.driver_code?.trim() ||
+    null
+  const driverBusy = isResourceBusyElsewhere(trip.driver_availability, trip.id)
+  const driverAvailable = trip.driver_availability?.status === 'available' && !driverBusy
+  const cargoForm = cargoFormLabel(order?.shipment?.cargo_form ?? trip.transport_order?.shipment?.cargo_form)
+  const quantity = meaningfulQty(order?.quantity)
+  const weight = meaningfulQty(order?.weight_kg)
 
   const delayClass =
     delay?.tone === 'delayed'
       ? 'text-red-700'
       : delay?.tone === 'early'
         ? 'text-emerald-700'
-        : 'text-slate-800'
+        : 'text-slate-700'
 
   return (
-    <section className="card overflow-hidden">
-      <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+    <section className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3 xl:grid-cols-6">
         <Fact
-          label="السائق"
+          label="المسار"
+          className="col-span-2 sm:col-span-1 xl:col-span-1"
           value={
-            trip.driver
-              ? formatDriverLabel({
-                  driver_code: trip.driver.driver_code,
-                  name: trip.driver.name_ar ?? trip.driver.name,
-                  phone: trip.driver.phone,
-                })
-              : 'غير معيّن'
+            pickup || delivery ? (
+              <span className="inline-flex flex-wrap items-center gap-1">
+                <span dir="ltr" className="inline-flex items-center gap-1 [unicode-bidi:isolate]">
+                  <span dir="rtl">{pickup || 'غير محدد'}</span>
+                  <span aria-hidden className="text-slate-400">
+                    →
+                  </span>
+                  <span dir="rtl">{delivery || 'غير محدد'}</span>
+                </span>
+                {pickupUrl || deliveryUrl ? (
+                  <span className="text-[11px] font-medium">
+                    {pickupUrl ? (
+                      <a href={pickupUrl} target="_blank" rel="noreferrer" className="text-navy-700 hover:underline">
+                        استلام
+                      </a>
+                    ) : null}
+                    {pickupUrl && deliveryUrl ? <span className="text-slate-300"> · </span> : null}
+                    {deliveryUrl ? (
+                      <a
+                        href={deliveryUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-navy-700 hover:underline"
+                      >
+                        تسليم
+                      </a>
+                    ) : null}
+                  </span>
+                ) : null}
+              </span>
+            ) : (
+              'غير محدد'
+            )
           }
         />
+
+        <Fact
+          label="السائق"
+          value={driverName ?? 'غير معيّن'}
+          hint={
+            !trip.driver
+              ? undefined
+              : driverBusy
+                ? <span className="text-amber-700">مشغول برحلة أخرى</span>
+                : driverAvailable
+                  ? <span className="text-emerald-700">متاح</span>
+                  : trip.driver.phone
+                    ? <Tech className="font-sans text-[11px] text-slate-500">{trip.driver.phone}</Tech>
+                    : undefined
+          }
+        />
+
         <Fact
           label="المركبة"
           value={
             trip.vehicle ? (
-              <span dir="ltr">
+              <Tech>
                 {formatVehicleLabel({
                   vehicle_code: trip.vehicle.vehicle_code,
                   plate_number: trip.vehicle.plate_number,
                 })}
-              </span>
+              </Tech>
             ) : (
               'غير معيّنة'
             )
           }
         />
+
         <Fact
-          label={seaContainer ? 'الحاويات' : 'البضاعة'}
+          label={seaContainer ? 'الحاوية' : 'البضاعة'}
           value={
             seaContainer ? (
-              <span dir="ltr" className={containers.length === 0 ? 'text-amber-800' : undefined}>
-                {cargoLabel}
+              containers.length === 0 ? (
+                <span className="text-amber-800">بدون حاويات</span>
+              ) : containers.length === 1 ? (
+                <Tech className="text-[15px] tracking-wide">{tripContainerLabel(containers[0])}</Tech>
+              ) : (
+                <span className="flex flex-wrap gap-1">
+                  {containers.map((container) => (
+                    <span
+                      key={container.id}
+                      className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold"
+                    >
+                      <Tech>{tripContainerLabel(container)}</Tech>
+                    </span>
+                  ))}
+                </span>
+              )
+            ) : (
+              [cargoForm, quantity, weight ? `${weight} كجم` : null].filter(Boolean).join(' · ') ||
+              'بضاعة عامة / جوي / سائب'
+            )
+          }
+        />
+
+        <Fact
+          label="موعد المغادرة المتوقع"
+          value={
+            expectedLabel ? (
+              <span dir="ltr" className="[unicode-bidi:isolate]">
+                {expectedLabel}
               </span>
             ) : (
-              cargoLabel
+              'غير محدد'
             )
           }
+          hint={delay ? <span className={delayClass}>{delay.text}</span> : undefined}
         />
-        <Fact
-          label="الاستلام"
-          value={
-            pickupUrl ? (
-              <a href={pickupUrl} target="_blank" rel="noreferrer" className="text-navy-700 hover:underline">
-                {pickup}
-              </a>
-            ) : (
-              pickup
-            )
-          }
-        />
-        <Fact
-          label="التسليم"
-          value={
-            deliveryUrl ? (
-              <a
-                href={deliveryUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-navy-700 hover:underline"
-              >
-                {delivery}
-              </a>
-            ) : (
-              delivery
-            )
-          }
-          hint={
-            [trip.delivery?.receiver_name, trip.delivery?.receiver_phone]
-              .filter(Boolean)
-              .join(' · ') || undefined
-          }
-        />
-        {order ? (
-          <Fact
-            label="أمر النقل"
-            value={
-              <Link
-                to={`/transport/orders/${order.id}`}
-                className="font-mono text-navy-700 hover:underline"
-                dir="ltr"
-              >
-                {order.order_number}
-              </Link>
-            }
-          />
-        ) : null}
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 border-t border-slate-100 bg-slate-50 px-4 py-3 sm:grid-cols-3">
         <Fact
-          label="المغادرة المتوقعة"
-          value={formatTransportDateTime(
-            expectedDepartureAt === undefined ? trip.expected_departure_at : expectedDepartureAt
-          )}
-          hint="من قائمة عمل النقل"
-        />
-        <Fact
-          label="وقت بدء الشحنة في الطريق / وقت المغادرة الفعلي"
-          value={formatTransportDateTime(trip.port_exited_at)}
-          hint="من تنفيذ الرحلة"
-        />
-        <Fact
-          label="فرق المغادرة"
+          label="المغادرة الفعلية"
           value={
-            delay ? <span className={delayClass}>{delay.text}</span> : '—'
+            actualLabel ? (
+              <span dir="ltr" className="[unicode-bidi:isolate]">
+                {actualLabel}
+              </span>
+            ) : trip.status === 'planned' || trip.status === 'assigned' || trip.status === 'heading_to_pickup' ? (
+              null
+            ) : (
+              'غير محدد'
+            )
           }
         />
       </div>

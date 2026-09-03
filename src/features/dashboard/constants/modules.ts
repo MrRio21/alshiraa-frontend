@@ -7,6 +7,7 @@ import {
   Wallet,
   Settings,
   CheckSquare,
+  Building2,
 } from 'lucide-react'
 
 export interface DashboardModule {
@@ -100,6 +101,15 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     color: '#64748b',
     route: '/admin',
     requiredAnyPermission: ['users.index', 'roles.index', 'permissions.index', 'departments.index'],
+  },
+  {
+    id: 'settings',
+    title: 'الإعدادات',
+    description: 'بيانات الشركة المستخدمة في المستندات الرسمية',
+    icon: Building2,
+    color: '#475569',
+    route: '/settings/company',
+    requiredAnyPermission: ['company-settings.show'],
   },
   {
     id: 'tasks',

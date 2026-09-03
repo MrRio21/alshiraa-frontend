@@ -1,7 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { getErrorMessage, getValidationErrors, isGloballyHandledHttpError } from '@/lib/axios'
-import { transportOrderKeys, transportPodKeys, transportTripKeys } from '@/lib/query-keys'
+import {
+  transportOrderKeys,
+  transportPodKeys,
+  transportTripKeys,
+  transportWorkQueueKeys,
+} from '@/lib/query-keys'
 import { isPodNotFoundError, transportPodService } from '../api/transportPodService'
 import type {
   CreateTransportPodPayload,
@@ -54,6 +60,7 @@ export function invalidateTransportPodQueries(
   queryClient.invalidateQueries({ queryKey: transportTripKeys.detail(tripId) })
   queryClient.invalidateQueries({ queryKey: transportTripKeys.lists() })
   queryClient.invalidateQueries({ queryKey: transportTripKeys.containers(tripId) })
+  queryClient.invalidateQueries({ queryKey: transportWorkQueueKeys.lists() })
   if (orderId) {
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.billingReadiness(orderId) })
@@ -61,6 +68,40 @@ export function invalidateTransportPodQueries(
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.containerProgress(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.containers(orderId) })
     queryClient.invalidateQueries({ queryKey: transportOrderKeys.lists() })
+  }
+}
+
+export function useTransportPodsForTrips(tripIds: number[], enabled = true) {
+  const tripIdsKey = [...new Set(tripIds.filter((id) => id > 0))].sort((a, b) => a - b).join(',')
+  const uniqueIds = useMemo(
+    () => (tripIdsKey ? tripIdsKey.split(',').map((id) => Number(id)) : []),
+    [tripIdsKey]
+  )
+
+  const queries = useQueries({
+    queries: uniqueIds.map((tripId) => ({
+      queryKey: transportPodKeys.list(tripId),
+      queryFn: () => transportPodService.listByTripId(tripId),
+      enabled,
+      retry: (failureCount: number, error: unknown) => {
+        if (isPodNotFoundError(error)) return false
+        return failureCount < 1
+      },
+    })),
+  })
+
+  const podsByTripId = useMemo(() => {
+    const map = new Map<number, TransportPod[]>()
+    uniqueIds.forEach((tripId, index) => {
+      map.set(tripId, queries[index]?.data ?? [])
+    })
+    return map
+  }, [queries, uniqueIds])
+
+  return {
+    podsByTripId,
+    isLoading: queries.some((query) => query.isLoading),
+    isError: queries.some((query) => query.isError),
   }
 }
 

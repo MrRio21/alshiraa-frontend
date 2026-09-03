@@ -37,16 +37,18 @@ const ROUTE_LABELS: Record<string, string> = {
   users: 'المستخدمون',
   roles: 'الأدوار والصلاحيات',
   settings: 'الإعدادات',
+  company: 'بيانات الشركة',
   clearance: 'التخليص',
   reports: 'التقارير',
   transport: 'النقل',
   'work-queue': 'قائمة العمل',
-  orders: 'أوامر النقل',
-  trips: 'الرحلات',
+  orders: 'سجل أوامر النقل',
+  trips: 'سجل الرحلات',
   carriers: 'شركات النقل',
   vehicles: 'المركبات',
   notifications: 'الإشعارات',
   tasks: 'المهام العامة',
+  workspace: 'تشغيل الشحنة',
 }
 
 function resolveCurrentLabel(segments: string[]): string {
@@ -116,6 +118,10 @@ function resolveCurrentLabel(segments: string[]): string {
 
   if (segments[0] === 'finance' && segments[1] === 'transport-invoices') {
     return segments.length >= 3 ? 'سياق فاتورة النقل' : ROUTE_LABELS['transport-invoices']
+  }
+
+  if (segments[0] === 'transport' && last === 'workspace') {
+    return 'تشغيل الشحنة'
   }
 
   if (segments[0] === 'transport' && segments[1] === 'work-queue' && last === 'create-order') {
