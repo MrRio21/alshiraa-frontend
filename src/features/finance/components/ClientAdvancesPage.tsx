@@ -1,0 +1,250 @@
+import { useState } from 'react'
+import { Loader2, Wallet } from 'lucide-react'
+import { Pagination } from '@/components/shared/Pagination'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { Can } from '@/components/shared/Can'
+import { Label } from '@/components/ui/label'
+import { Button } from '@/components/ui/button'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { CASH_BANK_LABELS, FINANCE_PERMISSIONS, todayIsoDate } from '../constants/finance.constants'
+import { useClientAdvances, useCreateClientAdvance } from '../hooks/useClientAdvances'
+import { formatFinancePartyName, formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
+import { FinanceQueryError } from './FinanceQueryError'
+
+export function ClientAdvancesPage() {
+  const [page, setPage] = useState(1)
+  const [clientId, setClientId] = useState<number | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const { data, isLoading, isError, error, refetch } = useClientAdvances({
+    page,
+    per_page: 20,
+    client_id: clientId ?? undefined,
+  })
+  const advances = getPaginatedItems(data)
+
+  if (isError) {
+    return (
+      <FinanceQueryError
+        error={error}
+        forbiddenMessage="ليس لديك صلاحية لعرض الدفعات المقدمة"
+        errorMessage="حدث خطأ في تحميل الدفعات المقدمة"
+        onRetry={() => refetch()}
+      />
+    )
+  }
+
+  return (
+    <div className="animate-slide-up space-y-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-50">
+            <Wallet className="h-5 w-5 text-navy-700" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">الدفعات المقدمة</h1>
+            <p className="mt-0.5 text-sm text-slate-500">عهدة العملاء — يقيّدها النظام في الصندوق أو البنك</p>
+          </div>
+        </div>
+        <Can permission={FINANCE_PERMISSIONS.advancesStore}>
+          <button type="button" className="btn-primary" onClick={() => setCreateOpen(true)}>
+            تسجيل دفعة مقدمة
+          </button>
+        </Can>
+      </div>
+
+      <div className="card max-w-sm px-4 py-3">
+        <label className="mb-1 block text-xs text-slate-500">العميل</label>
+        <ClientSelect
+          value={clientId}
+          onChange={(id) => {
+            setClientId(id)
+            setPage(1)
+          }}
+          emptyLabel="كل العملاء"
+        />
+      </div>
+
+      <div className="table-container">
+        <div className="overflow-x-auto">
+          <table className="w-full" dir="rtl">
+            <thead>
+              <tr className="table-header">
+                <th className="table-cell">الرقم</th>
+                <th className="table-cell">العميل</th>
+                <th className="table-cell">المبلغ</th>
+                <th className="table-cell">غير المطبق</th>
+                <th className="table-cell">التاريخ</th>
+                <th className="table-cell">المرجع</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <TableSkeleton rows={8} cols={5} />
+              ) : advances.length === 0 ? (
+                <EmptyState title="لا توجد دفعات مقدمة" />
+              ) : (
+                advances.map((advance) => (
+                  <tr key={advance.id} className="table-row">
+                    <td className="table-cell font-mono" dir="ltr">
+                      {advance.advance_number}
+                    </td>
+                    <td className="table-cell">{formatFinancePartyName(advance.client)}</td>
+                    <td className="table-cell">{formatInvoiceMoney(advance.amount)}</td>
+                    <td className="table-cell">{formatInvoiceMoney(advance.unapplied_amount)}</td>
+                    <td className="table-cell">{formatInvoiceDate(advance.received_at)}</td>
+                    <td className="table-cell">{advance.reference || '—'}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <Pagination meta={data?.meta} onPageChange={setPage} />
+      <CreateAdvanceDialog open={createOpen} onOpenChange={setCreateOpen} />
+    </div>
+  )
+}
+
+function CreateAdvanceDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const [clientId, setClientId] = useState<number | null>(null)
+  const [amount, setAmount] = useState('')
+  const [receivedIn, setReceivedIn] = useState<'cash' | 'bank'>('bank')
+  const [receivedAt, setReceivedAt] = useState(todayIsoDate)
+  const [reference, setReference] = useState('')
+  const [notes, setNotes] = useState('')
+  const { mutate, isPending } = useCreateClientAdvance()
+
+  const close = () => {
+    if (isPending) return
+    onOpenChange(false)
+  }
+
+  const confirm = () => {
+    if (!clientId) return
+    const numeric = Number(amount)
+    if (!Number.isFinite(numeric) || numeric <= 0) return
+    mutate(
+      {
+        client_id: clientId,
+        amount: numeric,
+        received_in: receivedIn,
+        received_at: receivedAt || undefined,
+        reference: reference.trim() || undefined,
+        notes: notes.trim() || undefined,
+      },
+      {
+        onSuccess: () => {
+          setClientId(null)
+          setAmount('')
+          setReceivedIn('bank')
+          setReceivedAt(todayIsoDate())
+          setReference('')
+          setNotes('')
+          onOpenChange(false)
+        },
+      }
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+      <DialogContent className="max-w-md" dir="rtl">
+        <DialogHeader>
+          <DialogTitle>تسجيل دفعة مقدمة</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 py-1">
+          <div>
+            <Label>العميل</Label>
+            <ClientSelect value={clientId} onChange={setClientId} allowEmpty={false} className="input mt-1 w-full" />
+          </div>
+          <div>
+            <Label htmlFor="advance-amount">المبلغ</Label>
+            <input
+              id="advance-amount"
+              type="number"
+              min="0.01"
+              step="0.01"
+              className="input mt-1 w-full"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="advance-received-in">الاستلام في</Label>
+            <select
+              id="advance-received-in"
+              className="input mt-1 w-full"
+              value={receivedIn}
+              onChange={(e) => setReceivedIn(e.target.value as 'cash' | 'bank')}
+            >
+              {(Object.keys(CASH_BANK_LABELS) as Array<'cash' | 'bank'>).map((value) => (
+                <option key={value} value={value}>
+                  {CASH_BANK_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="advance-date">تاريخ الاستلام</Label>
+            <input
+              id="advance-date"
+              type="date"
+              className="input mt-1 w-full"
+              value={receivedAt}
+              onChange={(e) => setReceivedAt(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="advance-ref">المرجع</Label>
+            <input
+              id="advance-ref"
+              className="input mt-1 w-full"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label htmlFor="advance-notes">ملاحظات</Label>
+            <textarea
+              id="advance-notes"
+              className="input mt-1 min-h-[72px] w-full"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </div>
+        </div>
+        <DialogFooter className="gap-2">
+          <Button type="button" variant="outline" disabled={isPending} onClick={close}>
+            إلغاء
+          </Button>
+          <Button
+            type="button"
+            className="btn-primary"
+            disabled={isPending || !clientId || !amount}
+            onClick={confirm}
+          >
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            حفظ
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

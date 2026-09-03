@@ -1,16 +1,13 @@
-import { useState } from 'react'
-import { Loader2, UserPlus } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { useAuthStore } from '@/store/authStore'
+import { hasRepresentativeQueuePrivilegedRole } from '../../utils/representativeQueue'
 import {
-  useAssignShipment,
   useShipmentAssignmentHistory,
 } from '../../hooks/useClearanceWorkflow'
-import { ASSIGNMENT_TYPE_LABELS, ASSIGNMENT_TYPES } from '../../utils/clearanceWorkflowLabels'
+import { ASSIGNMENT_TYPE_LABELS } from '../../utils/clearanceWorkflowLabels'
 import { STAGE_LABELS } from '../../utils/shipmentLabels'
-import { EmployeeUserSelect } from '../shared/EmployeeUserSelect'
-import type { AssignmentType } from '../../types/clearanceWorkflow.type'
+import { ShipmentAssignForm } from './ShipmentAssignForm'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
 
 interface ShipmentAssignmentSectionProps {
@@ -18,29 +15,29 @@ interface ShipmentAssignmentSectionProps {
   enabled?: boolean
 }
 
+export function canShowShipmentAssignForm(
+  shipment: Pick<Shipment, 'current_stage'>,
+  isPrivileged: boolean
+): boolean {
+  const lockedStage = shipment.current_stage === 'operation' || shipment.current_stage === 'entry'
+  return !lockedStage || isPrivileged
+}
+
 export function ShipmentAssignmentSection({
   shipment,
   enabled = true,
 }: ShipmentAssignmentSectionProps) {
-  const [userId, setUserId] = useState<number | null>(null)
-  const [assignmentType, setAssignmentType] = useState<AssignmentType>('manual')
+  const user = useAuthStore((state) => state.user)
+  const isPrivileged = hasRepresentativeQueuePrivilegedRole(user)
+  const showAssignForm = canShowShipmentAssignForm(shipment, isPrivileged)
 
   const { data: history, isLoading } = useShipmentAssignmentHistory(shipment.id, enabled)
-  const { mutate: assign, isPending } = useAssignShipment(shipment.id)
-
-  const handleAssign = () => {
-    if (!userId) return
-    assign(
-      { user_id: userId, assignment_type: assignmentType },
-      { onSuccess: () => setUserId(null) }
-    )
-  }
 
   return (
-    <div className="card p-6 space-y-4">
+    <div className="card space-y-4 p-6">
       <div>
         <h2 className="font-semibold text-slate-800">التعيين الحالي</h2>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="mt-1 text-sm text-slate-600">
           المسؤول: {shipment.current_assignee?.name ?? '—'}
         </p>
         <p className="text-sm text-slate-500">
@@ -49,73 +46,31 @@ export function ShipmentAssignmentSection({
       </div>
 
       <Can permission="shipment-assignments.store">
-        {shipment.current_stage !== 'operation' && shipment.current_stage !== 'entry' && (
-        <div className="border-t border-slate-100 pt-4 space-y-3">
-          <h3 className="text-sm font-medium text-slate-700">تعيين / إعادة تعيين</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <Label>الموظف</Label>
-              <EmployeeUserSelect
-                value={userId}
-                onChange={setUserId}
-                selectedLabel={shipment.current_assignee?.name}
-              />
-            </div>
-            <div>
-              <Label htmlFor="assignment_type">نوع التعيين</Label>
-              <select
-                id="assignment_type"
-                className="input w-full mt-1"
-                value={assignmentType}
-                onChange={(e) => setAssignmentType(e.target.value as AssignmentType)}
-              >
-                {ASSIGNMENT_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {ASSIGNMENT_TYPE_LABELS[t]}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {showAssignForm ? (
+          <div className="space-y-3 border-t border-slate-100 pt-4">
+            <ShipmentAssignForm shipment={shipment} />
           </div>
-          <Button
-            type="button"
-            className="btn-primary"
-            disabled={!userId || isPending}
-            onClick={handleAssign}
-          >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <UserPlus className="w-4 h-4" />
-            )}
-            تعيين
-          </Button>
-        </div>
-        )}
+        ) : null}
       </Can>
 
       <Can permission="shipment-assignments.index">
         <div className="border-t border-slate-100 pt-4">
-          <h3 className="text-sm font-medium text-slate-700 mb-2">سجل التعيين</h3>
+          <h3 className="mb-2 text-sm font-medium text-slate-700">سجل التعيين</h3>
           {isLoading ? (
-            <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+            <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
           ) : !history?.length ? (
             <p className="text-sm text-slate-500">لا يوجد سجل</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {history.map((log) => (
-                <li key={log.id} className="border border-slate-100 rounded-md p-3">
+                <li key={log.id} className="rounded-md border border-slate-100 p-3">
                   <p>
                     {log.from_user?.name ?? '—'} → {log.to_user?.name ?? '—'}
                   </p>
                   <p className="text-slate-500">
-                    {log.stage
-                      ? STAGE_LABELS[log.stage as ShipmentStage] ?? log.stage
-                      : '—'}{' '}
-                    · {ASSIGNMENT_TYPE_LABELS[log.assignment_type]} ·{' '}
-                    {log.started_at
-                      ? new Date(log.started_at).toLocaleString('ar-SA')
-                      : '—'}
+                    {log.stage ? (STAGE_LABELS[log.stage as ShipmentStage] ?? log.stage) : '—'} ·{' '}
+                    {ASSIGNMENT_TYPE_LABELS[log.assignment_type]} ·{' '}
+                    {log.started_at ? new Date(log.started_at).toLocaleString('ar-SA') : '—'}
                   </p>
                 </li>
               ))}

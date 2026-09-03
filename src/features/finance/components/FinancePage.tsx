@@ -1,6 +1,92 @@
 import { Link } from 'react-router-dom'
-import { FileText, Receipt, Wallet } from 'lucide-react'
+import {
+  BarChart3,
+  BookOpen,
+  FileText,
+  Landmark,
+  Receipt,
+  Settings,
+  Wallet,
+} from 'lucide-react'
 import { Can } from '@/components/shared/Can'
+import { FINANCE_PERMISSIONS } from '../constants/finance.constants'
+import { CLIENT_INVOICE_PERMISSIONS } from '../constants/clientInvoice.constants'
+
+const CARDS = [
+  {
+    to: '/finance/payment-requests',
+    title: 'طلبات السداد',
+    description: 'فواتير بانتظار السداد لرسوم الشركة',
+    icon: Receipt,
+    permission: 'payment-requests.index',
+  },
+  {
+    to: '/finance/invoices',
+    title: 'فواتير العملاء',
+    description: 'عرض وتحصيل فواتير التخليص والنقل والساحات',
+    icon: FileText,
+    anyOf: [CLIENT_INVOICE_PERMISSIONS.index, CLIENT_INVOICE_PERMISSIONS.show],
+  },
+  {
+    to: '/finance/transport-invoices',
+    title: 'فوترة النقل',
+    description: 'إصدار فاتورة النقل لأوامر جاهزة للفوترة',
+    icon: FileText,
+    anyOf: [CLIENT_INVOICE_PERMISSIONS.index, CLIENT_INVOICE_PERMISSIONS.store],
+  },
+  {
+    to: '/finance/advances',
+    title: 'الدفعات المقدمة',
+    description: 'تسجيل عهدة العملاء وتطبيقها لاحقاً على الفواتير',
+    icon: Wallet,
+    anyOf: [FINANCE_PERMISSIONS.advancesIndex, FINANCE_PERMISSIONS.advancesStore],
+  },
+  {
+    to: '/finance/expenses',
+    title: 'المصروفات العامة',
+    description: 'مصروفات إدارية مدفوعة من الصندوق أو البنك',
+    icon: Receipt,
+    anyOf: [FINANCE_PERMISSIONS.expensesIndex, FINANCE_PERMISSIONS.expensesStore],
+  },
+  {
+    to: '/finance/accounts',
+    title: 'دليل الحسابات',
+    description: 'شجرة الحسابات المعرّفة في النظام',
+    icon: Landmark,
+    permission: FINANCE_PERMISSIONS.accountsChartIndex,
+  },
+  {
+    to: '/finance/ledgers',
+    title: 'كشف العميل',
+    description: 'حركة الذمم والدفعات المقدمة للعميل',
+    icon: BookOpen,
+    permission: FINANCE_PERMISSIONS.ledgersIndex,
+  },
+  {
+    to: '/finance/reports',
+    title: 'التقارير المالية',
+    description: 'ميزان المراجعة وقائمة الدخل والميزانية والكشوف',
+    icon: BarChart3,
+    anyOf: [
+      FINANCE_PERMISSIONS.reportTrialBalance,
+      FINANCE_PERMISSIONS.reportProfitLoss,
+      FINANCE_PERMISSIONS.reportBalanceSheet,
+      FINANCE_PERMISSIONS.reportAccountStatement,
+      FINANCE_PERMISSIONS.reportClientStatement,
+    ],
+  },
+  {
+    to: '/finance/settings',
+    title: 'إعدادات الحسابات',
+    description: 'بيانات الشركة والضريبة وإقفال السنة المالية',
+    icon: Settings,
+    anyOf: [
+      FINANCE_PERMISSIONS.settingsIndex,
+      FINANCE_PERMISSIONS.fiscalPreview,
+      FINANCE_PERMISSIONS.fiscalClose,
+    ],
+  },
+] as const
 
 export function FinancePage() {
   return (
@@ -11,41 +97,30 @@ export function FinancePage() {
         </div>
         <div>
           <h1 className="text-xl font-bold text-slate-800">الحسابات</h1>
-          <p className="mt-0.5 text-sm text-slate-500">طلبات السداد وفوترة النقل</p>
+          <p className="mt-0.5 text-sm text-slate-500">الفوترة والتحصيل والدفعات والتقارير المالية</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Can permission="payment-requests.index">
-          <Link to="/finance/payment-requests" className="block h-full">
-            <div className="card card-hover flex h-full items-start gap-3 p-5 group">
-              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-navy-gradient text-white shadow-navy">
-                <Receipt className="h-5 w-5" />
+        {CARDS.map((card) => (
+          <Can
+            key={card.to}
+            permission={'permission' in card ? card.permission : undefined}
+            anyOf={'anyOf' in card ? [...card.anyOf] : undefined}
+          >
+            <Link to={card.to} className="block h-full">
+              <div className="card card-hover group flex h-full items-start gap-3 p-5">
+                <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-navy-gradient text-white shadow-navy">
+                  <card.icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="font-semibold text-slate-800 group-hover:text-navy-700">{card.title}</h2>
+                  <p className="mt-1 text-sm text-slate-500">{card.description}</p>
+                </div>
               </div>
-              <div>
-                <h2 className="font-semibold text-slate-800 group-hover:text-navy-700">طلبات السداد</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  فواتير بانتظار السداد لرسوم الشركة
-                </p>
-              </div>
-            </div>
-          </Link>
-        </Can>
-        <Can anyOf={['client-invoices.index', 'client-invoices.store']}>
-          <Link to="/finance/transport-invoices" className="block h-full">
-            <div className="card card-hover flex h-full items-start gap-3 p-5 group">
-              <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-navy-gradient text-white shadow-navy">
-                <FileText className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="font-semibold text-slate-800 group-hover:text-navy-700">فوترة النقل</h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  إصدار فاتورة النقل لأوامر جاهزة للفوترة
-                </p>
-              </div>
-            </div>
-          </Link>
-        </Can>
+            </Link>
+          </Can>
+        ))}
       </div>
     </div>
   )

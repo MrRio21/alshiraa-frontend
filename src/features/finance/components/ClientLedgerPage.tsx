@@ -1,0 +1,115 @@
+import { useState } from 'react'
+import { BookOpen } from 'lucide-react'
+import { Pagination } from '@/components/shared/Pagination'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import { LEDGER_ENTRY_TYPE_LABELS } from '../constants/finance.constants'
+import { useClientFinanceSummary, useClientLedger } from '../hooks/useClientLedger'
+import { formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
+import { FinanceQueryError } from './FinanceQueryError'
+
+export function ClientLedgerPage() {
+  const [page, setPage] = useState(1)
+  const [clientId, setClientId] = useState<number | null>(null)
+  const ledgerQuery = useClientLedger(clientId ?? undefined, { page, per_page: 20 })
+  const summaryQuery = useClientFinanceSummary(clientId ?? undefined)
+  const entries = getPaginatedItems(ledgerQuery.data)
+
+  if (ledgerQuery.isError) {
+    return (
+      <FinanceQueryError
+        error={ledgerQuery.error}
+        forbiddenMessage="ليس لديك صلاحية لعرض كشف العميل"
+        errorMessage="حدث خطأ في تحميل كشف العميل"
+        onRetry={() => ledgerQuery.refetch()}
+      />
+    )
+  }
+
+  return (
+    <div className="animate-slide-up space-y-5">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-50">
+          <BookOpen className="h-5 w-5 text-navy-700" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">كشف حساب العميل</h1>
+          <p className="mt-0.5 text-sm text-slate-500">حركة الذمم والدفعات المقدمة كما قيّدها النظام</p>
+        </div>
+      </div>
+
+      <div className="card max-w-sm px-4 py-3">
+        <label className="mb-1 block text-xs text-slate-500">العميل</label>
+        <ClientSelect
+          value={clientId}
+          onChange={(id) => {
+            setClientId(id)
+            setPage(1)
+          }}
+          emptyLabel="اختر العميل"
+        />
+      </div>
+
+      {clientId && summaryQuery.data ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="card p-4">
+            <p className="text-xs text-slate-500">رصيد الدفعات المقدمة</p>
+            <p className="mt-1 text-lg font-semibold text-slate-800">
+              {formatInvoiceMoney(summaryQuery.data.advance_balance)}
+            </p>
+          </div>
+          <div className="card p-4">
+            <p className="text-xs text-slate-500">الذمم المفتوحة</p>
+            <p className="mt-1 text-lg font-semibold text-slate-800">
+              {formatInvoiceMoney(summaryQuery.data.open_receivable)}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {!clientId ? (
+        <div className="card p-10 text-center text-slate-500">اختر عميلاً لعرض كشف الحساب</div>
+      ) : (
+        <>
+          <div className="table-container">
+            <div className="overflow-x-auto">
+              <table className="w-full" dir="rtl">
+                <thead>
+                  <tr className="table-header">
+                    <th className="table-cell">التاريخ</th>
+                    <th className="table-cell">النوع</th>
+                    <th className="table-cell">الوصف</th>
+                    <th className="table-cell">مدين</th>
+                    <th className="table-cell">دائن</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ledgerQuery.isLoading ? (
+                    <TableSkeleton rows={8} cols={4} />
+                  ) : entries.length === 0 ? (
+                    <EmptyState title="لا توجد حركات" />
+                  ) : (
+                    entries.map((entry) => (
+                      <tr key={entry.id} className="table-row">
+                        <td className="table-cell">{formatInvoiceDate(entry.entry_date)}</td>
+                        <td className="table-cell">
+                          {LEDGER_ENTRY_TYPE_LABELS[entry.entry_type ?? ''] ?? entry.entry_type ?? '—'}
+                        </td>
+                        <td className="table-cell">{entry.description || '—'}</td>
+                        <td className="table-cell">{formatInvoiceMoney(entry.debit)}</td>
+                        <td className="table-cell">{formatInvoiceMoney(entry.credit)}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <Pagination meta={ledgerQuery.data?.meta} onPageChange={setPage} />
+        </>
+      )}
+    </div>
+  )
+}

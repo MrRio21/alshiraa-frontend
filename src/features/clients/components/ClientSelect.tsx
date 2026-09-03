@@ -21,16 +21,19 @@ export function ClientSelect({
   className = 'input w-full',
   activeOnly = true,
 }: ClientSelectProps) {
-  const { data, isLoading, error } = useClients({
-    per_page: 200,
-    status: activeOnly ? 'active' : undefined,
-  })
+  const { data, isLoading, error } = useClients(
+    {
+      per_page: 200,
+      status: activeOnly ? 'active' : undefined,
+    },
+    { skipGlobalErrorHandler: true }
+  )
   const clients = getPaginatedItems(data)
 
   if (error) {
     return (
       <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-        تعذر تحميل العملاء — تحقق من صلاحية clients.index
+        تعذر تحميل قائمة العملاء. تأكد أن لديك صلاحية عرض العملاء أو صلاحية مالية تتيح اختيار العميل.
       </p>
     )
   }

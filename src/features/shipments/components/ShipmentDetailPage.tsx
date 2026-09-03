@@ -23,7 +23,8 @@ import {
   isSeaContainer,
   usesContainers,
 } from '../utils/shipmentWorkflow'
-import { isHttpStatus, userFacingError } from '../utils/shipmentDetailPresentation'
+import { isHttpStatus, userFacingError, entityName } from '../utils/shipmentDetailPresentation'
+import { formatShipmentNumber } from '../utils/shipmentLabels'
 import type { ShipmentStage } from '../types/shipment.type'
 
 const TABS = [
@@ -193,7 +194,13 @@ export function ShipmentDetailPage() {
         <ShipmentDeliveryTab shipmentId={shipment.id} seaContainer={seaContainer} />
       )}
 
-      {activeTab === 'charges' && <ShipmentChargesTab shipmentId={shipment.id} />}
+      {activeTab === 'charges' && (
+        <ShipmentChargesTab
+          shipmentId={shipment.id}
+          shipmentLabel={formatShipmentNumber(shipment)}
+          clientLabel={entityName(shipment.client, shipment.client_id)}
+        />
+      )}
 
       {activeTab === 'transport' && (
         <div className="space-y-4 max-w-3xl">

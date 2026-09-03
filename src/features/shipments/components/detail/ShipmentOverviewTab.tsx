@@ -10,6 +10,9 @@ import {
   getResponsibleDepartmentLabel,
 } from '../../utils/shipmentDetailPresentation'
 import { isCoreFieldsLocked } from '../../utils/shipmentWorkflow'
+import { hasRepresentativeQueuePrivilegedRole } from '../../utils/representativeQueue'
+import { Can } from '@/components/shared/Can'
+import { useAuthStore } from '@/store/authStore'
 import type {
   CargoForm,
   OperationType,
@@ -21,6 +24,7 @@ import { BayanDisplayCard } from './BayanDisplayCard'
 import { DetailRow } from './DetailRow'
 import { ShipmentNextActionCard } from './ShipmentNextActionCard'
 import { ShipmentWorkflowStrip } from './ShipmentWorkflowStrip'
+import { ShipmentAssignForm } from '../workflow/ShipmentAssignForm'
 
 interface ShipmentOverviewTabProps {
   shipment: Shipment
@@ -29,6 +33,10 @@ interface ShipmentOverviewTabProps {
 
 export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOverviewTabProps) {
   const locked = isCoreFieldsLocked(shipment)
+  const user = useAuthStore((state) => state.user)
+  const showPrivilegedAssign =
+    hasRepresentativeQueuePrivilegedRole(user) &&
+    (shipment.current_stage === 'operation' || shipment.current_stage === 'entry')
 
   return (
     <div className="space-y-5">
@@ -89,6 +97,13 @@ export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOvervi
               بيانات التشغيل الأساسية والحاويات للقراءة فقط بعد مغادرة مرحلة العمليات.
             </p>
           )}
+          <Can permission="shipment-assignments.store">
+            {showPrivilegedAssign ? (
+              <div className="border-t border-slate-100 pt-4">
+                <ShipmentAssignForm shipment={shipment} />
+              </div>
+            ) : null}
+          </Can>
         </div>
 
         <BayanDisplayCard

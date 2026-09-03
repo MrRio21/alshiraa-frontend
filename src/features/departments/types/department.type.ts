@@ -36,6 +36,9 @@ export interface ChangeDepartmentStatusInput {
   is_active: boolean
 }
 
+/** Seeded organizational code used to resolve the Operation assignee picker. Not a database id. */
+export const OPERATION_DEPARTMENT_CODE = 'operation'
+
 /** Seeded organizational code used to resolve the Entry assignee picker. Not a database id. */
 export const ENTRY_DEPARTMENT_CODE = 'entry'
 

@@ -8,7 +8,8 @@ import { downloadAuthorizedFile } from '../utils/authorizedDownload'
 import type {
   ClientInvoice,
   ClientInvoiceListParams,
-  IssueTransportInvoicePayload,
+  CollectClientInvoicePayload,
+  IssueClientInvoicePayload,
 } from '../types/clientInvoice.type'
 
 export const clientInvoiceService = {
@@ -36,14 +37,53 @@ export const clientInvoiceService = {
     return res.data
   },
 
+  issueClearance: async (
+    shipmentId: number,
+    payload?: IssueClientInvoicePayload,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<ClientInvoice> => {
+    const res = await axiosInstance.post<ClientInvoice>(
+      `/shipments/${shipmentId}/invoices`,
+      payload ?? {},
+      { skipGlobalErrorHandler: options?.skipGlobalErrorHandler }
+    )
+    return res.data
+  },
+
   issueTransport: async (
     transportOrderId: number,
-    payload?: IssueTransportInvoicePayload,
+    payload?: IssueClientInvoicePayload,
     options?: { skipGlobalErrorHandler?: boolean }
   ): Promise<ClientInvoice> => {
     const res = await axiosInstance.post<ClientInvoice>(
       `/transport-orders/${transportOrderId}/invoices`,
       payload ?? {},
+      { skipGlobalErrorHandler: options?.skipGlobalErrorHandler }
+    )
+    return res.data
+  },
+
+  issueYard: async (
+    yardExitId: number,
+    payload?: IssueClientInvoicePayload,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<ClientInvoice> => {
+    const res = await axiosInstance.post<ClientInvoice>(
+      `/yard-exits/${yardExitId}/invoices`,
+      payload ?? {},
+      { skipGlobalErrorHandler: options?.skipGlobalErrorHandler }
+    )
+    return res.data
+  },
+
+  collect: async (
+    id: number,
+    payload: CollectClientInvoicePayload,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<ClientInvoice> => {
+    const res = await axiosInstance.post<ClientInvoice>(
+      `/client-invoices/${id}/collect`,
+      payload,
       { skipGlobalErrorHandler: options?.skipGlobalErrorHandler }
     )
     return res.data

@@ -17,7 +17,6 @@ export function isAccountsDepartmentOnlyUser(user: AuthUser | null | undefined):
   return isAccountsSession(user) && !hasRepresentativeQueuePrivilegedRole(user)
 }
 
-export function accountsHomePath(hasPermission: (permission: string) => boolean): string {
-  if (hasPermission('payment-requests.index')) return '/finance/payment-requests'
+export function accountsHomePath(_hasPermission: (permission: string) => boolean): string {
   return '/finance'
 }

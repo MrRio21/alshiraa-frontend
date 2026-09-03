@@ -15,7 +15,7 @@ import { useYardEntry, useDeleteYardEntry } from '../hooks/useYardEntries'
 import { useDeleteYardExit } from '../hooks/useYardExits'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
-import { YardExitModal } from './YardExitModal'
+import { YardExitInvoiceActions } from '@/features/finance/components/YardExitInvoiceActions'
 import {
   ENTRY_TYPE_LABELS,
   ENTRY_STATUS_LABELS,
@@ -275,6 +275,11 @@ export function YardEntryDetailPage() {
           )}
           {exit && (
             <div className="flex items-center gap-2">
+              <YardExitInvoiceActions
+                yardExitId={exit.id}
+                contextLabel={entry.entry_number}
+                clientLabel={entry.client?.name_ar || entry.client?.name}
+              />
               <button
                 type="button"
                 className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"

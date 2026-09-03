@@ -39,6 +39,15 @@ import { FinancePage } from '@/features/finance/components/FinancePage'
 import { PaymentRequestsPage } from '@/features/finance/components/PaymentRequestsPage'
 import { TransportInvoicingPage } from '@/features/finance/components/TransportInvoicingPage'
 import { TransportInvoiceOrderPage } from '@/features/finance/components/TransportInvoiceOrderPage'
+import { ClientInvoicesPage } from '@/features/finance/components/ClientInvoicesPage'
+import { ClientInvoiceDetailPage } from '@/features/finance/components/ClientInvoiceDetailPage'
+import { ClientAdvancesPage } from '@/features/finance/components/ClientAdvancesPage'
+import { GeneralExpensesPage } from '@/features/finance/components/GeneralExpensesPage'
+import { AccountsChartPage } from '@/features/finance/components/AccountsChartPage'
+import { ClientLedgerPage } from '@/features/finance/components/ClientLedgerPage'
+import { FinancialReportsPage } from '@/features/finance/components/reports/FinancialReportsPage'
+import { FinanceSettingsPage } from '@/features/finance/components/FinanceSettingsPage'
+import { FINANCE_HUB_PERMISSIONS } from '@/features/finance/constants/finance.constants'
 import { SuppliersListPage } from '@/features/suppliers/components/SuppliersListPage'
 import { SupplierFormPage } from '@/features/suppliers/components/SupplierFormPage'
 import { PortsListPage } from '@/features/ports/components/PortsListPage'
@@ -451,13 +460,7 @@ export function AppRoutes() {
                 'shipment-charges.store',
                 'shipment-charges.update',
                 'shipment-charges.destroy',
-                'payment-requests.index',
-                'payment-requests.show',
-                'payment-requests.store',
-                'payment-requests.update',
-                'client-invoices.index',
-                'client-invoices.show',
-                'client-invoices.store',
+                ...FINANCE_HUB_PERMISSIONS,
               ]}
             >
               <FinancePage />
@@ -469,6 +472,88 @@ export function AppRoutes() {
           element={
             <ProtectedRoute requiredPermission="payment-requests.index">
               <PaymentRequestsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/invoices/:id"
+          element={
+            <ProtectedRoute requiredPermission="client-invoices.show">
+              <ClientInvoiceDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/invoices"
+          element={
+            <ProtectedRoute requiredPermission="client-invoices.index">
+              <ClientInvoicesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/advances"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['client-advances.index', 'client-advances.store']}
+            >
+              <ClientAdvancesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/expenses"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['general-expenses.index', 'general-expenses.store']}
+            >
+              <GeneralExpensesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/accounts"
+          element={
+            <ProtectedRoute requiredPermission="accounts-chart.index">
+              <AccountsChartPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/ledgers"
+          element={
+            <ProtectedRoute requiredPermission="client-ledgers.index">
+              <ClientLedgerPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/reports"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={[
+                'financial-reports.trial-balance',
+                'financial-reports.profit-loss',
+                'financial-reports.balance-sheet',
+                'financial-reports.account-statement',
+                'financial-reports.client-statement',
+              ]}
+            >
+              <FinancialReportsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/settings"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={[
+                'finance-settings.index',
+                'fiscal-years.preview',
+                'fiscal-years.close',
+              ]}
+            >
+              <FinanceSettingsPage />
             </ProtectedRoute>
           }
         />
@@ -1045,7 +1130,16 @@ export function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route path="tasks" element={<TasksPage />} />
+        <Route
+          path="tasks"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['todos.my', 'todos.index', 'todos.store']}
+            >
+              <TasksPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="yard-service-rates"
           element={

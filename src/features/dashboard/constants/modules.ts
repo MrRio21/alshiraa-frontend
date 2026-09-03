@@ -70,7 +70,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
   {
     id: 'finance',
     title: 'الحسابات',
-    description: 'طلبات السداد وفوترة النقل',
+    description: 'الفوترة والتحصيل والدفعات والتقارير المالية',
     icon: Wallet,
     color: '#0d9488',
     route: '/finance',
@@ -82,6 +82,14 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
       'payment-requests.update',
       'client-invoices.index',
       'client-invoices.store',
+      'client-advances.index',
+      'general-expenses.index',
+      'accounts-chart.index',
+      'client-ledgers.index',
+      'finance-settings.index',
+      'financial-reports.trial-balance',
+      'financial-reports.profit-loss',
+      'financial-reports.balance-sheet',
     ],
   },
   {
@@ -95,10 +103,11 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
   },
   {
     id: 'tasks',
-    title: 'مهامي',
-    description: 'المهام المخصصة والمتابعات',
+    title: 'المهام',
+    description: 'مهام عامة مستقلة غير مرتبطة بالشحنات',
     icon: CheckSquare,
     color: '#f97316',
     route: '/tasks',
+    requiredAnyPermission: ['todos.my', 'todos.index', 'todos.store'],
   },
 ]

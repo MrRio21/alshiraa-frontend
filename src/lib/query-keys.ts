@@ -119,6 +119,45 @@ export const notificationKeys = {
 
 export const paymentRequestKeys = createQueryKeys('payment-requests')
 export const clientInvoiceKeys = createQueryKeys('client-invoices')
+export const clientAdvanceKeys = createQueryKeys('client-advances')
+export const generalExpenseKeys = createQueryKeys('general-expenses')
+export const todoKeys = {
+  ...createQueryKeys('todos'),
+  my: (params?: unknown) => ['todos', 'my', params] as const,
+}
+
+export const financeAccountKeys = {
+  all: ['accounts-chart'] as const,
+  tree: () => [...financeAccountKeys.all, 'tree'] as const,
+}
+
+export const clientLedgerKeys = {
+  all: ['client-ledgers'] as const,
+  list: (clientId: number, params?: unknown) =>
+    [...clientLedgerKeys.all, clientId, 'list', params] as const,
+  summary: (clientId: number) => [...clientLedgerKeys.all, clientId, 'summary'] as const,
+}
+
+export const financialReportKeys = {
+  all: ['financial-reports'] as const,
+  accountStatement: (accountId: number, params?: unknown) =>
+    [...financialReportKeys.all, 'account-statement', accountId, params] as const,
+  clientStatement: (clientId: number, params?: unknown) =>
+    [...financialReportKeys.all, 'client-statement', clientId, params] as const,
+  trialBalance: (asOf?: string) => [...financialReportKeys.all, 'trial-balance', asOf] as const,
+  profitLoss: (params?: unknown) => [...financialReportKeys.all, 'profit-loss', params] as const,
+  balanceSheet: (asOf?: string) => [...financialReportKeys.all, 'balance-sheet', asOf] as const,
+}
+
+export const financeSettingKeys = {
+  all: ['finance-settings'] as const,
+  list: () => [...financeSettingKeys.all, 'list'] as const,
+}
+
+export const fiscalYearKeys = {
+  all: ['fiscal-years'] as const,
+  preview: (year: number) => [...fiscalYearKeys.all, 'preview', year] as const,
+}
 
 export const attachmentNameKeys = createQueryKeys('attachment-names')
 

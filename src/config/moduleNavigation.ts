@@ -26,6 +26,8 @@ import {
   Receipt,
   Tags,
   BarChart3,
+  BookOpen,
+  Landmark,
 } from 'lucide-react'
 
 export interface ModuleNavItem {
@@ -246,6 +248,17 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
           'client-invoices.index',
           'client-invoices.show',
           'client-invoices.store',
+          'client-advances.index',
+          'general-expenses.index',
+          'accounts-chart.index',
+          'client-ledgers.index',
+          'finance-settings.index',
+          'fiscal-years.preview',
+          'financial-reports.trial-balance',
+          'financial-reports.profit-loss',
+          'financial-reports.balance-sheet',
+          'financial-reports.account-statement',
+          'financial-reports.client-statement',
         ],
       },
       {
@@ -255,10 +268,58 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         permission: 'payment-requests.index',
       },
       {
+        path: '/finance/invoices',
+        label: 'فواتير العملاء',
+        icon: FileText,
+        anyPermissions: ['client-invoices.index', 'client-invoices.show'],
+      },
+      {
         path: '/finance/transport-invoices',
         label: 'فوترة النقل',
         icon: FileText,
         anyPermissions: ['client-invoices.index', 'client-invoices.store'],
+      },
+      {
+        path: '/finance/advances',
+        label: 'الدفعات المقدمة',
+        icon: Wallet,
+        anyPermissions: ['client-advances.index', 'client-advances.store'],
+      },
+      {
+        path: '/finance/expenses',
+        label: 'المصروفات العامة',
+        icon: Receipt,
+        anyPermissions: ['general-expenses.index', 'general-expenses.store'],
+      },
+      {
+        path: '/finance/accounts',
+        label: 'دليل الحسابات',
+        icon: Landmark,
+        permission: 'accounts-chart.index',
+      },
+      {
+        path: '/finance/ledgers',
+        label: 'كشف العميل',
+        icon: BookOpen,
+        permission: 'client-ledgers.index',
+      },
+      {
+        path: '/finance/reports',
+        label: 'التقارير المالية',
+        icon: BarChart3,
+        anyPermissions: [
+          'financial-reports.trial-balance',
+          'financial-reports.profit-loss',
+          'financial-reports.balance-sheet',
+          'financial-reports.account-statement',
+          'financial-reports.client-statement',
+        ],
+      },
+      {
+        path: '/finance/settings',
+        label: 'إعدادات الحسابات',
+        icon: Settings,
+        anyPermissions: ['finance-settings.index', 'fiscal-years.preview', 'fiscal-years.close'],
       },
     ],
   },
@@ -292,9 +353,16 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
   },
   {
     id: 'tasks',
-    title: 'مهامي',
+    title: 'المهام',
     homeRoute: '/tasks',
-    items: [{ path: '/tasks', label: 'مهامي', icon: CheckSquare }],
+    items: [
+      {
+        path: '/tasks',
+        label: 'المهام العامة',
+        icon: CheckSquare,
+        anyPermissions: ['todos.my', 'todos.index', 'todos.store'],
+      },
+    ],
   },
 ]
 

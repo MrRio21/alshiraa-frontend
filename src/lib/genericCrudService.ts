@@ -42,8 +42,14 @@ export function createCrudService<
      * Fetches a paginated list. All params are optional and forwarded as
      * query-string: page, per_page, search, sort_by, sort_dir, status.
      */
-    getAll: async (params?: PaginationParams): Promise<PaginatedResponse<T>> => {
-      const res = await axiosInstance.get<LaravelPaginatedPayload<T>>(endpoint, { params })
+    getAll: async (
+      params?: PaginationParams,
+      config?: { skipGlobalErrorHandler?: boolean }
+    ): Promise<PaginatedResponse<T>> => {
+      const res = await axiosInstance.get<LaravelPaginatedPayload<T>>(endpoint, {
+        params,
+        skipGlobalErrorHandler: config?.skipGlobalErrorHandler,
+      })
       return normalizePaginatedResponse(res.data)
     },
 

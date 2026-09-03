@@ -60,3 +60,21 @@ export function useTransportOrderClientInvoices(
     hasExistingInvoice: existingInvoice != null,
   }
 }
+
+export function useShipmentClientInvoices(shipmentId: number | undefined, enabled = true) {
+  const query = useClientInvoices(
+    { shipment_id: shipmentId, per_page: 50 },
+    enabled && shipmentId != null && shipmentId > 0
+  )
+  const invoices: ClientInvoice[] = getPaginatedItems(query.data)
+  return { ...query, invoices, existingInvoice: invoices[0] ?? null }
+}
+
+export function useYardExitClientInvoices(yardExitId: number | undefined, enabled = true) {
+  const query = useClientInvoices(
+    { yard_exit_id: yardExitId, source: 'yard', per_page: 20 },
+    enabled && yardExitId != null && yardExitId > 0
+  )
+  const invoices: ClientInvoice[] = getPaginatedItems(query.data)
+  return { ...query, invoices, existingInvoice: invoices[0] ?? null }
+}

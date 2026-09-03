@@ -12,6 +12,19 @@ export interface ClientInvoiceClientSummary {
   invoice_type?: number | string | null
 }
 
+export interface ClientInvoiceLine {
+  id: number
+  line_type?: 'service' | 'reimbursement' | string | null
+  shipment_charge_id?: number | null
+  charge_type_id?: number | null
+  name_ar?: string | null
+  name_en?: string | null
+  amount?: string | number | null
+  is_taxable?: boolean | null
+  tax_rate?: string | number | null
+  tax_amount?: string | number | null
+}
+
 export interface ClientInvoice extends BaseEntity {
   invoice_number: string
   client_id?: number | null
@@ -38,6 +51,7 @@ export interface ClientInvoice extends BaseEntity {
   remaining_amount?: string | number | null
   currency_code?: string | null
   notes?: string | null
+  lines?: ClientInvoiceLine[] | null
 }
 
 export interface ClientInvoiceListParams extends PaginationParams {
@@ -49,11 +63,21 @@ export interface ClientInvoiceListParams extends PaginationParams {
   status?: ClientInvoiceStatus | string
 }
 
-/** Optional fields from POST /transport-orders/{id}/invoices. Amounts are never sent. */
-export interface IssueTransportInvoicePayload {
+/** Optional fields on issue invoice. Amounts are never sent — backend snapshots lines. */
+export interface IssueClientInvoicePayload {
   issue_date?: string
   due_date?: string
   apply_advances?: boolean
   tax_rate?: number
+  notes?: string
+}
+
+/** @deprecated Use IssueClientInvoicePayload */
+export type IssueTransportInvoicePayload = IssueClientInvoicePayload
+
+export interface CollectClientInvoicePayload {
+  amount?: number
+  received_in: 'cash' | 'bank'
+  paid_at?: string
   notes?: string
 }

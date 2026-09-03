@@ -1,0 +1,214 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Eye, FileText } from 'lucide-react'
+import { Pagination } from '@/components/shared/Pagination'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { Can } from '@/components/shared/Can'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import {
+  CLIENT_INVOICE_PERMISSIONS,
+  getClientInvoiceStatusLabel,
+  getClientInvoiceStatusVariant,
+} from '../constants/clientInvoice.constants'
+import { CLIENT_INVOICE_SOURCE_LABELS } from '../constants/finance.constants'
+import { useClientInvoices } from '../hooks/useClientInvoices'
+import { formatFinancePartyName, formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
+import { CollectInvoiceDialog } from './CollectInvoiceDialog'
+import { FinanceQueryError } from './FinanceQueryError'
+import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
+import type { ClientInvoice, ClientInvoiceSource, ClientInvoiceStatus } from '../types/clientInvoice.type'
+
+const SOURCE_OPTIONS: Array<{ value: '' | ClientInvoiceSource; label: string }> = [
+  { value: '', label: 'كل المصادر' },
+  { value: 'clearance', label: CLIENT_INVOICE_SOURCE_LABELS.clearance },
+  { value: 'transport', label: CLIENT_INVOICE_SOURCE_LABELS.transport },
+  { value: 'yard', label: CLIENT_INVOICE_SOURCE_LABELS.yard },
+]
+
+const STATUS_OPTIONS: Array<{ value: '' | ClientInvoiceStatus; label: string }> = [
+  { value: '', label: 'كل الحالات' },
+  { value: 'issued', label: 'صادرة' },
+  { value: 'partially_paid', label: 'مسددة جزئياً' },
+  { value: 'paid', label: 'مسددة' },
+  { value: 'cancelled', label: 'ملغاة' },
+]
+
+export function ClientInvoicesPage() {
+  const [page, setPage] = useState(1)
+  const [clientId, setClientId] = useState<number | null>(null)
+  const [source, setSource] = useState<'' | ClientInvoiceSource>('')
+  const [status, setStatus] = useState<'' | ClientInvoiceStatus>('')
+  const [collectTarget, setCollectTarget] = useState<ClientInvoice | null>(null)
+
+  const { data, isLoading, isError, error, refetch } = useClientInvoices({
+    page,
+    per_page: 20,
+    client_id: clientId ?? undefined,
+    source: source || undefined,
+    status: status || undefined,
+  })
+  const invoices = getPaginatedItems(data)
+
+  if (isError) {
+    return (
+      <FinanceQueryError
+        error={error}
+        forbiddenMessage="ليس لديك صلاحية لعرض فواتير العملاء"
+        errorMessage="حدث خطأ في تحميل الفواتير"
+        onRetry={() => refetch()}
+      />
+    )
+  }
+
+  return (
+    <div className="animate-slide-up space-y-5">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-50">
+          <FileText className="h-5 w-5 text-navy-700" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">فواتير العملاء</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            فواتير التخليص والنقل والساحات الصادرة من النظام
+          </p>
+        </div>
+      </div>
+
+      <div className="card flex flex-wrap items-end gap-3 px-4 py-3">
+        <div className="min-w-[200px] flex-1">
+          <label className="mb-1 block text-xs text-slate-500">العميل</label>
+          <ClientSelect
+            value={clientId}
+            onChange={(id) => {
+              setClientId(id)
+              setPage(1)
+            }}
+            emptyLabel="كل العملاء"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-slate-500">المصدر</label>
+          <select
+            className="input"
+            value={source}
+            onChange={(e) => {
+              setSource(e.target.value as '' | ClientInvoiceSource)
+              setPage(1)
+            }}
+          >
+            {SOURCE_OPTIONS.map((option) => (
+              <option key={option.value || 'all'} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-slate-500">الحالة</label>
+          <select
+            className="input"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as '' | ClientInvoiceStatus)
+              setPage(1)
+            }}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value || 'all'} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="table-container">
+        <div className="overflow-x-auto">
+          <table className="w-full" dir="rtl">
+            <thead>
+              <tr className="table-header">
+                <th className="table-cell">رقم الفاتورة</th>
+                <th className="table-cell">العميل</th>
+                <th className="table-cell">المصدر</th>
+                <th className="table-cell">التاريخ</th>
+                <th className="table-cell">الإجمالي</th>
+                <th className="table-cell">المتبقي</th>
+                <th className="table-cell">الحالة</th>
+                <th className="table-cell">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <TableSkeleton rows={8} cols={7} />
+              ) : invoices.length === 0 ? (
+                <EmptyState title="لا توجد فواتير" description="لم يصدر النظام فواتير تطابق عوامل التصفية" />
+              ) : (
+                invoices.map((invoice) => (
+                  <tr key={invoice.id} className="table-row">
+                    <td className="table-cell font-mono" dir="ltr">
+                      {invoice.invoice_number}
+                    </td>
+                    <td className="table-cell">{formatFinancePartyName(invoice.client)}</td>
+                    <td className="table-cell">
+                      {CLIENT_INVOICE_SOURCE_LABELS[invoice.source as ClientInvoiceSource] ??
+                        invoice.source ??
+                        '—'}
+                    </td>
+                    <td className="table-cell">{formatInvoiceDate(invoice.issue_date)}</td>
+                    <td className="table-cell">
+                      {formatInvoiceMoney(invoice.total, invoice.currency_code)}
+                    </td>
+                    <td className="table-cell">
+                      {formatInvoiceMoney(invoice.remaining_amount, invoice.currency_code)}
+                    </td>
+                    <td className="table-cell">
+                      <StatusBadge
+                        variant={getClientInvoiceStatusVariant(invoice.status)}
+                        label={getClientInvoiceStatusLabel(invoice.status)}
+                      />
+                    </td>
+                    <td className="table-cell">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Can permission={CLIENT_INVOICE_PERMISSIONS.show}>
+                          <Link to={`/finance/invoices/${invoice.id}`} className="btn-secondary btn-sm">
+                            <Eye className="h-4 w-4" />
+                            عرض
+                          </Link>
+                        </Can>
+                        <ViewClientInvoiceButton invoice={invoice} />
+                        <Can permission={CLIENT_INVOICE_PERMISSIONS.collect}>
+                          {invoice.status === 'issued' || invoice.status === 'partially_paid' ? (
+                            <button
+                              type="button"
+                              className="btn-primary btn-sm"
+                              onClick={() => setCollectTarget(invoice)}
+                            >
+                              تحصيل
+                            </button>
+                          ) : null}
+                        </Can>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <Pagination meta={data?.meta} onPageChange={setPage} />
+
+      <CollectInvoiceDialog
+        invoice={collectTarget}
+        open={collectTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setCollectTarget(null)
+        }}
+      />
+    </div>
+  )
+}

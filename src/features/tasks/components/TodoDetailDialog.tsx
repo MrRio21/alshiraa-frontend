@@ -1,0 +1,142 @@
+import type { ReactNode } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { Can } from '@/components/shared/Can'
+import { useAuthStore } from '@/store/authStore'
+import {
+  canChangeTodoStatus,
+  canDeleteTodo,
+  canEditTodo,
+  formatTodoDate,
+  getTodoStatusLabel,
+  getTodoStatusVariant,
+  isPublicTodo,
+  TODO_PERMISSIONS,
+} from '../constants/todo.constants'
+import { useUpdateTodo } from '../hooks/useTodos'
+import { TodoStatusSelect } from './TodoStatusSelect'
+import type { Todo, TodoStatus } from '../types/todo.type'
+
+interface Props {
+  todo: Todo | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onEdit: (todo: Todo) => void
+  onDelete: (todo: Todo) => void
+  isDeleting?: boolean
+}
+
+export function TodoDetailDialog({
+  todo,
+  open,
+  onOpenChange,
+  onEdit,
+  onDelete,
+  isDeleting,
+}: Props) {
+  const user = useAuthStore((state) => state.user)
+  const { mutate: updateTodo, isPending: isUpdating } = useUpdateTodo()
+
+  if (!todo) return null
+
+  const canEdit = canEditTodo(user, todo)
+  const canDelete = canDeleteTodo(user, todo)
+  const canChangeStatus = canChangeTodoStatus(user, todo)
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg" dir="rtl">
+        <DialogHeader>
+          <DialogTitle>{todo.name}</DialogTitle>
+          <DialogDescription>
+            {isPublicTodo(todo) ? 'مهمة عامة مستقلة' : 'مهمة مرتبطة بشحنة'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3 text-sm">
+          <DetailRow
+            label="الحالة"
+            value={
+              canChangeStatus ? (
+                <Can
+                  permission={TODO_PERMISSIONS.update}
+                  fallback={
+                    <StatusBadge
+                      variant={getTodoStatusVariant(todo.status)}
+                      label={getTodoStatusLabel(todo.status)}
+                    />
+                  }
+                >
+                  <TodoStatusSelect
+                    todo={todo}
+                    disabled={isUpdating}
+                    onChange={(status: TodoStatus) => {
+                      if (todo.status === status) return
+                      updateTodo({ id: todo.id, payload: { status } })
+                    }}
+                  />
+                </Can>
+              ) : (
+                <StatusBadge
+                  variant={getTodoStatusVariant(todo.status)}
+                  label={getTodoStatusLabel(todo.status)}
+                />
+              )
+            }
+          />
+          <DetailRow label="المكلّف" value={todo.assigned_to_user?.name ?? `#${todo.assigned_to}`} />
+          <DetailRow
+            label="أنشأها"
+            value={todo.created_by_user?.name ?? (todo.created_by ? `#${todo.created_by}` : '—')}
+          />
+          <DetailRow label="الاستحقاق" value={formatTodoDate(todo.due_at)} />
+          <DetailRow label="اكتملت" value={formatTodoDate(todo.completed_at)} />
+          <DetailRow label="الوصف" value={todo.description?.trim() ? todo.description : '—'} />
+        </div>
+
+        <DialogFooter className="gap-2">
+          {canDelete ? (
+            <Can permission={TODO_PERMISSIONS.destroy}>
+              <Button
+                type="button"
+                variant="outline"
+                className="text-red-600"
+                disabled={isDeleting}
+                onClick={() => onDelete(todo)}
+              >
+                <Trash2 className="h-4 w-4" />
+                حذف
+              </Button>
+            </Can>
+          ) : null}
+          {canEdit ? (
+            <Can permission={TODO_PERMISSIONS.update}>
+              <Button type="button" className="btn-primary" onClick={() => onEdit(todo)}>
+                <Pencil className="h-4 w-4" />
+                تعديل
+              </Button>
+            </Can>
+          ) : null}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
+      <span className="shrink-0 text-slate-500">{label}</span>
+      <span className="text-left font-medium text-slate-800">{value}</span>
+    </div>
+  )
+}

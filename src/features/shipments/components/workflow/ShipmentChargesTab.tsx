@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { ChargeTypeSelect } from '@/features/charge-types/components/ChargeTypeSelect'
+import { ShipmentClearanceInvoiceCard } from '@/features/finance/components/ShipmentClearanceInvoiceCard'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { formatQty } from '../../utils/shipmentLabels'
 import {
@@ -33,9 +34,15 @@ import type {
 
 interface ShipmentChargesTabProps {
   shipmentId: number
+  shipmentLabel?: string
+  clientLabel?: string
 }
 
-export function ShipmentChargesTab({ shipmentId }: ShipmentChargesTabProps) {
+export function ShipmentChargesTab({
+  shipmentId,
+  shipmentLabel,
+  clientLabel,
+}: ShipmentChargesTabProps) {
   const [chargeTypeId, setChargeTypeId] = useState<number | null>(null)
   const [amount, setAmount] = useState('')
   const [responsibility, setResponsibility] = useState<PaymentResponsibility>('company')
@@ -87,6 +94,12 @@ export function ShipmentChargesTab({ shipmentId }: ShipmentChargesTabProps) {
 
   return (
     <div className="space-y-6">
+      <ShipmentClearanceInvoiceCard
+        shipmentId={shipmentId}
+        shipmentLabel={shipmentLabel ?? `#${shipmentId}`}
+        clientLabel={clientLabel}
+      />
+
       <div className="card p-6 space-y-4">
         <h2 className="font-semibold text-slate-800">رسوم الشحنة</h2>
 

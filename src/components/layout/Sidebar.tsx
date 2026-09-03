@@ -42,8 +42,8 @@ export function Sidebar() {
       : []
 
   return (
-    <aside className="fixed right-0 top-0 z-30 flex h-screen w-64 flex-col bg-[#0f2044] transition-all duration-300">
-      <div className="border-b border-white/10 px-5 py-5">
+    <aside className="fixed right-0 top-0 z-30 flex h-screen w-64 flex-col overflow-hidden bg-[#0f2044] transition-all duration-300">
+      <div className="flex-shrink-0 border-b border-white/10 px-5 py-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
             <Ship className="h-6 w-6 text-white" />
@@ -55,7 +55,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
+      <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
         <NavLink
           to="/"
           end
@@ -101,16 +101,16 @@ export function Sidebar() {
         )}
       </nav>
 
-      <div className="border-t border-white/10 px-3 py-4">
+      <div className="shrink-0 border-t border-white/10 px-3 py-4">
         <NavLink
           to="/profile"
-          className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/5"
+          className="mb-2 flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/5"
         >
           <UserAvatar
             name={user?.name}
             imageUrl={user?.profile_image_url}
             size="sm"
-            className="flex-shrink-0"
+            className="shrink-0"
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-white">{user?.name}</p>
@@ -123,10 +123,12 @@ export function Sidebar() {
           type="button"
           onClick={() => signOut()}
           disabled={isLoggingOut}
-          className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-red-400 transition-all hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
+          className="flex w-full items-center gap-3 rounded-xl bg-transparent px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
         >
-          <LogOut className="h-4 w-4" />
-          {isLoggingOut ? 'جارٍ الخروج...' : 'تسجيل الخروج'}
+          <LogOut className="h-4 w-4 shrink-0" />
+          <span className="px-1">
+            {isLoggingOut ? 'جارٍ الخروج...' : 'تسجيل الخروج'}
+          </span>
         </button>
       </div>
     </aside>

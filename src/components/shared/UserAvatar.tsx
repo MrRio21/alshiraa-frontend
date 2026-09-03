@@ -34,7 +34,7 @@ export function UserAvatar({
   return (
     <div
       className={cn(
-        'flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy-gradient font-bold text-white',
+        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy-gradient font-bold leading-none text-white',
         SIZE_CLASS[size],
         className
       )}
@@ -42,12 +42,12 @@ export function UserAvatar({
       {showImage ? (
         <img
           src={imageUrl ?? undefined}
-          alt={name || ''}
-          className="h-full w-full object-cover"
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
           onError={() => setFailed(true)}
         />
       ) : (
-        <span>{initial}</span>
+        <span className="select-none leading-none">{initial}</span>
       )}
     </div>
   )
