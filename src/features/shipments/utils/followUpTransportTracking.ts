@@ -22,7 +22,11 @@ import {
 import { hasSignedPod } from '@/features/transport/utils/transportPod.helpers'
 import { latestTripExecutionTimestamp } from '@/features/transport/utils/transportTrip.helpers'
 import { formatWorkQueueShipmentType } from '@/features/transport/components/work-queue/workQueuePresentation'
-import type { Shipment } from '../types/shipment.type'
+import type {
+  Shipment,
+  ShipmentTransportSummary,
+  ShipmentTransportSummaryContainer,
+} from '../types/shipment.type'
 import {
   FOLLOW_UP_TRANSPORT_STATUS_LABEL,
   followUpDriverName,
@@ -183,10 +187,9 @@ function deriveHeadline(
   order: TransportOrder | null,
   tones: ContainerOperationalTone[]
 ): FollowUpTransportStatus {
-  if (!order) return 'not_started'
-  if (order.status === 'cancelled') return 'cancelled'
-  if (order.status === 'completed') return 'completed'
-  if (tones.length === 0) return 'planned'
+  if (order?.status === 'cancelled') return 'cancelled'
+  if (order?.status === 'completed') return 'completed'
+  if (tones.length === 0) return order ? 'planned' : 'not_started'
 
   const unique = new Set(tones.filter((tone) => tone !== 'cancelled'))
   if (unique.size === 0) return 'cancelled'
@@ -277,6 +280,224 @@ export function buildFollowUpTransportRoute(
   }
 }
 
+/** Prefer order-container list; if empty (common after completion), use progress rows. */
+export function resolveFollowUpSeaContainerSource(
+  orderId: number,
+  containers: TransportOrderContainer[],
+  progress?: TransportContainerProgress | null
+): TransportOrderContainer[] {
+  if (containers.length > 0) return containers
+  const rows = progress?.containers ?? []
+  if (rows.length === 0) return []
+  return rows.map((row) => ({
+    id: row.shipment_container_id,
+    transport_order_id: orderId,
+    shipment_container_id: row.shipment_container_id,
+    container_number: row.container_number ?? null,
+    created_at: '',
+    updated_at: '',
+  }))
+}
+
+export function buildFollowUpUnitsFromShipmentSummary(
+  shipment: Shipment,
+  summary: ShipmentTransportSummary | null | undefined
+): FollowUpTransportUnitRow[] {
+  if (!summary) return []
+
+  const sea =
+    summary.sea_container === true ||
+    (shipment.shipment_mode === 'sea' && shipment.cargo_form === 'container')
+  const orderId = summary.order?.id ?? null
+
+  if (sea) {
+    const rows = summary.container_progress?.containers ?? []
+    if (rows.length > 0) {
+      return rows.map((row) => unitFromSummaryContainer(row, orderId))
+    }
+    const fallback = shipment.containers ?? []
+    if (fallback.length === 0) return []
+    const allDone =
+      (summary.completed_containers ?? 0) > 0 &&
+      summary.completed_containers === (summary.total_containers ?? fallback.length)
+    return fallback.map((container) => ({
+      key: `container:${container.id}`,
+      identity: container.container_number?.trim() || `#${container.id}`,
+      identityKind: 'container' as const,
+      driverName: '—',
+      vehicleLabel: '—',
+      statusLabel: allDone
+        ? FOLLOW_UP_TRANSPORT_STATUS_LABEL.completed
+        : 'لم يتم التخطيط',
+      tone: (allDone ? 'completed' : 'unplanned') as ContainerOperationalTone,
+      podLabel: '—',
+      hasSignedEvidence: false,
+      pod: null,
+      tripId: null,
+      orderId,
+      shipmentContainerId: container.id,
+      lastUpdateAt: summary.latest_status_time ?? null,
+      actualStartAt: null,
+      inTransitAt: null,
+      deliveredAt: null,
+      completedAt: allDone ? summary.latest_status_time ?? null : null,
+    }))
+  }
+
+  const trips = summary.trips ?? []
+  return trips
+    .filter((trip) => trip.status !== 'cancelled')
+    .map((trip) => {
+      const tone = getContainerOperationalTone(trip.status ?? 'planned', trip.status)
+      return {
+        key: `trip:${trip.id}`,
+        identity: trip.trip_number,
+        identityKind: 'trip' as const,
+        driverName: followUpDriverName(trip.driver),
+        vehicleLabel: followUpVehicleLabel(trip.vehicle),
+        statusLabel: followUpUnitStatusLabel(trip.status ?? 'planned', trip.status),
+        tone,
+        podLabel: followUpPodLabel(followUpPodState(null, trip.status, trip.pod_status)),
+        hasSignedEvidence: trip.pod_status === 'finalized',
+        pod: null,
+        tripId: trip.id,
+        orderId: trip.transport_order_id ?? orderId,
+        shipmentContainerId: null,
+        lastUpdateAt: maxIso(
+          trip.completed_at,
+          trip.delivered_at,
+          trip.port_exited_at,
+          trip.actual_start_at,
+          trip.updated_at
+        ),
+        actualStartAt: trip.actual_start_at ?? null,
+        inTransitAt: trip.port_exited_at ?? null,
+        deliveredAt: trip.delivered_at ?? null,
+        completedAt: trip.completed_at ?? null,
+      }
+    })
+}
+
+function unitFromSummaryContainer(
+  row: ShipmentTransportSummaryContainer,
+  orderId: number | null
+): FollowUpTransportUnitRow {
+  const trip = row.trip
+  const tripStatus = trip?.trip_status ?? null
+  const tone = getContainerOperationalTone(row.status, tripStatus)
+  const podState = followUpPodState(null, tripStatus, trip?.pod_status)
+  return {
+    key: `container:${row.shipment_container_id}`,
+    identity: row.container_number?.trim() || `#${row.shipment_container_id}`,
+    identityKind: 'container',
+    driverName: followUpDriverName(trip?.driver),
+    vehicleLabel: followUpVehicleLabel(trip?.vehicle),
+    statusLabel: followUpUnitStatusLabel(row.status, tripStatus),
+    tone,
+    podLabel: followUpPodLabel(podState),
+    hasSignedEvidence: trip?.pod_status === 'finalized',
+    pod: null,
+    tripId: trip?.trip_id ?? null,
+    orderId,
+    shipmentContainerId: row.shipment_container_id,
+    lastUpdateAt: maxIso(trip?.delivered_at, trip?.actual_start_at, trip?.port_exited_at),
+    actualStartAt: trip?.actual_start_at ?? null,
+    inTransitAt: trip?.port_exited_at ?? null,
+    deliveredAt: trip?.delivered_at ?? null,
+    completedAt: tripStatus === 'completed' ? trip?.delivered_at ?? null : null,
+  }
+}
+
+export function buildFollowUpSummaryFromShipment(args: {
+  shipment: Shipment
+  units: FollowUpTransportUnitRow[]
+}): FollowUpTransportSummaryView {
+  const summary = args.shipment.transport_summary
+  const sea =
+    summary?.sea_container === true ||
+    (args.shipment.shipment_mode === 'sea' && args.shipment.cargo_form === 'container')
+  const tones = args.units.map((unit) => unit.tone)
+  const orderStatus = summary?.order?.status ?? null
+  const syntheticOrder =
+    summary?.order != null
+      ? ({
+          id: summary.order.id,
+          order_number: summary.order.order_number ?? '',
+          status: (orderStatus ?? 'draft') as TransportOrder['status'],
+          status_label:
+            summary.order.status_label ||
+            (orderStatus ? getTransportOrderStatusLabel(orderStatus) : undefined),
+        } as TransportOrder)
+      : null
+
+  const counts =
+    sea && tones.length === 0
+      ? {
+          total: summary?.total_containers ?? 0,
+          completed: summary?.completed_containers ?? 0,
+          inTransit: summary?.moving_containers ?? 0,
+          heading: 0,
+          delivered: summary?.delivered_containers ?? 0,
+          planned:
+            (summary?.planned_containers ?? 0) + (summary?.assigned_containers ?? 0),
+          unplanned: summary?.unplanned_containers ?? 0,
+          cancelled: 0,
+        }
+      : countFromTones(tones)
+
+  let headlineStatus = deriveHeadline(syntheticOrder, tones)
+  if (headlineStatus === 'not_started' || headlineStatus === 'planned') {
+    const latest = summary?.latest_trip_status
+    if (latest === 'completed' || (summary?.completed_trips ?? 0) > 0) {
+      if (
+        sea &&
+        (summary?.total_containers ?? 0) > 0 &&
+        summary?.completed_containers === summary?.total_containers
+      ) {
+        headlineStatus = 'completed'
+      } else if (!sea && (summary?.completed_trips ?? 0) === (summary?.total_trips ?? 0)) {
+        headlineStatus = 'completed'
+      } else if (latest) {
+        headlineStatus = toneToFollowUpStatus(
+          getContainerOperationalTone(latest, latest)
+        )
+      }
+    }
+  }
+
+  const totalLabel = sea
+    ? counts.total === 1
+      ? '1 حاوية'
+      : `${counts.total.toLocaleString('ar-SA')} حاويات`
+    : counts.total === 1
+      ? '1 رحلة'
+      : `${counts.total.toLocaleString('ar-SA')} رحلات`
+
+  return {
+    headlineStatus,
+    headlineLabel: FOLLOW_UP_TRANSPORT_STATUS_LABEL[headlineStatus],
+    transportTypeLabel: formatWorkQueueShipmentType(
+      args.shipment.shipment_mode,
+      args.shipment.cargo_form
+    ),
+    routeLabel: summary?.route?.trim() || '—',
+    expectedDepartureAt: summary?.expected_departure_at ?? null,
+    orderNumber: summary?.order?.order_number ?? null,
+    orderStatusLabel: summary?.order
+      ? summary.order.status_label ||
+        (summary.order.status ? getTransportOrderStatusLabel(summary.order.status) : null)
+      : null,
+    unitNoun: totalLabel,
+    counts,
+    countsLine: formatCountsLine(counts, sea),
+    lastUpdateAt: maxIso(
+      summary?.latest_status_time,
+      ...args.units.map((unit) => unit.lastUpdateAt)
+    ),
+    transportFinished: headlineStatus === 'completed',
+  }
+}
+
 export function buildFollowUpSeaUnits(args: {
   orderId: number
   containers: TransportOrderContainer[]
@@ -284,7 +505,8 @@ export function buildFollowUpSeaUnits(args: {
   trips: TransportTrip[]
   orderPods: TransportPod[]
 }): FollowUpTransportUnitRow[] {
-  const rows = buildContainerWorkspaceRows(args.containers, args.progress, args.trips)
+  const source = resolveFollowUpSeaContainerSource(args.orderId, args.containers, args.progress)
+  const rows = buildContainerWorkspaceRows(source, args.progress, args.trips)
   const podsByTripId = new Map<number, TransportPod[]>()
   for (const trip of args.trips) {
     podsByTripId.set(
@@ -337,7 +559,7 @@ export function buildFollowUpSeaUnits(args: {
 }
 
 export function buildFollowUpTripUnits(args: {
-  orderId: number
+  orderId: number | null
   trips: TransportTrip[]
   orderPods: TransportPod[]
 }): FollowUpTransportUnitRow[] {

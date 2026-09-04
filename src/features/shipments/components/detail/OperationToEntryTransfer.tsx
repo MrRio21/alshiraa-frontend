@@ -89,13 +89,10 @@ export function OperationToEntryTransfer({
   return (
     <Can permission="shipment-stages.transfer">
       <div className="space-y-4">
-        <div>
-          <h2 className="font-semibold text-slate-800">إنهاء مرحلة العمليات</h2>
-          <p className="mt-2 text-sm text-slate-600">
-            بعد التأكد من اكتمال بيانات الشحنة، سيقوم النظام بتحويلها إلى قسم الإدخال
-            وتعيينها تلقائيًا إلى الموظف الأقل في عدد المعاملات الحالية.
-          </p>
-        </div>
+        <p className="text-sm leading-relaxed text-slate-600">
+          بعد التأكد من اكتمال بيانات الشحنة، سيقوم النظام بتحويلها إلى قسم الإدخال
+          وتعيينها تلقائيًا إلى الموظف الأقل في عدد المعاملات الحالية.
+        </p>
 
         <ul className="space-y-2">
           <ChecklistItem complete>تم حفظ بيانات الشحنة</ChecklistItem>

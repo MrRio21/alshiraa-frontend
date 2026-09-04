@@ -21,6 +21,7 @@ import {
 import { PaymentResponsibilityBadge } from '../shared/PaymentResponsibilityBadge'
 import { useAuthStore } from '@/store/authStore'
 import type { Shipment, ShipmentLifecycleStatus, ShipmentStage } from '../../types/shipment.type'
+import { DetailMetaChip } from './DetailLayout'
 
 interface ShipmentDetailHeaderProps {
   shipment: Shipment
@@ -39,102 +40,110 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
   const stageColors = STAGE_COLORS[stage] ?? { bg: 'bg-slate-100', text: 'text-slate-800' }
 
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0">
-        <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
-          <Link to="/shipments" className="hover:text-navy-700">
-            الشحنات
-          </Link>
-          <ChevronLeft className="h-4 w-4" />
-          <span>تفاصيل الشحنة</span>
-        </div>
+    <header className="overflow-hidden rounded-2xl border border-navy-800/15 bg-[#1a3460] shadow-[var(--shadow-sm)]">
+      <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-blue-100/75">
+            <Link to="/shipments" className="hover:text-white">
+              الشحنات
+            </Link>
+            <ChevronLeft className="h-3.5 w-3.5" />
+            <span className="text-blue-50/90">تفاصيل الشحنة</span>
+          </div>
 
-        <h1 className="text-xl font-bold text-slate-800 font-mono">
-          {formatShipmentNumber(shipment)}
-        </h1>
-
-        <div className="flex flex-wrap items-center gap-2 mt-2">
-          <ColoredBadge
-            bg={stageColors.bg}
-            text={stageColors.text}
-            label={getDetailStageLabel(stage)}
-          />
-          <span className="text-xs text-slate-400">
-            دورة الحياة:{' '}
-            {LIFECYCLE_LABELS[shipment.lifecycle_status as ShipmentLifecycleStatus] ??
-              shipment.lifecycle_status}
-          </span>
-        </div>
-
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-sm">
-          <p>
-            <span className="text-slate-500">العميل: </span>
-            <span className="font-medium text-slate-800">
-              {entityName(shipment.client, shipment.client_id)}
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-mono text-2xl font-bold tracking-tight text-white">
+              {formatShipmentNumber(shipment)}
+            </h1>
+            <ColoredBadge
+              bg={stageColors.bg}
+              text={stageColors.text}
+              label={getDetailStageLabel(stage)}
+            />
+            <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-xs text-blue-50/90">
+              دورة الحياة:{' '}
+              {LIFECYCLE_LABELS[shipment.lifecycle_status as ShipmentLifecycleStatus] ??
+                shipment.lifecycle_status}
             </span>
-          </p>
-          {shipment.sub_client_id ? (
-            <p>
-              <span className="text-slate-500">العميل الفرعي: </span>
-              <span className="font-medium text-slate-800">
-                {entityName(shipment.sub_client, shipment.sub_client_id)}
-              </span>
-            </p>
+          </div>
+
+          <div className="pt-1">
+            <PaymentResponsibilityBadge shipment={shipment} />
+          </div>
+        </div>
+
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
+          <Link
+            to="/shipments"
+            className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-blue-50 hover:bg-white/15 hover:text-white"
+          >
+            العودة إلى الشحنات
+          </Link>
+          <Can permission="daily-updates.index">
+            <Link
+              to="/daily-updates"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-blue-50 hover:bg-white/15 hover:text-white"
+            >
+              <ClipboardList className="h-3.5 w-3.5" />
+              فتح التحديث اليومي
+            </Link>
+          </Can>
+          {showOperationEdit ? (
+            <Can permission="shipments.update">
+              <Button
+                type="button"
+                onClick={onEdit}
+                className="h-8 rounded-xl bg-white px-3 text-xs font-medium text-[#1a3460] hover:bg-blue-50"
+              >
+                <Pencil className="ml-1 h-3.5 w-3.5" />
+                تعديل بيانات الشحنة
+              </Button>
+            </Can>
+          ) : showReceptionCorrection ? (
+            <Can allOf={['shipments.update', 'shipments.override-operation-lock']}>
+              <Button
+                type="button"
+                onClick={onEdit}
+                className="h-8 rounded-xl bg-white px-3 text-xs font-medium text-[#1a3460] hover:bg-blue-50"
+              >
+                <Pencil className="ml-1 h-3.5 w-3.5" />
+                تصحيح بيانات الاستقبال
+              </Button>
+            </Can>
           ) : null}
-          <p>
-            <span className="text-slate-500">رقم البوليصة: </span>
-            <span className="font-mono font-medium text-slate-800">
-              {shipment.bl_number?.trim() || '—'}
-            </span>
-          </p>
-          <p>
-            <span className="text-slate-500">القسم المسؤول: </span>
-            <span className="font-medium text-slate-800">
-              {getResponsibleDepartmentLabel(stage)}
-            </span>
-          </p>
-          <p>
-            <span className="text-slate-500">المسؤول الحالي: </span>
-            <span className="font-medium text-slate-800">
-              {shipment.current_assignee?.name ?? 'لا يوجد مسؤول معيّن'}
-            </span>
-          </p>
-          <p>
-            <span className="text-slate-500">الإجراء التالي: </span>
-            <span className="font-medium text-slate-800">{getNextActionSummary(shipment)}</span>
-          </p>
-        </div>
-        <div className="mt-3">
-          <PaymentResponsibilityBadge shipment={shipment} />
         </div>
       </div>
 
-      <div className="flex flex-shrink-0 items-center gap-2">
-        <Link to="/shipments" className="btn-secondary btn-sm">
-          العودة إلى الشحنات
-        </Link>
-        <Can permission="daily-updates.index">
-          <Link to="/daily-updates" className="btn-secondary btn-sm">
-            <ClipboardList className="w-4 h-4" />
-            فتح التحديث اليومي
-          </Link>
-        </Can>
-        {showOperationEdit ? (
-          <Can permission="shipments.update">
-            <Button type="button" variant="outline" onClick={onEdit}>
-              <Pencil className="w-4 h-4 ml-1" />
-              تعديل بيانات الشحنة
-            </Button>
-          </Can>
-        ) : showReceptionCorrection ? (
-          <Can allOf={['shipments.update', 'shipments.override-operation-lock']}>
-            <Button type="button" variant="outline" onClick={onEdit}>
-              <Pencil className="w-4 h-4 ml-1" />
-              تصحيح بيانات الاستقبال
-            </Button>
-          </Can>
-        ) : null}
+      <div className="border-t border-white/10 bg-[#254876] px-5 py-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+          <DetailMetaChip
+            label="العميل"
+            value={entityName(shipment.client, shipment.client_id)}
+          />
+          {shipment.sub_client_id ? (
+            <DetailMetaChip
+              label="العميل الفرعي"
+              value={entityName(shipment.sub_client, shipment.sub_client_id)}
+            />
+          ) : (
+            <DetailMetaChip label="العميل الفرعي" value="—" />
+          )}
+          <DetailMetaChip
+            label="رقم البوليصة"
+            value={shipment.bl_number?.trim() || '—'}
+            mono
+          />
+          <DetailMetaChip
+            label="القسم المسؤول"
+            value={getResponsibleDepartmentLabel(stage)}
+          />
+          <DetailMetaChip
+            label="المسؤول الحالي"
+            value={shipment.current_assignee?.name ?? 'لا يوجد مسؤول معيّن'}
+          />
+          <DetailMetaChip label="الإجراء التالي" value={getNextActionSummary(shipment)} />
+        </div>
       </div>
-    </div>
+    </header>
   )
 }

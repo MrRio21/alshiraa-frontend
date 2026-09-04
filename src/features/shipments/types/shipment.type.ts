@@ -230,10 +230,100 @@ export interface Shipment extends BaseEntity {
     missing_requirements?: Array<string | { code: string; message?: string }>
   } | null
 
+  /**
+   * Derived Follow-up transport picture from GET /shipments/{id}.
+   * Built server-side so Customer Service can track progress without Transport module permissions.
+   */
+  transport_summary?: ShipmentTransportSummary | null
+
   notes: string | null
   closed_at?: string | null
   created_by?: number | null
   last_updated_by?: number | null
+}
+
+/** Nested transport tracking on ShipmentResource.transport_summary */
+export interface ShipmentTransportSummary {
+  sea_container?: boolean
+  order?: {
+    id: number
+    order_number?: string | null
+    status?: string | null
+    status_label?: string | null
+  } | null
+  total_trips?: number
+  active_trips?: number
+  completed_trips?: number
+  delivered_trips_count?: number
+  latest_trip_status?: string | null
+  latest_trip_status_label?: string | null
+  latest_trip_client_status_label?: string | null
+  latest_status_time?: string | null
+  expected_departure_at?: string | null
+  port_exited_at?: string | null
+  actual_port_exit?: string | null
+  departure_delay_minutes?: number | null
+  route?: string | null
+  trips?: ShipmentTransportSummaryTrip[]
+  container_progress?: {
+    applicable?: boolean
+    containers?: ShipmentTransportSummaryContainer[]
+    summary?: {
+      total_containers?: number
+      unplanned_containers?: number
+      planned_containers?: number
+      assigned_containers?: number
+      moving_containers?: number
+      delivered_containers?: number
+      completed_containers?: number
+      progress_percentage?: number
+    }
+  } | null
+  total_containers?: number
+  unplanned_containers?: number
+  planned_containers?: number
+  assigned_containers?: number
+  moving_containers?: number
+  delivered_containers?: number
+  completed_containers?: number
+  progress_percentage?: number
+}
+
+export interface ShipmentTransportSummaryTrip {
+  id: number
+  trip_number: string
+  transport_order_id?: number | null
+  status?: string | null
+  status_label?: string | null
+  driver?: { id: number; driver_code?: string | null; name?: string | null; phone?: string | null } | null
+  vehicle?: { id: number; vehicle_code?: string | null; plate_number?: string | null } | null
+  containers?: Array<{ id: number; container_number?: string | null }>
+  actual_start_at?: string | null
+  port_exited_at?: string | null
+  delivered_at?: string | null
+  completed_at?: string | null
+  pod_status?: string | null
+  updated_at?: string | null
+}
+
+export interface ShipmentTransportSummaryContainer {
+  shipment_container_id: number
+  container_number?: string | null
+  container_size?: string | null
+  container_type?: string | null
+  status: string
+  status_label?: string
+  trip?: {
+    trip_id: number
+    trip_number: string
+    trip_status?: string | null
+    driver?: { id: number; driver_code?: string | null; name?: string | null; phone?: string | null } | null
+    vehicle?: { id: number; vehicle_code?: string | null; plate_number?: string | null } | null
+    actual_start_at?: string | null
+    port_exited_at?: string | null
+    delivered_at?: string | null
+    pod_status?: string | null
+  } | null
 }
 
 /**

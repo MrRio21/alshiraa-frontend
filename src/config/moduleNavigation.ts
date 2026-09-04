@@ -49,6 +49,8 @@ export interface ModuleNavItem {
   hideFromAccountsDepartment?: boolean
   /** Hide from transport-department employees (privileged roles still see it). */
   hideFromTransportDepartment?: boolean
+  /** Hide from developer / super-admin / admin (personal work queues). */
+  hideFromPrivilegedRoles?: boolean
 }
 
 export interface ModuleNavConfig {
@@ -78,6 +80,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         hideFromRepresentativeDepartment: true,
         hideFromAccountsDepartment: true,
         hideFromTransportDepartment: true,
+        hideFromPrivilegedRoles: true,
       },
       {
         path: '/shipments/representative',
@@ -411,6 +414,7 @@ export function filterNavItemsByPermission(
     hideMyShipmentsForRepresentative?: boolean
     hideMyShipmentsForAccounts?: boolean
     hideClearanceForTransport?: boolean
+    hideMyShipmentsForPrivileged?: boolean
   }
 ): ModuleNavItem[] {
   return items.filter((item) => {
@@ -421,6 +425,9 @@ export function filterNavItemsByPermission(
       return false
     }
     if (item.hideFromTransportDepartment && options?.hideClearanceForTransport) {
+      return false
+    }
+    if (item.hideFromPrivilegedRoles && options?.hideMyShipmentsForPrivileged) {
       return false
     }
     if (item.requiresRepresentativeAccess) {

@@ -34,7 +34,7 @@ export function ShipmentAssignmentSection({
   const { data: history, isLoading } = useShipmentAssignmentHistory(shipment.id, enabled)
 
   return (
-    <div className="card space-y-4 p-6">
+    <div className="card space-y-4 p-5">
       <div>
         <h2 className="font-semibold text-slate-800">التعيين الحالي</h2>
         <p className="mt-1 text-sm text-slate-600">

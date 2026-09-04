@@ -6,6 +6,7 @@ import {
   WORKFLOW_STRIP_STEPS,
 } from '../../utils/shipmentDetailPresentation'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
+import { DetailNotice, DetailPanel } from './DetailLayout'
 
 interface ShipmentWorkflowStripProps {
   shipment: Shipment
@@ -16,9 +17,8 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
   const laterStage = isBeyondTransportStrip(current)
 
   return (
-    <div className="card p-4 space-y-3">
-      <h2 className="text-sm font-semibold text-slate-800">مسار الشحنة</h2>
-      <div className="flex flex-wrap items-center gap-2" dir="rtl">
+    <DetailPanel title="مسار الشحنة" description="مراحل التشغيل من الاستقبال حتى النقل">
+      <div className="flex flex-wrap items-stretch gap-2" dir="rtl">
         {WORKFLOW_STRIP_STEPS.map((step, index) => {
           const state = getStripStepState(step.stage, current)
           const isCurrent = state === 'current'
@@ -26,16 +26,16 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
           return (
             <div key={step.stage} className="flex items-center gap-2">
               <div
-                className={`rounded-lg border px-3 py-2 min-w-[7.5rem] ${
+                className={`min-w-[7.25rem] rounded-xl border px-3 py-2.5 transition-colors ${
                   isCurrent
-                    ? 'border-navy-700 bg-navy-50 ring-1 ring-navy-700'
+                    ? 'border-navy-700 bg-navy-50 shadow-[inset_3px_0_0_0_#1B4F9C]'
                     : isCompleted
-                      ? 'border-green-200 bg-green-50'
-                      : 'border-slate-200 bg-slate-50'
+                      ? 'border-green-200 bg-green-50/80'
+                      : 'border-slate-200 bg-slate-50/60'
                 }`}
               >
                 <div className="flex items-center gap-1.5">
-                  {isCompleted && <Check className="w-3.5 h-3.5 text-green-700" />}
+                  {isCompleted ? <Check className="h-3.5 w-3.5 text-green-700" /> : null}
                   <span
                     className={`text-sm ${
                       isCurrent
@@ -48,32 +48,36 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
                     {step.label}
                   </span>
                 </div>
-                {isCurrent && (
-                  <p className="text-[11px] text-slate-500 mt-1">
+                {isCurrent ? (
+                  <p className="mt-1 text-[11px] text-slate-500">
                     المسؤول: {shipment.current_assignee?.name ?? 'غير معيّن'}
                   </p>
-                )}
+                ) : null}
               </div>
-              {index < WORKFLOW_STRIP_STEPS.length - 1 && (
-                <span className="text-slate-300 text-lg leading-none" aria-hidden>
+              {index < WORKFLOW_STRIP_STEPS.length - 1 ? (
+                <span className="text-lg leading-none text-slate-300" aria-hidden>
                   ←
                 </span>
-              )}
+              ) : null}
             </div>
           )
         })}
       </div>
-      {laterStage && (
-        <p className="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
-          اكتملت مراحل التشغيل حتى النقل. المرحلة الحالية:{' '}
-          <span className="font-semibold">{getDetailStageLabel(current)}</span>
-        </p>
-      )}
-      {current === 'cancelled' && (
-        <p className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-md px-3 py-2">
-          الشحنة ملغاة — المرحلة المعروضة أعلاه للمرجع فقط.
-        </p>
-      )}
-    </div>
+      {laterStage ? (
+        <div className="mt-3">
+          <DetailNotice tone="slate">
+            اكتملت مراحل التشغيل حتى النقل. المرحلة الحالية:{' '}
+            <span className="font-semibold">{getDetailStageLabel(current)}</span>
+          </DetailNotice>
+        </div>
+      ) : null}
+      {current === 'cancelled' ? (
+        <div className="mt-3">
+          <DetailNotice tone="red">
+            الشحنة ملغاة — المرحلة المعروضة أعلاه للمرجع فقط.
+          </DetailNotice>
+        </div>
+      ) : null}
+    </DetailPanel>
   )
 }

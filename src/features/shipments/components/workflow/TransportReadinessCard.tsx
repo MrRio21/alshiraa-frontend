@@ -1,142 +1,386 @@
-import { Loader2, RefreshCw, Truck } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Check, Circle, Loader2, RefreshCw, Truck } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { shipmentKeys } from '@/lib/query-keys'
 import {
-  useTransportReadiness,
   useTransferShipmentStage,
+  useTransportReadiness,
 } from '../../hooks/useClearanceWorkflow'
+import type { Shipment } from '../../types/shipment.type'
+import { entityName } from '../../utils/shipmentDetailPresentation'
+import { formatShipmentNumber, STAGE_LABELS } from '../../utils/shipmentLabels'
+import { getPaymentResponsibilityLabel } from '../../utils/paymentResponsibility'
 import {
-  getReadinessDetailLabel,
-  normalizeReadinessItems,
-} from '../../utils/clearanceWorkflowLabels'
-import type { ShipmentStage } from '../../types/shipment.type'
+  buildTransportReadinessChecklist,
+  isShipmentTransportReady,
+  isTransportOperationalStage,
+  shipmentTransportStatusPresentation,
+  toneBadgeClass,
+  type TransportFixTab,
+} from '../../utils/transportReadinessPresentation'
+import { cn } from '@/lib/utils'
 
 interface TransportReadinessCardProps {
-  shipmentId: number
-  currentStage: ShipmentStage
+  shipment: Shipment
   enabled?: boolean
+  onNavigateTab?: (tab: TransportFixTab) => void
 }
 
 export function TransportReadinessCard({
-  shipmentId,
-  currentStage,
+  shipment,
   enabled = true,
+  onNavigateTab,
 }: TransportReadinessCardProps) {
+  const shipmentId = shipment.id
   const queryClient = useQueryClient()
-  const { data, isLoading, isFetching, refetch } = useTransportReadiness(
+  const { data, isLoading, isFetching, isError, error, refetch } = useTransportReadiness(
     shipmentId,
     enabled
   )
-  const { mutate: transfer, isPending } = useTransferShipmentStage(shipmentId)
+  const { mutate: transfer, isPending } = useTransferShipmentStage(shipmentId, {
+    getSuccessMessage: () => 'تم التحويل إلى مرحلة النقل',
+  })
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [transferError, setTransferError] = useState<string | null>(null)
+
+  const ready = isShipmentTransportReady(data)
+  const status = shipmentTransportStatusPresentation({
+    stage: shipment.current_stage,
+    ready,
+  })
+  const checklist = useMemo(
+    () =>
+      buildTransportReadinessChecklist(
+        data,
+        shipment.payment_responsibility != null
+          ? String(shipment.payment_responsibility)
+          : null
+      ),
+    [data, shipment.payment_responsibility]
+  )
+  const unmet = checklist.filter((item) => !item.met)
+  const met = checklist.filter((item) => item.met)
+  const canTransfer = ready && shipment.current_stage === 'follow_up'
+  const operational = isTransportOperationalStage(shipment.current_stage)
+  const summary = shipment.transport_summary
+  const order = summary?.order
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
     queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
-    refetch()
+    queryClient.invalidateQueries({ queryKey: shipmentKeys.documentRequirements(shipmentId) })
+    void refetch()
+  }
+
+  const submitTransfer = () => {
+    setTransferError(null)
+    transfer(
+      { to_stage: 'transport' },
+      {
+        onSuccess: () => {
+          setConfirmOpen(false)
+          queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
+        },
+        onError: (err) => {
+          const fields = getValidationErrors(err)
+          const missingCodes = fields?.missing_requirements
+          if (missingCodes?.length) {
+            setTransferError(`متطلبات ناقصة: ${missingCodes.join('، ')}`)
+            return
+          }
+          setTransferError(getErrorMessage(err, 'فشل التحويل إلى النقل'))
+        },
+      }
+    )
   }
 
   if (isLoading) {
     return (
-      <div className="card p-6 flex justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-navy-700" />
-      </div>
+      <section className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-12">
+        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+      </section>
     )
   }
 
-  const ready = Boolean(data?.ready ?? data?.is_ready_for_transport)
-  const missing = normalizeReadinessItems(data?.missing_requirements)
-  const details = data?.details
-  const canTransfer = ready && currentStage === 'follow_up'
+  if (isError) {
+    return (
+      <section className="space-y-3 rounded-xl border border-red-200 bg-red-50/50 p-4">
+        <p className="text-sm text-red-700">
+          {getErrorMessage(error, 'تعذر تحميل جاهزية النقل لهذه الشحنة.')}
+        </p>
+        <Button type="button" variant="outline" size="sm" onClick={refresh}>
+          إعادة المحاولة
+        </Button>
+      </section>
+    )
+  }
 
   return (
-    <div className="card p-6 space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="font-semibold text-slate-800">جاهزية النقل</h2>
-          <p className="text-sm text-slate-500 mt-1">
-            النتيجة من Backend فقط — Cleared غير مطلوب. لا يُنشأ أمر نقل تلقائياً.
-          </p>
-        </div>
-        <Can permission="shipment-transport-readiness.show">
-          <Button type="button" variant="outline" disabled={isFetching} onClick={refresh}>
-            {isFetching ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <RefreshCw className="w-4 h-4" />
-            )}
-            تحديث
-          </Button>
-        </Can>
-      </div>
+    <>
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold text-slate-900">حالة النقل لهذه المعاملة</h2>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset',
+                  toneBadgeClass(status.tone)
+                )}
+              >
+                {status.label}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">{status.hint}</p>
+            <p className="font-mono text-[11px] text-slate-400" dir="ltr">
+              #{shipmentId} · {formatShipmentNumber(shipment)} ·{' '}
+              {STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage}
+            </p>
+          </div>
 
-      <div
-        className={`rounded-lg p-4 ${
-          ready ? 'bg-green-50 border border-green-200' : 'bg-amber-50 border border-amber-200'
-        }`}
-      >
-        {ready ? (
-          <p className="text-lg font-semibold text-green-800">جاهزة للتحويل إلى النقل</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Can permission="shipment-transport-readiness.show">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isFetching}
+                onClick={refresh}
+              >
+                {isFetching ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                تحديث
+              </Button>
+            </Can>
+            {canTransfer ? (
+              <Can permission="shipment-stages.transfer">
+                <Button
+                  type="button"
+                  className="btn-primary h-8"
+                  onClick={() => {
+                    setTransferError(null)
+                    setConfirmOpen(true)
+                  }}
+                >
+                  <Truck className="h-3.5 w-3.5" />
+                  تحويل إلى النقل
+                </Button>
+              </Can>
+            ) : null}
+            {order?.id ? (
+              <Link
+                to={`/transport/orders/${order.id}`}
+                className="btn-secondary btn-sm"
+              >
+                أمر النقل {order.order_number ?? `#${order.id}`}
+              </Link>
+            ) : operational ? (
+              <Link
+                to={`/transport/work-queue`}
+                className="btn-secondary btn-sm"
+              >
+                قائمة عمل النقل
+              </Link>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-px border-b border-slate-100 bg-slate-100 sm:grid-cols-4">
+          <MetaCell label="العميل" value={entityName(shipment.client, shipment.client_id)} />
+          <MetaCell label="البوليصة" value={shipment.bl_number?.trim() || '—'} mono />
+          <MetaCell
+            label="أمر النقل"
+            value={
+              order
+                ? `${order.order_number ?? `#${order.id}`}${
+                    order.status_label ? ` · ${order.status_label}` : ''
+                  }`
+                : '—'
+            }
+            mono={Boolean(order)}
+          />
+          <MetaCell
+            label="آخر حالة رحلة"
+            value={
+              summary?.latest_trip_status_label ??
+              summary?.latest_trip_client_status_label ??
+              '—'
+            }
+          />
+        </div>
+
+        {!operational ? (
+          <div className="px-4 py-3">
+            {unmet.length === 0 && met.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                {ready
+                  ? 'لا توجد متطلبات ناقصة من تقييم الجاهزية.'
+                  : 'لم تُرجع واجهة الجاهزية بنوداً تفصيلية بعد.'}
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ChecklistColumn
+                  title={`ناقص (${unmet.length})`}
+                  empty="لا نواقص"
+                  items={unmet}
+                  unmet
+                  onNavigateTab={onNavigateTab}
+                />
+                <ChecklistColumn
+                  title={`مكتمل (${met.length})`}
+                  empty="—"
+                  items={met}
+                  unmet={false}
+                />
+              </div>
+            )}
+          </div>
         ) : (
-          <p className="text-lg font-semibold text-amber-900">غير جاهزة للنقل</p>
+          <div className="px-4 py-3 text-sm text-slate-600">
+            الجاهزية اكتملت سابقاً. تفاصيل التنفيذ مرتبطة بأمر النقل والرحلات أدناه لنفس الشحنة #
+            {shipmentId}.
+          </div>
         )}
-      </div>
+      </section>
 
-      {missing.length > 0 && (
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
-          <p className="text-sm font-medium text-amber-900 mb-2">متطلبات ناقصة</p>
-          <ul className="space-y-1 text-sm text-amber-800">
-            {missing.map((item) => (
-              <li key={item.code}>✗ {item.message}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <Dialog open={confirmOpen} onOpenChange={(open) => !isPending && setConfirmOpen(open)}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>تأكيد التحويل إلى النقل</DialogTitle>
+            <DialogDescription>
+              التحويل يدوي بعد اكتمال الجاهزية، ولا يُنشئ أمر نقل أو رحلة تلقائياً.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 text-sm text-slate-700">
+            <p>
+              المعاملة:{' '}
+              <span className="font-mono font-medium">{formatShipmentNumber(shipment)}</span>
+            </p>
+            <p>العميل: {entityName(shipment.client, shipment.client_id)}</p>
+            <p>مسؤولية السداد: {getPaymentResponsibilityLabel(shipment)}</p>
+            <p>حالة الجاهزية: {ready ? 'جاهزة' : 'غير جاهزة'}</p>
+            {transferError ? (
+              <p className="rounded-md border border-red-200 bg-red-50 p-2 text-sm text-red-700">
+                {transferError}
+              </p>
+            ) : null}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={() => setConfirmOpen(false)}
+            >
+              إلغاء
+            </Button>
+            <Button type="button" className="btn-primary" disabled={isPending} onClick={submitTransfer}>
+              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد التحويل'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
 
-      {details && (
-        <div>
-          <p className="text-sm font-medium text-slate-700 mb-2">التفاصيل</p>
-          <ul className="space-y-1 text-sm text-slate-600">
-            {Object.entries(details)
-              .filter(
-                ([key, value]) =>
-                  typeof value === 'boolean' &&
-                  key !== 'category' &&
-                  key !== 'required_charge_codes' &&
-                  key !== 'missing_charge_codes' &&
-                  key !== 'unpaid_charge_codes' &&
-                  key !== 'charges'
-              )
-              .map(([key, value]) => (
-                <li key={key}>
-                  {getReadinessDetailLabel(key, value as boolean)}
+function MetaCell({
+  label,
+  value,
+  mono,
+}: {
+  label: string
+  value: string
+  mono?: boolean
+}) {
+  return (
+    <div className="bg-white px-3 py-2.5">
+      <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">{label}</p>
+      <p
+        className={cn(
+          'mt-0.5 truncate text-sm font-medium text-slate-800',
+          mono && 'font-mono text-xs'
+        )}
+        title={value}
+      >
+        {value}
+      </p>
+    </div>
+  )
+}
+
+function ChecklistColumn({
+  title,
+  empty,
+  items,
+  unmet,
+  onNavigateTab,
+}: {
+  title: string
+  empty: string
+  items: ReturnType<typeof buildTransportReadinessChecklist>
+  unmet: boolean
+  onNavigateTab?: (tab: TransportFixTab) => void
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-xs font-semibold text-slate-600">{title}</p>
+      {items.length === 0 ? (
+        <p className="text-sm text-slate-400">{empty}</p>
+      ) : (
+        <ul className="space-y-1">
+          {items.map((item) => {
+            const row = (
+              <>
+                {unmet ? (
+                  <Circle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                ) : (
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                )}
+                <span>{item.label}</span>
+              </>
+            )
+            if (unmet && onNavigateTab) {
+              return (
+                <li key={`${item.code}-${item.label}`}>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab(item.fixTab)}
+                    className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-start text-sm text-amber-900 hover:bg-amber-50"
+                  >
+                    {row}
+                  </button>
                 </li>
-              ))}
-          </ul>
-        </div>
-      )}
-
-      {canTransfer && (
-        <Can permission="shipment-stages.transfer">
-          <Button
-            type="button"
-            className="btn-primary"
-            disabled={isPending}
-            onClick={() => transfer({ to_stage: 'transport' })}
-          >
-            {isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Truck className="w-4 h-4" />
-            )}
-            نقل إلى النقل
-          </Button>
-        </Can>
-      )}
-
-      {['closed', 'cancelled'].includes(currentStage) && (
-        <p className="text-sm text-slate-500">الشحنة في مرحلة نهائية — للعرض فقط</p>
+              )
+            }
+            return (
+              <li
+                key={`${item.code}-${item.label}`}
+                className={cn(
+                  'flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm',
+                  unmet ? 'text-amber-900' : 'text-emerald-900'
+                )}
+              >
+                {row}
+              </li>
+            )
+          })}
+        </ul>
       )}
     </div>
   )

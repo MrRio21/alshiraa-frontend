@@ -1,40 +1,29 @@
 import { useMemo } from 'react'
-import axios from 'axios'
-import { getPaginatedItems } from '@/lib/normalizePagination'
-import { useAuthStore } from '@/store/authStore'
-import { useShipmentDeliveryDetails } from '../hooks/useClearanceWorkflow'
 import { useCanViewShipmentActivity, useShipmentActivity } from '../hooks/useShipmentActivity'
 import type { Shipment } from '../types/shipment.type'
-import {
-  useActiveTransportOrderForShipment,
-  useTransportOrder,
-  useTransportOrderContainerProgress,
-  useTransportOrderContainers,
-} from '@/features/transport/hooks/useTransportOrders'
-import { useTransportTrips } from '@/features/transport/hooks/useTransportTrips'
+import { useAuthStore } from '@/store/authStore'
 import { useTransportPodsForOrder } from '@/features/transport/hooks/useTransportPod'
-import { useTransportWorkQueueItem } from '@/features/transport/hooks/useTransportWorkQueue'
-import { TRANSPORT_ORDER_PERMISSIONS } from '@/features/transport/constants/transportOrder.constants'
 import { TRANSPORT_POD_PERMISSIONS } from '@/features/transport/constants/transportPod.constants'
-import { isSeaContainerCargo } from '@/features/transport/utils/transportTrip.helpers'
+import { hasSignedPod } from '@/features/transport/utils/transportPod.helpers'
 import {
-  buildFollowUpSeaUnits,
-  buildFollowUpTransportRoute,
-  buildFollowUpTransportSummary,
-  buildFollowUpTripUnits,
-  type FollowUpTransportRouteView,
+  buildFollowUpSummaryFromShipment,
+  buildFollowUpUnitsFromShipmentSummary,
   type FollowUpTransportSummaryView,
   type FollowUpTransportUnitRow,
 } from '../utils/followUpTransportTracking'
-import { isFollowUpTransportActivity } from '../utils/followUpTransportLabels'
+import {
+  followUpPodLabel,
+  followUpPodState,
+  isFollowUpTransportActivity,
+} from '../utils/followUpTransportLabels'
 import type { ShipmentActivityLog } from '../types/activity.type'
+import type { TransportPod } from '@/features/transport/types/transportPod.type'
 
 export interface FollowUpTransportTrackingResult {
   sea: boolean
   orderId: number | null
   summary: FollowUpTransportSummaryView
   units: FollowUpTransportUnitRow[]
-  route: FollowUpTransportRouteView
   transportEvents: ShipmentActivityLog[]
   isLoading: boolean
   permissionGaps: string[]
@@ -44,112 +33,58 @@ export interface FollowUpTransportTrackingResult {
   activityDenied: boolean
 }
 
-function isDenied(error: unknown): boolean {
-  return axios.isAxiosError(error) && (error.response?.status === 403 || error.response?.status === 404)
-}
-
+/**
+ * Follow-up transport tracking uses shipment.transport_summary from GET /shipments/{id}.
+ * That payload is built for Customer Service so tracking works without Transport module permissions.
+ * POD files are optionally enriched when transport-pod.show is granted.
+ */
 export function useFollowUpTransportTracking(
   shipment: Shipment,
   enabled = true
 ): FollowUpTransportTrackingResult {
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const canListOrders = hasPermission(TRANSPORT_ORDER_PERMISSIONS.index)
-  const canShowOrder = hasPermission(TRANSPORT_ORDER_PERMISSIONS.show)
-  const canContainers = hasPermission('transport-order-containers.index')
-  const canProgress = hasPermission('transport-order-container-progress.show')
-  const canTrips = hasPermission('transport-trips.index')
   const canPod = hasPermission(TRANSPORT_POD_PERMISSIONS.show)
   const canDownloadPod = hasPermission(TRANSPORT_POD_PERMISSIONS.download)
-  const canWorkQueue = hasPermission('transport-work-queue.show')
   const canActivity = useCanViewShipmentActivity()
 
-  const ordersQuery = useActiveTransportOrderForShipment(shipment.id, enabled && canListOrders)
-  const activeOrder = ordersQuery.activeOrder
-  const orderId = activeOrder?.id ?? null
+  const shipmentSummary = shipment.transport_summary
+  const sea =
+    shipmentSummary?.sea_container === true ||
+    (shipment.shipment_mode === 'sea' && shipment.cargo_form === 'container')
+  const orderId = shipmentSummary?.order?.id ?? null
 
-  const orderDetailQuery = useTransportOrder(
-    orderId ?? undefined,
-    enabled && canShowOrder && orderId != null
-  )
-  const order = orderDetailQuery.data ?? activeOrder
-
-  const workItemQuery = useTransportWorkQueueItem(
-    enabled && canWorkQueue ? shipment.id : undefined
-  )
-
-  const sea = isSeaContainerCargo(shipment, order ?? null, workItemQuery.data)
-
-  const containersQuery = useTransportOrderContainers(
-    orderId ?? undefined,
-    enabled && sea && canContainers && orderId != null
-  )
-  const progressQuery = useTransportOrderContainerProgress(
-    orderId ?? undefined,
-    enabled && sea && canProgress && orderId != null
-  )
-  const tripsQuery = useTransportTrips(
-    {
-      transport_order_id: orderId ?? undefined,
-      per_page: 100,
-      sort_by: 'created_at',
-      sort_dir: 'desc',
-    },
-    enabled && canTrips && orderId != null
-  )
   const podsQuery = useTransportPodsForOrder(
     orderId ?? undefined,
     enabled && canPod && orderId != null
   )
-  const deliveryQuery = useShipmentDeliveryDetails(shipment.id, enabled)
   const activityQuery = useShipmentActivity(shipment.id, enabled && canActivity)
 
-  const trips = useMemo(() => getPaginatedItems(tripsQuery.data), [tripsQuery.data])
-  const containers = useMemo(() => containersQuery.data ?? [], [containersQuery.data])
+  const baseUnits = useMemo(
+    () => buildFollowUpUnitsFromShipmentSummary(shipment, shipmentSummary),
+    [shipment, shipmentSummary]
+  )
+
   const orderPods = useMemo(() => podsQuery.data ?? [], [podsQuery.data])
 
   const units = useMemo(() => {
-    if (!orderId) return []
-    if (sea) {
-      if (!canContainers) return []
-      return buildFollowUpSeaUnits({
-        orderId,
-        containers,
-        progress: progressQuery.data,
-        trips,
-        orderPods,
-      })
-    }
-    if (!canTrips) return []
-    return buildFollowUpTripUnits({ orderId, trips, orderPods })
-  }, [
-    canContainers,
-    canTrips,
-    containers,
-    orderId,
-    orderPods,
-    progressQuery.data,
-    sea,
-    trips,
-  ])
+    if (orderPods.length === 0) return baseUnits
+    return baseUnits.map((unit) => {
+      const pod =
+        (unit.shipmentContainerId != null
+          ? orderPods.find((row) => row.shipment_container_id === unit.shipmentContainerId)
+          : null) ??
+        (unit.tripId != null
+          ? orderPods.find((row) => row.transport_trip_id === unit.tripId)
+          : null) ??
+        null
+      if (!pod) return unit
+      return enrichUnitWithPod(unit, pod)
+    })
+  }, [baseUnits, orderPods])
 
   const summary = useMemo(
-    () =>
-      buildFollowUpTransportSummary({
-        shipment,
-        order: order ?? null,
-        workItem: workItemQuery.data,
-        trips,
-        sea,
-        units,
-        progress: progressQuery.data,
-      }),
-    [order, progressQuery.data, sea, shipment, trips, units, workItemQuery.data]
-  )
-
-  const route = useMemo(
-    () =>
-      buildFollowUpTransportRoute(order ?? null, workItemQuery.data, deliveryQuery.data),
-    [deliveryQuery.data, order, workItemQuery.data]
+    () => buildFollowUpSummaryFromShipment({ shipment, units }),
+    [shipment, units]
   )
 
   const transportEvents = useMemo(() => {
@@ -157,51 +92,41 @@ export function useFollowUpTransportTracking(
     return items.filter((item) => isFollowUpTransportActivity(item.event_type))
   }, [activityQuery.data])
 
-  const permissionGaps: string[] = []
-  if (!canListOrders) permissionGaps.push('transport-orders.index')
-  if (sea && orderId && !canContainers) permissionGaps.push('transport-order-containers.index')
-  if (sea && orderId && !canProgress) permissionGaps.push('transport-order-container-progress.show')
-  if (!sea && orderId && !canTrips) permissionGaps.push('transport-trips.index')
-  if (orderId && !canPod) permissionGaps.push('transport-pod.show')
-  if (!canWorkQueue) permissionGaps.push('transport-work-queue.show (موعد الخروج المتوقع)')
-  if (!canActivity) permissionGaps.push('shipment-activity.index')
-
   const backendGaps: string[] = []
   if (
+    enabled &&
     sea &&
-    orderId &&
-    canContainers &&
-    !containersQuery.isLoading &&
-    containers.length === 0
+    !shipmentSummary?.order &&
+    units.length === 0 &&
+    !(shipment.containers && shipment.containers.length > 0)
   ) {
-    backendGaps.push(
-      'لا توجد حاويات مرتبطة بأمر النقل — متابعة تحتاج كل حاويات الأمر حتى غير المخططة.'
-    )
+    backendGaps.push('لا توجد بيانات نقل مرتبطة بهذه الشحنة بعد.')
   }
-
-  const isLoading =
-    (canListOrders && ordersQuery.isLoading) ||
-    (orderId != null && canShowOrder && orderDetailQuery.isLoading) ||
-    (sea && orderId != null && canContainers && containersQuery.isLoading) ||
-    (sea && orderId != null && canProgress && progressQuery.isLoading) ||
-    (orderId != null && canTrips && tripsQuery.isLoading)
 
   return {
     sea,
     orderId,
     summary,
     units,
-    route,
     transportEvents,
-    isLoading,
-    permissionGaps,
+    isLoading: false,
+    permissionGaps: [],
     backendGaps,
     canDownloadPod,
-    orderLookupDenied: Boolean(
-      !canListOrders || (ordersQuery.isError && isDenied(ordersQuery.error))
-    ),
-    activityDenied: Boolean(
-      !canActivity || (activityQuery.isError && isDenied(activityQuery.error))
-    ),
+    orderLookupDenied: false,
+    activityDenied: Boolean(!canActivity || activityQuery.isError),
+  }
+}
+
+function enrichUnitWithPod(
+  unit: FollowUpTransportUnitRow,
+  pod: TransportPod
+): FollowUpTransportUnitRow {
+  const podState = followUpPodState(pod, null, null)
+  return {
+    ...unit,
+    pod,
+    podLabel: followUpPodLabel(podState),
+    hasSignedEvidence: hasSignedPod(pod),
   }
 }

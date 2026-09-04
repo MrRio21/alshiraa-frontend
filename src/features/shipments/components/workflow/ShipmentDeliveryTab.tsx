@@ -121,7 +121,7 @@ export function ShipmentDeliveryTab({
 
   return (
     <div className="space-y-6">
-      <div className="card p-6 space-y-4 max-w-3xl">
+      <div className="card max-w-3xl space-y-4 p-5">
         <h2 className="font-semibold text-slate-800">بيانات التسليم</h2>
         <p className="text-xs text-slate-500">أدخل مدينة التسليم أو رابط موقع التسليم — يكفي أحدهما.</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

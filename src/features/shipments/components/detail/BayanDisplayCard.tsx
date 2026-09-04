@@ -1,7 +1,7 @@
 import { BAYAN_STATUS_LABELS } from '../../utils/shipmentLabels'
 import { isOperationStage } from '../../utils/shipmentWorkflow'
 import type { BayanStatus, Shipment } from '../../types/shipment.type'
-import { DetailRow } from './DetailRow'
+import { DetailField, DetailFieldGrid, DetailNotice, DetailPanel } from './DetailLayout'
 
 export const BAYAN_NOT_RECORDED_LABEL = 'لم يُسجّل بعد'
 
@@ -28,26 +28,26 @@ export function BayanDisplayCard({
 
   if (numberOnly) {
     return (
-      <div className="card p-6 space-y-3">
-        <h2 className="font-semibold text-slate-800 mb-1">البيان</h2>
-        <DetailRow label="رقم البيان" value={numberValue} />
-        {isOperationStage(shipment) && (
-          <p className="text-xs text-slate-500">
+      <DetailPanel title="البيان" description="رقم البيان المسجّل على الشحنة">
+        <DetailFieldGrid cols={1}>
+          <DetailField label="رقم البيان" value={numberValue} mono />
+        </DetailFieldGrid>
+        {isOperationStage(shipment) ? (
+          <p className="mt-3 text-xs text-slate-500">
             تتم إضافة رقم البيان بواسطة قسم الإدخال بعد تحويل الشحنة.
           </p>
-        )}
-      </div>
+        ) : null}
+      </DetailPanel>
     )
   }
 
   return (
-    <div className="card p-6 space-y-3">
-      <h2 className="font-semibold text-slate-800 mb-1">البيان</h2>
+    <DetailPanel title="البيان" description="رقم وحالة وتواريخ البيان">
       {hasBayan ? (
-        <>
-          <DetailRow label="رقم البيان" value={raw} />
-          {!hideStatus && (
-            <DetailRow
+        <DetailFieldGrid cols={2}>
+          <DetailField label="رقم البيان" value={raw} mono />
+          {!hideStatus ? (
+            <DetailField
               label="حالة البيان"
               value={
                 shipment.bayan_status
@@ -55,20 +55,18 @@ export function BayanDisplayCard({
                   : '—'
               }
             />
-          )}
-          <DetailRow label="تاريخ البيان" value={shipment.bayan_date || '—'} />
-          <DetailRow label="تاريخ البيان (هجري)" value={shipment.bayan_date_hijri || '—'} />
-        </>
+          ) : null}
+          <DetailField label="تاريخ البيان" value={shipment.bayan_date || '—'} />
+          <DetailField label="تاريخ البيان (هجري)" value={shipment.bayan_date_hijri || '—'} />
+        </DetailFieldGrid>
       ) : (
-        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md p-3">
-          لم تتم إضافة رقم البيان بعد
-        </p>
+        <DetailNotice>لم تتم إضافة رقم البيان بعد</DetailNotice>
       )}
-      {isOperationStage(shipment) && (
-        <p className="text-xs text-slate-500">
+      {isOperationStage(shipment) ? (
+        <p className="mt-3 text-xs text-slate-500">
           تتم إضافة رقم البيان بواسطة قسم الإدخال بعد تحويل الشحنة.
         </p>
-      )}
-    </div>
+      ) : null}
+    </DetailPanel>
   )
 }

@@ -1,11 +1,12 @@
-import { Loader2 } from 'lucide-react'
+import { Check, Loader2, X } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { useShipmentClosureChecks } from '../../hooks/useClearanceWorkflow'
-import type { ShipmentStage } from '../../types/shipment.type'
+import type { Shipment, ShipmentStage } from '../../types/shipment.type'
+import { formatShipmentNumber } from '../../utils/shipmentLabels'
+import { DetailNotice, DetailPanel } from '../detail/DetailLayout'
 
 interface ShipmentClosureChecksSectionProps {
-  shipmentId: number
-  currentStage: ShipmentStage
+  shipment: Shipment
   enabled?: boolean
 }
 
@@ -21,50 +22,75 @@ const CHECK_FIELDS = [
 
 /** Read-only during clearance workflow — closure is post-transport. */
 export function ShipmentClosureChecksSection({
-  shipmentId,
-  currentStage,
+  shipment,
   enabled = true,
 }: ShipmentClosureChecksSectionProps) {
+  const shipmentId = shipment.id
+  const currentStage = shipment.current_stage as ShipmentStage
   const { data, isLoading } = useShipmentClosureChecks(shipmentId, enabled)
 
   const isEarlyStage = ['operation', 'entry', 'follow_up', 'transport'].includes(currentStage)
+  const mismatched =
+    data != null && typeof data.shipment_id === 'number' && data.shipment_id !== shipmentId
   const readOnly = isEarlyStage || !data
 
   if (isLoading) {
-    return <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+    return (
+      <DetailPanel title="قائمة إغلاق الشحنة">
+        <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+      </DetailPanel>
+    )
   }
 
   return (
     <Can permission="shipment-closure-checks.show">
-      <div className="card p-6 space-y-3 opacity-90">
-        <div>
-          <h3 className="font-semibold text-slate-800">قائمة إغلاق الشحنة</h3>
-          <p className="text-sm text-slate-500">
-            {readOnly
-              ? 'للعرض فقط — الإغلاق الكامل بعد مرحلة النقل'
-              : data
-                ? `جاهز للإغلاق: ${data.is_ready_to_close ? 'نعم' : 'لا'}`
-                : 'لم يُنشأ سجل الإغلاق بعد'}
-          </p>
-        </div>
+      <DetailPanel
+        title="قائمة إغلاق الشحنة"
+        description={`${formatShipmentNumber(shipment)} — ${
+          readOnly
+            ? 'للعرض فقط؛ الإغلاق الكامل بعد مرحلة النقل'
+            : data
+              ? `جاهز للإغلاق: ${data.is_ready_to_close ? 'نعم' : 'لا'}`
+              : 'لم يُنشأ سجل الإغلاق بعد'
+        }`}
+      >
+        {mismatched ? (
+          <DetailNotice tone="red">
+            تحذير: سجل الإغلاق لا يطابق الشحنة المفتوحة (سجل #{data?.shipment_id} ≠ #{shipmentId})
+          </DetailNotice>
+        ) : null}
 
         {!data ? (
-          <p className="text-sm text-slate-400">غير متاح في مرحلة التخليص</p>
+          <DetailNotice tone="slate">غير متاح بعد في هذه المرحلة لهذه الشحنة</DetailNotice>
         ) : (
-          <ul className="space-y-2 text-sm">
-            {CHECK_FIELDS.map(({ key, label }) => (
-              <li key={key} className="flex items-center gap-2">
-                <input type="checkbox" checked={Boolean(data[key])} disabled readOnly />
-                <span className={data[key] ? 'text-green-700' : 'text-slate-600'}>{label}</span>
-              </li>
-            ))}
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {CHECK_FIELDS.map(({ key, label }) => {
+              const ok = Boolean(data[key])
+              return (
+                <li
+                  key={key}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                    ok
+                      ? 'border-emerald-100 bg-emerald-50/70 text-emerald-900'
+                      : 'border-slate-100 bg-slate-50 text-slate-600'
+                  }`}
+                >
+                  {ok ? (
+                    <Check className="h-4 w-4 shrink-0 text-emerald-700" />
+                  ) : (
+                    <X className="h-4 w-4 shrink-0 text-slate-400" />
+                  )}
+                  {label}
+                </li>
+              )
+            })}
           </ul>
         )}
 
-        {data?.notes && (
-          <p className="text-sm text-slate-500 border-t pt-2">{data.notes}</p>
-        )}
-      </div>
+        {data?.notes ? (
+          <p className="mt-3 border-t border-slate-100 pt-3 text-sm text-slate-500">{data.notes}</p>
+        ) : null}
+      </DetailPanel>
     </Can>
   )
 }

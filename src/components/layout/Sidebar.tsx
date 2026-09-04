@@ -9,7 +9,11 @@ import {
   getModuleNav,
   filterNavItemsByPermission,
 } from '@/config/moduleNavigation'
-import { canShowRepresentativeQueue, isRepresentativeDepartmentOnlyUser } from '@/features/shipments/utils/representativeQueue'
+import {
+  canShowRepresentativeQueue,
+  hasRepresentativeQueuePrivilegedRole,
+  isRepresentativeDepartmentOnlyUser,
+} from '@/features/shipments/utils/representativeQueue'
 import { isAccountsDepartmentOnlyUser } from '@/features/finance/utils/accountsSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { UserAvatar } from '@/components/shared/UserAvatar'
@@ -38,6 +42,7 @@ export function Sidebar() {
           hideMyShipmentsForRepresentative: isRepresentativeDepartmentOnlyUser(user),
           hideMyShipmentsForAccounts: isAccountsDepartmentOnlyUser(user),
           hideClearanceForTransport: isTransportDepartmentOnlyUser(user),
+          hideMyShipmentsForPrivileged: hasRepresentativeQueuePrivilegedRole(user),
         })
       : []
 

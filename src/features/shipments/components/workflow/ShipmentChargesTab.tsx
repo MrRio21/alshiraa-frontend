@@ -93,15 +93,15 @@ export function ShipmentChargesTab({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <ShipmentClearanceInvoiceCard
         shipmentId={shipmentId}
         shipmentLabel={shipmentLabel ?? `#${shipmentId}`}
         clientLabel={clientLabel}
       />
 
-      <div className="card p-6 space-y-4">
-        <h2 className="font-semibold text-slate-800">رسوم الشحنة</h2>
+      <div className="card space-y-4 p-5">
+        <h2 className="text-sm font-semibold text-slate-800">رسوم الشحنة</h2>
 
         <Can permission="shipment-charges.store">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-b border-slate-100 pb-4">
@@ -233,7 +233,7 @@ export function ShipmentChargesTab({
         </div>
       </div>
 
-      <div className="card p-6 space-y-4">
+      <div className="card space-y-4 p-5">
         <h2 className="font-semibold text-slate-800">طلبات الدفع</h2>
 
         <Can permission="payment-requests.store">

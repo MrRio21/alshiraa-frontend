@@ -126,7 +126,7 @@ export function ShipmentStageSection({
 
   return (
 
-    <div className="card p-6 space-y-4">
+    <div className="card space-y-4 p-5">
 
       <div className="flex items-center justify-between gap-4">
 

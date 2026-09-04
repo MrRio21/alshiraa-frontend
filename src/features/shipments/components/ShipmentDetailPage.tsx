@@ -4,17 +4,16 @@ import { Loader2 } from 'lucide-react'
 import { useShipment } from '../hooks/useShipments'
 import { ShipmentContainersTab } from './ShipmentContainersTab'
 import { ShipmentClearanceTab } from './workflow/ShipmentClearanceTab'
-import { ShipmentRequirementsTab } from './workflow/ShipmentRequirementsTab'
 import { ShipmentDocumentsTab } from './workflow/ShipmentDocumentsTab'
 import { ShipmentDeliveryTab } from './workflow/ShipmentDeliveryTab'
 import { ShipmentChargesTab } from './workflow/ShipmentChargesTab'
-import { TransportReadinessCard } from './workflow/TransportReadinessCard'
-import { ShipmentClosureChecksSection } from './workflow/ShipmentClosureChecksSection'
+import { ShipmentTransportTab } from './workflow/ShipmentTransportTab'
 import { ShipmentDetailHeader } from './detail/ShipmentDetailHeader'
 import { ShipmentHistoryTab } from './detail/ShipmentHistoryTab'
 import { ShipmentMasterDataTab } from './detail/ShipmentMasterDataTab'
 import { ShipmentOverviewTab } from './detail/ShipmentOverviewTab'
 import { EntryStageWorkspace } from './detail/EntryStageWorkspace'
+import { DetailCollapse, DetailPanel } from './detail/DetailLayout'
 import { useAuthStore } from '@/store/authStore'
 import { canViewTransportReadiness } from '../utils/shipmentDepartmentSession'
 import {
@@ -26,21 +25,25 @@ import {
 } from '../utils/shipmentWorkflow'
 import { isHttpStatus, userFacingError, entityName } from '../utils/shipmentDetailPresentation'
 import { formatShipmentNumber } from '../utils/shipmentLabels'
-import type { ShipmentStage } from '../types/shipment.type'
 
+/**
+ * Ordered for admin review flow:
+ * نظرة → بيانات → تخليص(+تسليم) → إدخال → حاويات → رسوم → نقل → سجل
+ */
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
   { id: 'master', label: 'بيانات الشحنة' },
-  { id: 'entry', label: 'قسم الإدخال' },
-  { id: 'containers-docs', label: 'الحاويات والمستندات' },
   { id: 'clearance', label: 'التخليص والبيان' },
-  { id: 'delivery', label: 'التسليم' },
-  { id: 'charges', label: 'الرسوم والمدفوعات' },
-  { id: 'transport', label: 'جاهزية النقل' },
+  { id: 'entry', label: 'الإدخال' },
+  { id: 'containers-docs', label: 'حاويات ومستندات' },
+  { id: 'charges', label: 'الرسوم' },
+  { id: 'transport', label: 'النقل' },
   { id: 'history', label: 'السجل' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
+
+const ENTRY_TAB_IDS: TabId[] = ['overview', 'master', 'clearance', 'entry', 'history']
 
 export function ShipmentDetailPage() {
   const { id } = useParams()
@@ -69,15 +72,19 @@ export function ShipmentDetailPage() {
     'payment-requests.update',
   ])
 
-  const tabs = useMemo(
-    () => {
-      const visible = isEntry
-        ? TABS.filter((tab) => ['overview', 'master', 'entry', 'history'].includes(tab.id))
-        : TABS.filter((tab) => tab.id !== 'entry' && (tab.id !== 'charges' || canViewFinancials))
-      return showTransportTab ? visible : visible.filter((tab) => tab.id !== 'transport')
-    },
-    [canViewFinancials, isEntry, showTransportTab]
-  )
+  const tabs = useMemo(() => {
+    let visible = isEntry
+      ? TABS.filter((tab) => ENTRY_TAB_IDS.includes(tab.id))
+      : TABS.filter((tab) => tab.id !== 'entry')
+
+    if (!canViewFinancials) {
+      visible = visible.filter((tab) => tab.id !== 'charges')
+    }
+    if (!showTransportTab) {
+      visible = visible.filter((tab) => tab.id !== 'transport')
+    }
+    return visible
+  }, [canViewFinancials, isEntry, showTransportTab])
 
   useEffect(() => {
     if (!tabs.some((tab) => tab.id === activeTab)) setActiveTab('overview')
@@ -93,7 +100,7 @@ export function ShipmentDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-2">
+      <div className="flex h-64 flex-col items-center justify-center gap-2">
         <Loader2 className="h-8 w-8 animate-spin text-navy-700" />
         <p className="text-sm text-slate-500">جاري تحميل الشحنة...</p>
       </div>
@@ -103,8 +110,8 @@ export function ShipmentDetailPage() {
   if (error && isHttpStatus(error, 403)) {
     return (
       <div className="p-8 text-center">
-        <p className="text-red-600 font-medium">ليست لديك صلاحية لعرض هذه الشحنة</p>
-        <p className="text-sm text-slate-500 mt-2">
+        <p className="font-medium text-red-600">ليست لديك صلاحية لعرض هذه الشحنة</p>
+        <p className="mt-2 text-sm text-slate-500">
           {userFacingError(error, 'صلاحية shipments.show مطلوبة.')}
         </p>
       </div>
@@ -119,7 +126,7 @@ export function ShipmentDetailPage() {
     return (
       <div className="p-8 text-center text-red-500">
         <p>تعذر تحميل الشحنة</p>
-        <p className="text-sm text-slate-500 mt-2">
+        <p className="mt-2 text-sm text-slate-500">
           {userFacingError(error, 'حدث خطأ أثناء تحميل بيانات الشحنة.')}
         </p>
       </div>
@@ -137,97 +144,96 @@ export function ShipmentDetailPage() {
   const isAssignee = isCurrentShipmentAssignee(shipment, user)
 
   return (
-    <div className="space-y-6 animate-slide-up">
+    <div className="animate-slide-up space-y-5">
       <ShipmentDetailHeader
         shipment={shipment}
         onEdit={() => navigate(`/shipments/${shipment.id}/edit`)}
       />
 
-      <div className="flex flex-wrap gap-1 border-b border-slate-200 overflow-x-auto">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 -mb-px transition-colors ${
-              activeTab === tab.id
-                ? 'border-navy-700 text-navy-700'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
-            }`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="sticky top-14 z-10 -mx-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-[var(--shadow-xs)] backdrop-blur-sm">
+        <div className="flex min-w-max gap-1">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`rounded-xl px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-150 ${
+                activeTab === tab.id
+                  ? 'bg-[#1a3460] text-white shadow-sm'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+              }`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {activeTab === 'overview' && (
-        <ShipmentOverviewTab shipment={shipment} enabled={activeTab === 'overview'} />
-      )}
+      <div className="min-h-[12rem]">
+        {activeTab === 'overview' && (
+          <ShipmentOverviewTab shipment={shipment} enabled={activeTab === 'overview'} />
+        )}
 
-      {activeTab === 'master' && <ShipmentMasterDataTab shipment={shipment} />}
+        {activeTab === 'master' && <ShipmentMasterDataTab shipment={shipment} />}
 
-      {activeTab === 'entry' && isEntry && <EntryStageWorkspace shipment={shipment} />}
-
-      {activeTab === 'containers-docs' && (
-        <div className="space-y-8">
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-700">الحاويات</h2>
-            <ShipmentContainersTab
+        {activeTab === 'clearance' && (
+          <div className="space-y-4">
+            <ShipmentClearanceTab
               shipmentId={shipment.id}
-              operationLocked={locked}
-              applicable={containerApplicable}
-              isCurrentAssignee={isAssignee}
+              shipment={shipment}
+              readOnly={operation}
             />
-          </section>
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-700">المستندات</h2>
-            <ShipmentDocumentsTab
-              shipmentId={shipment.id}
-              readOnly={operation && !isAssignee}
-            />
-          </section>
-        </div>
-      )}
+            <DetailCollapse
+              title="التسليم"
+              description="بيانات التسليم وأذونات التسليم (D/O)"
+              defaultOpen
+            >
+              <ShipmentDeliveryTab shipmentId={shipment.id} seaContainer={seaContainer} />
+            </DetailCollapse>
+          </div>
+        )}
 
-      {activeTab === 'clearance' && (
-        <ShipmentClearanceTab
-          shipmentId={shipment.id}
-          shipment={shipment}
-          readOnly={operation}
-        />
-      )}
+        {activeTab === 'entry' && isEntry && <EntryStageWorkspace shipment={shipment} />}
 
-      {activeTab === 'delivery' && (
-        <ShipmentDeliveryTab shipmentId={shipment.id} seaContainer={seaContainer} />
-      )}
+        {activeTab === 'containers-docs' && (
+          <div className="space-y-4">
+            <DetailPanel title="الحاويات">
+              <ShipmentContainersTab
+                shipmentId={shipment.id}
+                operationLocked={locked}
+                applicable={containerApplicable}
+                isCurrentAssignee={isAssignee}
+              />
+            </DetailPanel>
+            <DetailPanel title="المستندات">
+              <ShipmentDocumentsTab
+                shipmentId={shipment.id}
+                readOnly={operation && !isAssignee}
+              />
+            </DetailPanel>
+          </div>
+        )}
 
-      {activeTab === 'charges' && (
-        <ShipmentChargesTab
-          shipmentId={shipment.id}
-          shipmentLabel={formatShipmentNumber(shipment)}
-          clientLabel={entityName(shipment.client, shipment.client_id)}
-        />
-      )}
-
-      {activeTab === 'transport' && (
-        <div className="space-y-4 max-w-3xl">
-          <TransportReadinessCard
+        {activeTab === 'charges' && (
+          <ShipmentChargesTab
             shipmentId={shipment.id}
-            currentStage={shipment.current_stage as ShipmentStage}
-            enabled={activeTab === 'transport'}
+            shipmentLabel={formatShipmentNumber(shipment)}
+            clientLabel={entityName(shipment.client, shipment.client_id)}
           />
-          <ShipmentRequirementsTab shipmentId={shipment.id} />
-          <ShipmentClosureChecksSection
-            shipmentId={shipment.id}
-            currentStage={shipment.current_stage as ShipmentStage}
-            enabled={activeTab === 'transport'}
-          />
-        </div>
-      )}
+        )}
 
-      {activeTab === 'history' && (
-        <ShipmentHistoryTab shipment={shipment} enabled={activeTab === 'history'} />
-      )}
+        {activeTab === 'transport' && (
+          <ShipmentTransportTab
+            shipment={shipment}
+            enabled={activeTab === 'transport'}
+            onNavigateTab={(tab) => setActiveTab(tab)}
+          />
+        )}
+
+        {activeTab === 'history' && (
+          <ShipmentHistoryTab shipment={shipment} enabled={activeTab === 'history'} />
+        )}
+      </div>
     </div>
   )
 }

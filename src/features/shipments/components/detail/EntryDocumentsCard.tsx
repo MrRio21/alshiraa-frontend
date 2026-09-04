@@ -200,48 +200,52 @@ export function EntryDocumentsCard({ shipmentId, canWrite }: EntryDocumentsCardP
   const otherDocuments = documents.filter((doc) => !slottedIds.has(doc.id))
 
   return (
-    <section className="card space-y-3 p-4">
-      <div>
-        <h2 className="font-semibold text-slate-800">مستندات الإدخال</h2>
-        <p className="text-xs text-slate-500">ارفق البيان الجمركي والبوليصة من هنا. الأنواع الأخرى تُعرض للقراءة إن وُجدت.</p>
+    <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[var(--shadow-xs)]">
+      <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+        <h3 className="text-sm font-semibold text-slate-800">مستندات الإدخال</h3>
+        <p className="mt-0.5 text-xs text-slate-500">
+          ارفق البيان الجمركي والبوليصة من هنا. الأنواع الأخرى تُعرض للقراءة إن وُجدت.
+        </p>
       </div>
-      <Can
-        permission="documents.index"
-        fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض المستندات.</p>}
-      >
-        {isLoading || typesLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {slots.map((slot) => (
-              <EntryDocumentSlot
-                key={slot.kind}
-                shipmentId={shipmentId}
-                kind={slot.kind}
-                title={slot.title}
-                description={slot.description}
-                canWrite={canWrite}
-                document={slot.document}
-                documentTypeId={slot.documentTypeId}
-                typeMissing={slot.typeMissing}
-              />
-            ))}
-          </div>
-        )}
-        {otherDocuments.length > 0 && (
-          <div className="space-y-2 border-t border-slate-100 pt-3">
-            <h3 className="text-sm font-medium text-slate-700">مستندات أخرى</h3>
-            {otherDocuments.map((doc) => (
-              <div key={doc.id} className="space-y-1">
-                <p className="text-xs text-slate-500">
-                  {doc.document_type?.name_ar ?? `#${doc.document_type_id}`}
-                </p>
-                <ExistingFile doc={doc} />
-              </div>
-            ))}
-          </div>
-        )}
-      </Can>
+      <div className="space-y-3 p-4">
+        <Can
+          permission="documents.index"
+          fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض المستندات.</p>}
+        >
+          {isLoading || typesLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {slots.map((slot) => (
+                <EntryDocumentSlot
+                  key={slot.kind}
+                  shipmentId={shipmentId}
+                  kind={slot.kind}
+                  title={slot.title}
+                  description={slot.description}
+                  canWrite={canWrite}
+                  document={slot.document}
+                  documentTypeId={slot.documentTypeId}
+                  typeMissing={slot.typeMissing}
+                />
+              ))}
+            </div>
+          )}
+          {otherDocuments.length > 0 && (
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <h3 className="text-sm font-medium text-slate-700">مستندات أخرى</h3>
+              {otherDocuments.map((doc) => (
+                <div key={doc.id} className="space-y-1">
+                  <p className="text-xs text-slate-500">
+                    {doc.document_type?.name_ar ?? `#${doc.document_type_id}`}
+                  </p>
+                  <ExistingFile doc={doc} />
+                </div>
+              ))}
+            </div>
+          )}
+        </Can>
+      </div>
     </section>
   )
 }

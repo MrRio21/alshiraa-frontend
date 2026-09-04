@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock3,
+  FileCheck2,
+  Loader2,
+  Route,
+  Truck,
+} from 'lucide-react'
 import { useDownloadPodPdf, useViewPodPdf } from '@/features/transport/hooks/useTransportPod'
 import {
   podClientName,
@@ -17,7 +25,6 @@ import {
   formatFollowUpShortDateTime,
 } from '../../utils/followUpTransportLabels'
 import type {
-  FollowUpTransportRouteView,
   FollowUpTransportSummaryView,
   FollowUpTransportUnitRow,
 } from '../../utils/followUpTransportTracking'
@@ -27,98 +34,203 @@ interface FollowUpTransportTabProps {
   shipment: Shipment
 }
 
-const INITIAL_TIMELINE = 6
+const INITIAL_TIMELINE = 4
 
 function statusToneClass(status: string): string {
   switch (status) {
     case 'completed':
-      return 'bg-emerald-50 text-emerald-800'
+      return 'bg-emerald-500/15 text-emerald-800 ring-emerald-500/20'
     case 'delivered':
-      return 'bg-teal-50 text-teal-800'
+      return 'bg-teal-500/15 text-teal-800 ring-teal-500/20'
     case 'in_transit':
     case 'in_operation':
-      return 'bg-amber-50 text-amber-900'
+      return 'bg-amber-500/15 text-amber-900 ring-amber-500/20'
     case 'heading':
-      return 'bg-sky-50 text-sky-800'
+      return 'bg-sky-500/15 text-sky-800 ring-sky-500/20'
     case 'planned':
-      return 'bg-indigo-50 text-indigo-800'
+      return 'bg-indigo-500/15 text-indigo-800 ring-indigo-500/20'
     case 'cancelled':
-      return 'bg-rose-50 text-rose-800'
+      return 'bg-rose-500/15 text-rose-800 ring-rose-500/20'
     default:
-      return 'bg-slate-100 text-slate-700'
+      return 'bg-slate-500/10 text-slate-700 ring-slate-500/15'
   }
 }
 
-function TransportSummaryCard({ summary }: { summary: FollowUpTransportSummaryView }) {
+function unitAccentClass(tone: string): string {
+  switch (tone) {
+    case 'completed':
+      return 'bg-emerald-500'
+    case 'delivered':
+      return 'bg-teal-500'
+    case 'transit':
+      return 'bg-amber-500'
+    case 'heading':
+      return 'bg-sky-500'
+    case 'planned':
+      return 'bg-indigo-400'
+    case 'cancelled':
+      return 'bg-rose-500'
+    default:
+      return 'bg-slate-300'
+  }
+}
+
+function progressPercent(summary: FollowUpTransportSummaryView): number {
+  const total = summary.counts.total
+  if (total <= 0) return summary.transportFinished ? 100 : 0
+  const done = summary.counts.completed + summary.counts.delivered
+  return Math.min(100, Math.round((done / total) * 100))
+}
+
+function TransportHero({ summary }: { summary: FollowUpTransportSummaryView }) {
+  const percent = progressPercent(summary)
+  const finished = summary.transportFinished || summary.headlineStatus === 'completed'
+
   return (
-    <section className="rounded-md border border-slate-200 bg-white p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm font-semibold text-slate-800">حالة النقل:</p>
-        <span
-          className={`inline-flex rounded-md px-2 py-0.5 text-sm font-semibold ${statusToneClass(summary.headlineStatus)}`}
-        >
-          {summary.headlineLabel}
-        </span>
-        {summary.transportFinished && (
-          <span className="text-xs text-emerald-700">اكتمل نقل الشحنة بالكامل</span>
-        )}
-      </div>
+    <section className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-gradient-to-bl from-slate-50 via-white to-sky-50/40">
+      <div
+        className="pointer-events-none absolute inset-y-0 start-0 w-1.5"
+        style={{
+          background: finished
+            ? 'linear-gradient(180deg, #10b981, #0f766e)'
+            : 'linear-gradient(180deg, #0ea5e9, #1e3a5f)',
+        }}
+      />
+      <div className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold ring-1 ring-inset ${statusToneClass(summary.headlineStatus)}`}
+            >
+              {finished ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Truck className="h-3.5 w-3.5 shrink-0" />
+              )}
+              {summary.headlineLabel}
+            </span>
+            <span className="text-xs text-slate-500">{summary.transportTypeLabel}</span>
+          </div>
 
-      <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
-        <Fact label="نوع النقل" value={summary.transportTypeLabel} />
-        <Fact label="المسار" value={summary.routeLabel} ltr />
-        <Fact
-          label="موعد الخروج المتوقع"
-          value={formatFollowUpCompactDateTime(summary.expectedDepartureAt)}
-          ltr
-        />
-        <Fact
-          label="أمر النقل"
-          value={
-            summary.orderNumber
-              ? `${summary.orderNumber}${summary.orderStatusLabel ? ` · ${summary.orderStatusLabel}` : ''}`
-              : 'لا يوجد بعد'
-          }
-          ltr={Boolean(summary.orderNumber)}
-        />
-      </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
+            {summary.routeLabel && summary.routeLabel !== '—' ? (
+              <span className="inline-flex items-center gap-1 font-medium" dir="ltr">
+                <Route className="h-3.5 w-3.5 text-slate-400" />
+                {summary.routeLabel}
+              </span>
+            ) : null}
+            {summary.orderNumber ? (
+              <span className="font-mono text-xs text-slate-500" dir="ltr">
+                {summary.orderNumber}
+                {summary.orderStatusLabel ? ` · ${summary.orderStatusLabel}` : ''}
+              </span>
+            ) : null}
+          </div>
+        </div>
 
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-slate-100 pt-3 text-sm">
-        <span className="font-semibold text-slate-800">{summary.unitNoun}</span>
-        {summary.countsLine ? (
-          <span className="text-slate-600">{summary.countsLine}</span>
-        ) : null}
-        <span className="ms-auto text-xs text-slate-500">
-          آخر تحديث: {formatFollowUpRelativeTime(summary.lastUpdateAt)}
-        </span>
+        <div className="w-full shrink-0 sm:max-w-[220px]">
+          <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+            <span className="font-semibold text-slate-800">{summary.unitNoun}</span>
+            <span className="font-mono text-slate-500" dir="ltr">
+              {percent}%
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-slate-200/80">
+            <div
+              className={`h-full rounded-full transition-[width] duration-500 ${
+                finished ? 'bg-emerald-500' : 'bg-sky-600'
+              }`}
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+          {summary.countsLine ? (
+            <p className="mt-1 truncate text-[11px] text-slate-500">{summary.countsLine}</p>
+          ) : null}
+          <p className="mt-0.5 text-[11px] text-slate-400">
+            آخر تحديث {formatFollowUpRelativeTime(summary.lastUpdateAt)}
+          </p>
+        </div>
       </div>
     </section>
   )
 }
 
-function Fact({
-  label,
-  value,
-  ltr = false,
+function MilestoneStrip({
+  units,
+  expectedDepartureAt,
 }: {
-  label: string
-  value: string
-  ltr?: boolean
+  units: FollowUpTransportUnitRow[]
+  expectedDepartureAt: string | null
 }) {
+  const actualStart = units.map((u) => u.actualStartAt).find(Boolean) ?? null
+  const inTransit = units.map((u) => u.inTransitAt).find(Boolean) ?? null
+  const delivered =
+    units
+      .map((u) => u.deliveredAt)
+      .filter(Boolean)
+      .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
+  const completed =
+    units
+      .map((u) => u.completedAt)
+      .filter(Boolean)
+      .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
+
+  const steps = [
+    { key: 'expected', label: 'خروج متوقع', value: expectedDepartureAt },
+    { key: 'start', label: 'بدء النقل', value: actualStart },
+    { key: 'transit', label: 'انطلاق', value: inTransit },
+    { key: 'delivered', label: 'تسليم', value: delivered },
+    { key: 'done', label: 'اكتمال', value: completed },
+  ]
+
+  const lastFilled = steps.reduce((acc, step, index) => (step.value ? index : acc), -1)
+
   return (
-    <div className="min-w-0">
-      <p className="text-[11px] text-slate-500">{label}</p>
-      <p
-        className={`truncate font-medium text-slate-800 ${ltr ? 'font-mono text-start' : ''}`}
-        dir={ltr ? 'ltr' : undefined}
-      >
-        {value || '—'}
-      </p>
-    </div>
+    <section className="rounded-xl border border-slate-200/80 bg-white px-2 py-2.5 sm:px-3">
+      <ol className="grid grid-cols-2 gap-1 sm:grid-cols-5 sm:gap-0">
+        {steps.map((step, index) => {
+          const filled = Boolean(step.value)
+          const active = index === lastFilled
+          return (
+            <li key={step.key} className="relative min-w-0 px-1.5 py-1 sm:px-2">
+              {index < steps.length - 1 ? (
+                <span
+                  className={`absolute top-[13px] hidden h-px sm:block ${
+                    index < lastFilled ? 'bg-emerald-400' : 'bg-slate-200'
+                  }`}
+                  style={{ insetInlineStart: '60%', width: '80%' }}
+                  aria-hidden
+                />
+              ) : null}
+              <div className="relative flex items-start gap-1.5">
+                <span
+                  className={`mt-0.5 flex h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white ${
+                    filled ? (active ? 'bg-emerald-500' : 'bg-emerald-400') : 'bg-slate-300'
+                  }`}
+                />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                    {step.label}
+                  </p>
+                  <p
+                    className={`truncate font-mono text-[11px] ${
+                      filled ? 'font-medium text-slate-800' : 'text-slate-400'
+                    }`}
+                    dir="ltr"
+                  >
+                    {filled ? formatFollowUpShortDateTime(step.value) : '—'}
+                  </p>
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }
 
-function UnitsTable({
+function UnitsPanel({
   sea,
   units,
   canDownloadPod,
@@ -130,72 +242,62 @@ function UnitsTable({
   const { mutate: downloadPdf, isPending: downloading } = useDownloadPodPdf()
   const { mutate: viewPdf, isPending: viewing } = useViewPodPdf()
 
-  if (units.length === 0) {
-    return (
-      <section className="rounded-md border border-slate-200 bg-white p-3">
-        <h3 className="text-sm font-semibold text-slate-800">
-          {sea ? 'تتبع الحاويات' : 'تتبع الرحلات'}
-        </h3>
-        <p className="mt-2 text-sm text-slate-500">
-          {sea
-            ? 'لا توجد حاويات مرتبطة بأمر النقل بعد.'
-            : 'لا توجد رحلات مسجّلة بعد.'}
-        </p>
-      </section>
-    )
-  }
-
   return (
-    <section className="overflow-hidden rounded-md border border-slate-200 bg-white">
-      <div className="border-b border-slate-100 px-3 py-2">
+    <section className="overflow-hidden rounded-xl border border-slate-200/80 bg-white">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
         <h3 className="text-sm font-semibold text-slate-800">
-          {sea ? 'تتبع الحاويات' : 'تتبع الرحلات'}
+          {sea ? 'الحاويات' : 'الرحلات'}
         </h3>
+        <span className="text-xs text-slate-500">{units.length.toLocaleString('ar-SA')}</span>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-500">
-            <tr>
-              <th className="px-3 py-2 text-start font-medium">{sea ? 'الحاوية' : 'رقم الرحلة'}</th>
-              <th className="px-3 py-2 text-start font-medium">السائق</th>
-              <th className="px-3 py-2 text-start font-medium">المركبة</th>
-              <th className="px-3 py-2 text-start font-medium">الحالة</th>
-              <th className="px-3 py-2 text-start font-medium">POD</th>
-              <th className="px-3 py-2 text-start font-medium">آخر تحديث</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {units.map((unit) => (
-              <tr key={unit.key} className="align-top">
-                <td className="px-3 py-2.5">
-                  <span className="font-mono text-sm font-semibold text-slate-900" dir="ltr">
-                    {unit.identity}
-                  </span>
-                </td>
-                <td className="px-3 py-2.5 text-slate-800">{unit.driverName}</td>
-                <td className="px-3 py-2.5">
-                  <span className="font-mono text-slate-800" dir="ltr">
-                    {unit.vehicleLabel}
-                  </span>
-                </td>
-                <td className="px-3 py-2.5">
-                  <span
-                    className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium ${statusToneClass(
-                      unit.tone === 'transit'
-                        ? 'in_transit'
-                        : unit.tone === 'unplanned'
-                          ? 'not_started'
-                          : unit.tone
-                    )}`}
-                  >
-                    {unit.statusLabel}
-                  </span>
-                </td>
-                <td className="px-3 py-2.5">
-                  <p className="font-medium text-slate-800">{unit.podLabel}</p>
-                  {unit.hasSignedEvidence ? (
-                    <p className="text-[11px] text-slate-500">نسخة موقعة مرفوعة</p>
-                  ) : null}
+
+      {units.length === 0 ? (
+        <p className="px-3 py-6 text-center text-sm text-slate-500">
+          {sea ? 'لا تظهر حاويات النقل بعد.' : 'لا توجد رحلات مسجّلة بعد.'}
+        </p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {units.map((unit) => (
+            <li key={unit.key} className="relative flex gap-0">
+              <span
+                className={`w-1 shrink-0 ${unitAccentClass(unit.tone)}`}
+                aria-hidden
+              />
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 px-3 py-2.5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm font-bold text-slate-900" dir="ltr">
+                      {unit.identity}
+                    </span>
+                    <span
+                      className={`inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset ${statusToneClass(
+                        unit.tone === 'transit'
+                          ? 'in_transit'
+                          : unit.tone === 'unplanned'
+                            ? 'not_started'
+                            : unit.tone
+                      )}`}
+                    >
+                      {unit.statusLabel}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-slate-600">
+                    <span className="text-slate-800">{unit.driverName}</span>
+                    <span className="mx-1 text-slate-300">·</span>
+                    <span className="font-mono" dir="ltr">
+                      {unit.vehicleLabel}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs text-slate-700">
+                    <FileCheck2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span className="font-medium">{unit.podLabel}</span>
+                    {unit.hasSignedEvidence ? (
+                      <span className="text-[10px] text-emerald-700">موقّع</span>
+                    ) : null}
+                  </div>
                   {canDownloadPod && unit.pod ? (
                     <div className="mt-0.5 flex flex-wrap gap-x-2 text-[11px]">
                       <button
@@ -217,7 +319,7 @@ function UnitsTable({
                           })
                         }
                       >
-                        عرض POD
+                        عرض
                       </button>
                       <button
                         type="button"
@@ -238,126 +340,23 @@ function UnitsTable({
                           })
                         }
                       >
-                        تنزيل POD
+                        تنزيل
                       </button>
                     </div>
                   ) : null}
-                </td>
-                <td className="px-3 py-2.5">
-                  <span className="font-mono text-xs text-slate-600" dir="ltr">
+                </div>
+
+                <div className="flex items-center gap-1 text-[11px] text-slate-500 sm:justify-end">
+                  <Clock3 className="h-3 w-3 shrink-0" />
+                  <span className="font-mono" dir="ltr">
                     {formatFollowUpShortDateTime(unit.lastUpdateAt)}
                   </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )
-}
-
-function RouteCard({
-  route,
-  units,
-  expectedDepartureAt,
-}: {
-  route: FollowUpTransportRouteView
-  units: FollowUpTransportUnitRow[]
-  expectedDepartureAt: string | null
-}) {
-  const actualStart = units.map((u) => u.actualStartAt).find(Boolean) ?? null
-  const inTransit = units.map((u) => u.inTransitAt).find(Boolean) ?? null
-  const delivered = units
-    .map((u) => u.deliveredAt)
-    .filter(Boolean)
-    .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
-  const completed = units
-    .map((u) => u.completedAt)
-    .filter(Boolean)
-    .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
-
-  return (
-    <section className="grid gap-3 lg:grid-cols-2">
-      <div className="rounded-md border border-slate-200 bg-white p-3">
-        <h3 className="text-sm font-semibold text-slate-800">الاستلام</h3>
-        <dl className="mt-2 space-y-1.5 text-sm">
-          <div>
-            <dt className="text-[11px] text-slate-500">المدينة</dt>
-            <dd className="font-medium text-slate-800">{route.pickupCity || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-slate-500">الموقع</dt>
-            <dd className="font-medium text-slate-800">{route.pickupLocation || '—'}</dd>
-          </div>
-          {route.pickupUrl ? (
-            <a
-              href={route.pickupUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-block text-xs font-medium text-navy-700 hover:underline"
-            >
-              فتح موقع الاستلام
-            </a>
-          ) : null}
-        </dl>
-      </div>
-
-      <div className="rounded-md border border-slate-200 bg-white p-3">
-        <h3 className="text-sm font-semibold text-slate-800">التسليم</h3>
-        <dl className="mt-2 space-y-1.5 text-sm">
-          <div>
-            <dt className="text-[11px] text-slate-500">المدينة</dt>
-            <dd className="font-medium text-slate-800">{route.deliveryCity || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-slate-500">الموقع</dt>
-            <dd className="font-medium text-slate-800">{route.deliveryLocation || '—'}</dd>
-          </div>
-          {route.receiverName ? (
-            <div>
-              <dt className="text-[11px] text-slate-500">المستلم</dt>
-              <dd className="font-medium text-slate-800">{route.receiverName}</dd>
-            </div>
-          ) : null}
-          {route.deliveryUrl ? (
-            <a
-              href={route.deliveryUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-block text-xs font-medium text-navy-700 hover:underline"
-            >
-              فتح موقع التسليم
-            </a>
-          ) : null}
-        </dl>
-      </div>
-
-      <div className="rounded-md border border-slate-200 bg-white p-3 lg:col-span-2">
-        <h3 className="text-sm font-semibold text-slate-800">الأوقات التشغيلية</h3>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-          <Fact label="موعد الخروج المتوقع" value={formatFollowUpCompactDateTime(expectedDepartureAt)} ltr />
-          <Fact label="وقت بدء النقل" value={formatFollowUpCompactDateTime(actualStart)} ltr />
-          <Fact label="وقت انطلاق الشحنة" value={formatFollowUpCompactDateTime(inTransit)} ltr />
-          <Fact label="وقت التسليم" value={formatFollowUpCompactDateTime(delivered)} ltr />
-          <Fact label="وقت اكتمال النقل" value={formatFollowUpCompactDateTime(completed)} ltr />
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function OrderSummaryCard({ summary }: { summary: FollowUpTransportSummaryView }) {
-  return (
-    <section className="rounded-md border border-slate-200 bg-white p-3">
-      <h3 className="text-sm font-semibold text-slate-800">أمر النقل</h3>
-      <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
-        <Fact label="رقم الأمر" value={summary.orderNumber || '—'} ltr={Boolean(summary.orderNumber)} />
-        <Fact label="الحالة" value={summary.orderStatusLabel || '—'} />
-      </div>
-      <p className="mt-2 text-[11px] text-slate-500">
-        رقم أمر النقل ثانوي — المرجع التشغيلي هو رقم المعاملة{summary.unitNoun.includes('حاوية') ? ' / الحاوية' : ''}.
-      </p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
@@ -378,61 +377,79 @@ function TransportTimeline({
   )
 
   return (
-    <section className="rounded-md border border-slate-200 bg-white p-3">
-      <div>
-        <h3 className="text-sm font-semibold text-slate-800">سجل حركة النقل</h3>
-        <p className="text-xs text-slate-500">الأحدث أولاً — أحداث النقل المهمة فقط</p>
+    <section className="rounded-xl border border-slate-200/80 bg-white">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-800">سجل الحركة</h3>
+          <p className="text-[11px] text-slate-500">الأحدث أولاً</p>
+        </div>
+        {!denied && events.length > 0 ? (
+          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+            {events.length.toLocaleString('ar-SA')}
+          </span>
+        ) : null}
       </div>
 
-      {denied ? (
-        <p className="mt-2 text-sm text-slate-500">ليست لديك صلاحية عرض سجل حركة النقل.</p>
-      ) : events.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-500">لا توجد أحداث نقل بعد.</p>
-      ) : (
-        <ol className="mt-2 divide-y divide-slate-100">
-          {visible.map((item) => {
-            const container = followUpTransportEventContainer(item, containerByTripId)
-            const actor =
-              item.actor?.name?.trim() ||
-              (item.metadata?.actor_type === 'system' || item.actor_id == null
-                ? 'النظام'
-                : 'مستخدم غير معروف')
-            return (
-              <li key={item.id} className="py-2.5">
-                <p className="text-sm font-medium text-slate-800">
-                  {followUpTransportEventLabel(item, container)}
-                </p>
-                {container ? (
-                  <p className="mt-0.5 text-xs text-slate-600">
-                    الحاوية:{' '}
-                    <span className="font-mono font-medium text-slate-800" dir="ltr">
-                      {container}
+      <div className="px-3 py-2">
+        {denied ? (
+          <p className="py-3 text-sm text-slate-500">ليست لديك صلاحية عرض السجل.</p>
+        ) : events.length === 0 ? (
+          <p className="py-3 text-sm text-slate-500">لا توجد أحداث نقل بعد.</p>
+        ) : (
+          <ol className="relative space-y-0 border-s border-slate-200 ms-1.5">
+            {visible.map((item) => {
+              const container = followUpTransportEventContainer(item, containerByTripId)
+              const actor =
+                item.actor?.name?.trim() ||
+                (item.metadata?.actor_type === 'system' || item.actor_id == null
+                  ? 'النظام'
+                  : 'مستخدم غير معروف')
+              return (
+                <li key={item.id} className="relative pb-3 ps-3 last:pb-1">
+                  <span className="absolute start-[-3.5px] top-1.5 h-1.5 w-1.5 rounded-full bg-sky-500 ring-2 ring-white" />
+                  <p className="text-[13px] font-medium leading-snug text-slate-800">
+                    {followUpTransportEventLabel(item, container)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    {container ? (
+                      <>
+                        <span className="font-mono text-slate-700" dir="ltr">
+                          {container}
+                        </span>
+                        {' · '}
+                      </>
+                    ) : null}
+                    {actor}
+                    {' · '}
+                    <span className="font-mono" dir="ltr">
+                      {formatFollowUpCompactDateTime(item.created_at)}
                     </span>
                   </p>
-                ) : null}
-                <p className="mt-1 text-xs text-slate-500">
-                  بواسطة: <span className="font-medium text-slate-700">{actor}</span>
-                  {' · '}
-                  <span className="font-mono" dir="ltr">
-                    {formatFollowUpCompactDateTime(item.created_at)}
-                  </span>
-                </p>
-              </li>
-            )
-          })}
-        </ol>
-      )}
+                </li>
+              )
+            })}
+          </ol>
+        )}
 
-      {!denied && events.length > INITIAL_TIMELINE ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-2 w-full"
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? 'عرض أقل' : 'عرض المزيد'}
-        </Button>
-      ) : null}
+        {!denied && events.length > INITIAL_TIMELINE ? (
+          <button
+            type="button"
+            className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-1.5 text-xs font-medium text-navy-700 hover:bg-slate-50"
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? (
+              <>
+                عرض أقل <ChevronUp className="h-3.5 w-3.5" />
+              </>
+            ) : (
+              <>
+                عرض المزيد ({(events.length - INITIAL_TIMELINE).toLocaleString('ar-SA')}){' '}
+                <ChevronDown className="h-3.5 w-3.5" />
+              </>
+            )}
+          </button>
+        ) : null}
+      </div>
     </section>
   )
 }
@@ -451,44 +468,42 @@ export function FollowUpTransportTab({ shipment }: FollowUpTransportTabProps) {
 
   if (tracking.isLoading) {
     return (
-      <div className="flex h-40 items-center justify-center rounded-md border border-slate-200 bg-white">
+      <div className="flex h-28 items-center justify-center rounded-xl border border-slate-200 bg-white">
         <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
       </div>
     )
   }
 
   return (
-    <div className="space-y-3" dir="rtl">
-      <TransportSummaryCard summary={tracking.summary} />
+    <div className="space-y-2.5 animate-slide-up" dir="rtl">
+      <TransportHero summary={tracking.summary} />
 
       {tracking.backendGaps.map((gap) => (
         <p
           key={gap}
-          className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+          className="rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-1.5 text-xs text-amber-950"
         >
-          فجوة بيانات: {gap}
+          {gap}
         </p>
       ))}
 
-      <UnitsTable
-        sea={tracking.sea}
-        units={tracking.units}
-        canDownloadPod={tracking.canDownloadPod}
-      />
-
-      <RouteCard
-        route={tracking.route}
+      <MilestoneStrip
         units={tracking.units}
         expectedDepartureAt={tracking.summary.expectedDepartureAt}
       />
 
-      {tracking.summary.orderNumber ? <OrderSummaryCard summary={tracking.summary} /> : null}
-
-      <TransportTimeline
-        events={tracking.transportEvents}
-        denied={tracking.activityDenied}
-        containerByTripId={containerByTripId}
-      />
+      <div className="grid gap-2.5 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+        <UnitsPanel
+          sea={tracking.sea}
+          units={tracking.units}
+          canDownloadPod={tracking.canDownloadPod}
+        />
+        <TransportTimeline
+          events={tracking.transportEvents}
+          denied={tracking.activityDenied}
+          containerByTripId={containerByTripId}
+        />
+      </div>
     </div>
   )
 }

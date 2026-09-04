@@ -26,7 +26,7 @@ import type {
 } from '../../types/clearanceWorkflow.type'
 import type { BayanStatus, Shipment } from '../../types/shipment.type'
 import { BayanDisplayCard } from '../detail/BayanDisplayCard'
-import { DetailRow } from '../detail/DetailRow'
+import { DetailField, DetailFieldGrid, DetailPanel } from '../detail/DetailLayout'
 import { ShipmentStatusBadge } from '../ShipmentStatusBadge'
 
 interface ShipmentClearanceTabProps {
@@ -114,67 +114,66 @@ export function ShipmentClearanceTab({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="card p-4 flex items-center justify-between">
-        <div>
-          <p className="font-medium text-slate-800">التحديث اليومي</p>
-          <p className="text-xs text-slate-400">وحدة تشغيلية منفصلة — ليست نموذجاً داخل تفاصيل الشحنة</p>
-        </div>
-        <Can permission="daily-updates.index">
-          <Link to="/daily-updates" className="btn-secondary btn-sm">
-            <ClipboardList className="w-4 h-4" />
-            فتح التحديث اليومي
-          </Link>
-        </Can>
-      </div>
+    <div className="space-y-4">
+      <DetailPanel
+        title="التحديث اليومي"
+        description="وحدة تشغيلية منفصلة — ليست نموذجاً داخل تفاصيل الشحنة"
+        action={
+          <Can permission="daily-updates.index">
+            <Link to="/daily-updates" className="btn-secondary btn-sm">
+              <ClipboardList className="h-4 w-4" />
+              فتح التحديث اليومي
+            </Link>
+          </Can>
+        }
+      >
+        <p className="text-xs text-slate-500">استخدم وحدة التحديث اليومي لمتابعة الحالة التشغيلية المنفصلة.</p>
+      </DetailPanel>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <BayanDisplayCard shipment={shipment} />
-        <div className="card p-6 space-y-3">
-          <h2 className="font-semibold text-slate-800 mb-4">حالات التخليص والناقلة</h2>
-          <DetailRow
-            label="حالة التخليص"
-            value={
-              clearanceStatus ? (
-                <ShipmentStatusBadge
-                  label={clearanceStatus.name_ar ?? ''}
-                  color={clearanceStatus.color}
-                />
-              ) : (
-                '—'
-              )
-            }
-          />
-          <DetailRow
-            label="حالة الناقلة"
-            value={
-              vesselStatus ? (
-                <ShipmentStatusBadge
-                  label={vesselStatus.name_ar ?? ''}
-                  color={vesselStatus.color}
-                />
-              ) : (
-                '—'
-              )
-            }
-          />
-          <p className="text-xs text-slate-400">
+        <DetailPanel title="حالات التخليص والناقلة">
+          <DetailFieldGrid cols={1}>
+            <DetailField
+              label="حالة التخليص"
+              value={
+                clearanceStatus ? (
+                  <ShipmentStatusBadge
+                    label={clearanceStatus.name_ar ?? ''}
+                    color={clearanceStatus.color}
+                  />
+                ) : (
+                  '—'
+                )
+              }
+            />
+            <DetailField
+              label="حالة الناقلة"
+              value={
+                vesselStatus ? (
+                  <ShipmentStatusBadge
+                    label={vesselStatus.name_ar ?? ''}
+                    color={vesselStatus.color}
+                  />
+                ) : (
+                  '—'
+                )
+              }
+            />
+          </DetailFieldGrid>
+          <p className="mt-3 text-xs text-slate-400">
             جاهزية التخليص ليست تخليصاً مكتملاً. Cleared غير مطلوب لجاهزية النقل.
           </p>
-        </div>
+        </DetailPanel>
       </div>
 
       {readOnly ? (
-        <div className="card p-6 space-y-3 max-w-3xl">
-          <h2 className="font-semibold text-slate-800">سجل التخليص</h2>
+        <DetailPanel title="سجل التخليص" className="max-w-3xl">
           {clearance ? (
-            <>
-              <DetailRow label="رقم البيان" value={clearance.bayan_number || '—'} />
-              <DetailRow
-                label="حالة فسح"
-                value={clearance.fasah_status || '—'}
-              />
-              <DetailRow
+            <DetailFieldGrid cols={2}>
+              <DetailField label="رقم البيان" value={clearance.bayan_number || '—'} mono />
+              <DetailField label="حالة فسح" value={clearance.fasah_status || '—'} />
+              <DetailField
                 label="دفع الجمارك"
                 value={
                   clearance.customs_payment_status
@@ -182,7 +181,7 @@ export function ShipmentClearanceTab({
                     : '—'
                 }
               />
-              <DetailRow
+              <DetailField
                 label="حالة الفحص"
                 value={
                   clearance.inspection_status
@@ -190,14 +189,14 @@ export function ShipmentClearanceTab({
                     : '—'
                 }
               />
-            </>
+            </DetailFieldGrid>
           ) : (
             <p className="text-sm text-slate-500">لم يُنشأ سجل التخليص بعد</p>
           )}
-          <p className="text-xs text-slate-400">
+          <p className="mt-3 text-xs text-slate-400">
             قسم العمليات لا يعدّل رقم البيان. تحرير الإدخال في مرحلة لاحقة.
           </p>
-        </div>
+        </DetailPanel>
       ) : (
         <div className="card p-6 space-y-4 max-w-3xl">
           <div>

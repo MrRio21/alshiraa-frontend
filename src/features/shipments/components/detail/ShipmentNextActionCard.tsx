@@ -2,6 +2,9 @@ import { isOperationStage } from '../../utils/shipmentWorkflow'
 import { getStageOwnershipMessage } from '../../utils/shipmentDetailPresentation'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
 import { OperationToEntryTransfer } from './OperationToEntryTransfer'
+import { DetailPanel } from './DetailLayout'
+import { useAuthStore } from '@/store/authStore'
+import { isCurrentShipmentAssignee } from '../../utils/shipmentWorkflow'
 
 interface ShipmentNextActionCardProps {
   shipment: Shipment
@@ -12,22 +15,28 @@ export function ShipmentNextActionCard({
   shipment,
   enabled = true,
 }: ShipmentNextActionCardProps) {
+  const user = useAuthStore((state) => state.user)
   const operation = isOperationStage(shipment)
+  const isAssignee = isCurrentShipmentAssignee(shipment, user)
+  const showTransfer = operation && enabled && isAssignee
 
   return (
-    <div className="card p-6 space-y-4 border-navy-100">
-      {operation ? (
+    <DetailPanel
+      title="الإجراء التالي"
+      tone="accent"
+      description={
+        showTransfer
+          ? 'إنهاء مرحلة العمليات والتحويل إلى قسم الإدخال'
+          : undefined
+      }
+    >
+      {showTransfer ? (
         <OperationToEntryTransfer shipment={shipment} enabled={enabled} />
       ) : (
-        <>
-          <div>
-            <h2 className="font-semibold text-slate-800">الإجراء التالي</h2>
-            <p className="text-sm text-slate-600 mt-2">
-              {getStageOwnershipMessage(shipment.current_stage as ShipmentStage)}
-            </p>
-          </div>
-        </>
+        <p className="text-sm leading-relaxed text-slate-600">
+          {getStageOwnershipMessage(shipment.current_stage as ShipmentStage)}
+        </p>
       )}
-    </div>
+    </DetailPanel>
   )
 }

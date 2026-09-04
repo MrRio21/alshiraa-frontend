@@ -34,10 +34,28 @@ import {
   latestFollowUpEta,
 } from '../utils/followUpWorkspace'
 import { isCurrentShipmentAssignee, isSeaContainer } from '../utils/shipmentWorkflow'
+import type { ShipmentStage } from '../types/shipment.type'
 
 function parseTab(value: string | null): 'active' | 'transport' | 'completed' {
   if (value === 'transport' || value === 'completed') return value
   return 'active'
+}
+
+function transportReadinessPresentation(options: {
+  stage: ShipmentStage | null | undefined
+  ready: boolean
+}): { label: string; readyTone: 'ready' | 'pending' | 'done' } {
+  const stage = options.stage
+  if (stage === 'transport') {
+    return { label: 'في النقل', readyTone: 'done' }
+  }
+  if (stage === 'yard' || stage === 'closure' || stage === 'closed') {
+    return { label: 'انتهى النقل', readyTone: 'done' }
+  }
+  if (options.ready) {
+    return { label: 'جاهزة للنقل', readyTone: 'ready' }
+  }
+  return { label: 'غير جاهزة للنقل', readyTone: 'pending' }
 }
 
 function isJeddahArrivalPort(port: { name_ar?: string; name_en?: string | null; name?: string; code?: string | null } | null | undefined): boolean {
@@ -53,7 +71,7 @@ export function MyFollowUpShipmentWorkspacePage() {
   const user = useAuthStore((state) => state.user)
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const shipmentId = id ? Number.parseInt(id, 10) : 0
-  const { data: shipment, isLoading, error } = useShipment(shipmentId)
+  const { data: shipment, isLoading, error } = useShipment(shipmentId, { refetchOnMount: 'always' })
   const {
     data: followUp,
     isLoading: followUpLoading,
@@ -67,8 +85,12 @@ export function MyFollowUpShipmentWorkspacePage() {
 
   const isAssignee = isCurrentShipmentAssignee(shipment, user)
   const readOnlyByTab = tab === 'transport' || tab === 'completed'
-  const transportOnlyView =
-    tab === 'transport' || tab === 'completed' || shipment?.current_stage === 'transport'
+  const leftFollowUp =
+    shipment?.current_stage === 'transport' ||
+    shipment?.current_stage === 'yard' ||
+    shipment?.current_stage === 'closure' ||
+    shipment?.current_stage === 'closed'
+  const transportOnlyView = tab === 'transport' || tab === 'completed' || leftFollowUp
   const canWrite = canWriteFollowUpWorkspace({ shipment, user, readOnly: readOnlyByTab })
   const deliveryOrderApplicable =
     (doFetchSuccess && dedicatedDo != null) ||
@@ -86,12 +108,19 @@ export function MyFollowUpShipmentWorkspacePage() {
     isCurrentAssignee: isAssignee,
     listTab: tab,
   })
-  const { data: readiness } = useTransportReadiness(shipmentId, Boolean(shipmentId))
+  const { data: readiness } = useTransportReadiness(
+    shipmentId,
+    Boolean(shipmentId) && shipment?.current_stage === 'follow_up'
+  )
   const [workspaceTab, setWorkspaceTab] = useState<FollowUpWorkspaceTab>('clearance')
   const lastEta = latestFollowUpEta(followUp, shipment)
   const stageColor = shipment ? STAGE_COLORS[shipment.current_stage] : undefined
   const bayanNumber = followUp?.bayan_number ?? shipment?.bayan_number
   const transportReady = Boolean(readiness?.ready ?? readiness?.is_ready_for_transport)
+  const readinessView = transportReadinessPresentation({
+    stage: shipment?.current_stage,
+    ready: transportReady,
+  })
 
   useEffect(() => {
     if (!shipment) return
@@ -116,9 +145,9 @@ export function MyFollowUpShipmentWorkspacePage() {
       ['البيان', bayanNumber?.trim() || 'لم يُسجّل'],
       ['المرحلة الحالية', STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage],
       ['تاريخ الوصول المتوقع', lastEta ? formatShipmentDateTime(lastEta) : '—'],
-      ['جاهزية النقل', transportReady ? 'جاهزة' : 'غير جاهزة'],
+      ['حالة النقل', readinessView.label],
     ]
-  }, [bayanNumber, lastEta, shipment, transportReady])
+  }, [bayanNumber, lastEta, readinessView.label, shipment])
 
   if (isLoading) {
     return (
@@ -173,64 +202,108 @@ export function MyFollowUpShipmentWorkspacePage() {
     canWrite && hasPermission('shipment-stages.transfer') && shipment.current_stage === 'follow_up'
 
   return (
-    <div className="space-y-3 animate-slide-up">
-      <header className="card space-y-2 p-4">
+    <div className={`animate-slide-up ${transportOnlyView ? 'space-y-2.5' : 'space-y-3'}`}>
+      <header
+        className={`card ${transportOnlyView ? 'space-y-1.5 px-3.5 py-2.5' : 'space-y-2 p-4'}`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <Link to={backHref} className="text-sm font-medium text-navy-700 hover:underline">
+            <Link to={backHref} className="text-xs font-medium text-navy-700 hover:underline">
               العودة إلى معاملاتي
             </Link>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h1 className="font-mono text-lg font-bold text-slate-800">{shipment.transaction_number}</h1>
-              <ColoredBadge
-                bg="bg-sky-50"
-                text="text-sky-800"
-                label={`ميناء الوصول: ${entityName(shipment.port_of_entry, shipment.port_of_entry_id)}`}
-              />
-              {isJeddahArrivalPort(shipment.port_of_entry) && (
-                <ColoredBadge
-                  bg="bg-cyan-50"
-                  text="text-cyan-800"
-                  label={`المحطة: ${entityName(shipment.terminal, shipment.terminal_id)}`}
-                />
-              )}
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+              <h1 className="font-mono text-base font-bold text-slate-800 sm:text-lg">
+                {shipment.transaction_number}
+              </h1>
               <span
-                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stageColor?.bg ?? 'bg-slate-100'} ${stageColor?.text ?? 'text-slate-700'}`}
+                className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ${stageColor?.bg ?? 'bg-slate-100'} ${stageColor?.text ?? 'text-slate-700'}`}
               >
                 {STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage}
               </span>
-              <PaymentResponsibilityBadge shipment={shipment} size="sm" />
-              <ColoredBadge
-                bg="bg-slate-100"
-                text="text-slate-700"
-                label={`${SHIPMENT_MODE_LABELS[shipment.shipment_mode]} / ${CARGO_FORM_LABELS[shipment.cargo_form]}`}
-              />
               <span
-                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-                  transportReady ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
+                className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                  readinessView.readyTone === 'ready'
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : readinessView.readyTone === 'done'
+                      ? 'bg-sky-50 text-sky-800'
+                      : 'bg-amber-50 text-amber-800'
                 }`}
               >
-                {transportReady ? 'جاهزة للنقل' : 'غير جاهزة للنقل'}
+                {readinessView.label}
               </span>
+              {!transportOnlyView ? (
+                <>
+                  <ColoredBadge
+                    bg="bg-sky-50"
+                    text="text-sky-800"
+                    label={`ميناء الوصول: ${entityName(shipment.port_of_entry, shipment.port_of_entry_id)}`}
+                  />
+                  {isJeddahArrivalPort(shipment.port_of_entry) && (
+                    <ColoredBadge
+                      bg="bg-cyan-50"
+                      text="text-cyan-800"
+                      label={`المحطة: ${entityName(shipment.terminal, shipment.terminal_id)}`}
+                    />
+                  )}
+                  <PaymentResponsibilityBadge shipment={shipment} size="sm" />
+                  <ColoredBadge
+                    bg="bg-slate-100"
+                    text="text-slate-700"
+                    label={`${SHIPMENT_MODE_LABELS[shipment.shipment_mode]} / ${CARGO_FORM_LABELS[shipment.cargo_form]}`}
+                  />
+                </>
+              ) : (
+                <span className="text-[11px] text-slate-500">
+                  {entityName(shipment.client, shipment.client_id)}
+                  {' · '}
+                  {SHIPMENT_MODE_LABELS[shipment.shipment_mode]} /{' '}
+                  {CARGO_FORM_LABELS[shipment.cargo_form]}
+                </span>
+              )}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              المسؤول: {shipment.current_assignee?.name ?? '—'}
-              {shipment.current_assignment_started_at
-                ? ` · ${formatShipmentDateTime(shipment.current_assignment_started_at)}`
-                : ''}
-            </p>
+            {!transportOnlyView ? (
+              <p className="mt-1 text-xs text-slate-500">
+                المسؤول: {shipment.current_assignee?.name ?? '—'}
+                {shipment.current_assignment_started_at
+                  ? ` · ${formatShipmentDateTime(shipment.current_assignment_started_at)}`
+                  : ''}
+              </p>
+            ) : null}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-sm sm:grid-cols-4 xl:grid-cols-7">
-          {headerBits.map(([label, value]) => (
-            <div key={label} className="min-w-0">
-              <p className="text-[11px] text-slate-500">{label}</p>
-              <p className="truncate font-medium text-slate-800">{value}</p>
-            </div>
-          ))}
-        </div>
+        {!transportOnlyView ? (
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-sm sm:grid-cols-4 xl:grid-cols-7">
+            {headerBits.map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <p className="text-[11px] text-slate-500">{label}</p>
+                <p className="truncate font-medium text-slate-800">{value}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-x-4 gap-y-0.5 border-t border-slate-100 pt-1.5 text-xs text-slate-600">
+            <span>
+              B/L{' '}
+              <span className="font-mono font-medium text-slate-800" dir="ltr">
+                {shipment.bl_number?.trim() || '—'}
+              </span>
+            </span>
+            <span>
+              البيان{' '}
+              <span className="font-medium text-slate-800">{bayanNumber?.trim() || '—'}</span>
+            </span>
+            <span>
+              الميناء{' '}
+              <span className="font-medium text-slate-800">
+                {entityName(shipment.port_of_entry, shipment.port_of_entry_id)}
+              </span>
+            </span>
+          </div>
+        )}
         {reason && (
-          <p className="rounded-md border border-amber-100 bg-amber-50 px-2 py-1.5 text-sm text-amber-900">{reason}</p>
+          <p className="rounded-md border border-amber-100 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+            {reason}
+          </p>
         )}
       </header>
 
