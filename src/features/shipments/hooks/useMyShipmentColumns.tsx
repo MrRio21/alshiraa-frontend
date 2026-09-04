@@ -18,6 +18,7 @@ import {
   getMyShipmentOpenPath,
   type MyShipmentListTab,
 } from '../utils/shipmentWorkflow'
+import { shipmentArrivalPortName } from '../utils/representativeQueue'
 import { canViewTransportReadiness } from '../utils/shipmentDepartmentSession'
 import { useAuthStore } from '@/store/authStore'
 
@@ -77,6 +78,11 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
         header: 'العميل',
         cell: ({ row }) =>
           row.original.client?.name_ar ?? row.original.client?.name_en ?? '—',
+      },
+      {
+        id: 'arrival_port',
+        header: 'ميناء الوصول',
+        cell: ({ row }) => shipmentArrivalPortName(row.original) || '—',
       },
       {
         accessorKey: 'bl_number',

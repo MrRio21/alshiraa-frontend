@@ -1,7 +1,8 @@
 import { useMemo, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, Loader2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { StatusBadge } from '@/components/shared/StatusBadge'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { useTransportHistorySeaDetails } from '../../hooks/useTransportTripHistory'
@@ -10,7 +11,6 @@ import { useTransportTrips } from '../../hooks/useTransportTrips'
 import { TRANSPORT_POD_PERMISSIONS } from '../../constants/transportPod.constants'
 import {
   containerNumberLabel,
-  containerSizeTypeLabel,
   findWorkspacePod,
   getContainerOperationalTone,
   transportContainerWorkspacePath,
@@ -18,20 +18,29 @@ import {
 } from '../../utils/containerWorkspace.helpers'
 import {
   buildHistorySeaRows,
+  groupNeedsDeliveryProofAttention,
   historyCargoSummary,
   historyContainerStatusLabel,
   historyDriverName,
   historyModeLabel,
+  historyModeTone,
+  historyNeedsDeliveryProofWarning,
+  historyParentStatusText,
   historyPodLabel,
+  historyPodVariant,
+  historyProgressText,
   historyTripStatusLabel,
   historyVehicleLine,
   seaParentSummary,
   tripParentSummary,
   uniqueTripsById,
+  type HistoryModeTone,
   type HistorySeaRow,
   type HistorySummary,
   type TripHistoryGroup,
 } from '../../utils/transportTripHistory.helpers'
+import { TRIP_MISSING_DELIVERY_PROOF_WARNING } from '../../constants/transportTrip.constants'
+import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import type { TransportTrip } from '../../types/transportTrip.type'
 
 interface TransportTripHistoryGroupProps {
@@ -40,28 +49,62 @@ interface TransportTripHistoryGroupProps {
   onToggle: () => void
 }
 
-const TONE_DOT: Record<ContainerOperationalTone, string> = {
-  unplanned: 'bg-slate-300',
-  planned: 'bg-slate-400',
-  heading: 'bg-[#1B4F9C]',
-  transit: 'bg-amber-500',
-  delivered: 'bg-emerald-600',
-  completed: 'bg-emerald-700',
-  cancelled: 'bg-red-500',
+const MODE_TONE: Record<HistoryModeTone, string> = {
+  sea: 'bg-sky-50 text-sky-800 ring-1 ring-inset ring-sky-200/80',
+  air: 'bg-violet-50 text-violet-800 ring-1 ring-inset ring-violet-200/80',
+  land: 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-200/80',
+  bulk: 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200/80',
+  neutral: 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80',
 }
 
+/** Chevron at RTL start, then parent registry columns. */
 const PARENT_GRID =
-  'lg:grid lg:grid-cols-[minmax(11rem,1.25fr)_auto_minmax(8rem,0.85fr)_minmax(8.5rem,1fr)_minmax(9rem,1fr)_2rem] lg:items-center lg:gap-x-5'
+  'lg:grid lg:grid-cols-[1.75rem_minmax(10rem,1.25fr)_minmax(6.5rem,0.8fr)_minmax(6rem,0.75fr)_minmax(7.5rem,1fr)_minmax(4.5rem,0.55fr)_minmax(8rem,1fr)_minmax(5rem,0.6fr)] lg:items-center lg:gap-x-3'
+
 const SEA_CHILD_GRID =
-  'lg:grid lg:grid-cols-[minmax(7.5rem,1.05fr)_minmax(9rem,1.25fr)_minmax(7.5rem,0.95fr)_minmax(5.5rem,0.7fr)_auto] lg:items-center lg:gap-x-5'
+  'lg:grid lg:grid-cols-[minmax(8rem,1.1fr)_minmax(6rem,0.9fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(4.5rem,0.55fr)_auto] lg:items-center lg:gap-x-3'
+
 const TRIP_CHILD_GRID =
-  'lg:grid lg:grid-cols-[minmax(8.5rem,1.15fr)_minmax(9rem,1.25fr)_minmax(7.5rem,0.95fr)_auto] lg:items-center lg:gap-x-5'
+  'lg:grid lg:grid-cols-[minmax(8rem,1.15fr)_minmax(6rem,0.9fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_auto] lg:items-center lg:gap-x-3'
 
 function LtrValue({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <span dir="ltr" className={cn('inline-block [unicode-bidi:isolate]', className)}>
       {children}
     </span>
+  )
+}
+
+const DETAILS_LINK_CLASS = 'btn-primary btn-sm h-7 px-2.5 text-[11px] font-semibold shadow-none'
+
+function HistoryDetailsLink({ to }: { to: string }) {
+  return (
+    <Link
+      to={to}
+      className={DETAILS_LINK_CLASS}
+      onClick={(event) => event.stopPropagation()}
+    >
+      تفاصيل
+    </Link>
+  )
+}
+
+function HistoryTripNumberLink({
+  tripId,
+  tripNumber,
+}: {
+  tripId: number
+  tripNumber: string
+}) {
+  return (
+    <Link
+      to={`/transport/trips/${tripId}`}
+      className="truncate font-mono text-[12.5px] font-semibold text-[#1B4F9C] hover:underline"
+      onClick={(event) => event.stopPropagation()}
+      title="فتح تفاصيل الرحلة"
+    >
+      <LtrValue>{tripNumber}</LtrValue>
+    </Link>
   )
 }
 
@@ -96,13 +139,21 @@ export function TransportTripHistoryGroup({
     [canViewProgress, seaContainer, seaQuery.containers, seaQuery.progress]
   )
 
-  const modeLabel = historyModeLabel(group.shipmentMode, group.cargoForm)
-  const summary = seaContainer
-    ? seaRows.length > 0
-      ? seaParentSummary(seaRows)
-      : null
-    : tripParentSummary(trips)
+  const modeLabel = historyModeLabel(group.shipmentMode, group.cargoForm, {
+    seaContainer: group.seaContainer,
+  })
+  const modeTone = historyModeTone(group.shipmentMode, group.cargoForm, {
+    seaContainer: group.seaContainer,
+  })
+  const tripSummary = tripParentSummary(group.trips, {
+    cargoForm: group.cargoForm,
+    shipmentMode: group.shipmentMode,
+  })
+  const seaSummary = seaContainer && seaRows.length > 0 ? seaParentSummary(seaRows) : null
+  const summary: HistorySummary | null = seaContainer ? seaSummary : tripSummary
+  const displaySummary = summary ?? (seaContainer ? null : tripSummary)
   const seaSummaryLoading = seaContainer && expanded && seaQuery.isLoading && seaRows.length === 0
+  const deliveryProofWarning = groupNeedsDeliveryProofAttention(group)
 
   function handleKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -112,61 +163,83 @@ export function TransportTripHistoryGroup({
   }
 
   return (
-    <article
-      className={cn(
-        'border-b border-slate-200/80 last:border-b-0',
-        expanded && 'bg-slate-50/80'
-      )}
-    >
+    <article className={cn('border-b border-slate-100 last:border-b-0', expanded && 'bg-slate-50/50')}>
       <div
         role="button"
         tabIndex={0}
         aria-expanded={expanded}
         aria-label={`${expanded ? 'طي' : 'عرض'} معاملة ${group.transactionNumber}`}
         className={cn(
-          'flex cursor-pointer flex-col gap-2 px-3 py-3 transition-colors md:px-4',
-          'hover:bg-slate-50',
-          expanded && 'border-b border-slate-200/70 bg-white hover:bg-white',
+          'flex cursor-pointer flex-col gap-2 px-3 py-3 transition-colors lg:min-h-[3.5rem] lg:py-2.5',
+          'hover:bg-slate-50/90',
+          expanded && 'border-b border-slate-100 bg-white hover:bg-white',
+          deliveryProofWarning && 'bg-amber-50/40 hover:bg-amber-50/60',
           PARENT_GRID
         )}
         onClick={onToggle}
         onKeyDown={handleKey}
       >
         <div className="flex items-start justify-between gap-2 lg:contents">
-          <div className="min-w-0 lg:order-1">
-            <p className="text-[16px] font-bold leading-5 tracking-wide text-slate-900">
-              <LtrValue className="font-mono">{group.transactionNumber}</LtrValue>
-            </p>
-            <p className="mt-1 hidden truncate text-[13px] text-slate-600 lg:block">{group.clientName}</p>
-            {modeLabel ? (
-              <TypeBadge label={modeLabel} className="mt-1.5 lg:hidden" />
-            ) : null}
+          <ExpandChevron expanded={expanded} className="lg:order-1 lg:justify-self-start" />
+          <div className="min-w-0 lg:order-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate text-sm font-bold text-[#1B4F9C]">
+                <LtrValue className="font-mono">{group.transactionNumber}</LtrValue>
+              </p>
+              {deliveryProofWarning ? (
+                <span
+                  className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800"
+                  title={TRIP_MISSING_DELIVERY_PROOF_WARNING}
+                >
+                  <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
+                  {TRIP_MISSING_DELIVERY_PROOF_WARNING}
+                </span>
+              ) : null}
+              {modeLabel ? <TypeBadge label={modeLabel} tone={modeTone} className="lg:hidden" /> : null}
+            </div>
+            <p className="mt-0.5 truncate text-[13px] text-slate-600">{group.clientName}</p>
           </div>
-          <ExpandChevron expanded={expanded} className="lg:order-6 lg:justify-self-end" />
         </div>
 
-        {modeLabel ? (
-          <div className="hidden lg:order-2 lg:block">
-            <TypeBadge label={modeLabel} />
-          </div>
-        ) : (
-          <span className="hidden lg:order-2 lg:block" />
-        )}
-
-        <p className="truncate text-[13px] text-slate-600 lg:hidden">{group.clientName}</p>
-
-        <div className="lg:order-3">
-          <DocumentFacts blNumber={group.blNumber} bayanNumber={group.bayanNumber} />
+        <div className="hidden lg:order-3 lg:flex lg:items-center">
+          {modeLabel ? (
+            <TypeBadge label={modeLabel} tone={modeTone} />
+          ) : (
+            <span className="text-[13px] text-slate-300">—</span>
+          )}
         </div>
+
         <div className="lg:order-4">
+          <BlFact blNumber={group.blNumber} />
+        </div>
+
+        <div className="lg:order-5">
           <RouteFact pickup={group.pickupLabel} delivery={group.deliveryLabel} />
         </div>
-        <div className="lg:order-5">
-          <ParentSummary
-            summary={summary}
-            loading={seaSummaryLoading}
-            seaPlaceholder={seaContainer && !summary && !seaSummaryLoading}
-          />
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:contents">
+          <div className="lg:order-6">
+            <UnitsCell
+              summary={displaySummary}
+              loading={seaSummaryLoading}
+              seaPlaceholder={seaContainer && !displaySummary && !seaSummaryLoading}
+            />
+          </div>
+          <div className="lg:order-7">
+            <ProgressCell
+              summary={displaySummary}
+              loading={seaSummaryLoading}
+              fallback={seaContainer ? tripSummary : null}
+            />
+          </div>
+          <div className="lg:order-8">
+            <StatusCell
+              summary={displaySummary}
+              loading={seaSummaryLoading}
+              fallback={seaContainer ? tripSummary : null}
+              deliveryProofWarning={deliveryProofWarning}
+            />
+          </div>
         </div>
       </div>
 
@@ -197,11 +270,20 @@ export function TransportTripHistoryGroup({
   )
 }
 
-function TypeBadge({ label, className }: { label: string; className?: string }) {
+function TypeBadge({
+  label,
+  tone,
+  className,
+}: {
+  label: string
+  tone: HistoryModeTone
+  className?: string
+}) {
   return (
     <span
       className={cn(
-        'inline-flex max-w-full truncate rounded-md border border-[#1B4F9C]/15 bg-[#1B4F9C]/[0.06] px-2 py-0.5 text-[11px] font-semibold text-[#1B4F9C]',
+        'inline-flex max-w-full truncate rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
+        MODE_TONE[tone],
         className
       )}
     >
@@ -214,63 +296,45 @@ function ExpandChevron({ expanded, className }: { expanded: boolean; className?:
   return (
     <span
       className={cn(
-        'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 shadow-sm transition-colors',
-        expanded && 'border-[#1B4F9C]/35 bg-[#1B4F9C]/10 text-[#1B4F9C]',
+        'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors',
+        expanded && 'bg-slate-100 text-[#1B4F9C]',
         className
       )}
+      aria-hidden
     >
       <ChevronDown className={cn('h-4 w-4 transition-transform duration-200', expanded && 'rotate-180')} />
     </span>
   )
 }
 
-function DocumentFacts({
-  blNumber,
-  bayanNumber,
-}: {
-  blNumber: string | null
-  bayanNumber: string | null
-}) {
-  if (!blNumber && !bayanNumber) {
-    return <span className="hidden text-sm text-slate-300 lg:block">—</span>
+function BlFact({ blNumber }: { blNumber: string | null }) {
+  if (!blNumber) {
+    return <span className="hidden text-[13px] text-slate-300 lg:inline">—</span>
   }
   return (
-    <div className="min-w-0 space-y-0.5">
-      {blNumber ? (
-        <p className="truncate text-[12px] text-slate-500">
-          <span className="ml-1.5 text-[11px] text-slate-400">B/L</span>
-          <LtrValue className="font-mono text-[13px] font-semibold text-slate-800">{blNumber}</LtrValue>
-        </p>
-      ) : null}
-      {bayanNumber ? (
-        <p className="truncate text-[12px] text-slate-500">
-          <span className="ml-1.5 text-[11px] text-slate-400">البيان</span>
-          <LtrValue className="font-mono text-[13px] font-semibold text-slate-800">{bayanNumber}</LtrValue>
-        </p>
-      ) : null}
-    </div>
+    <p className="truncate text-[12.5px] font-medium text-slate-700">
+      <LtrValue className="font-mono">{blNumber}</LtrValue>
+    </p>
   )
 }
 
 function RouteFact({ pickup, delivery }: { pickup: string | null; delivery: string | null }) {
   if (!pickup && !delivery) {
-    return <span className="hidden text-sm text-slate-300 lg:block">—</span>
+    return <span className="hidden text-[13px] text-slate-300 lg:inline">—</span>
   }
   if (pickup && delivery) {
     return (
-      <p className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-sm text-slate-700">
-        <span className="truncate">{pickup}</span>
-        <span className="shrink-0 text-slate-300" aria-hidden>
-          ←
-        </span>
-        <span className="truncate">{delivery}</span>
+      <p className="truncate text-[13px] leading-5 text-slate-700" title={`${pickup} ← ${delivery}`}>
+        <span>{pickup}</span>
+        <span className="mx-1 text-slate-300">←</span>
+        <span>{delivery}</span>
       </p>
     )
   }
-  return <p className="truncate text-sm text-slate-700">{pickup || delivery}</p>
+  return <p className="truncate text-[13px] text-slate-700">{pickup || delivery}</p>
 }
 
-function ParentSummary({
+function UnitsCell({
   summary,
   loading,
   seaPlaceholder,
@@ -279,26 +343,87 @@ function ParentSummary({
   loading: boolean
   seaPlaceholder?: boolean
 }) {
-  if (loading) {
-    return (
-      <div className="space-y-1">
-        <div className="h-4 w-16 animate-pulse rounded bg-slate-100" />
-        <div className="h-3 w-28 animate-pulse rounded bg-slate-100" />
-      </div>
-    )
-  }
-  if (seaPlaceholder) {
-    return <p className="text-[13px] font-medium text-slate-400">حاويات</p>
-  }
-  if (!summary) return null
+  if (loading) return <div className="h-3.5 w-14 animate-pulse rounded bg-slate-100" />
+  if (seaPlaceholder) return <p className="text-[13px] text-slate-400">حاويات</p>
+  if (!summary) return <span className="text-[13px] text-slate-300">—</span>
+  return <p className="whitespace-nowrap text-[13px] font-medium tabular-nums text-slate-700">{summary.unitLabel}</p>
+}
+
+function ProgressCell({
+  summary,
+  loading,
+  fallback,
+}: {
+  summary: HistorySummary | null
+  loading: boolean
+  fallback: HistorySummary | null
+}) {
+  if (loading) return <div className="h-3.5 w-24 animate-pulse rounded bg-slate-100" />
+  const source = summary ?? fallback
+  if (!source) return <span className="hidden text-[13px] text-slate-300 lg:inline">—</span>
+
+  const done = source.completedCount + source.deliveredCount
+  const pct = source.total > 0 ? Math.round((done / source.total) * 100) : 0
+
   return (
-    <div className="min-w-0">
-      <p className="text-sm font-semibold text-slate-800">{summary.unitLabel}</p>
-      {summary.parts.length > 0 ? (
-        <p className="mt-0.5 text-[12px] leading-5 text-slate-500">{summary.parts.join(' · ')}</p>
-      ) : null}
+    <div className="min-w-0 space-y-1">
+      <p className="truncate text-[12px] tabular-nums text-slate-600">{historyProgressText(source)}</p>
+      <div className="h-1 max-w-[9rem] overflow-hidden rounded-full bg-slate-100">
+        <div
+          className={cn(
+            'h-full rounded-full transition-[width] duration-300',
+            pct >= 100 ? 'bg-emerald-500' : pct > 0 ? 'bg-sky-500' : 'bg-slate-300'
+          )}
+          style={{ width: `${Math.max(pct, pct > 0 ? 8 : 0)}%` }}
+        />
+      </div>
     </div>
   )
+}
+
+function StatusCell({
+  summary,
+  loading,
+  fallback,
+  deliveryProofWarning = false,
+}: {
+  summary: HistorySummary | null
+  loading: boolean
+  fallback: HistorySummary | null
+  deliveryProofWarning?: boolean
+}) {
+  if (loading) return <div className="h-5 w-16 animate-pulse rounded-full bg-slate-100" />
+  const source = summary ?? fallback
+  if (!source) return <span className="hidden text-[13px] text-slate-300 lg:inline">—</span>
+  const label = historyParentStatusText(source)
+  return (
+    <div className="flex flex-col items-start gap-0.5">
+      <StatusBadge
+        variant={deliveryProofWarning ? 'warning' : parentStatusVariant(label)}
+        label={label}
+      />
+    </div>
+  )
+}
+
+function parentStatusVariant(
+  label: string
+): 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy' {
+  switch (label) {
+    case 'مكتملة':
+      return 'success'
+    case 'تم التسليم':
+      return 'info'
+    case 'قيد التشغيل':
+      return 'navy'
+    case 'في الطريق':
+      return 'warning'
+    case 'ملغاة':
+      return 'danger'
+    case 'مضافة':
+    default:
+      return 'neutral'
+  }
 }
 
 function SeaChildren({
@@ -319,102 +444,113 @@ function SeaChildren({
   )
   const { podsByTripId, isLoading: podsLoading } = useTransportPodsForTrips(tripIds, canViewPod)
 
-  if (loading) {
-    return <ChildrenLoading label="جاري تحميل الحاويات" />
-  }
+  if (loading) return <ChildrenLoading label="جاري تحميل الحاويات" />
 
   if (rows.length === 0) {
-    return <p className="px-8 py-3.5 text-sm text-slate-500">لا توجد حاويات مرتبطة بهذه المعاملة</p>
+    return (
+      <p className="border-t border-slate-100 bg-slate-50/70 px-6 py-2.5 text-[12px] text-slate-500 sm:px-10">
+        لا توجد حاويات مرتبطة بهذه المعاملة
+      </p>
+    )
   }
 
   return (
-    <div className="border-t border-slate-200/80 bg-slate-50/90">
-      <div className="mr-3 divide-y divide-slate-200/80 border-r-2 border-[#1B4F9C]/20 bg-white md:mr-6">
-        {rows.map((row) => {
-          const unplanned = !row.trip
-          const driver = historyDriverName(null, row.trip?.driver?.name)
-          const vehicle = historyVehicleLine(null, row.trip?.vehicle)
-          const status = unplanned
-            ? 'لم يتم التخطيط'
-            : historyContainerStatusLabel(row.progressStatus, row.trip?.trip_status)
-          const tone = getContainerOperationalTone(
-            row.progressStatus,
-            unplanned ? null : row.trip?.trip_status
-          )
-          const pod = findWorkspacePod(podsByTripId, row.trip?.trip_id, row.shipment_container_id)
-          const podLabel = historyPodLabel(pod, Boolean(row.trip))
-          const sizeType = containerSizeTypeLabel(row)
-          const orderId = row.transport_order_id || fallbackOrderId
+    <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-1.5 sm:px-10">
+      <div className="overflow-hidden rounded-md border border-slate-200/80 bg-white/90">
+        <div
+          className={cn(
+            'hidden border-b border-slate-100 bg-slate-50/90 px-2.5 py-1.5 text-[10px] font-semibold tracking-wide text-slate-400',
+            SEA_CHILD_GRID
+          )}
+        >
+          <span>رقم الحاوية</span>
+          <span>السائق</span>
+          <span>المركبة</span>
+          <span>الحالة</span>
+          <span>POD</span>
+          <span>تفاصيل</span>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {rows.map((row) => {
+            const unplanned = !row.trip
+            const driver = unplanned ? '—' : historyDriverName(null, row.trip?.driver?.name)
+            const vehicle = unplanned ? '—' : historyVehicleLine(null, row.trip?.vehicle)
+            const status = unplanned
+              ? 'لم يتم التخطيط'
+              : historyContainerStatusLabel(row.progressStatus, row.trip?.trip_status)
+            const tone = getContainerOperationalTone(
+              row.progressStatus,
+              unplanned ? null : row.trip?.trip_status
+            )
+            const pod = findWorkspacePod(podsByTripId, row.trip?.trip_id, row.shipment_container_id)
+            const podLabel = unplanned ? 'لا يوجد' : historyPodLabel(pod, true)
+            const needsProofWarning =
+              !unplanned &&
+              !podsLoading &&
+              historyNeedsDeliveryProofWarning(
+                row.trip?.trip_status,
+                row.progressStatus,
+                pod
+              )
+            const orderId = row.transport_order_id || fallbackOrderId
+            const detailsTo = row.trip?.trip_id
+              ? `/transport/trips/${row.trip.trip_id}`
+              : transportContainerWorkspacePath(orderId)
 
-          return (
-            <div
-              key={row.shipment_container_id}
-              className={cn('grid grid-cols-1 gap-2 px-3 py-2.5 md:px-4', SEA_CHILD_GRID)}
-            >
-              <div className="order-1 min-w-0">
-                <p className="truncate text-[16px] font-bold leading-5 tracking-wide text-slate-900">
-                  <LtrValue className="font-mono">{containerNumberLabel(row)}</LtrValue>
+            return (
+              <div
+                key={row.shipment_container_id}
+                className={cn('grid grid-cols-1 gap-1.5 px-2.5 py-1.5', SEA_CHILD_GRID)}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[12.5px] font-semibold text-slate-700">
+                    <LtrValue className="font-mono">{containerNumberLabel(row)}</LtrValue>
+                  </p>
+                  {row.trip?.trip_id && row.trip.trip_number ? (
+                    <p className="mt-0.5 truncate text-[11px]">
+                      <span className="ml-1 text-[9px] text-slate-400">الرحلة</span>
+                      <HistoryTripNumberLink
+                        tripId={row.trip.trip_id}
+                        tripNumber={row.trip.trip_number}
+                      />
+                    </p>
+                  ) : null}
+                  {needsProofWarning ? (
+                    <p className="mt-0.5 text-[10px] font-medium leading-3 text-amber-700">
+                      {TRIP_MISSING_DELIVERY_PROOF_WARNING}
+                    </p>
+                  ) : null}
+                </div>
+
+                <p className="truncate text-[12px] text-slate-600">
+                  <span className="ml-1 text-[9px] text-slate-400 lg:hidden">السائق</span>
+                  {driver}
                 </p>
-                {sizeType ? (
-                  <p className="mt-0.5 text-[11px] font-medium text-slate-500">{sizeType}</p>
-                ) : null}
-              </div>
 
-              <div className="order-3 min-w-0 text-sm lg:order-2">
-                {unplanned ? (
-                  <p className="text-[13px] text-slate-400">لم يتم تعيين سائق أو مركبة</p>
-                ) : (
-                  <div className="space-y-0.5">
-                    <p className="truncate">
-                      <span className="ml-1.5 text-[10px] text-slate-400">السائق</span>
-                      <span className="font-medium text-slate-800">{driver}</span>
-                    </p>
-                    <p className="truncate">
-                      <span className="ml-1.5 text-[10px] text-slate-400">المركبة</span>
-                      <LtrValue className="text-[12px] text-slate-600">{vehicle}</LtrValue>
-                    </p>
-                  </div>
-                )}
-              </div>
+                <p className="truncate text-[11.5px] text-slate-500">
+                  <span className="ml-1 text-[9px] text-slate-400 lg:hidden">المركبة</span>
+                  <LtrValue>{vehicle}</LtrValue>
+                </p>
 
-              <div className="order-2 flex items-center gap-1.5 text-[13px] text-slate-700 lg:order-3">
-                <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', TONE_DOT[tone])} />
-                <span>{status}</span>
-              </div>
+                <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
+                  <ChildStatus label={status} tone={tone} />
+                </div>
 
-              <div className="order-4">
-                <PodFact label={podLabel} loading={Boolean(podsLoading && row.trip && !pod)} />
-              </div>
+                <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
+                  <PodBadge
+                    label={podLabel}
+                    loading={Boolean(!unplanned && podsLoading && row.trip && !pod)}
+                    warnMissing={needsProofWarning}
+                  />
+                </div>
 
-              <div className="order-5 min-w-0 lg:justify-self-end lg:text-left">
-                {row.trip?.trip_id ? (
-                  <>
-                    <Link
-                      to={`/transport/trips/${row.trip.trip_id}`}
-                      className="text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:underline"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      تفاصيل
-                    </Link>
-                    {row.trip.trip_number ? (
-                      <p className="mt-0.5 text-[10px] text-slate-400">
-                        <LtrValue className="font-mono">رحلة {row.trip.trip_number}</LtrValue>
-                      </p>
-                    ) : null}
-                  </>
-                ) : (
-                  <Link
-                    to={transportContainerWorkspacePath(orderId)}
-                    className="text-[13px] font-semibold text-[#1B4F9C] hover:underline"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    تشغيل الشحنة
-                  </Link>
-                )}
+                <div className="lg:justify-self-start">
+                  <HistoryDetailsLink to={detailsTo} />
+                </div>
               </div>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -427,86 +563,116 @@ function TripChildren({
   trips: TransportTrip[]
   loading: boolean
 }) {
-  if (loading) {
-    return <ChildrenLoading label="جاري تحميل الرحلات" />
+  if (loading) return <ChildrenLoading label="جاري تحميل الرحلات" />
+
+  if (trips.length === 0) {
+    return (
+      <p className="border-t border-slate-100 bg-slate-50/70 px-6 py-2.5 text-[12px] text-slate-500 sm:px-10">
+        لا توجد رحلات مرتبطة بهذه المعاملة
+      </p>
+    )
   }
 
   return (
-    <div className="border-t border-slate-200/80 bg-slate-50/90">
-      <div className="mr-3 divide-y divide-slate-200/80 border-r-2 border-slate-300 bg-white md:mr-6">
-        {trips.map((trip) => {
-          const driver = historyDriverName(trip)
-          const vehicle = historyVehicleLine(trip)
-          const status = historyTripStatusLabel(trip.status, trip.status_label)
-          const tone = getContainerOperationalTone(trip.status, trip.status)
-          const cargo = historyCargoSummary(trip)
-          const hasFleet = driver !== '—' || vehicle !== '—'
+    <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-1.5 sm:px-10">
+      <div className="overflow-hidden rounded-md border border-slate-200/80 bg-white/90">
+        <div
+          className={cn(
+            'hidden border-b border-slate-100 bg-slate-50/90 px-2.5 py-1.5 text-[10px] font-semibold tracking-wide text-slate-400',
+            TRIP_CHILD_GRID
+          )}
+        >
+          <span>الرحلة</span>
+          <span>السائق</span>
+          <span>المركبة</span>
+          <span>الحالة</span>
+          <span>تفاصيل</span>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {trips.map((trip) => {
+            const driver = historyDriverName(trip)
+            const vehicle = historyVehicleLine(trip)
+            const cargo = historyCargoSummary(trip)
 
-          return (
-            <div
-              key={trip.id}
-              className={cn('grid grid-cols-1 gap-2 px-3 py-2.5 md:px-4', TRIP_CHILD_GRID)}
-            >
-              <p className="truncate text-[14px] font-bold text-slate-900">
-                <LtrValue className="font-mono">{trip.trip_number}</LtrValue>
-              </p>
-              <div className="min-w-0 text-sm">
-                {hasFleet ? (
-                  <div className="space-y-0.5">
-                    <p className="truncate">
-                      <span className="ml-1.5 text-[10px] text-slate-400">السائق</span>
-                      <span className="font-medium text-slate-800">{driver}</span>
-                    </p>
-                    <p className="truncate">
-                      <span className="ml-1.5 text-[10px] text-slate-400">المركبة</span>
-                      <LtrValue className="text-[12px] text-slate-600">{vehicle}</LtrValue>
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-[13px] text-slate-400">لم يتم تعيين سائق أو مركبة</p>
-                )}
-                {cargo ? <p className="mt-0.5 text-[12px] text-slate-500">{cargo}</p> : null}
+            return (
+              <div key={trip.id} className={cn('grid grid-cols-1 gap-1.5 px-2.5 py-1.5', TRIP_CHILD_GRID)}>
+                <div className="min-w-0">
+                  <p className="truncate">
+                    <HistoryTripNumberLink tripId={trip.id} tripNumber={trip.trip_number} />
+                  </p>
+                  {cargo ? <p className="mt-0.5 text-[10px] text-slate-500">{cargo}</p> : null}
+                </div>
+                <p className="truncate text-[12px] text-slate-600">
+                  <span className="ml-1 text-[9px] text-slate-400 lg:hidden">السائق</span>
+                  {driver}
+                </p>
+                <p className="truncate text-[11.5px] text-slate-500">
+                  <span className="ml-1 text-[9px] text-slate-400 lg:hidden">المركبة</span>
+                  <LtrValue>{vehicle}</LtrValue>
+                </p>
+                <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
+                  <TransportTripStatusBadge
+                    status={trip.status}
+                    label={historyTripStatusLabel(trip.status, trip.status_label)}
+                  />
+                </div>
+                <div className="lg:justify-self-start">
+                  <HistoryDetailsLink to={`/transport/trips/${trip.id}`} />
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 text-[13px] text-slate-700">
-                <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', TONE_DOT[tone])} />
-                <span>{status}</span>
-              </div>
-              <div className="lg:justify-self-end">
-                <Link
-                  to={`/transport/trips/${trip.id}`}
-                  className="text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:underline"
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  تفاصيل
-                </Link>
-              </div>
-            </div>
-          )
-        })}
+            )
+          })}
+        </div>
       </div>
     </div>
   )
 }
 
-function PodFact({ label, loading }: { label: string; loading: boolean }) {
+function ChildStatus({
+  label,
+  tone,
+}: {
+  label: string
+  tone: ContainerOperationalTone
+}) {
+  const variant =
+    tone === 'completed' || tone === 'delivered'
+      ? 'success'
+      : tone === 'cancelled'
+        ? 'danger'
+        : tone === 'transit' || tone === 'heading'
+          ? 'warning'
+          : tone === 'planned'
+            ? 'navy'
+            : 'neutral'
+
+  return <StatusBadge variant={variant} label={label} />
+}
+
+function PodBadge({
+  label,
+  loading,
+  warnMissing = false,
+}: {
+  label: string
+  loading: boolean
+  warnMissing?: boolean
+}) {
+  if (loading) {
+    return <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
+  }
   return (
-    <div className="min-w-0">
-      <p className="text-[10px] leading-3 text-slate-400">POD</p>
-      {loading ? (
-        <span className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-slate-400">
-          <Loader2 className="h-3 w-3 animate-spin" />
-        </span>
-      ) : (
-        <p className="text-[13px] text-slate-700">{label}</p>
-      )}
-    </div>
+    <StatusBadge
+      variant={warnMissing ? 'warning' : historyPodVariant(label)}
+      label={label}
+    />
   )
 }
 
 function ChildrenLoading({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-2 border-t border-slate-200/80 px-8 py-3.5 text-sm text-slate-500">
-      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+    <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-2 text-[12px] text-slate-500 sm:px-10">
+      <Loader2 className="h-3 w-3 animate-spin text-navy-700" />
       {label}
     </div>
   )

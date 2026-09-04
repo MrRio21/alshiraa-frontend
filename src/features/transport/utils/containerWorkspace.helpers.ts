@@ -271,24 +271,35 @@ export function workspaceVehicleLabel(
   return '—'
 }
 
-export type WorkspacePodState = 'none' | 'draft' | 'finalized'
+export type WorkspacePodState = 'none' | 'draft' | 'finalized' | 'ready_to_print' | 'awaiting_proof' | 'confirmed'
 
 export function workspacePodState(
-  pod: TransportPod | null | undefined
+  pod: TransportPod | null | undefined,
+  tripStatus?: string | null
 ): WorkspacePodState {
   if (!pod) return 'none'
-  if (pod.finalized === true || pod.status === 'finalized') return 'finalized'
-  return 'draft'
+  if (pod.finalized === true || pod.status === 'finalized') return 'confirmed'
+  const delivered =
+    tripStatus === 'delivered' ||
+    tripStatus === 'completed' ||
+    pod.trip?.status === 'delivered' ||
+    pod.trip?.status === 'completed'
+  if (delivered) return 'awaiting_proof'
+  return 'ready_to_print'
 }
 
 export function workspacePodStateLabel(state: WorkspacePodState): string {
   switch (state) {
+    case 'ready_to_print':
     case 'draft':
-      return 'مسودة'
+      return 'جاهز للطباعة'
+    case 'awaiting_proof':
+      return 'بانتظار إثبات التسليم'
+    case 'confirmed':
     case 'finalized':
-      return 'معتمد'
+      return 'تم إثبات التسليم'
     default:
-      return 'لا يوجد POD'
+      return '—'
   }
 }
 
@@ -299,6 +310,14 @@ export function findWorkspacePod(
 ): TransportPod | null {
   if (!tripId) return null
   return findPodForContainer(podsByTripId.get(tripId), shipmentContainerId)
+}
+
+/** Resolve POD from order-level templates (works before Trip). */
+export function findOrderWorkspacePod(
+  orderPods: TransportPod[] | undefined,
+  shipmentContainerId: number
+): TransportPod | null {
+  return findPodForContainer(orderPods, shipmentContainerId)
 }
 
 export interface ContainerProgressSummaryItem {

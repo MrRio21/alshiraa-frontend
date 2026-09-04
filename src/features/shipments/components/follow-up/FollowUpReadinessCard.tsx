@@ -23,7 +23,7 @@ import {
 } from '../../utils/paymentResponsibility'
 import { FOLLOW_UP_STAGE_TRANSFER_PERMISSION } from '../../utils/followUpWorkspace'
 
-export type FollowUpWorkspaceTab = 'clearance' | 'charges' | 'delivery'
+export type FollowUpWorkspaceTab = 'clearance' | 'charges' | 'delivery' | 'transport'
 
 interface FollowUpReadinessCardProps {
   shipment: Shipment

@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
+import { useTransportPod, useTransportPods } from '../../hooks/useTransportPod'
 import { useTransitionTransportTrip } from '../../hooks/useTransportTrips'
 import {
+  getExecutableNextStatus,
   getTransportTripStatusLabel,
   getTripTransitionActionLabel,
   getTripTransitionHint,
@@ -16,6 +18,8 @@ import { toDatetimeLocalValue } from '../../utils/transportOrder.helpers'
 import {
   canTransitionTrip,
   datetimeLocalToIso,
+  hasFinalizedDeliveryProof,
+  hasSeaTripDeliveryProof,
   isPickupPort,
   latestTripExecutionTimestamp,
   nowDatetimeLocal,
@@ -38,8 +42,23 @@ export function TransportTripExecutionAction({
   const [occurredLocal, setOccurredLocal] = useState(nowDatetimeLocal)
   const [fieldError, setFieldError] = useState<string | null>(null)
 
+  const nextStatus = getExecutableNextStatus(trip.status)
+  const needsProofCheck = nextStatus === 'completed' && trip.pod_required !== false
+  const seaPodsQuery = useTransportPods(trip.id, needsProofCheck && seaContainer)
+  const generalPodQuery = useTransportPod(trip.id, needsProofCheck && !seaContainer)
+
+  const deliveryProofReady = !needsProofCheck
+    ? true
+    : seaContainer
+      ? hasSeaTripDeliveryProof(trip, seaPodsQuery.data)
+      : hasFinalizedDeliveryProof(trip, generalPodQuery.isFetched ? generalPodQuery.data ?? null : undefined)
+
+  const proofLoading =
+    needsProofCheck &&
+    (seaContainer ? seaPodsQuery.isLoading : generalPodQuery.isLoading)
+
   const pickupIsPort = isPickupPort(trip)
-  const gate = canTransitionTrip(trip, seaContainer)
+  const gate = canTransitionTrip(trip, seaContainer, { deliveryProofReady })
   const previousStamp = latestTripExecutionTimestamp(trip)
   const maxOccurred = nowDatetimeLocal()
   const minCandidate = previousStamp ? toDatetimeLocalValue(previousStamp) : ''
@@ -52,7 +71,7 @@ export function TransportTripExecutionAction({
   const statusLabel = trip.status_label || getTransportTripStatusLabel(trip.status, { pickupIsPort })
 
   const submit = () => {
-    if (!gate.next || !gate.allowed) return
+    if (!gate.next || !gate.allowed || proofLoading) return
     setFieldError(null)
     const occurredAt = datetimeLocalToIso(occurredLocal)
     mutate(
@@ -135,10 +154,10 @@ export function TransportTripExecutionAction({
             <Button
               type="button"
               className="min-w-[11rem]"
-              disabled={isPending || !gate.allowed || !gate.next}
+              disabled={isPending || !gate.allowed || !gate.next || proofLoading}
               onClick={submit}
             >
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {(isPending || proofLoading) && <Loader2 className="h-4 w-4 animate-spin" />}
               {actionLabel ?? 'لا إجراء'}
             </Button>
           </Can>

@@ -6,6 +6,7 @@ import {
   formatPlanningLocationName,
   formatTransportCityName,
   formatTransportDateTime,
+  formatTransportMoney,
 } from '../../utils/transportOrder.helpers'
 import {
   formatDepartureDelay,
@@ -13,6 +14,7 @@ import {
   isResourceBusyElsewhere,
   tripContainerLabel,
 } from '../../utils/transportTrip.helpers'
+import { TransportOrderCustomerPriceBlock } from '../orders/EditTransportOrderCustomerPriceDialog'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 
@@ -257,6 +259,18 @@ export function TransportTripExecutionSnapshot({
             )
           }
         />
+
+        {order ? (
+          <Fact
+            label="سعر العميل"
+            value={<TransportOrderCustomerPriceBlock order={order} />}
+            hint={
+              order.contract_minimum_price != null && order.contract_minimum_price !== ''
+                ? `الحد الأدنى: ${formatTransportMoney(order.contract_minimum_price, order.currency_code)}`
+                : undefined
+            }
+          />
+        ) : null}
       </div>
     </section>
   )

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Loader2, Plus, Route } from 'lucide-react'
+import { Loader2, Plus } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/axios'
@@ -16,7 +16,6 @@ import {
   isSeaContainerCargo,
   isSeaContainerTripIncomplete,
 } from '../../utils/transportTrip.helpers'
-import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { Shipment } from '@/features/shipments/types/shipment.type'
@@ -29,7 +28,11 @@ interface TransportOrderTripsSectionProps {
 
 function tripContainers(
   trip: TransportTrip,
-  progressContainers: { shipment_container_id: number; container_number?: string | null; trip?: { trip_id: number } | null }[]
+  progressContainers: {
+    shipment_container_id: number
+    container_number?: string | null
+    trip?: { trip_id: number } | null
+  }[]
 ): string[] {
   const fromTrip = (trip.containers ?? [])
     .map((container) => container.container_number)
@@ -61,7 +64,9 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
 
   if (!canIndex) {
     return (
-      <div className="card p-6 text-sm text-slate-500">ليست لديك صلاحية عرض الرحلات.</div>
+      <div className="rounded-xl border border-slate-200/70 bg-white p-5 text-sm text-slate-500">
+        ليست لديك صلاحية عرض الرحلات.
+      </div>
     )
   }
 
@@ -75,131 +80,139 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
 
   if (tripsQuery.isError) {
     return (
-      <div className="card p-6 text-sm text-red-600">
+      <div className="rounded-xl border border-slate-200/70 bg-white p-5 text-sm text-red-600">
         تعذر تحميل الرحلات — {getErrorMessage(tripsQuery.error)}
       </div>
     )
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-slate-800">رحلات الأمر</h2>
-          <p className="text-xs text-slate-500">
-            أمر واحد يمكن أن يحمل عدة رحلات متزامنة — {trips.length} رحلة
-          </p>
-        </div>
-        <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
-          {canCreateForStatus && !seaContainer && (
-            <Link to={`/transport/orders/${order.id}/trips/create`}>
-              <Button>
-                <Plus className="h-4 w-4 ml-2" />
-                رحلة جديدة
-              </Button>
+        <p className="text-sm text-slate-500">{trips.length} رحلة</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {seaContainer ? (
+            <Link
+              to={transportContainerWorkspacePath(order.id)}
+              className="text-sm text-navy-700 hover:underline"
+            >
+              فتح تشغيل الحاويات
             </Link>
-          )}
-        </Can>
-        {seaContainer && (
-          <Link to={transportContainerWorkspacePath(order.id)} className="btn-primary btn-sm">
-            تشغيل الشحنة
-          </Link>
-        )}
+          ) : null}
+          <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
+            {canCreateForStatus && !seaContainer ? (
+              <Link to={`/transport/orders/${order.id}/trips/create`}>
+                <Button size="sm" variant="outline">
+                  <Plus className="ml-1.5 h-3.5 w-3.5" />
+                  رحلة جديدة
+                </Button>
+              </Link>
+            ) : null}
+          </Can>
+        </div>
       </div>
 
       {trips.length === 0 ? (
-        <div className="card flex flex-col items-center py-12 text-center">
-          <Route className="mb-3 h-8 w-8 text-slate-300" />
+        <div className="rounded-xl border border-slate-200/70 bg-white px-5 py-10 text-center">
           <p className="font-medium text-slate-600">لا توجد رحلات لهذا الأمر</p>
           {seaContainer ? (
-            <p className="mt-1 text-sm text-slate-400">شغّل الحاويات من شاشة تشغيل الشحنة</p>
+            <p className="mt-1 text-sm text-slate-400">شغّل الحاويات من شاشة تشغيل الحاويات</p>
           ) : (
             <p className="mt-1 text-sm text-slate-400">أنشئ رحلة لتخطيط السائق والمركبة</p>
           )}
           {seaContainer ? (
-            <Link to={transportContainerWorkspacePath(order.id)} className="mt-4">
-              <Button size="sm">تشغيل الشحنة</Button>
+            <Link
+              to={transportContainerWorkspacePath(order.id)}
+              className="mt-3 inline-block text-sm text-navy-700 hover:underline"
+            >
+              فتح تشغيل الحاويات
             </Link>
           ) : (
             canCreate &&
             canCreateForStatus && (
-              <Link to={`/transport/orders/${order.id}/trips/create`} className="mt-4">
-                <Button size="sm">إنشاء رحلة</Button>
+              <Link to={`/transport/orders/${order.id}/trips/create`} className="mt-4 inline-block">
+                <Button size="sm" variant="outline">
+                  إنشاء رحلة
+                </Button>
               </Link>
             )
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {trips.map((trip) => {
-            const numbers = tripContainers(trip, progress?.containers ?? [])
-            const incomplete = isSeaContainerTripIncomplete(trip, seaContainer)
-            return (
-              <Link
-                key={trip.id}
-                to={`/transport/trips/${trip.id}`}
-                className="card block p-4 transition-shadow hover:shadow-md"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-mono text-base font-bold text-navy-800" dir="ltr">
+        <div className="overflow-hidden rounded-xl border border-slate-200/70 bg-white">
+          <table className="w-full text-sm" dir="rtl">
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50/80 text-xs text-slate-500">
+                <th className="px-3 py-2.5 text-right font-medium">رقم الرحلة</th>
+                <th className="px-3 py-2.5 text-right font-medium">
+                  {seaContainer ? 'الحاوية' : 'الوحدة'}
+                </th>
+                <th className="px-3 py-2.5 text-right font-medium">السائق</th>
+                <th className="px-3 py-2.5 text-right font-medium">المركبة</th>
+                <th className="px-3 py-2.5 text-right font-medium">الحالة</th>
+                <th className="px-3 py-2.5 text-right font-medium">تفاصيل</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trips.map((trip) => {
+                const numbers = tripContainers(trip, progress?.containers ?? [])
+                const incomplete = isSeaContainerTripIncomplete(trip, seaContainer)
+                return (
+                  <tr key={trip.id} className="border-t border-slate-100 align-top">
+                    <td className="px-3 py-2.5 font-mono font-semibold text-navy-800" dir="ltr">
                       {trip.trip_number}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {formatTransportDateTime(trip.planned_start_at)}
-                    </p>
-                  </div>
-                  <TransportTripStatusBadge status={trip.status} label={trip.status_label} />
-                </div>
-                <div className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
-                  <div>
-                    <p className="text-[11px] text-slate-400">السائق</p>
-                    <p className="text-slate-800">
+                      {incomplete ? (
+                        <div className="mt-1">
+                          <TransportTripIncompleteBanner visible />
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2.5 text-slate-800">
+                      {seaContainer ? (
+                        numbers.length > 0 ? (
+                          <span className="font-mono" dir="ltr">
+                            {numbers.join(' · ')}
+                          </span>
+                        ) : (
+                          <span className="text-amber-700">—</span>
+                        )
+                      ) : (
+                        'بضاعة الأمر'
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5 text-slate-800">
                       {trip.driver
                         ? formatDriverLabel({
                             driver_code: trip.driver.driver_code,
                             name: trip.driver.name_ar ?? trip.driver.name,
                             phone: trip.driver.phone,
                           })
-                        : 'غير معيّن'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-slate-400">المركبة</p>
-                    <p className="text-slate-800" dir="ltr">
+                        : '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-slate-800" dir="ltr">
                       {trip.vehicle
                         ? formatVehicleLabel({
                             vehicle_code: trip.vehicle.vehicle_code,
                             plate_number: trip.vehicle.plate_number,
                           })
-                        : 'غير معيّنة'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[11px] text-slate-400">
-                      {seaContainer ? 'الحاويات' : 'البضاعة'}
-                    </p>
-                    {seaContainer ? (
-                      numbers.length > 0 ? (
-                        <p className="font-mono text-slate-800" dir="ltr">
-                          {numbers.join(' · ')}
-                        </p>
-                      ) : (
-                        <p className="text-amber-700">بدون حاويات</p>
-                      )
-                    ) : (
-                      <p className="text-slate-800">بضاعة الأمر</p>
-                    )}
-                  </div>
-                </div>
-                {incomplete && (
-                  <div className="mt-3">
-                    <TransportTripIncompleteBanner visible />
-                  </div>
-                )}
-              </Link>
-            )
-          })}
+                        : '—'}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <TransportTripStatusBadge status={trip.status} label={trip.status_label} />
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <Link
+                        to={`/transport/trips/${trip.id}`}
+                        className="text-navy-700 hover:underline"
+                      >
+                        تفاصيل
+                      </Link>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

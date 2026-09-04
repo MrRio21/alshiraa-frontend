@@ -1,31 +1,107 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Loader2, ChevronLeft, Plus } from 'lucide-react'
-import { Can } from '@/components/shared/Can'
+import { Box, Loader2, MapPin, Package, Route, Wallet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
 import { useShipment } from '@/features/shipments/hooks/useShipments'
-import { useTransportOrder } from '../../hooks/useTransportOrders'
+import { CARGO_CATEGORY_LABELS } from '@/features/contracts/utils/contractLabels'
+import type { CargoCategory } from '@/features/contracts/types/contract.type'
+import { SHIPMENT_MODE_LABELS } from '@/features/shipments/utils/shipmentLabels'
+import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
+import { useTransportOrder, useTransportOrderBillingReadiness } from '../../hooks/useTransportOrders'
 import { TransportOrderSummaryCard } from './TransportOrderSummaryCard'
-import { TransportOrderStatusActions } from './TransportOrderStatusActions'
 import { TransportOrderBillingReadinessCard } from './TransportOrderBillingReadinessCard'
 import { TransportOrderCostBillingCards } from './TransportOrderCostBillingCards'
 import { TransportOrderContainersTab } from './TransportOrderContainersTab'
 import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
 import { TransportOrderTripsSection } from '../trips/TransportOrderTripsSection'
-import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
 import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
 import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
-import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
+import {
+  formatTransportCityName,
+  formatTransportMoney,
+} from '../../utils/transportOrder.helpers'
+import { formatWorkQueueShipmentType } from '../work-queue/workQueuePresentation'
+import { OrderPodDownloadButton } from '../pod/OrderPodDownloadButton'
+import { TransportOrderCustomerPriceAction } from './EditTransportOrderCustomerPriceDialog'
 
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
-  { id: 'containers', label: 'حاويات الأمر' },
   { id: 'trips', label: 'الرحلات' },
+  { id: 'containers', label: 'الحاويات' },
   { id: 'costs', label: 'التكاليف' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
+
+function Ltr({ children }: { children: ReactNode }) {
+  return (
+    <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
+      {children}
+    </span>
+  )
+}
+
+function formatRoute(order: {
+  pickup?: { city?: { name_ar?: string | null; name_en?: string | null } | null } | null
+  delivery?: { city?: { name_ar?: string | null; name_en?: string | null } | null } | null
+  pickup_city?: { name_ar?: string | null; name_en?: string | null } | null
+  delivery_city?: { name_ar?: string | null; name_en?: string | null } | null
+}): string {
+  const pickup = formatTransportCityName(order.pickup?.city ?? order.pickup_city)
+  const delivery = formatTransportCityName(order.delivery?.city ?? order.delivery_city)
+  if (!pickup && !delivery) return '—'
+  return `${pickup || '—'} ← ${delivery || '—'}`
+}
+
+function formatCargoType(
+  order: {
+    cargo_category?: string | null
+    shipment?: { shipment_mode?: string | null; cargo_form?: string | null } | null
+  },
+  shipment?: { shipment_mode?: string | null; cargo_form?: string | null } | null
+): string {
+  const mode = shipment?.shipment_mode ?? order.shipment?.shipment_mode
+  const cargoForm = shipment?.cargo_form ?? order.shipment?.cargo_form
+  const category = order.cargo_category as CargoCategory | undefined
+
+  if (category && category in CARGO_CATEGORY_LABELS) {
+    const modeLabel = mode ? (SHIPMENT_MODE_LABELS[mode as ShipmentMode] ?? mode) : null
+    const catLabel = CARGO_CATEGORY_LABELS[category]
+    return modeLabel ? `${modeLabel} · ${catLabel}` : catLabel
+  }
+
+  const line = formatWorkQueueShipmentType(mode, cargoForm)
+  return line && line !== '—' ? line : '—'
+}
+
+function KpiTile({
+  label,
+  value,
+  icon,
+  action,
+}: {
+  label: string
+  value: ReactNode
+  icon: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <div className="flex min-h-[76px] items-center gap-3 rounded-xl border border-slate-200/70 bg-white px-3.5 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-navy-700">
+        {icon}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-medium text-slate-500">{label}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-2">
+          <p className="truncate text-sm font-semibold text-slate-900">{value}</p>
+          {action}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function TransportOrderDetailsPage() {
   const { id } = useParams()
@@ -37,10 +113,12 @@ export function TransportOrderDetailsPage() {
   const { data: shipment } = useShipment(
     canShowShipment ? order?.shipment_id ?? undefined : undefined
   )
+  const canViewBilling = hasPermission(TRANSPORT_ORDER_PERMISSIONS.billingReadiness)
+  const { data: billing } = useTransportOrderBillingReadiness(orderId, canViewBilling && orderId > 0)
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-navy-700" />
       </div>
     )
@@ -54,74 +132,91 @@ export function TransportOrderDetailsPage() {
     shipment?.transaction_number ||
     order.shipment?.transaction_number ||
     order.shipment?.shipment_number
-  const canCreateTrip =
-    order.status === 'ready' || order.status === 'assigned' || order.status === 'in_progress'
   const seaContainer = isSeaContainerCargo(shipment, order)
+  const containerCount = order.containers?.length ?? 0
+  const billingReady = billing?.ready === true
 
   return (
-    <div className="space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-            <Link to="/transport/work-queue" className="hover:text-navy-700 transition-colors">
-              قائمة عمل النقل
+    <div className="space-y-4 animate-slide-up">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <nav className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+            <Link to="/transport" className="hover:text-navy-700">
+              النقل
             </Link>
-            <ChevronLeft className="h-4 w-4" />
-            <Link to="/transport/orders" className="hover:text-navy-700 transition-colors">
+            <span className="text-slate-300">›</span>
+            <Link to="/transport/orders" className="hover:text-navy-700">
               أوامر النقل
             </Link>
-            <ChevronLeft className="h-4 w-4" />
-            <span>التفاصيل</span>
-          </div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl font-bold text-slate-800" dir="ltr">
-              {order.order_number}
-            </h1>
-            <TransportOrderStatusBadge status={order.status} label={order.status_label} />
-          </div>
+            <span className="text-slate-300">›</span>
+            <Link to="/transport/orders" className="hover:text-navy-700">
+              سجل أوامر النقل
+            </Link>
+            <span className="text-slate-300">›</span>
+            <span className="text-slate-600">تفاصيل أمر النقل</span>
+          </nav>
+
+          <h1 className="text-lg font-bold text-slate-800">تفاصيل أمر النقل</h1>
+          <p className="mt-1 font-mono text-xl font-bold tracking-wide text-slate-900">
+            <Ltr>{order.order_number}</Ltr>
+          </p>
           <p className="mt-1 text-sm text-slate-600">
             رقم المعاملة:{' '}
-            <span dir="ltr" className="font-mono text-base font-semibold text-slate-900">
-              {transactionNumber ?? (order.shipment_id ? `#${order.shipment_id}` : '—')}
+            <span className="font-mono text-[15px] font-semibold text-slate-900">
+              <Ltr>
+                {transactionNumber ?? (order.shipment_id ? `#${order.shipment_id}` : '—')}
+              </Ltr>
             </span>
           </p>
-          {order.status === 'completed' && (
-            <p className="mt-1 text-sm text-emerald-800">اكتمل تنفيذ النقل حسب حالة الأمر في النظام.</p>
-          )}
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <TransportOrderStatusBadge status={order.status} label={order.status_label} />
+            {billingReady ? (
+              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200/80">
+                جاهز للفوترة
+              </span>
+            ) : null}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {seaContainer && (
-            <Can permission={TRANSPORT_ORDER_PERMISSIONS.show}>
-              <Link to={transportContainerWorkspacePath(order.id)}>
-                <Button>تشغيل الشحنة</Button>
-              </Link>
-            </Can>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!seaContainer ? (
+            <OrderPodDownloadButton orderId={order.id} size="sm" variant="outline" />
+          ) : null}
           <Link to="/transport/work-queue">
-            <Button variant="outline">العودة إلى قائمة العمل</Button>
+            <Button variant="outline" size="sm">
+              العودة إلى قائمة العمل
+            </Button>
           </Link>
-          {!seaContainer && (
-            <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
-              {canCreateTrip && (
-                <Link to={`/transport/orders/${order.id}/trips/create`}>
-                  <Button>
-                    <Plus className="h-4 w-4 ml-2" />
-                    إنشاء رحلة
-                  </Button>
-                </Link>
-              )}
-            </Can>
-          )}
-          <TransportOrderStatusActions order={order} />
         </div>
       </div>
 
-      <TransportOrderBillingReadinessCard
-        orderId={order.id}
-        enabled
-        currencyCode={order.currency_code}
-      />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <KpiTile label="المسار" value={formatRoute(order)} icon={<MapPin className="h-4 w-4" />} />
+        <KpiTile
+          label="نوع البضاعة"
+          value={formatCargoType(order, shipment)}
+          icon={<Package className="h-4 w-4" />}
+        />
+        <KpiTile
+          label="عدد الرحلات"
+          value={order.trips_count != null ? String(order.trips_count) : '—'}
+          icon={<Route className="h-4 w-4" />}
+        />
+        <KpiTile
+          label="عدد الحاويات"
+          value={String(containerCount)}
+          icon={<Box className="h-4 w-4" />}
+        />
+        <KpiTile
+          label="سعر العميل"
+          value={formatTransportMoney(order.customer_price, order.currency_code)}
+          icon={<Wallet className="h-4 w-4" />}
+          action={<TransportOrderCustomerPriceAction order={order} compact />}
+        />
+      </div>
+
+      <TransportOrderBillingReadinessCard orderId={order.id} enabled />
 
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
         {TABS.map((t) => (
@@ -129,25 +224,26 @@ export function TransportOrderDetailsPage() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+            className={`-mb-px border-b-2 px-3.5 py-2 text-sm font-medium transition-colors ${
               tab === t.id
                 ? 'border-navy-700 text-navy-800'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
             {t.label}
-            {t.id === 'trips' && order.trips_count != null ? ` (${order.trips_count})` : ''}
           </button>
         ))}
       </div>
 
-      {tab === 'overview' && <TransportOrderSummaryCard order={order} />}
+      {tab === 'overview' && <TransportOrderSummaryCard order={order} shipment={shipment} />}
+
+      {tab === 'trips' && <TransportOrderTripsSection order={order} shipment={shipment} />}
 
       {tab === 'containers' && (
         <Can
           permission="transport-order-containers.index"
           fallback={
-            <div className="card p-6 text-sm text-slate-500">
+            <div className="rounded-xl border border-slate-200/70 bg-white p-5 text-sm text-slate-500">
               ليست لديك صلاحية عرض حاويات الأمر.
             </div>
           }
@@ -156,17 +252,16 @@ export function TransportOrderDetailsPage() {
             orderId={order.id}
             shipmentId={order.shipment_id}
             enabled
+            showWorkspaceLink={seaContainer}
           />
         </Can>
       )}
-
-      {tab === 'trips' && <TransportOrderTripsSection order={order} shipment={shipment} />}
 
       {tab === 'costs' && (
         <Can
           permission={TRANSPORT_ORDER_PERMISSIONS.costSummary}
           fallback={
-            <div className="card p-6 text-sm text-slate-500">
+            <div className="rounded-xl border border-slate-200/70 bg-white p-5 text-sm text-slate-500">
               ليست لديك صلاحية عرض ملخص التكلفة.
             </div>
           }

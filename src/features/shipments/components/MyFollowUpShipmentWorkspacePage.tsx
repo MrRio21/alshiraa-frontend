@@ -9,6 +9,7 @@ import { FollowUpStorageCard } from './follow-up/FollowUpStorageCard'
 import { FollowUpDeliveryCard } from './follow-up/FollowUpDeliveryCard'
 import { FollowUpDocumentsCard } from './follow-up/FollowUpDocumentsCard'
 import { FollowUpReadinessCard, type FollowUpWorkspaceTab } from './follow-up/FollowUpReadinessCard'
+import { FollowUpTransportTab } from './follow-up/FollowUpTransportTab'
 import { ShipmentActivityTimeline } from './activity/ShipmentActivityTimeline'
 import { useTransportReadiness } from '../hooks/useClearanceWorkflow'
 import { PaymentResponsibilityBadge } from './shared/PaymentResponsibilityBadge'
@@ -66,6 +67,8 @@ export function MyFollowUpShipmentWorkspacePage() {
 
   const isAssignee = isCurrentShipmentAssignee(shipment, user)
   const readOnlyByTab = tab === 'transport' || tab === 'completed'
+  const transportOnlyView =
+    tab === 'transport' || tab === 'completed' || shipment?.current_stage === 'transport'
   const canWrite = canWriteFollowUpWorkspace({ shipment, user, readOnly: readOnlyByTab })
   const deliveryOrderApplicable =
     (doFetchSuccess && dedicatedDo != null) ||
@@ -231,63 +234,69 @@ export function MyFollowUpShipmentWorkspacePage() {
         )}
       </header>
 
-      <FollowUpReadinessCard
-        shipment={shipment}
-        canTransfer={canTransfer}
-        onNavigateToTab={setWorkspaceTab}
-      />
-
-      <Tabs
-        value={workspaceTab}
-        onValueChange={(value) => setWorkspaceTab(value as FollowUpWorkspaceTab)}
-        dir="rtl"
-        className="space-y-3"
-      >
-        <TabsList className="grid h-auto w-full grid-cols-3">
-          <TabsTrigger value="clearance">متابعة التخليص</TabsTrigger>
-          <TabsTrigger value="charges">الرسوم والسداد</TabsTrigger>
-          <TabsTrigger value="delivery">التسليم والمستندات</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="clearance" className="mt-0 space-y-3">
-          <FollowUpOperationalCard
+      {transportOnlyView ? (
+        <FollowUpTransportTab shipment={shipment} />
+      ) : (
+        <>
+          <FollowUpReadinessCard
             shipment={shipment}
-            followUp={followUp}
-            followUpLoading={followUpLoading}
-            followUpError={followUpError}
-            canWriteOperational={writeOperational}
-            canWriteDo={canWriteDo}
-            canSeeHistory={canSeeHistory}
+            canTransfer={canTransfer}
+            onNavigateToTab={setWorkspaceTab}
           />
-          <ShipmentActivityTimeline shipmentId={shipment.id} />
-        </TabsContent>
 
-        <TabsContent value="charges" className="mt-0 space-y-3">
-          <FollowUpStorageCard
-            shipment={shipment}
-            followUp={followUp}
-            canWriteOperational={writeOperational}
-            canStoreCharge={writeCharges}
-            canUpdateCharge={updateCharges}
-            canStorePaymentRequest={storePayment}
-          />
-          <FollowUpChargesCard
-            shipment={shipment}
-            canWrite={canWrite}
-            canStoreCharge={writeCharges}
-            canUpdateCharge={updateCharges}
-            canStorePaymentRequest={storePayment}
-            canUpdatePaymentRequest={updatePayment}
-          />
-        </TabsContent>
+          <Tabs
+            value={workspaceTab}
+            onValueChange={(value) => setWorkspaceTab(value as FollowUpWorkspaceTab)}
+            dir="rtl"
+            className="space-y-3"
+          >
+            <TabsList className="grid h-auto w-full grid-cols-3">
+              <TabsTrigger value="clearance">متابعة التخليص</TabsTrigger>
+              <TabsTrigger value="charges">الرسوم والسداد</TabsTrigger>
+              <TabsTrigger value="delivery">التسليم والمستندات</TabsTrigger>
+            </TabsList>
 
-        <TabsContent value="delivery" className="mt-0">
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <FollowUpDeliveryCard shipmentId={shipment.id} canWrite={writeDelivery} />
-            <FollowUpDocumentsCard shipmentId={shipment.id} canWrite={writeDocs} />
-          </div>
-        </TabsContent>
-      </Tabs>
+            <TabsContent value="clearance" className="mt-0 space-y-3">
+              <FollowUpOperationalCard
+                shipment={shipment}
+                followUp={followUp}
+                followUpLoading={followUpLoading}
+                followUpError={followUpError}
+                canWriteOperational={writeOperational}
+                canWriteDo={canWriteDo}
+                canSeeHistory={canSeeHistory}
+              />
+              <ShipmentActivityTimeline shipmentId={shipment.id} />
+            </TabsContent>
+
+            <TabsContent value="charges" className="mt-0 space-y-3">
+              <FollowUpStorageCard
+                shipment={shipment}
+                followUp={followUp}
+                canWriteOperational={writeOperational}
+                canStoreCharge={writeCharges}
+                canUpdateCharge={updateCharges}
+                canStorePaymentRequest={storePayment}
+              />
+              <FollowUpChargesCard
+                shipment={shipment}
+                canWrite={canWrite}
+                canStoreCharge={writeCharges}
+                canUpdateCharge={updateCharges}
+                canStorePaymentRequest={storePayment}
+                canUpdatePaymentRequest={updatePayment}
+              />
+            </TabsContent>
+
+            <TabsContent value="delivery" className="mt-0">
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                <FollowUpDeliveryCard shipmentId={shipment.id} canWrite={writeDelivery} />
+                <FollowUpDocumentsCard shipmentId={shipment.id} canWrite={writeDocs} />
+              </div>
+            </TabsContent>
+          </Tabs>
+        </>
+      )}
     </div>
   )
 }

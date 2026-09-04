@@ -12,7 +12,7 @@ import {
   useTransportOrderContainers,
 } from '../../hooks/useTransportOrders'
 import { useTransportTrips } from '../../hooks/useTransportTrips'
-import { useTransportPodsForTrips } from '../../hooks/useTransportPod'
+import { useTransportPodsForOrder } from '../../hooks/useTransportPod'
 import { useTransportWorkQueueItem } from '../../hooks/useTransportWorkQueue'
 import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
 import { TRANSPORT_POD_PERMISSIONS } from '../../constants/transportPod.constants'
@@ -20,7 +20,7 @@ import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
 import {
   buildContainerWorkspaceRows,
   buildWorkspaceTrip,
-  findWorkspacePod,
+  findOrderWorkspacePod,
   type ContainerWorkspaceRow,
 } from '../../utils/containerWorkspace.helpers'
 import { ContainerWorkspaceHeader } from './ContainerWorkspaceHeader'
@@ -81,11 +81,7 @@ export function TransportContainerWorkspacePage() {
     () => buildContainerWorkspaceRows(containers, progressQuery.data, trips),
     [containers, progressQuery.data, trips]
   )
-  const tripIds = useMemo(
-    () => rows.map((row) => row.trip?.trip_id).filter((id): id is number => Boolean(id)),
-    [rows]
-  )
-  const { podsByTripId } = useTransportPodsForTrips(tripIds, canViewPod)
+  const { data: orderPods = [] } = useTransportPodsForOrder(orderId, canViewPod && orderId > 0)
 
   const seaContainer = isSeaContainerCargo(shipment, order ?? null, workItemQuery.data)
   const cargoKnown = Boolean(
@@ -193,7 +189,7 @@ export function TransportContainerWorkspacePage() {
               key={row.shipment_container_id}
               orderId={order.id}
               row={row}
-              pod={findWorkspacePod(podsByTripId, row.trip?.trip_id, row.shipment_container_id)}
+              pod={findOrderWorkspacePod(orderPods, row.shipment_container_id)}
               onAssign={() =>
                 setAssignTarget({
                   shipmentContainerId: row.shipment_container_id,

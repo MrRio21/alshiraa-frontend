@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Users } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
-import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
@@ -16,6 +15,8 @@ import {
 import { useTransportCarriers } from '../../hooks/useTransportCarriers'
 import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
 import { TransportRowActions } from '../shared/TransportRowActions'
+import { TransportListPageLayout } from '../shared/TransportListPageLayout'
+import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
 import {
   TRANSPORT_DRIVER_TYPE_OPTIONS,
   TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS,
@@ -73,7 +74,7 @@ export function DriversListPage() {
   }
 
   return (
-    <div className="space-y-6 animate-slide-up">
+    <TransportListPageLayout contentClassName="space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800">السائقون</h1>
@@ -221,11 +222,10 @@ export function DriversListPage() {
             </tbody>
           </table>
         </div>
+        {!isLoading && drivers.length > 0 ? (
+          <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
+        ) : null}
       </div>
-
-      {!isLoading && drivers.length > 0 && (
-        <Pagination meta={data?.meta} onPageChange={setPage} />
-      )}
-    </div>
+    </TransportListPageLayout>
   )
 }

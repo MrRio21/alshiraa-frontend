@@ -32,14 +32,9 @@ export function TransportOrderCostBillingCards({
 
   return (
     <Can permission={TRANSPORT_ORDER_PERMISSIONS.costSummary}>
-      <div className="card p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h3 className="font-semibold text-slate-800">ملخص تكلفة النقل</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              التكلفة التشغيلية مستقلة عن جاهزية الفوترة.
-            </p>
-          </div>
+      <div className="rounded-xl border border-slate-200/70 bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h3 className="text-[15px] font-semibold text-slate-800">ملخص تكلفة النقل</h3>
           <Button
             type="button"
             variant="outline"
@@ -47,7 +42,7 @@ export function TransportOrderCostBillingCards({
             disabled={costFetching}
             onClick={() => void refetchCost()}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ml-1 ${costFetching ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`ml-1 h-3.5 w-3.5 ${costFetching ? 'animate-spin' : ''}`} />
             تحديث
           </Button>
         </div>
@@ -56,7 +51,7 @@ export function TransportOrderCostBillingCards({
         ) : costError ? (
           <p className="text-sm text-amber-700">تعذر تحميل ملخص التكلفة</p>
         ) : (
-          <div className="space-y-2 text-sm">
+          <div className="space-y-0 text-sm">
             <Row label="سعر العميل" value={formatTransportMoney(cost?.customer_price, currency)} />
             <Row label="تكلفة الناقل" value={formatTransportMoney(cost?.carrier_cost, currency)} />
             <Row
@@ -77,10 +72,6 @@ export function TransportOrderCostBillingCards({
               value={formatTransportMoney(cost?.margin_before_other_costs, currency)}
               emphasis
             />
-            <p className="text-xs text-slate-500 pt-1">
-              الهامش الموجب لا يعني أن الأمر جاهز للفوترة، واعتماد المصروفات لا يعني صدور فاتورة.
-              القيم كما يعيدها النظام.
-            </p>
           </div>
         )}
       </div>
@@ -100,9 +91,13 @@ function Row({
   emphasis?: boolean
 }) {
   return (
-    <div className="flex justify-between gap-3 border-b border-slate-100 pb-2">
+    <div className="flex min-h-[32px] items-baseline justify-between gap-3 border-b border-slate-100/90 py-1.5 last:border-0">
       <span className={tone === 'warning' ? 'text-amber-800' : 'text-slate-500'}>{label}</span>
-      <span className={`font-medium ${emphasis ? 'text-navy-800' : ''} ${tone === 'warning' ? 'text-amber-800' : ''}`}>
+      <span
+        className={`font-medium ${emphasis ? 'text-navy-800' : ''} ${
+          tone === 'warning' ? 'text-amber-800' : 'text-slate-800'
+        }`}
+      >
         {value}
       </span>
     </div>

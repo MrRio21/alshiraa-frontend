@@ -1,5 +1,5 @@
-import { forwardRef, useEffect, useImperativeHandle } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { forwardRef, useEffect, useImperativeHandle, type FormEvent, type ReactNode } from 'react'
+import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Label } from '@/components/ui/label'
 import {
@@ -7,7 +7,11 @@ import {
   type TransportPodFormInput,
   type TransportPodFormValues,
 } from '../../schemas/transportPod.schema'
-import { podFormToPayload, podToFormDefaults } from '../../utils/transportPod.helpers'
+import {
+  podFormToPayload,
+  podToFormDefaults,
+  type PodFormPrefillContext,
+} from '../../utils/transportPod.helpers'
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import { TRANSPORT_POD_DELIVERY_STATUS_OPTIONS } from '../../constants/transportPod.constants'
 import type { CreateTransportPodPayload, TransportPod } from '../../types/transportPod.type'
@@ -21,16 +25,33 @@ interface TransportPodFormProps {
   pod: TransportPod
   disabled?: boolean
   formId: string
+  prefill?: PodFormPrefillContext
   serverError?: string | null
   serverFieldErrors?: Record<string, string[]> | null
-  onSubmit: (payload: CreateTransportPodPayload) => void
+  onSubmit?: (payload: CreateTransportPodPayload) => void
+  /** Render prop: wrap delivery fields + sidebar inside the same form context. */
+  children?: (deliveryFields: ReactNode) => ReactNode
 }
 
 export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodFormProps>(
   function TransportPodForm(
-    { pod, disabled = false, formId, serverError, serverFieldErrors, onSubmit },
+    {
+      pod,
+      disabled = false,
+      formId,
+      prefill,
+      serverError,
+      serverFieldErrors,
+      onSubmit,
+      children,
+    },
     ref
   ) {
+    const methods = useForm<TransportPodFormInput, unknown, TransportPodFormValues>({
+      resolver: zodResolver(transportPodFormSchema),
+      defaultValues: podToFormDefaults(pod, prefill),
+    })
+
     const {
       register,
       handleSubmit,
@@ -39,10 +60,7 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
       setError,
       getValues,
       formState: { errors },
-    } = useForm<TransportPodFormInput, unknown, TransportPodFormValues>({
-      resolver: zodResolver(transportPodFormSchema),
-      defaultValues: podToFormDefaults(pod),
-    })
+    } = methods
 
     const deliveryStatus = useWatch({ control, name: 'delivery_status' })
     const showShortage = deliveryStatus === 'partial'
@@ -51,8 +69,8 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
     const fieldId = (name: string) => `${formId}-${name}`
 
     useEffect(() => {
-      reset(podToFormDefaults(pod))
-    }, [pod, reset])
+      reset(podToFormDefaults(pod, prefill))
+    }, [pod, prefill, reset])
 
     useEffect(() => {
       if (serverFieldErrors) {
@@ -68,155 +86,137 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
       },
     }))
 
-    return (
-      <form
-        id={formId}
-        onSubmit={handleSubmit((values) => onSubmit(podFormToPayload(values)))}
-        className="space-y-6"
-        noValidate
-      >
-        <fieldset disabled={disabled} className="space-y-6 disabled:opacity-60">
-          <section className="space-y-4">
-            <h3 className="font-medium text-slate-800">بيانات المستلم</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor={fieldId('receiver_name')}>اسم المستلم</Label>
-                <input
-                  id={fieldId('receiver_name')}
-                  className="input"
-                  {...register('receiver_name')}
-                />
-                {errors.receiver_name && (
-                  <p className="text-sm text-red-500">{errors.receiver_name.message}</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor={fieldId('receiver_phone')}>هاتف المستلم</Label>
-                <input
-                  id={fieldId('receiver_phone')}
-                  className="input"
-                  dir="ltr"
-                  {...register('receiver_phone')}
-                />
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor={fieldId('receiver_job_title')}>المسمى الوظيفي</Label>
-                <input
-                  id={fieldId('receiver_job_title')}
-                  className="input"
-                  {...register('receiver_job_title')}
-                />
-              </div>
-            </div>
-          </section>
+    const submitHandler = onSubmit
+      ? handleSubmit((values) => onSubmit(podFormToPayload(values)))
+      : (event: FormEvent) => event.preventDefault()
 
-          <section className="space-y-4">
-            <div>
-              <h3 className="font-medium text-slate-800">بيانات التسليم</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                حالة التسليم هنا تصف الشحنة عند التسليم، وليست حالة الرحلة.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor={fieldId('delivered_at')}>وقت التسليم</Label>
+    const deliveryFields = (
+      <fieldset disabled={disabled} className="space-y-3 disabled:opacity-60">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="space-y-1">
+            <Label htmlFor={fieldId('delivered_at')} className="text-xs text-slate-600">
+              وقت التسليم
+            </Label>
+            <input
+              id={fieldId('delivered_at')}
+              type="datetime-local"
+              className="input h-9"
+              {...register('delivered_at')}
+            />
+            {errors.delivered_at && (
+              <p className="text-xs text-red-500">{errors.delivered_at.message}</p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={fieldId('delivery_status')} className="text-xs text-slate-600">
+              حالة التسليم
+            </Label>
+            <select
+              id={fieldId('delivery_status')}
+              className={`${selectClassName} h-9`}
+              {...register('delivery_status')}
+            >
+              {TRANSPORT_POD_DELIVERY_STATUS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            {errors.delivery_status && (
+              <p className="text-xs text-red-500">{errors.delivery_status.message}</p>
+            )}
+          </div>
+        </div>
+
+        {(showShortage || showDamaged) && (
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {showShortage && (
+              <div className="space-y-1">
+                <Label htmlFor={fieldId('shortage_quantity')} className="text-xs text-slate-600">
+                  كمية النقص
+                </Label>
                 <input
-                  id={fieldId('delivered_at')}
-                  type="datetime-local"
-                  className="input"
-                  {...register('delivered_at')}
+                  id={fieldId('shortage_quantity')}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="input h-9"
+                  {...register('shortage_quantity', nullableNumber)}
                 />
-                {errors.delivered_at && (
-                  <p className="text-sm text-red-500">{errors.delivered_at.message}</p>
+                {errors.shortage_quantity && (
+                  <p className="text-xs text-red-500">{errors.shortage_quantity.message}</p>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor={fieldId('delivery_status')}>حالة التسليم</Label>
-                <select
-                  id={fieldId('delivery_status')}
-                  className={selectClassName}
-                  {...register('delivery_status')}
-                >
-                  {TRANSPORT_POD_DELIVERY_STATUS_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                {errors.delivery_status && (
-                  <p className="text-sm text-red-500">{errors.delivery_status.message}</p>
+            )}
+            {showDamaged && (
+              <div className="space-y-1">
+                <Label htmlFor={fieldId('damaged_quantity')} className="text-xs text-slate-600">
+                  الكمية التالفة
+                </Label>
+                <input
+                  id={fieldId('damaged_quantity')}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="input h-9"
+                  {...register('damaged_quantity', nullableNumber)}
+                />
+                {errors.damaged_quantity && (
+                  <p className="text-xs text-red-500">{errors.damaged_quantity.message}</p>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor={fieldId('delivered_quantity')}>الكمية المسلّمة</Label>
+            )}
+            {deliveryStatus === 'partial' && (
+              <div className="space-y-1">
+                <Label htmlFor={fieldId('delivered_quantity')} className="text-xs text-slate-600">
+                  الكمية المسلّمة
+                </Label>
                 <input
                   id={fieldId('delivered_quantity')}
                   type="number"
                   step="0.01"
                   min="0"
-                  className="input"
+                  className="input h-9"
                   {...register('delivered_quantity', nullableNumber)}
                 />
-                {errors.delivered_quantity && (
-                  <p className="text-sm text-red-500">{errors.delivered_quantity.message}</p>
-                )}
               </div>
-              {showShortage && (
-                <div className="space-y-2">
-                  <Label htmlFor={fieldId('shortage_quantity')}>كمية النقص</Label>
-                  <input
-                    id={fieldId('shortage_quantity')}
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    className="input"
-                    {...register('shortage_quantity', nullableNumber)}
-                  />
-                  {errors.shortage_quantity && (
-                    <p className="text-sm text-red-500">{errors.shortage_quantity.message}</p>
-                  )}
-                </div>
-              )}
-              {showDamaged && (
-                <div className="space-y-2">
-                  <Label htmlFor={fieldId('damaged_quantity')}>الكمية التالفة</Label>
-                  <input
-                    id={fieldId('damaged_quantity')}
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    className="input"
-                    {...register('damaged_quantity', nullableNumber)}
-                  />
-                  {errors.damaged_quantity && (
-                    <p className="text-sm text-red-500">{errors.damaged_quantity.message}</p>
-                  )}
-                </div>
-              )}
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor={fieldId('notes')}>ملاحظات</Label>
-                <textarea
-                  id={fieldId('notes')}
-                  className="input min-h-[80px]"
-                  {...register('notes')}
-                />
-                {showNotesHint && (
-                  <p className="text-xs text-slate-500">
-                    {deliveryStatus === 'rejected'
-                      ? 'ملاحظات سبب الرفض مطلوبة عند الاعتماد.'
-                      : 'التسليم الجزئي يتطلب كمية نقص أو ملاحظات عند الاعتماد.'}
-                  </p>
-                )}
-                {errors.notes && <p className="text-sm text-red-500">{errors.notes.message}</p>}
-              </div>
-            </div>
-          </section>
-        </fieldset>
+            )}
+          </div>
+        )}
+
+        <div className="space-y-1">
+          <Label htmlFor={fieldId('notes')} className="text-xs text-slate-600">
+            ملاحظات التسليم
+          </Label>
+          <textarea
+            id={fieldId('notes')}
+            className="input min-h-[56px] py-2"
+            placeholder="اختياري"
+            rows={2}
+            {...register('notes')}
+          />
+          {showNotesHint && (
+            <p className="text-[11px] text-slate-500">
+              {deliveryStatus === 'rejected'
+                ? 'ملاحظات سبب الرفض مطلوبة عند إثبات التسليم.'
+                : 'التسليم الجزئي يتطلب كمية نقص أو ملاحظات.'}
+            </p>
+          )}
+          {errors.notes && <p className="text-xs text-red-500">{errors.notes.message}</p>}
+        </div>
 
         {serverError && (
-          <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{serverError}</p>
+          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{serverError}</p>
         )}
-      </form>
+      </fieldset>
+    )
+
+    return (
+      <FormProvider {...methods}>
+        <form id={formId} onSubmit={submitHandler} className="contents" noValidate>
+          {children ? children(deliveryFields) : deliveryFields}
+        </form>
+      </FormProvider>
     )
   }
 )

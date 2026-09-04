@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Loader2, Save, X } from 'lucide-react'
+import { CalendarClock, Loader2, Save, X } from 'lucide-react'
 import { getValidationErrors } from '@/lib/axios'
 import { Can } from '@/components/shared/Can'
 import { TRANSPORT_WORK_QUEUE_PERMISSIONS } from '../../constants/transportWorkQueue.constants'
@@ -57,22 +57,15 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
   }
 
   return (
-    <div className="min-w-0">
-      <p className="text-[11px] font-medium text-slate-500">موعد الخروج المتوقع</p>
-      <Can
-        permission={TRANSPORT_WORK_QUEUE_PERMISSIONS.setExpectedDeparture}
-        fallback={
-          <p className="mt-0.5 text-sm font-semibold text-slate-800">
-            {display ?? 'لم يتم تحديد الموعد'}
-          </p>
-        }
-      >
+    <Can permission={TRANSPORT_WORK_QUEUE_PERMISSIONS.setExpectedDeparture} fallback={null}>
+      <div className="flex min-w-0 flex-col items-end gap-0.5">
+        <p className="text-[11px] font-medium text-slate-500">موعد الخروج المتوقع</p>
         {editing ? (
-          <div className="mt-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-wrap items-center justify-end gap-1">
               <input
                 type="datetime-local"
-                className="input max-w-[200px] py-1 text-sm"
+                className="input max-w-[11.5rem] py-1 text-xs"
                 dir="ltr"
                 value={draft}
                 disabled={isPending}
@@ -87,12 +80,7 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
                 {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 حفظ
               </button>
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
-                disabled={isPending}
-                onClick={cancelEdit}
-              >
+              <button type="button" className="btn-ghost btn-sm" disabled={isPending} onClick={cancelEdit}>
                 إلغاء
               </button>
               {saved && (
@@ -106,36 +94,22 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
                   }}
                 >
                   <X className="h-3.5 w-3.5" />
-                  مسح
                 </button>
               )}
             </div>
-          </div>
-        ) : display ? (
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <p className="text-sm font-semibold text-slate-800">{display}</p>
-            <button
-              type="button"
-              className="text-xs font-medium text-[#1B4F9C] hover:underline"
-              onClick={beginEdit}
-            >
-              تعديل
-            </button>
+            {fieldError && <p className="text-xs text-red-600">{fieldError}</p>}
           </div>
         ) : (
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <p className="text-sm text-slate-400">لم يتم تحديد الموعد</p>
-            <button
-              type="button"
-              className="text-xs font-medium text-[#1B4F9C] hover:underline"
-              onClick={beginEdit}
-            >
-              تحديد الموعد
-            </button>
-          </div>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+            onClick={beginEdit}
+          >
+            <CalendarClock className="h-3.5 w-3.5 text-[#1B4F9C]" />
+            {display ?? 'تحديد موعد خروج'}
+          </button>
         )}
-      </Can>
-      {fieldError && <p className="mt-1 text-xs text-red-600">{fieldError}</p>}
-    </div>
+      </div>
+    </Can>
   )
 }

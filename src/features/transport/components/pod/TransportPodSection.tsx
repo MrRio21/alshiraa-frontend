@@ -1,40 +1,46 @@
-import { useRef, useState } from 'react'
-import { Loader2, Plus, Save, ShieldCheck } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { CheckCircle2, ChevronDown, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { useAuthStore } from '@/store/authStore'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import {
-  getTransportPodRecordStatusLabel,
-  getTransportPodRecordStatusVariant,
+  getPodDeliveryStatusLabel,
   TRANSPORT_POD_PERMISSIONS,
 } from '../../constants/transportPod.constants'
-import { getTransportTripStatusLabel, TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
+import {
+  getTransportTripStatusLabel,
+  getTransportTripStatusVariant,
+  TRANSPORT_TRIP_PERMISSIONS,
+} from '../../constants/transportTrip.constants'
 import { useTransportTripContainers } from '../../hooks/useTransportTrips'
 import {
   useCreateTransportPod,
   useFinalizeTransportPod,
   useTransportPod,
   useTransportPods,
-  useUpdateTransportPod,
 } from '../../hooks/useTransportPod'
 import {
-  firstValidationMessage,
   findPodForContainer,
+  firstValidationMessage,
+  hasSignedPod,
   historicalTripLevelPods,
   isPodDraft,
   isPodFinalized,
   isPodLocked,
+  type PodFormPrefillContext,
 } from '../../utils/transportPod.helpers'
+import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { tripAllowsPodFinalize } from '../../utils/transportTrip.helpers'
 import type { CreateTransportPodPayload, TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import type { TransportTripContainer } from '../../types/transportTripContainer.type'
 import { TransportPodAttachments } from './TransportPodAttachments'
-import { TransportPodDetails } from './TransportPodDetails'
 import { TransportPodForm, type TransportPodFormHandle } from './TransportPodForm'
-import { PodPdfActions } from './PodPdfActions'
+import { PodPrintableSection } from './PodPrintableSection'
+import { PodSignedSection } from './PodSignedSection'
+import { PodReceiverSidebar } from './PodReceiverSidebar'
 
 interface TransportPodSectionProps {
   trip: TransportTrip
@@ -55,6 +61,8 @@ function buildDraftCreatePayload(trip: TransportTrip): CreateTransportPodPayload
   const receiverPhone = trip.delivery?.receiver_phone?.trim()
   if (receiverName) payload.receiver_name = receiverName
   if (receiverPhone) payload.receiver_phone = receiverPhone
+  if (trip.delivered_at) payload.delivered_at = trip.delivered_at
+  payload.delivery_status = 'delivered'
   return payload
 }
 
@@ -74,8 +82,18 @@ function tripTransactionNumber(trip: TransportTrip): string | null {
   )
 }
 
-function tripOrderNumber(trip: TransportTrip): string | null {
-  return trip.transport_order?.order_number?.trim() || null
+function tripBlNumber(trip: TransportTrip): string | null {
+  return trip.transport_order?.shipment?.bl_number?.trim() || null
+}
+
+function buildPrefill(trip: TransportTrip): PodFormPrefillContext {
+  return {
+    tripDeliveredAt: trip.delivered_at,
+    orderReceiverName: trip.delivery?.receiver_name,
+    orderReceiverPhone: trip.delivery?.receiver_phone,
+    deliveryReceiverName: trip.delivery?.receiver_name,
+    deliveryReceiverPhone: trip.delivery?.receiver_phone,
+  }
 }
 
 function resolveSeaContainers(
@@ -113,45 +131,161 @@ function resolveSeaContainers(
   return [...map.values()]
 }
 
-function FactCell({
-  label,
-  value,
-  dir,
+function PodIdentityHeader({
+  trip,
+  containerLabel,
 }: {
-  label: string
-  value: string
-  dir?: 'ltr' | 'rtl'
+  trip: TransportTrip
+  containerLabel?: string | null
 }) {
+  const txn = tripTransactionNumber(trip)
+  const bl = tripBlNumber(trip)
+  const client = tripClientName(trip)
+  const statusLabel = trip.status_label || getTransportTripStatusLabel(trip.status)
+
   return (
-    <div className="min-w-0 px-3 py-2.5">
-      <p className="text-[11px] font-medium leading-none text-slate-500">{label}</p>
-      <p
-        className={`mt-1.5 truncate text-sm font-semibold text-slate-900 ${dir === 'ltr' ? 'font-mono' : ''}`}
-        dir={dir}
-        title={value}
-      >
-        {value}
-      </p>
+    <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
+      <div className="min-w-0 space-y-0.5">
+        {containerLabel ? (
+          <h2 className="text-[15px] font-semibold text-slate-900">
+            الحاوية{' '}
+            <span className="font-mono tracking-wide" dir="ltr">
+              {containerLabel}
+            </span>
+          </h2>
+        ) : (
+          <h2 className="text-[15px] font-semibold text-slate-900">إثبات التسليم</h2>
+        )}
+        {(txn || bl || client) && (
+          <p className="truncate text-[13px] text-slate-500">
+            {txn ? (
+              <span dir="ltr" className="font-mono [unicode-bidi:isolate]">
+                {txn}
+              </span>
+            ) : null}
+            {bl ? (
+              <>
+                {txn ? ' · ' : null}
+                B/L{' '}
+                <span dir="ltr" className="font-mono [unicode-bidi:isolate]">
+                  {bl}
+                </span>
+              </>
+            ) : null}
+            {client ? (
+              <>
+                {txn || bl ? ' · ' : null}
+                {client}
+              </>
+            ) : null}
+          </p>
+        )}
+        <p className="font-mono text-[11px] text-slate-400" dir="ltr">
+          {trip.trip_number}
+        </p>
+      </div>
+      <StatusBadge variant={getTransportTripStatusVariant(trip.status)} label={statusLabel} />
     </div>
   )
 }
 
-function PodContextFacts({ trip }: { trip: TransportTrip }) {
-  const facts = [
-    { label: 'رقم الرحلة', value: trip.trip_number || '—', dir: 'ltr' as const },
-    { label: 'أمر النقل', value: tripOrderNumber(trip) || String(trip.transport_order_id || '—'), dir: 'ltr' as const },
-    { label: 'رقم المعاملة', value: tripTransactionNumber(trip) || '—', dir: 'ltr' as const },
-    { label: 'العميل', value: tripClientName(trip) || '—' },
-  ]
+function LegacyExtras({
+  tripId,
+  orderId,
+  shipmentContainerId,
+  pod,
+}: {
+  tripId: number
+  orderId: number
+  shipmentContainerId?: number | null
+  pod: TransportPod
+}) {
+  const [open, setOpen] = useState(false)
 
   return (
-    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-4">
-      {facts.map((fact) => (
-        <div key={fact.label} className="min-w-0 bg-white">
-          <FactCell label={fact.label} value={fact.value} dir={fact.dir} />
+    <div className="border-t border-slate-100">
+      <button
+        type="button"
+        className="flex h-12 w-full items-center justify-between px-4 text-sm text-slate-500 hover:text-slate-700"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span>خيارات إضافية</span>
+        <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="border-t border-slate-100 px-4 pb-3 pt-2">
+          <Can permission={TRANSPORT_POD_PERMISSIONS.show}>
+            <TransportPodAttachments
+              tripId={tripId}
+              orderId={orderId}
+              shipmentContainerId={shipmentContainerId}
+              pod={pod}
+            />
+          </Can>
         </div>
-      ))}
+      )}
     </div>
+  )
+}
+
+function FinalizedBody({
+  pod,
+  trip,
+  orderId,
+  shipmentContainerId,
+}: {
+  pod: TransportPod
+  trip: TransportTrip
+  orderId: number
+  shipmentContainerId?: number | null
+}) {
+  const summaryLine = [
+    pod.receiver_name || null,
+    pod.delivered_at ? formatTransportDateTime(pod.delivered_at) : null,
+    getPodDeliveryStatusLabel(pod.delivery_status, pod.delivery_status_label),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <>
+      <div className="border-t border-slate-100 px-4 py-3">
+        <div className="flex items-center gap-2 text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <p className="text-sm font-semibold">تم إثبات التسليم</p>
+        </div>
+        {summaryLine ? <p className="mt-1.5 text-sm text-slate-700">{summaryLine}</p> : null}
+        <p className="mt-1 text-xs text-slate-500">
+          النسخة الموقعة: {hasSignedPod(pod) ? 'مرفوعة' : 'غير مرفوعة'}
+        </p>
+      </div>
+      <div className="border-t border-slate-100">
+        <PodPrintableSection
+          pod={pod}
+          orderId={orderId}
+          tripId={trip.id}
+          shipmentContainerId={shipmentContainerId}
+          minimal
+        />
+      </div>
+      {hasSignedPod(pod) && (
+        <div className="border-t border-slate-100">
+          <PodSignedSection
+            pod={pod}
+            tripId={trip.id}
+            orderId={orderId}
+            shipmentContainerId={shipmentContainerId}
+            viewOnlyWhenPresent
+          />
+        </div>
+      )}
+      <LegacyExtras
+        tripId={trip.id}
+        orderId={orderId}
+        shipmentContainerId={shipmentContainerId}
+        pod={pod}
+      />
+    </>
   )
 }
 
@@ -162,9 +296,9 @@ export function TransportPodSection({
 }: TransportPodSectionProps) {
   if (trip.status === 'cancelled') {
     return (
-      <div className="card p-6 space-y-2">
-        <h2 className="font-semibold text-slate-800">إثبات التسليم</h2>
-        <p className="text-sm text-slate-500">لا يمكن إنشاء إثبات تسليم لرحلة ملغاة.</p>
+      <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
+        <p className="text-sm font-semibold text-slate-800">إثبات التسليم</p>
+        <p className="mt-1 text-sm text-slate-500">لا يمكن إثبات التسليم لرحلة ملغاة.</p>
       </div>
     )
   }
@@ -179,35 +313,33 @@ export function TransportPodSection({
 function SeaContainerPodList({ trip, enabled }: { trip: TransportTrip; enabled: boolean }) {
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const canViewContainers = hasPermission(TRANSPORT_TRIP_PERMISSIONS.containersIndex)
-  const containersQuery = useTransportTripContainers(
-    trip.id,
-    enabled && canViewContainers
-  )
+  const containersQuery = useTransportTripContainers(trip.id, enabled && canViewContainers)
   const podsQuery = useTransportPods(trip.id, enabled)
   const pods = podsQuery.data ?? []
   const containers = resolveSeaContainers(containersQuery.data, trip, pods)
   const historical = historicalTripLevelPods(pods, true)
-  const isLoading = (containersQuery.isLoading && canViewContainers && !containersQuery.error) || podsQuery.isLoading
+  const isLoading =
+    (containersQuery.isLoading && canViewContainers && !containersQuery.error) || podsQuery.isLoading
   const error = podsQuery.error
 
   if (isLoading) {
     return (
-      <div className="card p-6 flex items-center justify-center min-h-[160px]">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
+      <div className="flex h-24 items-center justify-center rounded-md border border-slate-200 bg-white">
+        <Loader2 className="h-5 w-5 animate-spin text-navy-700" />
       </div>
     )
   }
 
   if (error) {
     return (
-      <div className="card p-6 space-y-2">
-        <h2 className="font-semibold text-slate-800">إثبات التسليم</h2>
-        <p className="text-sm text-red-500">تعذر تحميل إثباتات التسليم</p>
-        <p className="text-xs text-slate-500">{getErrorMessage(error)}</p>
+      <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
+        <p className="text-sm text-red-600">تعذر تحميل إثباتات التسليم</p>
+        <p className="mt-1 text-xs text-slate-500">{getErrorMessage(error)}</p>
         <Button
           type="button"
           variant="outline"
           size="sm"
+          className="mt-2"
           onClick={() => {
             void podsQuery.refetch()
             if (canViewContainers) void containersQuery.refetch()
@@ -219,139 +351,58 @@ function SeaContainerPodList({ trip, enabled }: { trip: TransportTrip; enabled: 
     )
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="card space-y-3 p-4">
-        <div>
-          <h2 className="font-semibold text-slate-800">إثبات التسليم حسب الحاوية</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            لكل حاوية في هذه الرحلة إثبات تسليم مستقل. لا يتم دمج الحاويات في إثبات واحد.
-          </p>
-        </div>
-        <PodContextFacts trip={trip} />
+  if (containers.length === 0) {
+    return (
+      <div className="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
+        لا توجد حاويات مرفقة بهذه الرحلة بعد.
       </div>
+    )
+  }
 
-      {containers.length === 0 ? (
-        <div className="card p-6 text-sm text-slate-500">
-          لا توجد حاويات مرفقة بهذه الرحلة بعد. يمكن إنشاء إثبات تسليم لكل حاوية بعد إرفاقها.
-        </div>
-      ) : (
-        containers.map((container) => (
-          <ContainerPodCard
-            key={container.shipment_container_id}
-            trip={trip}
-            container={container}
-            pod={findPodForContainer(pods, container.shipment_container_id)}
-          />
-        ))
-      )}
-
+  return (
+    <div className="space-y-3">
+      {containers.map((container) => (
+        <TransportPodWorkspace
+          key={container.shipment_container_id}
+          trip={trip}
+          pod={findPodForContainer(pods, container.shipment_container_id)}
+          shipmentContainerId={container.shipment_container_id}
+          formId={`trip-${trip.id}-pod-${container.shipment_container_id}`}
+          containerLabel={
+            container.container_number?.trim() || `#${container.shipment_container_id}`
+          }
+        />
+      ))}
       {historical.map((pod) => (
-        <div key={pod.id} className="card overflow-hidden">
-          <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-semibold text-slate-800">إثبات تسليم تاريخي على مستوى الرحلة</h2>
-              <StatusBadge variant="neutral" label="بدون حاوية" />
-              <span className="text-sm font-mono text-slate-600" dir="ltr">
-                {pod.pod_number}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              سجل سابق بـ shipment_container_id فارغ. العمل الحالي للبحر يتم على إثبات كل حاوية.
-            </p>
-          </div>
-          <div className="p-6">
-            <TransportPodDetails pod={pod} />
-          </div>
-        </div>
+        <p key={pod.id} className="px-1 text-xs text-slate-400">
+          سجل تاريخي بدون حاوية —{' '}
+          <span className="font-mono" dir="ltr">
+            {pod.pod_number}
+          </span>
+        </p>
       ))}
     </div>
   )
 }
 
-function ContainerPodCard({
-  trip,
-  container,
-  pod,
-}: {
-  trip: TransportTrip
-  container: SeaPodContainer
-  pod: TransportPod | null
-}) {
-  const containerLabel =
-    container.container_number?.trim() || `#${container.shipment_container_id}`
-  const sizeType = [container.container_size, container.container_type].filter(Boolean).join(' · ')
-
-  return (
-    <div className="card overflow-hidden">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium text-slate-500">الحاوية</p>
-          <h2
-            className="mt-1 truncate font-mono text-base font-semibold text-slate-900"
-            dir="ltr"
-            title={containerLabel}
-          >
-            {containerLabel}
-          </h2>
-          {sizeType ? <p className="mt-0.5 text-xs text-slate-500">{sizeType}</p> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {pod ? (
-            <>
-              <StatusBadge
-                variant={getTransportPodRecordStatusVariant(pod.status)}
-                label={pod.status_label || getTransportPodRecordStatusLabel(pod.status)}
-              />
-              {pod.pdf_ready ? (
-                <StatusBadge variant="info" label="PDF جاهز" />
-              ) : (
-                <StatusBadge variant="neutral" label="لا يوجد PDF" />
-              )}
-            </>
-          ) : (
-            <StatusBadge variant="neutral" label="لا يوجد إثبات تسليم" />
-          )}
-        </div>
-      </div>
-      <div className="p-4">
-        <TransportPodWorkspace
-          trip={trip}
-          pod={pod}
-          shipmentContainerId={container.shipment_container_id}
-          formId={`trip-${trip.id}-pod-${container.shipment_container_id}`}
-          showContainerDetails
-        />
-      </div>
-    </div>
-  )
-}
-
 function TripLevelPodWorkspace({ trip, enabled }: { trip: TransportTrip; enabled: boolean }) {
-  const {
-    data: pod,
-    isLoading,
-    error,
-    refetch,
-    isFetched,
-  } = useTransportPod(trip.id, enabled)
+  const { data: pod, isLoading, error, refetch, isFetched } = useTransportPod(trip.id, enabled)
   const podMissing = isFetched && !error && !pod
 
   if (isLoading) {
     return (
-      <div className="card p-6 flex items-center justify-center min-h-[160px]">
-        <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
+      <div className="flex h-24 items-center justify-center rounded-md border border-slate-200 bg-white">
+        <Loader2 className="h-5 w-5 animate-spin text-navy-700" />
       </div>
     )
   }
 
   if (error && !pod) {
     return (
-      <div className="card p-6 space-y-2">
-        <h2 className="font-semibold text-slate-800">إثبات التسليم</h2>
-        <p className="text-sm text-red-500">تعذر تحميل إثبات التسليم</p>
-        <p className="text-xs text-slate-500">{getErrorMessage(error)}</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+      <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
+        <p className="text-sm text-red-600">تعذر تحميل إثبات التسليم</p>
+        <p className="mt-1 text-xs text-slate-500">{getErrorMessage(error)}</p>
+        <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
           إعادة المحاولة
         </Button>
       </div>
@@ -359,43 +410,11 @@ function TripLevelPodWorkspace({ trip, enabled }: { trip: TransportTrip; enabled
   }
 
   return (
-    <div className="card overflow-hidden">
-      <div className="space-y-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <h2 className="font-semibold text-slate-800">إثبات التسليم</h2>
-            {pod?.pod_number ? (
-              <span className="truncate font-mono text-sm text-slate-600" dir="ltr">
-                {pod.pod_number}
-              </span>
-            ) : null}
-          </div>
-          {pod ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <StatusBadge
-                variant={getTransportPodRecordStatusVariant(pod.status)}
-                label={pod.status_label || getTransportPodRecordStatusLabel(pod.status)}
-              />
-              {pod.pdf_ready ? (
-                <StatusBadge variant="info" label="PDF جاهز" />
-              ) : (
-                <StatusBadge variant="neutral" label="لا يوجد PDF" />
-              )}
-            </div>
-          ) : (
-            <StatusBadge variant="neutral" label="لا يوجد إثبات تسليم" />
-          )}
-        </div>
-        <PodContextFacts trip={trip} />
-      </div>
-      <div className="p-4">
-        <TransportPodWorkspace
-          trip={trip}
-          pod={podMissing ? null : pod ?? null}
-          formId={`trip-${trip.id}-pod`}
-        />
-      </div>
-    </div>
+    <TransportPodWorkspace
+      trip={trip}
+      pod={podMissing ? null : pod ?? null}
+      formId={`trip-${trip.id}-pod`}
+    />
   )
 }
 
@@ -404,20 +423,26 @@ export function TransportPodWorkspace({
   pod,
   shipmentContainerId,
   formId,
-  showContainerDetails = false,
+  containerLabel,
 }: {
   trip: TransportTrip
   pod: TransportPod | null
   shipmentContainerId?: number | null
   formId: string
+  containerLabel?: string | null
   showContainerDetails?: boolean
 }) {
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null)
   const formRef = useRef<TransportPodFormHandle>(null)
+  const hasPermission = useAuthStore((s) => s.hasPermission)
   const { mutate: createPod, isPending: isCreating } = useCreateTransportPod()
-  const { mutate: updatePod, isPending: isUpdating } = useUpdateTransportPod()
   const { mutate: finalizePod, isPending: isFinalizing } = useFinalizeTransportPod()
+  const orderId = trip.transport_order_id
+  const prefill = useMemo(() => buildPrefill(trip), [trip])
+  const tripReadyForFinalize = tripAllowsPodFinalize(trip.status)
+  const statusLabel = trip.status_label || getTransportTripStatusLabel(trip.status)
+  const canUpdatePod = hasPermission(TRANSPORT_POD_PERMISSIONS.update)
 
   const applyMutationError = (err: unknown, fallback: string) => {
     const fields = getValidationErrors(err)
@@ -427,44 +452,42 @@ export function TransportPodWorkspace({
 
   if (!pod) {
     return (
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-xl text-sm leading-6 text-slate-500">
-            يمكن إنشاء مسودة إثبات التسليم لهذه {shipmentContainerId != null ? 'الحاوية' : 'الرحلة'}.
-            المسودة لا تعني أن الشحنة تم تسليمها.
-          </p>
-          <Can permission={TRANSPORT_POD_PERMISSIONS.store}>
-            <Button
-              type="button"
-              className="shrink-0"
-              disabled={isCreating}
-              onClick={() => {
-                setFormError(null)
-                createPod(
-                  {
-                    tripId: trip.id,
-                    orderId: trip.transport_order_id,
-                    shipmentContainerId,
-                    data: buildDraftCreatePayload(trip),
-                  },
-                  {
-                    onError: (err) => applyMutationError(err, 'فشل إنشاء إثبات التسليم'),
-                  }
-                )
-              }}
-            >
-              {isCreating ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
-              ) : (
-                <Plus className="h-4 w-4 ml-2" />
-              )}
-              إنشاء إثبات تسليم
-            </Button>
-          </Can>
+      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+        <PodIdentityHeader trip={trip} containerLabel={containerLabel} />
+        <div className="border-t border-slate-100 lg:grid lg:grid-cols-[minmax(0,1fr)_13.5rem]">
+          <div className="px-4 py-3">
+            <p className="text-sm text-slate-500">
+              قالب إثبات التسليم غير متوفر بعد. يمكن تجهيزه عند الحاجة.
+            </p>
+            <Can permission={TRANSPORT_POD_PERMISSIONS.store}>
+              <Button
+                type="button"
+                size="sm"
+                className="mt-2"
+                disabled={isCreating}
+                onClick={() => {
+                  setFormError(null)
+                  createPod(
+                    {
+                      tripId: trip.id,
+                      orderId,
+                      shipmentContainerId,
+                      data: buildDraftCreatePayload(trip),
+                    },
+                    {
+                      onError: (err) => applyMutationError(err, 'فشل إنشاء إثبات التسليم'),
+                    }
+                  )
+                }}
+              >
+                {isCreating ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : null}
+                تجهيز إثبات التسليم
+              </Button>
+            </Can>
+            {formError && <p className="mt-2 text-sm text-red-600">{formError}</p>}
+          </div>
+          <PodReceiverSidebar trip={trip} pod={null} />
         </div>
-        {formError && (
-          <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{formError}</p>
-        )}
       </div>
     )
   }
@@ -472,140 +495,155 @@ export function TransportPodWorkspace({
   const locked = isPodLocked(pod)
   const draft = isPodDraft(pod)
   const finalized = isPodFinalized(pod)
-  const tripReadyForFinalize = tripAllowsPodFinalize(trip.status)
-  const showFinalize = draft
-  const finalizeDisabled = !tripReadyForFinalize
-  const finalizeDisabledReason = finalizeDisabled
-    ? `لا يمكن اعتماد إثبات التسليم قبل تسليم الرحلة أو إكمالها. حالة الرحلة الحالية: ${
-        trip.status_label || getTransportTripStatusLabel(trip.status)
-      }.`
-    : null
+  const canEditReceiver = tripReadyForFinalize && !locked && draft && canUpdatePod
 
-  const handleSave = (payload: CreateTransportPodPayload) => {
-    setFormError(null)
-    setFieldErrors(null)
-    updatePod(
-      {
-        tripId: trip.id,
-        orderId: trip.transport_order_id,
-        shipmentContainerId,
-        data: payload,
-      },
-      {
-        onError: (err) => applyMutationError(err, 'فشل تحديث إثبات التسليم'),
-      }
+  if (finalized) {
+    return (
+      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+        <PodIdentityHeader trip={trip} containerLabel={containerLabel} />
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_13.5rem]">
+          <div className="min-w-0">
+            <FinalizedBody
+              pod={pod}
+              trip={trip}
+              orderId={orderId}
+              shipmentContainerId={shipmentContainerId}
+            />
+          </div>
+          <PodReceiverSidebar trip={trip} pod={pod} />
+        </div>
+      </div>
     )
   }
 
   const handleFinalize = () => {
-    if (finalizeDisabled) return
+    if (!tripReadyForFinalize || locked) return
     setFormError(null)
     setFieldErrors(null)
     const payload = formRef.current?.getPayload() ?? {}
     finalizePod(
       {
         tripId: trip.id,
-        orderId: trip.transport_order_id,
+        orderId,
         shipmentContainerId,
         data: payload,
       },
       {
-        onError: (err) => applyMutationError(err, 'فشل اعتماد إثبات التسليم'),
+        onError: (err) => applyMutationError(err, 'فشل إثبات التسليم'),
       }
     )
   }
 
   return (
-    <div className="space-y-6">
-      {draft && (
-        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-3 py-2">
-          هذه مسودة. حفظ البيانات لا يغيّر حالة الرحلة ولا يعني أن الشحنة تم تسليمها.
-        </p>
-      )}
-      {finalized && (
-        <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-md px-3 py-2">
-          تم اعتماد إثبات التسليم للفوترة. يبقى قابلاً للتعديل، وتوليد PDF لا يقفله.
-        </p>
-      )}
+    <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+      <PodIdentityHeader trip={trip} containerLabel={containerLabel} />
 
-      <Can
-        permission={TRANSPORT_POD_PERMISSIONS.update}
-        fallback={<TransportPodDetails pod={pod} showContainer={showContainerDetails} />}
-      >
-        {locked ? (
-          <TransportPodDetails pod={pod} showContainer={showContainerDetails} />
-        ) : (
-          <>
-            <TransportPodForm
-              ref={formRef}
-              pod={pod}
-              formId={formId}
-              disabled={false}
-              serverError={formError}
-              serverFieldErrors={fieldErrors}
-              onSubmit={handleSave}
-            />
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" form={formId} disabled={isUpdating}>
-                {isUpdating ? (
-                  <Loader2 className="h-4 w-4 animate-spin ml-2" />
-                ) : (
-                  <Save className="h-4 w-4 ml-2" />
-                )}
-                حفظ البيانات
-              </Button>
-            </div>
-          </>
-        )}
-      </Can>
-
-      {showFinalize && (
-        <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
-          <div className="rounded-md border border-slate-200 p-4 space-y-3">
-            <h3 className="font-medium text-slate-800 flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-navy-700" />
-              اعتماد إثبات التسليم
-            </h3>
-            <p className="text-sm text-slate-500">
-              الاعتماد يعني اكتمال توثيق التسليم لجاهزية الفوترة. لا يعني أن السجل لن يمكن تعديله
-              لاحقاً.
-            </p>
-            {finalizeDisabledReason && (
-              <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-3 py-2">
-                {finalizeDisabledReason}
-              </p>
-            )}
-            <Button
-              type="button"
-              disabled={finalizeDisabled || isFinalizing || locked}
-              onClick={handleFinalize}
-            >
-              {isFinalizing ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
-              ) : (
-                <ShieldCheck className="h-4 w-4 ml-2" />
-              )}
-              اعتماد إثبات التسليم
-            </Button>
-          </div>
-        </Can>
-      )}
-
-      <Can permission={TRANSPORT_POD_PERMISSIONS.show}>
-        <TransportPodAttachments
-          tripId={trip.id}
-          orderId={trip.transport_order_id}
-          shipmentContainerId={shipmentContainerId}
+      {canEditReceiver ? (
+        <TransportPodForm
+          ref={formRef}
           pod={pod}
-        />
-      </Can>
+          formId={formId}
+          prefill={prefill}
+          serverError={formError}
+          serverFieldErrors={fieldErrors}
+        >
+          {(deliveryFields) => (
+            <div className="border-t border-slate-100 lg:grid lg:grid-cols-[minmax(0,1fr)_13.5rem]">
+              <div className="min-w-0">
+                <PodPrintableSection
+                  pod={pod}
+                  orderId={orderId}
+                  tripId={trip.id}
+                  shipmentContainerId={shipmentContainerId}
+                />
 
-      <PodPdfActions
-        pod={pod}
-        trip={trip}
-        orderId={trip.transport_order_id}
-        shipmentContainerId={shipmentContainerId}
-      />
+                <div className="border-t border-slate-100 px-4 py-3">
+                  <h3 className="text-sm font-semibold text-slate-900">إثبات التسليم</h3>
+                  <div className="mt-2.5 space-y-3">
+                    <Can
+                      permission={TRANSPORT_POD_PERMISSIONS.update}
+                      fallback={
+                        <p className="text-sm text-slate-500">ليست لديك صلاحية إثبات التسليم.</p>
+                      }
+                    >
+                      {deliveryFields}
+                    </Can>
+                    <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
+                      <div className="flex justify-end">
+                        <Button type="button" disabled={isFinalizing} onClick={handleFinalize}>
+                          {isFinalizing ? (
+                            <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+                          ) : null}
+                          إثبات التسليم
+                        </Button>
+                      </div>
+                    </Can>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100">
+                  <PodSignedSection
+                    pod={pod}
+                    tripId={trip.id}
+                    orderId={orderId}
+                    shipmentContainerId={shipmentContainerId}
+                  />
+                </div>
+
+                <LegacyExtras
+                  tripId={trip.id}
+                  orderId={orderId}
+                  shipmentContainerId={shipmentContainerId}
+                  pod={pod}
+                />
+              </div>
+              <PodReceiverSidebar trip={trip} pod={pod} editable formId={formId} />
+            </div>
+          )}
+        </TransportPodForm>
+      ) : (
+        <div className="border-t border-slate-100 lg:grid lg:grid-cols-[minmax(0,1fr)_13.5rem]">
+          <div className="min-w-0">
+            <PodPrintableSection
+              pod={pod}
+              orderId={orderId}
+              tripId={trip.id}
+              shipmentContainerId={shipmentContainerId}
+            />
+
+            <div className="border-t border-slate-100 px-4 py-3">
+              <h3 className="text-sm font-semibold text-slate-900">إثبات التسليم</h3>
+              {!tripReadyForFinalize ? (
+                <div className="mt-1.5 space-y-1">
+                  <p className="text-sm text-slate-600">
+                    سيصبح إثبات التسليم متاحًا بعد تسجيل &quot;تم التسليم&quot;.
+                  </p>
+                  <p className="text-xs text-slate-400">الحالة الحالية: {statusLabel}</p>
+                </div>
+              ) : (
+                <p className="mt-1.5 text-sm text-slate-500">هذا السجل غير قابل للتعديل حالياً.</p>
+              )}
+            </div>
+
+            <div className="border-t border-slate-100">
+              <PodSignedSection
+                pod={pod}
+                tripId={trip.id}
+                orderId={orderId}
+                shipmentContainerId={shipmentContainerId}
+              />
+            </div>
+
+            <LegacyExtras
+              tripId={trip.id}
+              orderId={orderId}
+              shipmentContainerId={shipmentContainerId}
+              pod={pod}
+            />
+          </div>
+          <PodReceiverSidebar trip={trip} pod={pod} />
+        </div>
+      )}
     </div>
   )
 }

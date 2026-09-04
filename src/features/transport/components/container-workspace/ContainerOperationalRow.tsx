@@ -2,7 +2,7 @@ import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Can } from '@/components/shared/Can'
 import { cn } from '@/lib/utils'
-import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
+import { TRANSPORT_TRIP_PERMISSIONS, TRIP_MISSING_DELIVERY_PROOF_WARNING } from '../../constants/transportTrip.constants'
 import {
   buildWorkspaceTrip,
   containerNumberLabel,
@@ -16,6 +16,7 @@ import {
   type ContainerWorkspaceRow,
 } from '../../utils/containerWorkspace.helpers'
 import { isTripAssignmentEditable } from '../../utils/transportTrip.helpers'
+import { isPodFinalized } from '../../utils/transportPod.helpers'
 import { ContainerExecutionControl } from './ContainerExecutionControl'
 import type { TransportPod } from '../../types/transportPod.type'
 import { ContainerPodCell } from './ContainerPodCell'
@@ -78,6 +79,11 @@ export function ContainerOperationalRow({
             <LtrValue>{containerNumberLabel(row)}</LtrValue>
           </p>
           {sizeType ? <p className="text-[11px] leading-4 text-slate-500">{sizeType}</p> : null}
+          {tone === 'completed' && (!pod || !isPodFinalized(pod)) ? (
+            <p className="mt-0.5 text-[10px] font-medium text-amber-700">
+              {TRIP_MISSING_DELIVERY_PROOF_WARNING}
+            </p>
+          ) : null}
         </div>
 
         <div className="order-2 flex items-center gap-1.5 lg:col-start-3 lg:row-start-1">
@@ -103,7 +109,7 @@ export function ContainerOperationalRow({
         </div>
 
         <div className="order-4 min-w-0 lg:col-start-4 lg:row-start-1">
-          <ContainerPodCell trip={trip} pod={pod} onOpen={onOpenPod} />
+          <ContainerPodCell orderId={orderId} trip={trip} pod={pod} onOpen={onOpenPod} />
         </div>
 
         <div className="order-5 min-w-0 lg:col-start-5 lg:row-start-1 lg:justify-self-end">
@@ -121,7 +127,7 @@ export function ContainerOperationalRow({
             </Can>
           ) : (
             <div className="flex flex-col items-stretch gap-1.5 lg:items-end">
-              {trip ? <ContainerExecutionControl trip={trip} /> : null}
+              {trip ? <ContainerExecutionControl trip={trip} pod={pod} /> : null}
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
                 {trip && assignmentEditable && (
                   <Can permission={TRANSPORT_TRIP_PERMISSIONS.assign}>

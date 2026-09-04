@@ -14,7 +14,10 @@ import {
   useTransportOrderCostSummary,
 } from '@/features/transport/hooks/useTransportOrders'
 import { TransportOrderStatusBadge } from '@/features/transport/components/orders/TransportOrderStatusBadge'
-import { formatTransportMoney } from '@/features/transport/utils/transportOrder.helpers'
+import {
+  canEditTransportOrderCustomerPrice,
+  formatTransportMoney,
+} from '@/features/transport/utils/transportOrder.helpers'
 import {
   CLIENT_INVOICE_PERMISSIONS,
   getClientInvoiceStatusLabel,
@@ -24,6 +27,7 @@ import { useFinanceTransportInvoiceAccess } from '../hooks/useFinanceTransportIn
 import { useTransportOrderClientInvoices } from '../hooks/useClientInvoices'
 import { formatFinancePartyName, formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { TransportInvoicePermissionGap } from './TransportInvoicePermissionGap'
+import { TransportOrderCustomerPriceAction } from '@/features/transport/components/orders/EditTransportOrderCustomerPriceDialog'
 import { IssueTransportInvoiceDialog } from './IssueTransportInvoiceDialog'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
 
@@ -138,10 +142,21 @@ export function TransportInvoiceOrderPage() {
           {subClientLabel && subClientLabel !== '—' ? (
             <Field label="العميل الفرعي" value={subClientLabel} />
           ) : null}
-          <Field
-            label="سعر العميل"
-            value={formatTransportMoney(order.customer_price, order.currency_code)}
-          />
+          <div>
+            <dt className="text-slate-500">سعر العميل</dt>
+            <dd className="mt-1 flex items-center gap-2 flex-wrap">
+              <span className="font-medium text-slate-800">
+                {formatTransportMoney(order.customer_price, order.currency_code)}
+              </span>
+              <TransportOrderCustomerPriceAction order={order} compact />
+            </dd>
+            {!canEditTransportOrderCustomerPrice(order.status) &&
+            (order.customer_price == null || order.customer_price === '') ? (
+              <p className="mt-1 text-xs text-slate-500">
+                يُحدَّد سعر العميل عند إنشاء الأمر أو تعديله وهو في حالة مسودة/جاهز. بعد بدء التنفيذ لا يقبل النظام التعديل.
+              </p>
+            ) : null}
+          </div>
           <div>
             <dt className="text-slate-500">حالة الأمر</dt>
             <dd className="mt-1">

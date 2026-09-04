@@ -12,11 +12,11 @@ import {
   getContainerOperationalStatusLabel,
   getContainerOperationalTone,
   workspacePodState,
-  workspacePodStateLabel,
   type ContainerOperationalTone,
 } from './containerWorkspace.helpers'
 import { formatTransportCityName, formatPlanningLocationName } from './transportOrder.helpers'
-import { isSeaContainerCargo } from './transportTrip.helpers'
+import { isSeaContainerCargo, hasFinalizedDeliveryProof } from './transportTrip.helpers'
+import { isPodFinalized } from './transportPod.helpers'
 import {
   getTransportTripStatusLabel,
   toActiveTripFlowStatus,
@@ -41,7 +41,15 @@ export interface TripHistoryGroup {
 export interface HistorySummary {
   unitLabel: string
   parts: string[]
+  total: number
+  completedCount: number
+  deliveredCount: number
+  activeCount: number
+  pendingCount: number
+  cancelledCount: number
 }
+
+export type HistoryModeTone = 'sea' | 'air' | 'land' | 'bulk' | 'neutral'
 
 /** Sea child row: one Order Container, optionally enriched by container-progress. */
 export interface HistorySeaRow {
@@ -82,6 +90,87 @@ const HISTORY_CARGO_FORM_LABELS: Record<string, string> = {
   land_cargo: 'بري',
 }
 
+function asHistoryRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function readHistoryString(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+  return null
+}
+
+/** Normalize mode/form tokens from trip list payloads (EN / AR / loose nesting). */
+export function normalizeHistoryModeToken(value?: string | null): string | null {
+  if (!value) return null
+  const raw = value.trim().toLowerCase()
+  if (!raw) return null
+  if (raw === 'sea' || raw === 'بحري' || raw === 'marine') return 'sea'
+  if (raw === 'air' || raw === 'جوي' || raw === 'aviation') return 'air'
+  if (raw === 'land' || raw === 'بري' || raw === 'road') return 'land'
+  return raw
+}
+
+export function normalizeHistoryCargoFormToken(value?: string | null): string | null {
+  if (!value) return null
+  const raw = value.trim().toLowerCase()
+  if (!raw) return null
+  if (raw === 'container' || raw === 'حاويات' || raw === 'containers') return 'container'
+  if (raw === 'bulk' || raw === 'فرط' || raw === 'سائب') return 'bulk'
+  if (raw === 'general_cargo' || raw === 'بضاعة عامة' || raw === 'general') return 'general_cargo'
+  if (raw === 'air_cargo' || raw === 'شحن جوي') return 'air_cargo'
+  if (raw === 'land_cargo' || raw === 'شحن بري') return 'land_cargo'
+  return raw
+}
+
+/** Presentation read of mode/form from whatever the trip list already returned. */
+export function historyModeFormFromTrip(trip: TransportTrip): {
+  mode: string | null
+  form: string | null
+  seaContainer: boolean
+} {
+  const order = trip.transport_order ?? null
+  const shipment = order?.shipment ?? null
+  const orderRec = asHistoryRecord(order)
+  const shipmentRec = asHistoryRecord(shipment)
+
+  const mode = normalizeHistoryModeToken(
+    readHistoryString(
+      shipment?.shipment_mode,
+      shipmentRec?.shipment_mode,
+      shipmentRec?.mode,
+      orderRec?.shipment_mode
+    )
+  )
+  const form = normalizeHistoryCargoFormToken(
+    readHistoryString(
+      shipment?.cargo_form,
+      shipmentRec?.cargo_form,
+      shipmentRec?.form,
+      orderRec?.cargo_form
+    )
+  )
+  const hasTripContainers =
+    (trip.containers_count ?? 0) > 0 || (trip.containers?.length ?? 0) > 0
+  const seaContainer =
+    isSeaContainerCargo(
+      mode || form
+        ? {
+            shipment_mode: (mode ?? undefined) as never,
+            cargo_form: (form ?? undefined) as never,
+          }
+        : null,
+      order
+    ) ||
+    (mode === 'sea' && form === 'container') ||
+    (hasTripContainers && mode !== 'air' && mode !== 'land' && form !== 'bulk')
+
+  return { mode, form, seaContainer }
+}
+
 export function groupTripsByTransaction(trips: TransportTrip[]): TripHistoryGroup[] {
   const groups = new Map<string, TripHistoryGroup>()
 
@@ -95,6 +184,7 @@ export function groupTripsByTransaction(trips: TransportTrip[]): TripHistoryGrou
       : transaction
         ? `txn:${transaction}`
         : `order:${trip.transport_order_id}`
+    const modeForm = historyModeFormFromTrip(trip)
 
     const existing = groups.get(key)
     if (existing) {
@@ -119,14 +209,14 @@ export function groupTripsByTransaction(trips: TransportTrip[]): TripHistoryGrou
         existing.pickupLabel = existing.pickupLabel || route.pickup
         existing.deliveryLabel = existing.deliveryLabel || route.delivery
       }
-      if (!existing.shipmentMode && shipment?.shipment_mode) {
-        existing.shipmentMode = shipment.shipment_mode
+      if (!existing.shipmentMode && modeForm.mode) {
+        existing.shipmentMode = modeForm.mode
       }
-      if (!existing.cargoForm && shipment?.cargo_form) {
-        existing.cargoForm = shipment.cargo_form
+      if (!existing.cargoForm && modeForm.form) {
+        existing.cargoForm = modeForm.form
       }
       if (!existing.seaContainer) {
-        existing.seaContainer = isSeaContainerCargo(null, null, shipment)
+        existing.seaContainer = modeForm.seaContainer
       }
       continue
     }
@@ -139,9 +229,9 @@ export function groupTripsByTransaction(trips: TransportTrip[]): TripHistoryGrou
       clientName: historyClientName(trip),
       blNumber: shipment?.bl_number?.trim() || null,
       bayanNumber: shipment?.bayan_number?.trim() || null,
-      shipmentMode: shipment?.shipment_mode ?? null,
-      cargoForm: shipment?.cargo_form ?? null,
-      seaContainer: isSeaContainerCargo(null, null, shipment),
+      shipmentMode: modeForm.mode,
+      cargoForm: modeForm.form,
+      seaContainer: modeForm.seaContainer,
       trips: [trip],
       pickupLabel: historyRouteParts(trip).pickup,
       deliveryLabel: historyRouteParts(trip).delivery,
@@ -185,20 +275,59 @@ export function historyRouteLabel(trip: TransportTrip): string | null {
   return `${pickup} → ${delivery}`
 }
 
-export function historyModeLabel(mode?: string | null, cargoForm?: string | null): string | null {
-  if (mode === 'air' || cargoForm === 'air_cargo') return 'جوي'
-  if (mode === 'sea' && cargoForm === 'container') return 'بحري · حاويات'
-  if (mode === 'sea' && cargoForm === 'bulk') return 'بحري · فرط'
-  if (cargoForm === 'general_cargo') return 'بضاعة عامة'
-  if (cargoForm === 'bulk') return 'بحري · فرط'
-  if (cargoForm === 'container' && mode === 'sea') return 'بحري · حاويات'
+export function historyModeLabel(
+  mode?: string | null,
+  cargoForm?: string | null,
+  options?: { seaContainer?: boolean }
+): string | null {
+  const normalizedMode = normalizeHistoryModeToken(mode)
+  const normalizedForm = normalizeHistoryCargoFormToken(cargoForm)
 
-  const modeText = mode ? (SHIPMENT_MODE_LABELS[mode as ShipmentMode] ?? null) : null
-  const formText = cargoForm
-    ? (HISTORY_CARGO_FORM_LABELS[cargoForm] ?? CARGO_FORM_LABELS[cargoForm as CargoForm] ?? cargoForm)
+  if (normalizedMode === 'air' || normalizedForm === 'air_cargo') return 'جوي · بضائع عامة'
+  if (normalizedMode === 'sea' && normalizedForm === 'container') return 'بحري · حاويات'
+  if (normalizedMode === 'sea' && normalizedForm === 'bulk') return 'بحري · فرط'
+  if (normalizedMode === 'land' || normalizedForm === 'land_cargo') return 'بري'
+  if (normalizedForm === 'general_cargo') return 'بضائع عامة'
+  if (normalizedForm === 'bulk') return 'بحري · فرط'
+  if (options?.seaContainer || (normalizedForm === 'container' && normalizedMode === 'sea')) {
+    return 'بحري · حاويات'
+  }
+  if (normalizedForm === 'container') return 'بحري · حاويات'
+
+  const modeText = normalizedMode
+    ? (SHIPMENT_MODE_LABELS[normalizedMode as ShipmentMode] ?? null)
+    : null
+  const formText = normalizedForm
+    ? (HISTORY_CARGO_FORM_LABELS[normalizedForm] ??
+      CARGO_FORM_LABELS[normalizedForm as CargoForm] ??
+      normalizedForm)
     : null
   if (modeText && formText && formText !== modeText) return `${modeText} · ${formText}`
   return modeText || formText || null
+}
+
+/** Presentation-only tone for compact mode badges. */
+export function historyModeTone(
+  mode?: string | null,
+  cargoForm?: string | null,
+  options?: { seaContainer?: boolean }
+): HistoryModeTone {
+  const normalizedMode = normalizeHistoryModeToken(mode)
+  const normalizedForm = normalizeHistoryCargoFormToken(cargoForm)
+
+  if (normalizedMode === 'air' || normalizedForm === 'air_cargo') return 'air'
+  if (normalizedMode === 'sea' && normalizedForm === 'bulk') return 'bulk'
+  if (normalizedForm === 'bulk') return 'bulk'
+  if (normalizedMode === 'land' || normalizedForm === 'land_cargo') return 'land'
+  if (
+    options?.seaContainer ||
+    (normalizedMode === 'sea' && normalizedForm === 'container') ||
+    normalizedForm === 'container'
+  ) {
+    return 'sea'
+  }
+  if (normalizedMode === 'sea') return 'sea'
+  return 'neutral'
 }
 
 export function historyDriverName(trip?: TransportTrip | null, fallbackName?: string | null): string {
@@ -354,15 +483,32 @@ export function seaParentSummary(rows: HistorySeaRow[]): HistorySummary | null {
     counts.set(tone, (counts.get(tone) ?? 0) + 1)
   }
 
+  const completedCount = counts.get('completed') ?? 0
+  const deliveredCount = counts.get('delivered') ?? 0
+  const activeCount = (counts.get('transit') ?? 0) + (counts.get('heading') ?? 0)
+  const pendingCount = (counts.get('planned') ?? 0) + (counts.get('unplanned') ?? 0)
+  const cancelledCount = counts.get('cancelled') ?? 0
+
   return {
     unitLabel: formatArabicCount(rows.length, 'حاوية', 'حاويتان', 'حاويات'),
-    parts: PARENT_TONE_ORDER.filter((tone) => (counts.get(tone) ?? 0) > 0).map(
-      (tone) => `${counts.get(tone)} ${PARENT_TONE_LABEL[tone]}`
-    ),
+    parts: PARENT_TONE_ORDER.filter((tone) => (counts.get(tone) ?? 0) > 0).map((tone) => {
+      const count = counts.get(tone) ?? 0
+      if (tone === 'unplanned') return `${count} غير مخططة`
+      return `${count} ${PARENT_TONE_LABEL[tone]}`
+    }),
+    total: rows.length,
+    completedCount,
+    deliveredCount,
+    activeCount,
+    pendingCount,
+    cancelledCount,
   }
 }
 
-export function tripParentSummary(trips: TransportTrip[]): HistorySummary {
+export function tripParentSummary(
+  trips: TransportTrip[],
+  options?: { cargoForm?: string | null; shipmentMode?: string | null }
+): HistorySummary {
   const counts = new Map<string, number>()
   for (const trip of trips) {
     const label = historyTripStatusLabel(trip.status, trip.status_label)
@@ -385,10 +531,70 @@ export function tripParentSummary(trips: TransportTrip[]): HistorySummary {
     if (preferred.includes(label)) continue
     parts.push(`${count} ${compactTripStatusLabel(label)}`)
   }
+
+  const completedCount = counts.get('اكتمل النقل') ?? 0
+  const deliveredCount = counts.get('تم التسليم') ?? 0
+  const activeCount =
+    (counts.get('الشحنة في الطريق') ?? 0) + (counts.get('جاري التوجه للاستلام') ?? 0)
+  const pendingCount = counts.get('مخطط لها') ?? 0
+  const cancelledCount = counts.get('ملغاة') ?? 0
+
   return {
-    unitLabel: formatArabicCount(trips.length, 'رحلة', 'رحلتان', 'رحلات'),
+    unitLabel: historyNonContainerUnitLabel(trips.length, options?.cargoForm, options?.shipmentMode),
     parts,
+    total: trips.length,
+    completedCount,
+    deliveredCount,
+    activeCount,
+    pendingCount,
+    cancelledCount,
   }
+}
+
+/** Human unit copy for air / land / general cargo parent rows. */
+function historyNonContainerUnitLabel(
+  count: number,
+  cargoForm?: string | null,
+  shipmentMode?: string | null
+): string {
+  const form = normalizeHistoryCargoFormToken(cargoForm)
+  const mode = normalizeHistoryModeToken(shipmentMode)
+  if (mode === 'air' || form === 'air_cargo' || form === 'general_cargo') {
+    return count <= 1 ? 'بضائع عامة' : formatArabicCount(count, 'وحدة', 'وحدتان', 'وحدات')
+  }
+  return formatArabicCount(count, 'وحدة', 'وحدتان', 'وحدات')
+}
+
+/** Compact progress line for parent registry columns. */
+export function historyProgressText(summary: HistorySummary): string {
+  if (summary.total <= 0) return '—'
+  if (summary.completedCount === summary.total) {
+    return `${summary.completedCount} / ${summary.total} مكتملة`
+  }
+  if (summary.parts.length > 0) return summary.parts.join(' · ')
+  return `${summary.completedCount} / ${summary.total}`
+}
+
+/** One concise high-level status derived from existing summary counts. */
+export function historyParentStatusText(summary: HistorySummary): string {
+  const {
+    total,
+    completedCount,
+    deliveredCount,
+    activeCount,
+    pendingCount,
+    cancelledCount,
+  } = summary
+  if (total <= 0) return '—'
+  if (cancelledCount === total) return 'ملغاة'
+  if (completedCount === total) return 'مكتملة'
+  if (completedCount + deliveredCount === total && deliveredCount > 0) return 'تم التسليم'
+  if (activeCount > 0 && completedCount === 0 && deliveredCount === 0 && pendingCount === 0) {
+    return 'في الطريق'
+  }
+  if (activeCount > 0 || deliveredCount > 0 || completedCount > 0) return 'قيد التشغيل'
+  if (pendingCount === total || pendingCount > 0) return 'مضافة'
+  return 'مضافة'
 }
 
 export function historyTripStatusLabel(
@@ -409,9 +615,53 @@ export function historyContainerStatusLabel(
 }
 
 export function historyPodLabel(pod: TransportPod | null | undefined, hasTrip = true): string {
-  if (!hasTrip) return 'لا يوجد POD'
-  if (pod) return workspacePodStateLabel(workspacePodState(pod))
-  return 'لا يوجد POD'
+  if (!hasTrip) return 'لا يوجد'
+  if (!pod) return 'لا يوجد'
+  if (isPodFinalized(pod)) return 'معتمد'
+  const state = workspacePodState(pod)
+  if (state === 'awaiting_proof') return 'بانتظار الإثبات'
+  if (state === 'ready_to_print' || state === 'draft') return 'مسودة'
+  return 'لا يوجد'
+}
+
+export function historyPodVariant(
+  label: string
+): 'success' | 'warning' | 'neutral' {
+  if (label === 'معتمد') return 'success'
+  if (label === 'مسودة' || label === 'بانتظار الإثبات') return 'warning'
+  return 'neutral'
+}
+
+/** Completed trip/container without finalized POD — show beside the container. */
+export function historyNeedsDeliveryProofWarning(
+  tripStatus: string | null | undefined,
+  progressStatus: string | null | undefined,
+  pod: TransportPod | null | undefined
+): boolean {
+  const completed =
+    tripStatus === 'completed' ||
+    progressStatus === 'completed'
+  if (!completed) return false
+  return !pod || !isPodFinalized(pod)
+}
+
+/** List-level: completed trip still missing finalized POD (uses trip.pod_status). */
+export function tripNeedsDeliveryProofAttention(
+  trip: Pick<TransportTrip, 'status' | 'pod_required' | 'pod_status'>
+): boolean {
+  if (trip.status !== 'completed') return false
+  return !hasFinalizedDeliveryProof(trip)
+}
+
+export function groupNeedsDeliveryProofAttention(group: TripHistoryGroup): boolean {
+  return group.trips.some(tripNeedsDeliveryProofAttention)
+}
+
+/** Completed tab: every trip completed and every required POD finalized. */
+export function isHistoryGroupDeliverySettled(group: TripHistoryGroup): boolean {
+  if (group.trips.length === 0) return false
+  if (!group.trips.every((trip) => trip.status === 'completed')) return false
+  return !groupNeedsDeliveryProofAttention(group)
 }
 
 function compactTripStatusLabel(label: string): string {

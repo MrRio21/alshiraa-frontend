@@ -18,10 +18,28 @@ export const TRANSPORT_POD_PERMISSIONS = {
   download: 'transport-pod.download',
 } as const
 
+/** Signature / stamp image limits (legacy evidence). */
 export const POD_FILE_LIMITS_LABEL = 'JPEG / PNG / WEBP — حتى 5 ميجابايت'
 export const POD_ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024
 export const POD_ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'] as const
 export const POD_ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const
+
+/** Signed POD scan/photo — matches Backend `transport.pod.signed_*`. */
+export const POD_SIGNED_FILE_LIMITS_LABEL = 'PDF / JPG / JPEG / PNG / WEBP — حتى 10 ميجابايت'
+export const POD_SIGNED_MAX_BYTES = 10 * 1024 * 1024
+export const POD_SIGNED_ALLOWED_EXTENSIONS = [
+  '.pdf',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+] as const
+export const POD_SIGNED_ALLOWED_MIMES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const
 
 export const TRANSPORT_POD_RECORD_STATUS_OPTIONS = [
   { value: 'draft' as const, label: 'مسودة' },
@@ -29,7 +47,7 @@ export const TRANSPORT_POD_RECORD_STATUS_OPTIONS = [
 ]
 
 export const TRANSPORT_POD_DELIVERY_STATUS_OPTIONS = [
-  { value: 'delivered' as const, label: 'تسليم كامل' },
+  { value: 'delivered' as const, label: 'تم التسليم بالكامل' },
   { value: 'partial' as const, label: 'تسليم جزئي' },
   { value: 'rejected' as const, label: 'مرفوض' },
 ]
@@ -87,7 +105,7 @@ export function getTransportPodDeliveryStatusVariant(
 }
 
 export function getPodPdfStatusLabel(pdfReady: boolean, pdfGenerated: boolean): string {
-  if (pdfReady) return 'PDF جاهز'
-  if (pdfGenerated) return 'PDF قيد التجهيز'
-  return 'لا يوجد PDF'
+  if (pdfReady) return 'جاهز للطباعة'
+  if (pdfGenerated) return 'جاهز للطباعة'
+  return 'جاهز للطباعة'
 }

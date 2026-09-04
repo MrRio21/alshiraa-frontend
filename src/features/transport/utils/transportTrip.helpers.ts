@@ -8,14 +8,17 @@ import {
   TRIP_CARGO_MUTABLE_STATUSES,
   TRIP_EXECUTION_STATUSES,
   TRIP_MISSING_ASSIGNMENT_MESSAGE,
+  TRIP_MISSING_DELIVERY_PROOF_MESSAGE,
   TRIP_POD_DRAFT_STATUSES,
   TRIP_POD_FINALIZE_STATUSES,
   TRIP_TERMINAL_STATUSES,
 } from '../constants/transportTrip.constants'
 import type { TransportOrder } from '../types/transportOrder.type'
+import type { TransportPod } from '../types/transportPod.type'
 import type { TransportTrip, TransportTripStatus } from '../types/transportTrip.type'
 import type { TransportResourceAvailability } from '../types/transportAvailability.type'
 import type { TransportWorkQueueItem } from '../types/transportWorkQueue.type'
+import { isPodFinalized } from './transportPod.helpers'
 
 export function isTripAssignmentEditable(status: TransportTripStatus | string): boolean {
   return TRIP_ASSIGNMENT_EDITABLE_STATUSES.includes(status as TransportTripStatus)
@@ -84,6 +87,48 @@ export function seaContainerExecutionBlocked(
   return isSeaContainerTripIncomplete(trip, seaContainer)
 }
 
+/**
+ * Delivery proof = finalized POD.
+ * Pass `pod` when known (`null` = no POD). Omit to fall back to `trip.pod_status`.
+ */
+export function hasFinalizedDeliveryProof(
+  trip: Pick<TransportTrip, 'pod_required' | 'pod_status'>,
+  pod?: TransportPod | null
+): boolean {
+  if (trip.pod_required === false) return true
+  if (pod !== undefined) return pod != null && isPodFinalized(pod)
+  return trip.pod_status === 'finalized'
+}
+
+/** Sea trip: every linked container POD must be finalized (or trip.pod_status when pods unknown). */
+export function hasSeaTripDeliveryProof(
+  trip: Pick<
+    TransportTrip,
+    'pod_required' | 'pod_status' | 'containers_count' | 'containers'
+  >,
+  pods?: TransportPod[] | null
+): boolean {
+  if (trip.pod_required === false) return true
+  if (pods == null) return trip.pod_status === 'finalized'
+
+  const total = trip.containers_count ?? trip.containers?.length ?? 0
+  const containerPods = pods.filter((row) => row.shipment_container_id != null)
+  if (total > 0) {
+    return containerPods.filter(isPodFinalized).length >= total
+  }
+  if (containerPods.length > 0) {
+    return containerPods.every(isPodFinalized)
+  }
+  return pods.some(isPodFinalized)
+}
+
+export type CanTransitionTripOptions = {
+  /** Single-trip / single-container POD. Prefer over trip.pod_status when loaded. */
+  pod?: TransportPod | null
+  /** When set, overrides pod/trip fields for the completed gate (e.g. sea multi-POD). */
+  deliveryProofReady?: boolean
+}
+
 export function canTransitionTrip(
   trip: Pick<
     TransportTrip,
@@ -95,8 +140,11 @@ export function canTransitionTrip(
     | 'vehicle'
     | 'containers'
     | 'containers_count'
+    | 'pod_required'
+    | 'pod_status'
   >,
-  seaContainer: boolean
+  seaContainer: boolean,
+  options?: CanTransitionTripOptions
 ): { allowed: boolean; next: TransportTripStatus | null; reason: string | null } {
   if (isTripTerminal(trip.status)) {
     return { allowed: false, next: null, reason: null }
@@ -117,6 +165,14 @@ export function canTransitionTrip(
     }
     if (missing.length > 0) {
       return { allowed: false, next, reason: missing.join(' ') }
+    }
+  }
+
+  if (next === 'completed') {
+    const proofReady =
+      options?.deliveryProofReady ?? hasFinalizedDeliveryProof(trip, options?.pod)
+    if (!proofReady) {
+      return { allowed: false, next, reason: TRIP_MISSING_DELIVERY_PROOF_MESSAGE }
     }
   }
 

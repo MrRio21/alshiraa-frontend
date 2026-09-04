@@ -1,58 +1,62 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useQueries } from '@tanstack/react-query'
 import { ClipboardList, MoreHorizontal, Search } from 'lucide-react'
-import { getErrorMessage } from '@/lib/axios'
+import { axiosInstance, getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
-import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
-import { Pagination } from '@/components/shared/Pagination'
-import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { getPaginatedItems } from '@/lib/normalizePagination'
 import { Can } from '@/components/shared/Can'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
-import { useAuthStore } from '@/store/authStore'
-import { useTransportOrders } from '../../hooks/useTransportOrders'
+import { shipmentService } from '@/features/shipments/api/shipmentService'
+import { SHIPMENT_MODE_LABELS } from '@/features/shipments/utils/shipmentLabels'
+import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
 import {
+  TRANSPORT_ORDER_PERMISSIONS,
   TRANSPORT_ORDER_SORT_OPTIONS,
   TRANSPORT_ORDER_STATUS_FILTER_OPTIONS,
 } from '../../constants/transportOrder.constants'
-import { formatTransportCityName } from '../../utils/transportOrder.helpers'
-import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
+import { useTransportOrders } from '../../hooks/useTransportOrders'
+import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
+import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
+import { formatTransportCityName, formatTransportDate } from '../../utils/transportOrder.helpers'
 import type { TransportOrder, TransportOrderListParams, TransportOrderStatus } from '../../types/transportOrder.type'
+import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
+import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
+import { TransportListPageLayout } from '../shared/TransportListPageLayout'
+import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
 
-const TABLE_COLS = 7
+const TABLE_COLS = 10
+const LIST_SORT_OPTIONS = TRANSPORT_ORDER_SORT_OPTIONS.filter((option) => option.value !== 'customer_price')
+const LIST_STATUS_FILTER_OPTIONS = TRANSPORT_ORDER_STATUS_FILTER_OPTIONS.filter(
+  (option) => option.value !== 'completed'
+)
 const FILTER_CONTROL =
-  'h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 shadow-none focus:border-[#1B4F9C] focus:outline-none focus:ring-2 focus:ring-[#1B4F9C]/20'
+  'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-700 shadow-none focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
 const SEARCH_CONTROL =
-  'h-9 w-full rounded-lg border border-slate-300 bg-white py-0 pl-2.5 pr-8 text-sm font-medium text-slate-800 shadow-sm placeholder:font-normal placeholder:text-slate-400 focus:border-[#1B4F9C] focus:outline-none focus:ring-2 focus:ring-[#1B4F9C]/25'
+  'h-8 w-full rounded-md border border-slate-200 bg-white py-0 pl-2.5 pr-8 text-[13px] text-slate-800 shadow-none placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
 
 export function TransportOrdersListPage() {
-  const navigate = useNavigate()
-  const hasPermission = useAuthStore((s) => s.hasPermission)
-  const canCreate = hasPermission('transport-orders.store')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [clientId, setClientId] = useState<number | null>(null)
-  const [shipmentId, setShipmentId] = useState('')
   const [sortBy, setSortBy] = useState('created_at')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
-  const parsedShipmentId = Number(shipmentId)
   const params: TransportOrderListParams = {
     page,
     per_page: 10,
     search: search || undefined,
     status: (status || undefined) as TransportOrderStatus | undefined,
     client_id: clientId ?? undefined,
-    shipment_id: shipmentId && Number.isFinite(parsedShipmentId) && parsedShipmentId > 0
-      ? parsedShipmentId
-      : undefined,
     sort_by: sortBy,
     sort_dir: sortDir,
   }
 
   const { data, isLoading, error } = useTransportOrders(params)
-  const orders = getPaginatedItems(data)
-  const total = getTotalCount(data)
+  const orders = getPaginatedItems(data).filter((order) => order.status !== 'completed')
+  const extrasByShipmentId = useOrderShipmentTransportFields(orders)
+  const hasFilters = Boolean(search || status || clientId)
 
   if (error) {
     return (
@@ -64,26 +68,26 @@ export function TransportOrdersListPage() {
   }
 
   return (
-    <div className="animate-slide-up space-y-3">
-      <div className="flex items-center justify-between gap-3">
+    <TransportListPageLayout>
+      <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold leading-tight text-slate-900">أوامر النقل</h1>
-          <p className="mt-0.5 text-xs text-slate-500">{formatOrdersCount(total)}</p>
+          <h1 className="text-[17px] font-semibold leading-tight text-slate-900">أوامر النقل</h1>
+          <p className="mt-0.5 text-[12px] text-slate-500">سجل أوامر النقل حسب المعاملة</p>
         </div>
-        <Can permission="transport-orders.store">
-          <Link to="/transport/work-queue" className="btn-primary btn-sm">
+        <Can permission={TRANSPORT_ORDER_PERMISSIONS.store}>
+          <Link to="/transport/work-queue" className="btn-primary btn-sm shrink-0">
             <ClipboardList className="h-3.5 w-3.5" />
             إنشاء من قائمة العمل
           </Link>
         </Can>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
-        <div className="relative min-w-[220px] flex-1 basis-[240px] max-w-xl">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-2">
+        <div className="relative min-w-[240px] flex-1 basis-[280px]">
           <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             className={SEARCH_CONTROL}
-            placeholder="بحث برقم الأمر أو المعاملة..."
+            placeholder="البحث برقم المعاملة أو أمر النقل..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -92,20 +96,21 @@ export function TransportOrdersListPage() {
           />
         </div>
         <select
-          className={cn(FILTER_CONTROL, 'w-[132px]')}
+          className={cn(FILTER_CONTROL, 'w-[118px]')}
           value={status}
           onChange={(e) => {
             setStatus(e.target.value)
             setPage(1)
           }}
+          aria-label="الحالة"
         >
-          {TRANSPORT_ORDER_STATUS_FILTER_OPTIONS.map((f) => (
+          {LIST_STATUS_FILTER_OPTIONS.map((f) => (
             <option key={f.value} value={f.value}>
               {f.label}
             </option>
           ))}
         </select>
-        <div className="w-[168px]">
+        <div className="w-[156px]">
           <ClientSelect
             value={clientId}
             onChange={(id) => {
@@ -117,95 +122,91 @@ export function TransportOrdersListPage() {
             className={cn(FILTER_CONTROL, 'w-full')}
           />
         </div>
-        <input
-          className={cn(FILTER_CONTROL, 'w-[140px]')}
-          placeholder="رقم المعاملة"
-          value={shipmentId}
-          onChange={(e) => {
-            setShipmentId(e.target.value)
-            setPage(1)
-          }}
-        />
         <select
-          className={cn(FILTER_CONTROL, 'w-[140px]')}
+          className={cn(FILTER_CONTROL, 'w-[128px]')}
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
+          aria-label="تاريخ الإنشاء / الترتيب"
         >
-          {TRANSPORT_ORDER_SORT_OPTIONS.map((o) => (
+          {LIST_SORT_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
         <select
-          className={cn(FILTER_CONTROL, 'w-[88px]')}
+          className={cn(FILTER_CONTROL, 'w-[84px]')}
           value={sortDir}
           onChange={(e) => setSortDir(e.target.value as 'asc' | 'desc')}
+          aria-label="اتجاه الترتيب"
         >
           <option value="desc">تنازلي</option>
           <option value="asc">تصاعدي</option>
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-md border border-slate-200 bg-white md:overflow-x-auto">
         <div className="md:hidden">
           {isLoading ? (
             <MobileOrdersSkeleton />
           ) : orders.length === 0 ? (
-            <OrdersEmptyState
-              canCreate={canCreate}
-              onGoToWorkQueue={() => navigate('/transport/work-queue')}
-            />
+            <OrdersEmptyState hasFilters={hasFilters} />
           ) : (
             <div className="divide-y divide-slate-100">
               {orders.map((order) => (
                 <MobileOrderCard
                   key={order.id}
                   order={order}
-                  onOpen={() => navigate(`/transport/orders/${order.id}`)}
+                  extra={extraForOrder(order, extrasByShipmentId)}
                 />
               ))}
             </div>
           )}
         </div>
 
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[760px]" dir="rtl">
+        <div className="hidden md:block">
+          <table className="w-full" dir="rtl">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-100/80">
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-slate-600">
+              <tr className="border-b border-slate-200 bg-slate-50/80">
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
+                  رقم المعاملة
+                </th>
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
                   رقم أمر النقل
                 </th>
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-slate-600">
-                  رقم المعاملة / الشحنة
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
+                  رقم البوليصة
                 </th>
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-slate-600">
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
                   العميل
                 </th>
-                <th className="px-3 py-2.5 text-right text-xs font-semibold text-slate-600">
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
+                  نوع النقل
+                </th>
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
+                  عدد الحاويات
+                </th>
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
                   المسار
                 </th>
-                <th className="w-[108px] px-3 py-2.5 text-right text-xs font-semibold text-slate-600">
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
                   الحالة
                 </th>
-                <th className="w-[96px] px-3 py-2.5 text-right text-xs font-semibold text-slate-600">
-                  السعر
+                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
+                  تاريخ الإنشاء
                 </th>
-                <th className="w-12 px-2 py-2.5 text-center text-xs font-semibold text-slate-600">
-                  <span className="sr-only">إجراءات</span>
+                <th className="px-2 py-2 text-left text-[11px] font-semibold tracking-wide text-slate-500">
+                  الإجراء
                 </th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={TABLE_COLS - 1} />
+                <OrdersTableSkeleton />
               ) : orders.length === 0 ? (
                 <tr>
                   <td colSpan={TABLE_COLS}>
-                    <OrdersEmptyState
-                      canCreate={canCreate}
-                      onGoToWorkQueue={() => navigate('/transport/work-queue')}
-                    />
+                    <OrdersEmptyState hasFilters={hasFilters} />
                   </td>
                 </tr>
               ) : (
@@ -213,69 +214,82 @@ export function TransportOrdersListPage() {
                   <OrderTableRow
                     key={order.id}
                     order={order}
-                    onOpen={() => navigate(`/transport/orders/${order.id}`)}
+                    extra={extraForOrder(order, extrasByShipmentId)}
                   />
                 ))
               )}
             </tbody>
           </table>
         </div>
-
-        {!isLoading && orders.length > 0 && (
-          <div className="border-t border-slate-200 bg-slate-50/70 px-3 py-2">
-            <Pagination meta={data?.meta} onPageChange={setPage} />
-          </div>
-        )}
+        {!isLoading && orders.length > 0 ? (
+          <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
+        ) : null}
       </div>
-    </div>
+    </TransportListPageLayout>
   )
 }
 
 function OrderTableRow({
   order,
-  onOpen,
+  extra,
 }: {
   order: TransportOrder
-  onOpen: () => void
+  extra?: ShipmentTransportFields
 }) {
-  const transaction = getOrderTransactionLabel(order)
+  const blNumber = getOrderBlNumber(order)
+  const clientName = getOrderClientName(order)
   const route = getOrderRouteLabel(order)
-  const clientName = order.client?.name_ar ?? order.client?.name ?? '—'
+  const transportType = getOrderTransportType(order, extra)
+  const containers = getOrderContainerCountLabel(order, extra)
+  const action = getOrderPrimaryAction(order, extra)
 
   return (
-    <tr
-      className="group h-[52px] cursor-pointer border-b border-slate-100 last:border-b-0 transition-colors hover:bg-[#1B4F9C]/[0.04]"
-      onClick={onOpen}
-    >
-      <td className="h-[52px] px-3 align-middle">
-        <Link
-          to={`/transport/orders/${order.id}`}
-          className="inline-block font-mono text-sm font-semibold text-slate-900 underline-offset-2 group-hover:text-[#1B4F9C] group-hover:underline"
-          dir="ltr"
-          onClick={(e) => e.stopPropagation()}
-        >
+    <tr className="group border-b border-slate-100 last:border-b-0 hover:bg-slate-50/80">
+      <td className="h-14 px-3 align-middle text-right">
+        <OrderTransactionLink order={order} />
+      </td>
+      <td className="h-14 px-3 align-middle text-right">
+        <LtrText className="max-w-[10rem] truncate font-mono text-[12px] text-slate-500" title={order.order_number}>
           {order.order_number}
-        </Link>
+        </LtrText>
       </td>
-      <td className="h-[52px] px-3 align-middle">
-        <span className="font-mono text-[13px] text-slate-500" dir="ltr">
-          {transaction}
-        </span>
+      <td className="h-14 px-3 align-middle text-right">
+        {blNumber ? (
+          <LtrText className="max-w-[11rem] truncate text-[12.5px] text-slate-600" title={blNumber}>
+            {blNumber}
+          </LtrText>
+        ) : (
+          <span className="text-[13px] text-slate-300">—</span>
+        )}
       </td>
-      <td className="h-[52px] max-w-[200px] truncate px-3 align-middle text-sm text-slate-700" title={clientName}>
+      <td className="h-14 max-w-[10rem] truncate px-3 align-middle text-[13px] text-slate-700" title={clientName}>
         {clientName}
       </td>
-      <td className="h-[52px] px-3 align-middle">
+      <td className="h-14 px-3 align-middle">
+        <TransportTypeBadge type={transportType} />
+      </td>
+      <td className="h-14 whitespace-nowrap px-3 align-middle text-[13px] tabular-nums text-slate-700">
+        {containers}
+      </td>
+      <td className="h-14 px-3 align-middle">
         <RouteLabel pickup={route.pickup} delivery={route.delivery} />
       </td>
-      <td className="h-[52px] px-3 align-middle">
+      <td className="h-14 px-3 align-middle">
         <TransportOrderStatusBadge status={order.status} label={order.status_label} />
       </td>
-      <td className="h-[52px] px-3 align-middle text-sm tabular-nums text-slate-700">
-        {formatOrderListPrice(order.customer_price, order.currency_code)}
+      <td className="h-14 whitespace-nowrap px-3 align-middle text-[12px] text-slate-500">
+        {formatTransportDate(order.created_at)}
       </td>
-      <td className="h-[52px] px-2 align-middle text-center">
-        <OrderRowActions orderId={order.id} />
+      <td className="h-14 px-2 align-middle">
+        <div className="flex items-center justify-end gap-0.5 whitespace-nowrap">
+          <Link
+            to={action.to}
+            className="inline-flex h-7 items-center rounded-md px-2 text-[12px] font-medium text-slate-700 hover:bg-slate-100"
+          >
+            {action.label}
+          </Link>
+          <OrderRowOverflow order={order} extra={extra} />
+        </div>
       </td>
     </tr>
   )
@@ -283,49 +297,65 @@ function OrderTableRow({
 
 function MobileOrderCard({
   order,
-  onOpen,
+  extra,
 }: {
   order: TransportOrder
-  onOpen: () => void
+  extra?: ShipmentTransportFields
 }) {
-  const transaction = getOrderTransactionLabel(order)
+  const blNumber = getOrderBlNumber(order)
+  const clientName = getOrderClientName(order)
   const route = getOrderRouteLabel(order)
-  const clientName = order.client?.name_ar ?? order.client?.name ?? '—'
+  const transportType = getOrderTransportType(order, extra)
+  const containers = getOrderContainerCountLabel(order, extra)
+  const action = getOrderPrimaryAction(order, extra)
 
   return (
-    <div
-      className="flex cursor-pointer items-start justify-between gap-3 px-3 py-3 hover:bg-slate-50"
-      onClick={onOpen}
-    >
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <Link
-            to={`/transport/orders/${order.id}`}
-            className="truncate font-mono text-sm font-semibold text-slate-900"
-            dir="ltr"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {order.order_number}
-          </Link>
-          <TransportOrderStatusBadge status={order.status} label={order.status_label} />
-        </div>
-        <p className="font-mono text-[13px] text-slate-500" dir="ltr">
-          {transaction}
-        </p>
-        <p className="truncate text-sm text-slate-700">{clientName}</p>
-        <RouteLabel pickup={route.pickup} delivery={route.delivery} />
-        <p className="text-sm tabular-nums text-slate-600">
-          {formatOrderListPrice(order.customer_price, order.currency_code)}
-        </p>
+    <div className="space-y-2 px-3 py-3">
+      <div className="flex items-start justify-between gap-2">
+        <OrderTransactionLink order={order} />
+        <TransportOrderStatusBadge status={order.status} label={order.status_label} />
       </div>
-      <OrderRowActions orderId={order.id} />
+      <LtrText className="truncate font-mono text-[12px] text-slate-500">{order.order_number}</LtrText>
+      {blNumber ? (
+        <LtrText className="truncate text-[12.5px] text-slate-600" title={blNumber}>
+          {blNumber}
+        </LtrText>
+      ) : (
+        <p className="text-[12.5px] text-slate-300">—</p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-700">
+        <span className="truncate">{clientName}</span>
+        <span className="text-slate-300">·</span>
+        <TransportTypeBadge type={transportType} />
+      </div>
+      <p className="text-[13px] tabular-nums text-slate-600">{containers}</p>
+      <RouteLabel pickup={route.pickup} delivery={route.delivery} />
+      <p className="text-[12px] text-slate-500">{formatTransportDate(order.created_at)}</p>
+      <div className="flex items-center justify-between pt-0.5">
+        <Link
+          to={action.to}
+          className="inline-flex h-8 items-center rounded-md border border-slate-200 px-2.5 text-[12px] font-medium text-slate-700"
+        >
+          {action.label}
+        </Link>
+        <OrderRowOverflow order={order} extra={extra} />
+      </div>
     </div>
   )
 }
 
-function OrderRowActions({ orderId }: { orderId: number }) {
+function OrderRowOverflow({
+  order,
+  extra,
+}: {
+  order: TransportOrder
+  extra?: ShipmentTransportFields
+}) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const action = getOrderPrimaryAction(order, extra)
+  const detailsPath = `/transport/orders/${order.id}`
+  const showDetailsItem = action.to !== detailsPath
 
   useEffect(() => {
     if (!open) return
@@ -344,11 +374,11 @@ function OrderRowActions({ orderId }: { orderId: number }) {
   }, [open])
 
   return (
-    <div ref={ref} className="relative" onClick={(e) => e.stopPropagation()}>
+    <div ref={ref} className="relative">
       <button
         type="button"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
-        aria-label="إجراءات أمر النقل"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        aria-label="إجراءات إضافية"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -358,20 +388,22 @@ function OrderRowActions({ orderId }: { orderId: number }) {
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-30 mt-1 min-w-[10.5rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+          className="absolute left-0 top-full z-30 mt-1 min-w-[11rem] rounded-md border border-slate-200 bg-white py-1 shadow-sm"
         >
+          {showDetailsItem && (
+            <Link
+              role="menuitem"
+              to={detailsPath}
+              className="block px-3 py-1.5 text-right text-[13px] text-slate-700 hover:bg-slate-50"
+              onClick={() => setOpen(false)}
+            >
+              تفاصيل أمر النقل
+            </Link>
+          )}
           <Link
             role="menuitem"
-            to={`/transport/orders/${orderId}`}
-            className="block px-3 py-2 text-right text-sm text-slate-700 hover:bg-slate-50"
-            onClick={() => setOpen(false)}
-          >
-            فتح أمر النقل
-          </Link>
-          <Link
-            role="menuitem"
-            to={`/transport/orders/${orderId}`}
-            className="block px-3 py-2 text-right text-sm text-slate-700 hover:bg-slate-50"
+            to={detailsPath}
+            className="block px-3 py-1.5 text-right text-[13px] text-slate-700 hover:bg-slate-50"
             onClick={() => setOpen(false)}
           >
             عرض الرحلات
@@ -382,23 +414,36 @@ function OrderRowActions({ orderId }: { orderId: number }) {
   )
 }
 
-function OrdersEmptyState({
-  canCreate,
-  onGoToWorkQueue,
-}: {
-  canCreate: boolean
-  onGoToWorkQueue: () => void
-}) {
+function OrdersEmptyState({ hasFilters }: { hasFilters: boolean }) {
   return (
-    <div className="px-4 py-10 text-center">
-      <p className="font-semibold text-slate-700">لا توجد أوامر نقل</p>
-      {canCreate && (
-        <button type="button" onClick={onGoToWorkQueue} className="btn-primary btn-sm mt-3">
+    <div className="px-4 py-8 text-center">
+      <p className="text-[13px] font-medium text-slate-600">
+        {hasFilters ? 'لا توجد أوامر نقل مطابقة' : 'لا توجد أوامر نقل'}
+      </p>
+      <Can permission={TRANSPORT_ORDER_PERMISSIONS.store}>
+        <Link to="/transport/work-queue" className="btn-primary btn-sm mt-3">
           <ClipboardList className="h-3.5 w-3.5" />
-          الذهاب إلى قائمة العمل
-        </button>
-      )}
+          إنشاء من قائمة العمل
+        </Link>
+      </Can>
     </div>
+  )
+}
+
+function OrdersTableSkeleton() {
+  const cells = ['', '', '', '', '', '', '', '', '', '']
+  return (
+    <>
+      {Array.from({ length: 8 }).map((_, index) => (
+        <tr key={index} className="border-b border-slate-100">
+          {cells.map((visibility, col) => (
+            <td key={col} className={cn('h-14 px-3 align-middle', visibility)}>
+              <div className="h-3.5 w-[70%] animate-pulse rounded bg-slate-100" />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
   )
 }
 
@@ -407,8 +452,8 @@ function MobileOrdersSkeleton() {
     <div className="divide-y divide-slate-100">
       {Array.from({ length: 6 }).map((_, index) => (
         <div key={index} className="space-y-2 px-3 py-3">
-          <div className="h-4 w-40 animate-pulse rounded bg-slate-100" />
-          <div className="h-3 w-28 animate-pulse rounded bg-slate-100" />
+          <div className="h-4 w-28 animate-pulse rounded bg-slate-100" />
+          <div className="h-3 w-40 animate-pulse rounded bg-slate-100" />
           <div className="h-3 w-48 animate-pulse rounded bg-slate-100" />
         </div>
       ))}
@@ -416,27 +461,81 @@ function MobileOrdersSkeleton() {
   )
 }
 
+function TransportTypeBadge({ type }: { type: OrderTransportType }) {
+  if (!type.label) return <span className="text-[13px] text-slate-300">—</span>
+  return (
+    <span
+      className={cn(
+        'inline-flex max-w-full truncate rounded px-1.5 py-0.5 text-[11px] font-medium',
+        type.toneClass
+      )}
+    >
+      {type.label}
+    </span>
+  )
+}
+
 function RouteLabel({ pickup, delivery }: { pickup: string; delivery: string }) {
   return (
-    <p className="text-sm font-medium leading-5 text-slate-800">
+    <p className="truncate text-[13px] leading-5 text-slate-700" title={`${pickup} → ${delivery}`}>
       <span>{pickup}</span>
-      <span className="mx-1.5 text-slate-400">←</span>
+      <span className="mx-1 text-slate-300">←</span>
       <span>{delivery}</span>
     </p>
   )
 }
 
-function formatOrdersCount(total: number): string {
-  if (total === 1) return 'أمر واحد'
-  return `${total} أوامر`
+function LtrText({
+  children,
+  className,
+  title,
+}: {
+  children: string
+  className?: string
+  title?: string
+}) {
+  return (
+    <span dir="ltr" className={cn('inline-block [unicode-bidi:isolate]', className)} title={title}>
+      {children}
+    </span>
+  )
+}
+
+interface OrderTransportType {
+  label: string | null
+  toneClass: string
+}
+
+function OrderTransactionLink({ order }: { order: TransportOrder }) {
+  const label = getOrderTransactionLabel(order)
+
+  return (
+    <Link
+      to={`/transport/orders/${order.id}`}
+      className="inline-block max-w-[10rem] truncate text-sm font-bold text-[#1B4F9C] hover:underline"
+      title={label}
+    >
+      <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
+        {label}
+      </span>
+    </Link>
+  )
 }
 
 function getOrderTransactionLabel(order: TransportOrder): string {
   return (
     order.shipment?.transaction_number?.trim() ||
     order.shipment?.shipment_number?.trim() ||
-    '—'
+    (order.shipment_id ? `#${order.shipment_id}` : order.shipment?.id ? `#${order.shipment.id}` : '—')
   )
+}
+
+function getOrderBlNumber(order: TransportOrder): string | null {
+  return order.shipment?.bl_number?.trim() || null
+}
+
+function getOrderClientName(order: TransportOrder): string {
+  return order.client?.name_ar?.trim() || order.client?.name?.trim() || '—'
 }
 
 function getOrderRouteLabel(order: TransportOrder): { pickup: string; delivery: string } {
@@ -452,18 +551,277 @@ function getOrderRouteLabel(order: TransportOrder): { pickup: string; delivery: 
   }
 }
 
-function formatOrderListPrice(
-  amount: string | number | null | undefined,
-  currencyCode?: string | null
-): string {
-  if (amount === null || amount === undefined || amount === '') return '—'
-  const numeric = typeof amount === 'number' ? amount : Number.parseFloat(String(amount))
-  if (Number.isNaN(numeric)) return '—'
-  const formatted = numeric.toLocaleString('en-US', {
-    minimumFractionDigits: Number.isInteger(numeric) ? 0 : 2,
-    maximumFractionDigits: 2,
-  })
-  const code = currencyCode?.trim()
-  const suffix = !code || code === 'SAR' ? 'ر.س' : code
-  return `${formatted} ${suffix}`
+function getOrderTransportType(
+  order: TransportOrder,
+  extra?: ShipmentTransportFields
+): OrderTransportType {
+  const mode = resolveTransportMode(order, extra)
+  if (mode === 'air') return { label: 'جوي', toneClass: 'bg-violet-50 text-violet-800' }
+  if (mode === 'land') return { label: 'بري', toneClass: 'bg-teal-50 text-teal-800' }
+  if (mode === 'sea') return { label: 'بحري', toneClass: 'bg-sky-50 text-sky-800' }
+
+  const fallback = mode ? (SHIPMENT_MODE_LABELS[mode as ShipmentMode] ?? null) : null
+  return { label: fallback, toneClass: 'bg-slate-100 text-slate-700' }
 }
+
+interface ShipmentTransportFields {
+  mode: string | null
+  form: string | null
+  containersCount: number | null
+  isContainerCargo: boolean
+}
+
+function extraForOrder(
+  order: TransportOrder,
+  extras: Map<number, ShipmentTransportFields>
+): ShipmentTransportFields | undefined {
+  const shipmentId = orderShipmentId(order)
+  return shipmentId ? extras.get(shipmentId) : undefined
+}
+
+function orderShipmentId(order: TransportOrder): number | null {
+  const id = order.shipment_id ?? order.shipment?.id
+  return id != null && id > 0 ? id : null
+}
+
+function readRecordString(source: unknown, key: string): string | null {
+  if (!source || typeof source !== 'object') return null
+  const value = (source as Record<string, unknown>)[key]
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+function readRecordNumber(source: unknown, key: string): number | null {
+  if (!source || typeof source !== 'object') return null
+  const value = (source as Record<string, unknown>)[key]
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value
+  if (typeof value === 'string' && value.trim()) {
+    const numeric = Number.parseFloat(value)
+    if (Number.isFinite(numeric) && numeric > 0) return numeric
+  }
+  return null
+}
+
+function positiveCount(...candidates: unknown[]): number | null {
+  for (const candidate of candidates) {
+    if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate > 0) {
+      return candidate
+    }
+    if (typeof candidate === 'string' && candidate.trim()) {
+      const numeric = Number.parseFloat(candidate)
+      if (Number.isFinite(numeric) && numeric > 0) return numeric
+    }
+    if (Array.isArray(candidate) && candidate.length > 0) return candidate.length
+  }
+  return null
+}
+
+function localContainerCount(order: TransportOrder): number | null {
+  return positiveCount(
+    order.containers,
+    readRecordNumber(order, 'containers_count'),
+    readRecordNumber(order.shipment, 'containers_count'),
+    readRecordNumber(order.shipment, 'loaded_containers_count')
+  )
+}
+
+function normalizeModeToken(value: string | null | undefined): string | null {
+  if (!value) return null
+  const token = value.trim().toLowerCase()
+  if (token === 'sea' || token === 'بحري') return 'sea'
+  if (token === 'air' || token === 'جوي' || token === 'air_cargo') return 'air'
+  if (token === 'land' || token === 'بري' || token === 'land_cargo') return 'land'
+  return token
+}
+
+function normalizeFormToken(value: string | null | undefined): string | null {
+  if (!value) return null
+  return value.trim().toLowerCase()
+}
+
+function modeFromForm(form: string | null): 'sea' | 'air' | 'land' | null {
+  if (!form) return null
+  if (form === 'air' || form === 'air_cargo' || form === 'جوي') return 'air'
+  if (form === 'land' || form === 'land_cargo' || form === 'بري') return 'land'
+  if (
+    form === 'container' ||
+    form === 'bulk' ||
+    form === 'general_cargo' ||
+    form === 'sea' ||
+    form === 'بحري'
+  ) {
+    return 'sea'
+  }
+  return null
+}
+
+function resolveTransportMode(
+  order: TransportOrder,
+  extra?: ShipmentTransportFields
+): string | null {
+  const mode = normalizeModeToken(
+    extra?.mode ||
+      order.shipment?.shipment_mode ||
+      readRecordString(order, 'shipment_mode')
+  )
+  if (mode === 'sea' || mode === 'air' || mode === 'land') return mode
+
+  const form = normalizeFormToken(
+    extra?.form || order.shipment?.cargo_form || readRecordString(order, 'cargo_form')
+  )
+  const fromForm = modeFromForm(form)
+  if (fromForm) return fromForm
+
+  const category = typeof order.cargo_category === 'string' ? order.cargo_category.trim().toLowerCase() : null
+  if (category === 'mixed_container' || category === 'bulk') return 'sea'
+  if (category === 'packages' && extra?.mode === 'air') return 'air'
+
+  return mode
+}
+
+function isSeaContainerOrder(order: TransportOrder, extra?: ShipmentTransportFields): boolean {
+  if (extra?.isContainerCargo) return true
+  const mode = resolveTransportMode(order, extra)
+  const form = normalizeFormToken(
+    extra?.form || order.shipment?.cargo_form || readRecordString(order, 'cargo_form')
+  )
+  if (mode === 'sea' && form === 'container') return true
+  return isSeaContainerCargo(null, order)
+}
+
+function getOrderContainerCountLabel(order: TransportOrder, extra?: ShipmentTransportFields): string {
+  const mode = resolveTransportMode(order, extra)
+  if (mode === 'air' || mode === 'land') return '—'
+
+  const count = localContainerCount(order) ?? extra?.containersCount ?? null
+  const seaContainer =
+    isSeaContainerOrder(order, extra) || extra?.isContainerCargo === true || mode === 'sea'
+  if (!seaContainer || count == null) return '—'
+  if (count === 1) return '1 حاوية'
+  return `${count} حاويات`
+}
+
+function getOrderPrimaryAction(
+  order: TransportOrder,
+  extra?: ShipmentTransportFields
+): { label: string; to: string } {
+  const seaContainer = isSeaContainerOrder(order, extra)
+  const isActive = order.status !== 'completed' && order.status !== 'cancelled'
+  if (seaContainer && isActive) {
+    return { label: 'فتح التشغيل', to: transportContainerWorkspacePath(order.id) }
+  }
+  return { label: 'عرض التفاصيل', to: `/transport/orders/${order.id}` }
+}
+
+function useOrderShipmentTransportFields(orders: TransportOrder[]): Map<number, ShipmentTransportFields> {
+  const missingIds = Array.from(
+    new Set(
+      orders
+        .map(orderShipmentId)
+        .filter((id): id is number => id != null)
+        .filter((id) => {
+          const order = orders.find((row) => orderShipmentId(row) === id)
+          if (!order) return false
+          const mode = resolveTransportMode(order)
+          if (mode === 'air' || mode === 'land') return false
+          if (localContainerCount(order) != null && mode) return false
+          return true
+        })
+    )
+  )
+
+  const results = useQueries({
+    queries: missingIds.map((shipmentId) => ({
+      queryKey: ['transport-orders-list', 'shipment-transport-fields', shipmentId],
+      queryFn: () => fetchShipmentTransportFields(shipmentId),
+      staleTime: 60_000,
+      retry: false,
+    })),
+  })
+
+  const map = new Map<number, ShipmentTransportFields>()
+  missingIds.forEach((id, index) => {
+    const fields = results[index]?.data
+    if (fields) map.set(id, fields)
+  })
+  return map
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+function unwrapWorkQueueItem(raw: unknown): TransportWorkQueueItem | null {
+  const rec = asRecord(raw)
+  if (!rec) return null
+  if ('cargo' in rec || 'shipment_id' in rec || 'shipment_mode' in rec) {
+    return rec as unknown as TransportWorkQueueItem
+  }
+  return unwrapWorkQueueItem(rec.data)
+}
+
+function fieldsFromWorkQueue(item: TransportWorkQueueItem): ShipmentTransportFields {
+  const cargo = item.cargo
+  return {
+    mode: item.shipment_mode ?? null,
+    form: item.cargo_form ?? null,
+    containersCount: positiveCount(cargo?.containers_count, cargo?.containers),
+    isContainerCargo: Boolean(cargo?.is_container_cargo),
+  }
+}
+
+function fieldsFromShipment(shipment: {
+  shipment_mode?: string | null
+  cargo_form?: string | null
+  containers_count?: number | null
+  loaded_containers_count?: number | null
+  containers?: unknown
+}): ShipmentTransportFields {
+  return {
+    mode: shipment.shipment_mode ?? null,
+    form: shipment.cargo_form ?? null,
+    containersCount: positiveCount(
+      shipment.containers_count,
+      shipment.loaded_containers_count,
+      shipment.containers
+    ),
+    isContainerCargo: shipment.shipment_mode === 'sea' && shipment.cargo_form === 'container',
+  }
+}
+
+function mergeTransportFields(
+  primary?: ShipmentTransportFields | null,
+  fallback?: ShipmentTransportFields | null
+): ShipmentTransportFields {
+  return {
+    mode: primary?.mode || fallback?.mode || null,
+    form: primary?.form || fallback?.form || null,
+    containersCount: primary?.containersCount ?? fallback?.containersCount ?? null,
+    isContainerCargo: Boolean(primary?.isContainerCargo || fallback?.isContainerCargo),
+  }
+}
+
+async function fetchShipmentTransportFields(shipmentId: number): Promise<ShipmentTransportFields> {
+  let fromQueue: ShipmentTransportFields | null = null
+  try {
+    const res = await axiosInstance.get<unknown>(`/transport/work-queue/${shipmentId}`, {
+      skipGlobalErrorHandler: true,
+    })
+    const item = unwrapWorkQueueItem(res.data)
+    if (item) fromQueue = fieldsFromWorkQueue(item)
+  } catch {
+    fromQueue = null
+  }
+
+  if (fromQueue?.mode && fromQueue.containersCount != null) return fromQueue
+
+  try {
+    const shipment = await shipmentService.getById(shipmentId, { skipGlobalErrorHandler: true })
+    return mergeTransportFields(fromQueue, fieldsFromShipment(shipment))
+  } catch {
+    return fromQueue ?? { mode: null, form: null, containersCount: null, isContainerCargo: false }
+  }
+}
+
+

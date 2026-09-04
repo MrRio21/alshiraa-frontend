@@ -8,18 +8,20 @@ import { useTransitionTransportTrip } from '../../hooks/useTransportTrips'
 import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
 import { canTransitionTrip, datetimeLocalToIso, nowDatetimeLocal } from '../../utils/transportTrip.helpers'
 import { getContainerWorkspaceActionLabel } from '../../utils/containerWorkspace.helpers'
+import type { TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 
 interface ContainerExecutionControlProps {
   trip: TransportTrip
+  pod?: TransportPod | null
 }
 
-export function ContainerExecutionControl({ trip }: ContainerExecutionControlProps) {
+export function ContainerExecutionControl({ trip, pod }: ContainerExecutionControlProps) {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canTransition = hasPermission(TRANSPORT_TRIP_PERMISSIONS.transition)
   const { mutate, isPending } = useTransitionTransportTrip()
   const [fieldError, setFieldError] = useState<string | null>(null)
-  const gate = canTransitionTrip(trip, true)
+  const gate = canTransitionTrip(trip, true, { pod })
   const actionLabel = getContainerWorkspaceActionLabel(trip.status)
 
   if (trip.status === 'completed' || trip.status === 'cancelled' || !gate.next) {

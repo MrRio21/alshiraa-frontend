@@ -35,19 +35,90 @@ export function countPodEvidence(
   return Number(Boolean(pod.signature?.url)) + Number(Boolean(pod.stamp?.url))
 }
 
-export function podToFormDefaults(pod: TransportPod): TransportPodFormValues {
+export interface PodFormPrefillContext {
+  tripDeliveredAt?: string | null
+  orderReceiverName?: string | null
+  orderReceiverPhone?: string | null
+  deliveryReceiverName?: string | null
+  deliveryReceiverPhone?: string | null
+}
+
+function firstNonEmpty(...values: Array<string | null | undefined>): string | null {
+  for (const value of values) {
+    const trimmed = value?.trim()
+    if (trimmed) return trimmed
+  }
+  return null
+}
+
+export function podToFormDefaults(
+  pod: TransportPod,
+  prefill: PodFormPrefillContext = {}
+): TransportPodFormValues {
   const deliveryStatus = (pod.delivery_status ?? 'delivered') as TransportPodDeliveryStatus
+  const deliveredAt =
+    pod.delivered_at ||
+    pod.trip?.delivered_at ||
+    prefill.tripDeliveredAt ||
+    null
   return {
-    receiver_name: pod.receiver_name ?? null,
-    receiver_phone: pod.receiver_phone ?? null,
+    receiver_name: firstNonEmpty(
+      pod.receiver_name,
+      pod.document?.receiver_name,
+      prefill.orderReceiverName,
+      prefill.deliveryReceiverName
+    ),
+    receiver_phone: firstNonEmpty(
+      pod.receiver_phone,
+      pod.document?.receiver_phone,
+      prefill.orderReceiverPhone,
+      prefill.deliveryReceiverPhone
+    ),
     receiver_job_title: pod.receiver_job_title ?? null,
-    delivered_at: pod.delivered_at ? toDatetimeLocalValue(pod.delivered_at) : null,
+    delivered_at: deliveredAt ? toDatetimeLocalValue(deliveredAt) : null,
     delivery_status: deliveryStatus,
     delivered_quantity:
       pod.delivered_quantity != null ? Number(pod.delivered_quantity) : null,
     shortage_quantity: pod.shortage_quantity != null ? Number(pod.shortage_quantity) : null,
     damaged_quantity: pod.damaged_quantity != null ? Number(pod.damaged_quantity) : null,
     notes: pod.notes ?? null,
+  }
+}
+
+export function hasSignedPod(
+  pod: Pick<TransportPod, 'signed_pod'> | null | undefined
+): boolean {
+  return Boolean(pod?.signed_pod?.original_filename || pod?.signed_pod?.uploaded_at)
+}
+
+/** Business UX states for printable POD vs delivery confirmation. */
+export type PodBusinessState = 'ready_to_print' | 'awaiting_proof' | 'confirmed' | 'none'
+
+export function podBusinessState(
+  pod: TransportPod | null | undefined,
+  tripStatus?: string | null
+): PodBusinessState {
+  if (!pod) return 'none'
+  if (isPodFinalized(pod)) return 'confirmed'
+  const delivered =
+    tripStatus === 'delivered' ||
+    tripStatus === 'completed' ||
+    pod.trip?.status === 'delivered' ||
+    pod.trip?.status === 'completed'
+  if (delivered) return 'awaiting_proof'
+  return 'ready_to_print'
+}
+
+export function podBusinessStateLabel(state: PodBusinessState): string {
+  switch (state) {
+    case 'ready_to_print':
+      return 'جاهز للطباعة'
+    case 'awaiting_proof':
+      return 'بانتظار إثبات التسليم'
+    case 'confirmed':
+      return 'تم إثبات التسليم'
+    default:
+      return '—'
   }
 }
 

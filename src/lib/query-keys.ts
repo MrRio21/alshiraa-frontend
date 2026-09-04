@@ -243,6 +243,11 @@ export const transportPodKeys = {
   list: (tripId: number) => ['transport-pod', 'trip', tripId, 'list'] as const,
   detail: (tripId: number, containerId?: number | null) =>
     ['transport-pod', 'trip', tripId, 'detail', containerId ?? 'trip'] as const,
+  /** Order-level POD templates (available before Trip). */
+  byOrder: (orderId: number) => ['transport-pod', 'order', orderId] as const,
+  orderList: (orderId: number) => ['transport-pod', 'order', orderId, 'list'] as const,
+  orderDetail: (orderId: number, podId: number) =>
+    ['transport-pod', 'order', orderId, 'detail', podId] as const,
 }
 
 export const transportExpenseKeys = {

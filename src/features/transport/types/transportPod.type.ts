@@ -51,6 +51,15 @@ export interface TransportPodEvidenceFile {
   url: string | null
 }
 
+/** Signed scan/photo metadata — private storage path never exposed. */
+export interface TransportPodSignedFile {
+  original_filename?: string | null
+  mime_type?: string | null
+  file_size?: number | null
+  uploaded_at?: string | null
+  uploaded_by?: TransportPodUserSummary | null
+}
+
 /** Backend document payload. Transport/customer price is never included. */
 export interface TransportPodDocument {
   company_name?: string | null
@@ -76,11 +85,13 @@ export interface TransportPodDocument {
   remarks?: string | null
   has_signature?: boolean
   has_stamp?: boolean
+  has_signed_pod?: boolean
 }
 
 export interface TransportPod extends BaseEntity {
   pod_number: string
-  transport_trip_id: number
+  transport_order_id?: number | null
+  transport_trip_id?: number | null
   shipment_container_id?: number | null
   container?: TransportPodContainerSummary | null
   trip?: TransportPodTripSummary | null
@@ -104,6 +115,7 @@ export interface TransportPod extends BaseEntity {
   notes?: string | null
   signature?: TransportPodEvidenceFile | null
   stamp?: TransportPodEvidenceFile | null
+  signed_pod?: TransportPodSignedFile | null
   /** Backend remains the authority. PDF generation does not lock editing. */
   editable: boolean
   pdf_generated: boolean
@@ -141,8 +153,9 @@ export interface TransportPodPdfDownloadResult {
 }
 
 export interface TransportPodMutationScope {
-  tripId: number
+  tripId?: number
   orderId?: number
+  podId?: number
   shipmentContainerId?: number | null
 }
 

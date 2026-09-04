@@ -8,7 +8,8 @@ import {
 import type { CargoForm, Shipment, ShipmentMode } from '@/features/shipments/types/shipment.type'
 import { CARGO_CATEGORY_LABELS } from '@/features/contracts/utils/contractLabels'
 import type { CargoCategory } from '@/features/contracts/types/contract.type'
-import { formatTransportCityName } from '../../utils/transportOrder.helpers'
+import { formatTransportCityName, formatTransportMoney } from '../../utils/transportOrder.helpers'
+import { TransportOrderCustomerPriceBlock } from '../orders/EditTransportOrderCustomerPriceDialog'
 import type { TransportOrder } from '../../types/transportOrder.type'
 
 interface TransportTripPlanningContextProps {
@@ -143,6 +144,16 @@ export function TransportTripPlanningContext({
         <Meta label="الوسيلة" value={modeLabel(shipmentMode)} />
         <Meta label="شكل البضاعة" value={cargoFormLabel(cargoForm, order.cargo_category)} />
         <Meta label="مدينة التسليم" value={deliveryCity} />
+        <span className="inline-flex min-w-0 flex-wrap items-baseline gap-1.5 text-sm text-slate-600">
+          <span>سعر العميل</span>
+          <TransportOrderCustomerPriceBlock order={order} />
+        </span>
+        {order.contract_minimum_price != null && order.contract_minimum_price !== '' ? (
+          <Meta
+            label="الحد الأدنى للعقد"
+            value={formatTransportMoney(order.contract_minimum_price, order.currency_code)}
+          />
+        ) : null}
       </div>
     </section>
   )

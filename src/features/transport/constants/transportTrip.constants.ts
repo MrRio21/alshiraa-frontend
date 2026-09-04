@@ -171,6 +171,12 @@ export const SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE =
 
 export const TRIP_MISSING_ASSIGNMENT_MESSAGE = 'يجب تعيين سائق ومركبة قبل بدء التنفيذ.'
 
+/** Blocks delivered → completed until POD is finalized (إثبات التسليم). */
+export const TRIP_MISSING_DELIVERY_PROOF_MESSAGE =
+  'يجب إثبات تسليم الشحنة قبل إكمال النقل.'
+
+export const TRIP_MISSING_DELIVERY_PROOF_WARNING = 'اثبات تسليم الشحنة'
+
 /** Next V1 status in the happy-path flow, or null if terminal/unknown. */
 export function getNextTripStatus(
   current: TransportTripStatus | string
@@ -238,7 +244,7 @@ export function getTripTransitionHint(nextStatus: TransportTripStatus | string):
     case 'delivered':
       return 'أكد تسليم الشحنة في موقع التسليم'
     case 'completed':
-      return 'أكمل النقل بعد التأكد من التسليم'
+      return 'أكمل النقل بعد إثبات تسليم الشحنة'
     default:
       return null
   }

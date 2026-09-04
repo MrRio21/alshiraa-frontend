@@ -26,6 +26,11 @@ export const attachOrderContainerSchema = z.object({
 
 export type AttachOrderContainerFormInput = z.infer<typeof attachOrderContainerSchema>
 
+const customerPriceSchema = z
+  .number({ error: 'سعر العميل مطلوب' })
+  .refine((value) => !Number.isNaN(value), 'سعر العميل مطلوب')
+  .positive('سعر العميل يجب أن يكون أكبر من صفر')
+
 export const createTransportOrderFromShipmentSchema = z.object({
   pickup_city_id: z.number({ error: 'مدينة الاستلام مطلوبة' }).min(1, 'مدينة الاستلام مطلوبة'),
   delivery_city_id: z.number({ error: 'مدينة التسليم مطلوبة' }).min(1, 'مدينة التسليم مطلوبة'),
@@ -35,7 +40,16 @@ export const createTransportOrderFromShipmentSchema = z.object({
   location_url: z.string().trim().optional().nullable().or(z.literal('')),
   receiver_name: z.string().trim().max(255, 'الاسم طويل جداً').optional().nullable().or(z.literal('')),
   receiver_phone: z.string().trim().max(50, 'رقم الهاتف طويل جداً').optional().nullable().or(z.literal('')),
+  customer_price: customerPriceSchema,
 })
+
+export const updateTransportOrderCustomerPriceSchema = z.object({
+  customer_price: customerPriceSchema,
+})
+
+export type UpdateTransportOrderCustomerPriceFormInput = z.infer<
+  typeof updateTransportOrderCustomerPriceSchema
+>
 
 export type CreateTransportOrderFromShipmentFormInput = z.infer<
   typeof createTransportOrderFromShipmentSchema
@@ -64,5 +78,7 @@ export function createTransportOrderFromShipmentFormToPayload(
     location_url: optionalText(data.location_url),
     receiver_name: optionalText(data.receiver_name),
     receiver_phone: optionalText(data.receiver_phone),
+    customer_price: data.customer_price,
+    currency_code: 'SAR',
   }
 }

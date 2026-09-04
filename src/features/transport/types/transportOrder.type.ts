@@ -179,6 +179,8 @@ export interface CreateTransportOrderFromShipmentPayload {
   location_url?: string | null
   receiver_name?: string | null
   receiver_phone?: string | null
+  customer_price?: number | null
+  currency_code?: string | null
 }
 
 export type UpdateTransportOrderPayload = Partial<{

@@ -60,7 +60,7 @@ export function followUpReadOnlyReason(options: {
   listTab?: string | null
 }): string | null {
   if (options.listTab === 'transport' || options.stage === 'transport') {
-    return 'هذه المعاملة في مرحلة النقل — للمتابعة للعرض فقط، ولا يُنشأ أمر نقل أو رحلة من هنا'
+    return 'هذه المعاملة في مرحلة النقل .'
   }
   if (
     options.listTab === 'completed' ||

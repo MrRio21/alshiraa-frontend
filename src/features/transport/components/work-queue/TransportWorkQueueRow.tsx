@@ -1,0 +1,196 @@
+import type { ReactNode } from 'react'
+import { AlertTriangle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
+import { cn } from '@/lib/utils'
+import { readinessCodeLabel } from '@/features/shipments/utils/followUpLabels'
+import { useMarkTransportWorkQueueWorking } from '../../hooks/useTransportWorkQueue'
+import type { TransportOrder } from '../../types/transportOrder.type'
+import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
+import { workQueuePartyName } from '../../utils/transportWorkQueue.helpers'
+import { ExpectedDepartureControl } from './ExpectedDepartureControl'
+import { WorkQueueItemActions } from './WorkQueueItemActions'
+import {
+  WORK_QUEUE_MODE_BADGE,
+  WORK_QUEUE_STAGE_LABELS,
+  WORK_QUEUE_STAGE_STYLES,
+  formatWorkQueueContainerCount,
+  formatWorkQueueRoute,
+  formatWorkQueueShipmentType,
+  resolveWorkQueueStage,
+  type WorkQueueStage,
+} from './workQueuePresentation'
+
+interface TransportWorkQueueRowProps {
+  item: TransportWorkQueueItem
+  activeOrder: TransportOrder | null
+  isOrderLookupLoading: boolean
+  focused?: boolean
+  variant: 'mobile' | 'desktop'
+}
+
+function LtrValue({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <span dir="ltr" className={cn('inline-block [unicode-bidi:isolate]', className)}>
+      {children}
+    </span>
+  )
+}
+
+function collectWarning(item: TransportWorkQueueItem): string | null {
+  if (item.transport_status === 'working' && !item.expected_departure_at) {
+    return 'موعد الخروج غير محدد'
+  }
+  if (item.was_transferred_with_override) {
+    const codes = item.override_missing_requirements ?? []
+    return codes.length > 0
+      ? `تجاوز الجاهزية — ${codes.map((code) => readinessCodeLabel(code)).join('، ')}`
+      : 'تجاوز الجاهزية'
+  }
+  if (item.readiness.has_storage_fees) {
+    return 'أرضيات'
+  }
+  return null
+}
+
+function StageChip({ stage }: { stage: Exclude<WorkQueueStage, 'completed'> }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold',
+        WORK_QUEUE_STAGE_STYLES[stage]
+      )}
+    >
+      {WORK_QUEUE_STAGE_LABELS[stage]}
+    </span>
+  )
+}
+
+function ModeBadge({ item }: { item: TransportWorkQueueItem }) {
+  const mode = item.shipment_mode as ShipmentMode | undefined
+  const badge = mode ? WORK_QUEUE_MODE_BADGE[mode] : 'bg-slate-100 text-slate-600'
+  return (
+    <span className={cn('inline-flex max-w-full truncate rounded-md px-1.5 py-0.5 text-[11px] font-semibold', badge)}>
+      {formatWorkQueueShipmentType(item.shipment_mode, item.cargo_form)}
+    </span>
+  )
+}
+
+function TransactionLink({ item }: { item: TransportWorkQueueItem }) {
+  const label = item.transaction_number || `#${item.shipment_id}`
+  return (
+    <Link
+      to={`/shipments/${item.shipment_id}`}
+      className="text-sm font-bold text-[#1B4F9C] hover:underline"
+    >
+      <LtrValue>{label}</LtrValue>
+    </Link>
+  )
+}
+
+export function TransportWorkQueueRow({
+  item,
+  activeOrder,
+  isOrderLookupLoading,
+  focused = false,
+  variant,
+}: TransportWorkQueueRowProps) {
+  const { mutate: markWorking, isPending, variables } = useMarkTransportWorkQueueWorking()
+  const isStarting = isPending && variables === item.shipment_id
+  const stage = resolveWorkQueueStage(activeOrder)
+  const visibleStage = stage === 'completed' ? null : stage
+  const clientName = workQueuePartyName(item.client)
+  const route = formatWorkQueueRoute(item)
+  const warning = stage === 'completed' ? null : collectWarning(item)
+  const departure = stage === 'completed' ? null : (
+    <ExpectedDepartureControl
+      key={`${item.shipment_id}-${item.expected_departure_at ?? ''}`}
+      shipmentId={item.shipment_id}
+      value={item.expected_departure_at}
+    />
+  )
+  const actions = (
+    <WorkQueueItemActions
+      item={item}
+      activeOrder={activeOrder}
+      isOrderLookupLoading={isOrderLookupLoading}
+      stage={stage}
+      isStarting={isStarting}
+      onStartWorking={() => markWorking(item.shipment_id)}
+    />
+  )
+
+  if (variant === 'mobile') {
+    return (
+      <div className={cn('space-y-1.5 px-3 py-2.5', focused && 'bg-navy-50/40', 'hover:bg-slate-50/80')}>
+        <div className="flex items-start justify-between gap-2">
+          <TransactionLink item={item} />
+          {visibleStage && <StageChip stage={visibleStage} />}
+        </div>
+        <p className="text-xs text-slate-500">
+          {item.bl_number ? <LtrValue>{item.bl_number}</LtrValue> : '—'}
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="truncate text-sm text-slate-700">{clientName}</span>
+          <ModeBadge item={item} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-slate-600">
+          <span>{route.origin || '—'}</span>
+          <span>{route.destination}</span>
+          <span className="font-semibold tabular-nums text-slate-800">
+            {formatWorkQueueContainerCount(item)}
+          </span>
+          {warning && (
+            <span className="inline-flex items-center gap-1 text-[11px] text-amber-700">
+              <AlertTriangle className="h-3 w-3" />
+              {warning}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {departure}
+          {actions}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <tr className={cn('border-b border-slate-100 last:border-0', focused && 'bg-navy-50/30', 'hover:bg-slate-50/80')}>
+      <td className="px-3 py-2 align-middle">
+        <TransactionLink item={item} />
+      </td>
+      <td className="px-3 py-2 align-middle text-xs text-slate-500">
+        {item.bl_number ? <LtrValue className="font-medium text-slate-600">{item.bl_number}</LtrValue> : '—'}
+      </td>
+      <td className="max-w-[9rem] truncate px-3 py-2 align-middle text-sm text-slate-700">{clientName}</td>
+      <td className="px-3 py-2 align-middle">
+        <ModeBadge item={item} />
+      </td>
+      <td className="max-w-[10rem] truncate px-3 py-2 align-middle text-sm text-slate-600">
+        {route.origin || '—'}
+      </td>
+      <td className="px-3 py-2 align-middle text-sm text-slate-600">
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <span className="truncate">{route.destination}</span>
+          {warning && (
+            <span className="inline-flex shrink-0 items-center text-amber-600" title={warning}>
+              <AlertTriangle className="h-3.5 w-3.5" />
+              <span className="sr-only">{warning}</span>
+            </span>
+          )}
+        </span>
+      </td>
+      <td className="whitespace-nowrap px-3 py-2 align-middle text-sm font-semibold tabular-nums text-slate-800">
+        {formatWorkQueueContainerCount(item)}
+      </td>
+      <td className="px-3 py-2 align-middle">{visibleStage ? <StageChip stage={visibleStage} /> : '—'}</td>
+      <td className="px-3 py-2 align-middle">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {departure}
+          {actions}
+        </div>
+      </td>
+    </tr>
+  )
+}

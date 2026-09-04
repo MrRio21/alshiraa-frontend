@@ -59,6 +59,11 @@ export function isTransportOrderEditable(status: TransportOrderStatus | string):
   return status === 'draft' || status === 'ready' || status === 'assigned'
 }
 
+/** Customer price may be set/updated while the order is still editable. */
+export function canEditTransportOrderCustomerPrice(status: TransportOrderStatus | string): boolean {
+  return isTransportOrderEditable(status)
+}
+
 export function isTransportOrderCancellable(status: TransportOrderStatus | string): boolean {
   return status !== 'completed' && status !== 'cancelled'
 }

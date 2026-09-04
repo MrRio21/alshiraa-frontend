@@ -2,8 +2,9 @@ import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { formatExpectedDepartureDisplay } from '../../utils/transportWorkQueue.helpers'
-import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
+import { formatTransportDateTime, formatTransportMoney } from '../../utils/transportOrder.helpers'
 import { orderClientName, orderRouteLabel } from '../../utils/containerWorkspace.helpers'
+import { TransportOrderCustomerPriceBlock } from '../orders/EditTransportOrderCustomerPriceDialog'
 import type { TransportOrder } from '../../types/transportOrder.type'
 
 interface ContainerWorkspaceHeaderProps {
@@ -94,6 +95,16 @@ export function ContainerWorkspaceHeader({
           label="المغادرة المتوقعة"
           value={expectedDepartureAt ? departure || '—' : '—'}
         />
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0 text-[11px] text-slate-400">سعر العميل</span>
+          <TransportOrderCustomerPriceBlock order={order} />
+        </span>
+        {order.contract_minimum_price != null && order.contract_minimum_price !== '' ? (
+          <MetaItem
+            label="الحد الأدنى"
+            value={formatTransportMoney(order.contract_minimum_price, order.currency_code)}
+          />
+        ) : null}
       </div>
     </header>
   )

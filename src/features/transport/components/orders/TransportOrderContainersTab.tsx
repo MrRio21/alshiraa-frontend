@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
@@ -9,17 +10,20 @@ import {
   useDetachTransportOrderContainer,
   useTransportOrderContainers,
 } from '../../hooks/useTransportOrders'
+import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 
 interface Props {
   orderId: number
   shipmentId?: number | null
   enabled?: boolean
+  showWorkspaceLink?: boolean
 }
 
 export function TransportOrderContainersTab({
   orderId,
   shipmentId,
   enabled = true,
+  showWorkspaceLink = false,
 }: Props) {
   const { data: containers = [], isLoading } = useTransportOrderContainers(orderId, enabled)
   const { mutate: attach, isPending: isAttaching } = useAttachTransportOrderContainer()
@@ -33,9 +37,20 @@ export function TransportOrderContainersTab({
 
   return (
     <div className="space-y-4">
+      {showWorkspaceLink ? (
+        <div className="flex justify-end">
+          <Link
+            to={transportContainerWorkspacePath(orderId)}
+            className="text-sm text-navy-700 hover:underline"
+          >
+            فتح تشغيل الحاويات
+          </Link>
+        </div>
+      ) : null}
+
       <Can permission="transport-order-containers.store">
-        <div className="card p-4 flex flex-wrap items-end gap-3">
-          <div className="space-y-2 flex-1 min-w-[240px]">
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200/70 bg-white p-4">
+          <div className="min-w-[240px] flex-1 space-y-2">
             <Label>حاوية الشحنة</Label>
             {!shipmentId ? (
               <p className="text-sm text-amber-700">لا يمكن اختيار حاوية بدون شحنة مرتبطة بالأمر</p>
@@ -47,11 +62,10 @@ export function TransportOrderContainersTab({
                 disabled={isAttaching}
               />
             )}
-            <p className="text-xs text-slate-500">
-              تظهر فقط حاويات شحنة هذا الأمر. التكرار يرفضه Backend (409/422).
-            </p>
           </div>
           <Button
+            size="sm"
+            variant="outline"
             disabled={
               isAttaching ||
               !shipmentContainerId ||
@@ -70,46 +84,38 @@ export function TransportOrderContainersTab({
         </div>
       </Can>
 
-      <div className="table-container">
-        <table className="w-full" dir="rtl">
-          <thead className="table-header">
-            <tr>
-              <th className="table-header-cell">المعرف</th>
-              <th className="table-header-cell">رقم الحاوية</th>
-              <th className="table-header-cell">حاوية الشحنة</th>
-              <th className="table-header-cell w-24">إجراء</th>
+      <div className="overflow-hidden rounded-xl border border-slate-200/70 bg-white">
+        <table className="w-full text-sm" dir="rtl">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-xs text-slate-500">
+              <th className="px-4 py-2.5 text-right font-medium">رقم الحاوية</th>
+              <th className="w-24 px-4 py-2.5 text-right font-medium">إجراء</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={4} className="table-cell text-center py-8">
-                  <Loader2 className="h-5 w-5 animate-spin inline text-navy-700" />
+                <td colSpan={2} className="px-4 py-8 text-center">
+                  <Loader2 className="inline h-5 w-5 animate-spin text-navy-700" />
                 </td>
               </tr>
             ) : containers.length === 0 ? (
               <tr>
-                <td colSpan={4} className="table-cell text-center text-slate-500 py-8">
+                <td colSpan={2} className="px-4 py-8 text-center text-slate-500">
                   لا توجد حاويات مربوطة
                 </td>
               </tr>
             ) : (
               containers.map((c) => (
-                <tr key={c.id} className="table-row">
-                  <td className="table-cell" dir="ltr">
-                    {c.id}
-                  </td>
-                  <td className="table-cell" dir="ltr">
+                <tr key={c.id} className="border-t border-slate-100">
+                  <td className="px-4 py-2.5 font-mono text-slate-800" dir="ltr">
                     {c.container_number ?? c.shipment_container?.container_number ?? '—'}
                   </td>
-                  <td className="table-cell" dir="ltr">
-                    {c.shipment_container_id}
-                  </td>
-                  <td className="table-cell">
+                  <td className="px-4 py-2.5">
                     <Can permission="transport-order-containers.destroy">
                       <button
                         type="button"
-                        className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                        className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                         disabled={isDetaching}
                         onClick={() => {
                           if (confirm('فصل الحاوية من الأمر؟')) {
