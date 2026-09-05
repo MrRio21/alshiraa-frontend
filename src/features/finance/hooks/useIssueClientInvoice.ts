@@ -11,7 +11,12 @@ import {
 } from '@/lib/query-keys'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { clientInvoiceService } from '../api/clientInvoiceService'
-import type { IssueClientInvoicePayload } from '../types/clientInvoice.type'
+import type {
+  CollectClientInvoicePayload,
+  CollectClientInvoiceResult,
+  IssueClientInvoicePayload,
+  IssueCombinedClientInvoicePayload,
+} from '../types/clientInvoice.type'
 
 function toastIssueError(error: unknown, fallback: string) {
   if (axios.isAxiosError(error) && error.response?.status === 403) {
@@ -51,6 +56,34 @@ export function useIssueClearanceInvoice() {
   })
 }
 
+export function useIssueCombinedInvoice() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      shipmentId,
+      payload,
+    }: {
+      shipmentId: number
+      payload?: IssueCombinedClientInvoicePayload
+    }) =>
+      clientInvoiceService.issueCombined(shipmentId, payload, { skipGlobalErrorHandler: true }),
+    onSuccess: (invoice, { shipmentId }) => {
+      queryClient.invalidateQueries({ queryKey: clientInvoiceKeys.all })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all })
+      queryClient.invalidateQueries({ queryKey: clientLedgerKeys.all })
+      queryClient.setQueryData(clientInvoiceKeys.detail(invoice.id), invoice)
+      toast.success(
+        invoice.invoice_number
+          ? `تم إصدار الفاتورة المجمّعة ${invoice.invoice_number}`
+          : 'تم إصدار الفاتورة المجمّعة'
+      )
+    },
+    onError: (error: unknown) => toastIssueError(error, 'تعذر إصدار الفاتورة المجمّعة'),
+  })
+}
+
 export function useIssueYardInvoice() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -87,15 +120,21 @@ export function useCollectClientInvoice() {
       payload,
     }: {
       id: number
-      payload: { received_in: 'cash' | 'bank'; amount?: number; paid_at?: string; notes?: string }
+      payload: CollectClientInvoicePayload
     }) => clientInvoiceService.collect(id, payload, { skipGlobalErrorHandler: true }),
-    onSuccess: (invoice) => {
+    onSuccess: (result: CollectClientInvoiceResult) => {
       queryClient.invalidateQueries({ queryKey: clientInvoiceKeys.all })
       queryClient.invalidateQueries({ queryKey: clientLedgerKeys.all })
-      queryClient.setQueryData(clientInvoiceKeys.detail(invoice.id), invoice)
-      toast.success(
-        invoice.invoice_number ? `تم تحصيل الفاتورة ${invoice.invoice_number}` : 'تم تحصيل الفاتورة'
-      )
+      if (result.kind === 'invoice') {
+        queryClient.setQueryData(clientInvoiceKeys.detail(result.invoice.id), result.invoice)
+        toast.success(
+          result.invoice.invoice_number
+            ? `تم تحصيل الفاتورة ${result.invoice.invoice_number}`
+            : 'تم تحصيل الفاتورة'
+        )
+        return
+      }
+      toast.success('تم تحصيل الفاتورة وطباعة الإيصال')
     },
     onError: (error: unknown) => toastIssueError(error, 'تعذر تحصيل الفاتورة'),
   })

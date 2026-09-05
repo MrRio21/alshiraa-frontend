@@ -2,13 +2,13 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import { clientLedgerKeys } from '@/lib/query-keys'
 import { useAuthStore } from '@/store/authStore'
-import type { PaginationParams } from '@/types/api.type'
 import { clientLedgerService } from '../api/clientLedgerService'
 import { FINANCE_PERMISSIONS } from '../constants/finance.constants'
+import type { ClientLedgerListParams } from '../types/clientLedger.type'
 
 export function useClientLedger(
   clientId: number | undefined,
-  params?: PaginationParams,
+  params?: ClientLedgerListParams,
   enabled = true
 ) {
   const canIndex = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.ledgersIndex))

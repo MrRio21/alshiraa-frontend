@@ -29,9 +29,19 @@ async function blobAsErrorMessage(blob: Blob, fallback: string): Promise<string>
   return fallback
 }
 
-export async function downloadAuthorizedFile(downloadUrl: string): Promise<Blob> {
+export async function downloadAuthorizedFile(
+  downloadUrl: string,
+  params?: Record<string, string | number | boolean | undefined | null>
+): Promise<Blob> {
   const path = toAxiosPath(downloadUrl)
+  const cleanedParams =
+    params == null
+      ? undefined
+      : Object.fromEntries(
+          Object.entries(params).filter(([, value]) => value !== undefined && value !== null)
+        )
   const res = await axiosInstance.get<Blob>(path, {
+    params: cleanedParams,
     responseType: 'blob',
     skipGlobalErrorHandler: true,
     timeout: 120_000,

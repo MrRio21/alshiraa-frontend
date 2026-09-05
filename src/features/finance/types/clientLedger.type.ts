@@ -1,4 +1,4 @@
-import type { PaginationParams } from '@/types/api.type'
+import type { PaginatedResponse, PaginationParams } from '@/types/api.type'
 
 export interface ClientLedgerEntry {
   id: number
@@ -15,7 +15,14 @@ export interface ClientLedgerEntry {
 }
 
 export interface ClientLedgerListParams extends PaginationParams {
-  client_id: number
+  shipment_id?: number
+  from_date?: string
+  to_date?: string
+}
+
+export interface ClientLedgerListResult extends PaginatedResponse<ClientLedgerEntry> {
+  from_date?: string | null
+  to_date?: string | null
 }
 
 export interface ClientFinanceSummary {

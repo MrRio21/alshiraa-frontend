@@ -1,42 +1,80 @@
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
-import { AlertCircle, RotateCcw, Wallet } from 'lucide-react'
+import { AlertCircle, RotateCcw, Search, Wallet, X } from 'lucide-react'
 import { Pagination } from '@/components/shared/Pagination'
 import { Can } from '@/components/shared/Can'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { PaymentRequestTable } from './PaymentRequestTable'
 import { PaymentRequestDetailSheet } from './PaymentRequestDetailSheet'
-import { MarkPaidDialog } from './MarkPaidDialog'
 import {
   PAYMENT_REQUESTS_SHOW_PERMISSION,
   PAYMENT_REQUESTS_UPDATE_PERMISSION,
   usePaymentRequest,
   usePaymentRequests,
 } from '../hooks/usePaymentRequests'
-import { usePaymentRequestShipments } from '../hooks/usePaymentRequestShipments'
-import { paymentRequestShipmentId } from '../utils/paymentRequestDisplay'
-import type { PaymentRequest } from '../types/paymentRequest.type'
+import type {
+  PaymentRequest,
+  PaymentRequestListParams,
+  PaymentRequestStatus,
+} from '../types/paymentRequest.type'
+
+/** Matches IndexPaymentRequestsRequest. */
+type StatusFilter = '' | PaymentRequestStatus
+
+const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
+  { value: 'pending', label: 'معلقة' },
+  { value: 'paid', label: 'مسددة' },
+  { value: 'cancelled', label: 'ملغاة' },
+  { value: '', label: 'الكل' },
+]
+
+function confirmPaymentPath(requests: PaymentRequest[]): string {
+  const ids = requests.map((r) => r.id).join(',')
+  return `/finance/payment-requests/confirm?ids=${ids}`
+}
 
 export function PaymentRequestsPage() {
+  const navigate = useNavigate()
   const [page, setPage] = useState(1)
+  const [status, setStatus] = useState<StatusFilter>('pending')
+  const [transactionNumber, setTransactionNumber] = useState('')
+  const [clientId, setClientId] = useState<number | null>(null)
+  const debouncedTxn = useDebouncedValue(transactionNumber, 400)
+
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedId = Number(searchParams.get('request') ?? '')
   const [selected, setSelected] = useState<PaymentRequest | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
-  const [paidOpen, setPaidOpen] = useState(false)
   const canUpdate = useAuthStore((state) => state.hasPermission(PAYMENT_REQUESTS_UPDATE_PERMISSION))
   const canShow = useAuthStore((state) => state.hasPermission(PAYMENT_REQUESTS_SHOW_PERMISSION))
 
-  const { data, isLoading, isError, error, refetch } = usePaymentRequests({
-    status: 'pending',
-    page,
-    per_page: 20,
-  })
+  const listParams = useMemo((): PaymentRequestListParams => {
+    const params: PaymentRequestListParams = {
+      page,
+      per_page: 50,
+    }
+    if (status) params.status = status
+    if (debouncedTxn.trim()) params.transaction_number = debouncedTxn.trim()
+    if (clientId != null) params.client_id = clientId
+    return params
+  }, [status, page, debouncedTxn, clientId])
+
+  const hasFilters = Boolean(status || debouncedTxn.trim() || clientId)
+
+  const resetFilters = () => {
+    setStatus('')
+    setTransactionNumber('')
+    setClientId(null)
+    setPage(1)
+  }
+
+  const { data, isLoading, isError, error, refetch } = usePaymentRequests(listParams)
   const rows = getPaginatedItems(data)
-  const shipmentsById = usePaymentRequestShipments(rows)
 
   const { data: openedRequest } = usePaymentRequest(
     Number.isFinite(requestedId) && requestedId > 0 ? requestedId : undefined,
@@ -53,28 +91,34 @@ export function PaymentRequestsPage() {
     setSelected(request)
     setDetailOpen(true)
     if (canShow) {
-      setSearchParams((current) => {
-        const next = new URLSearchParams(current)
-        next.set('request', String(request.id))
-        return next
-      }, { replace: true })
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          next.set('request', String(request.id))
+          return next
+        },
+        { replace: true }
+      )
     }
   }
 
   const closeDetail = (open: boolean) => {
     setDetailOpen(open)
     if (!open) {
-      setSearchParams((current) => {
-        const next = new URLSearchParams(current)
-        next.delete('request')
-        return next
-      }, { replace: true })
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          next.delete('request')
+          return next
+        },
+        { replace: true }
+      )
     }
   }
 
-  const openMarkPaid = (request: PaymentRequest) => {
-    setSelected(request)
-    setPaidOpen(true)
+  const goConfirm = (requests: PaymentRequest[]) => {
+    if (requests.length === 0) return
+    navigate(confirmPaymentPath(requests))
   }
 
   if (isError) {
@@ -98,10 +142,6 @@ export function PaymentRequestsPage() {
     )
   }
 
-  const selectedShipment = selected
-    ? shipmentsById.get(paymentRequestShipmentId(selected) ?? 0)
-    : undefined
-
   return (
     <div className="animate-slide-up space-y-5">
       <div className="flex items-center gap-3">
@@ -111,17 +151,77 @@ export function PaymentRequestsPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-800">طلبات السداد</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            فواتير رسوم الشركة بانتظار السداد
+            طلبات السداد مجمّعة حسب الشحنة — وسّع الصف لسداد طلب واحد أو الكل
           </p>
         </div>
       </div>
 
+      <div className="card space-y-3 px-4 py-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs text-slate-500">رقم المعاملة</label>
+            <div className="relative">
+              <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                className="input w-full pr-9"
+                dir="ltr"
+                placeholder="TXN-..."
+                value={transactionNumber}
+                onChange={(e) => {
+                  setTransactionNumber(e.target.value)
+                  setPage(1)
+                }}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-slate-500">العميل</label>
+            <ClientSelect
+              value={clientId}
+              onChange={(id) => {
+                setClientId(id)
+                setPage(1)
+              }}
+              emptyLabel="كل العملاء"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-slate-500">الحالة</label>
+            <select
+              className="input w-full"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value as StatusFilter)
+                setPage(1)
+              }}
+            >
+              {STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value || 'all'} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {hasFilters ? (
+          <button type="button" className="btn-secondary btn-sm" onClick={resetFilters}>
+            <X className="h-4 w-4" />
+            إعادة ضبط الفلاتر
+          </button>
+        ) : null}
+      </div>
+
       <PaymentRequestTable
         requests={rows}
-        shipmentsById={shipmentsById}
         isLoading={isLoading}
+        emptyMessage={
+          hasFilters
+            ? 'لا توجد طلبات تطابق عوامل التصفية.'
+            : 'لا توجد طلبات سداد.'
+        }
         onOpen={openDetail}
-        onMarkPaid={openMarkPaid}
+        onMarkPaid={(request) => goConfirm([request])}
+        onMarkPaidAll={goConfirm}
       />
 
       <Pagination meta={data?.meta} onPageChange={setPage} />
@@ -129,20 +229,15 @@ export function PaymentRequestsPage() {
       <Can permission={PAYMENT_REQUESTS_SHOW_PERMISSION}>
         <PaymentRequestDetailSheet
           request={selected}
-          shipment={selectedShipment}
           open={detailOpen}
           onOpenChange={closeDetail}
           canMarkPaid={canUpdate}
-          onMarkPaid={openMarkPaid}
+          onMarkPaid={(request) => {
+            closeDetail(false)
+            goConfirm([request])
+          }}
         />
       </Can>
-
-      <MarkPaidDialog
-        request={selected}
-        open={paidOpen}
-        onOpenChange={setPaidOpen}
-        onPaid={() => closeDetail(false)}
-      />
     </div>
   )
 }

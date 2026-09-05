@@ -1,11 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BookOpen } from 'lucide-react'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { Label } from '@/components/ui/label'
 import { getPaginatedItems } from '@/lib/normalizePagination'
-import { LEDGER_ENTRY_TYPE_LABELS } from '../constants/finance.constants'
+import {
+  LEDGER_ENTRY_TYPE_LABELS,
+  todayIsoDate,
+  yearStartIsoDate,
+} from '../constants/finance.constants'
 import { useClientFinanceSummary, useClientLedger } from '../hooks/useClientLedger'
 import { formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
@@ -13,9 +18,29 @@ import { FinanceQueryError } from './FinanceQueryError'
 export function ClientLedgerPage() {
   const [page, setPage] = useState(1)
   const [clientId, setClientId] = useState<number | null>(null)
-  const ledgerQuery = useClientLedger(clientId ?? undefined, { page, per_page: 20 })
+  const [fromDate, setFromDate] = useState(() => yearStartIsoDate())
+  const [toDate, setToDate] = useState(() => todayIsoDate())
+
+  const defaultFrom = yearStartIsoDate()
+  const defaultTo = todayIsoDate()
+  const isDefaultPeriod = fromDate === defaultFrom && toDate === defaultTo
+
+  const listParams = useMemo(
+    () => ({
+      page,
+      per_page: 20,
+      from_date: fromDate || undefined,
+      to_date: toDate || undefined,
+    }),
+    [page, fromDate, toDate]
+  )
+
+  const ledgerQuery = useClientLedger(clientId ?? undefined, listParams)
   const summaryQuery = useClientFinanceSummary(clientId ?? undefined)
   const entries = getPaginatedItems(ledgerQuery.data)
+
+  const periodFrom = ledgerQuery.data?.from_date ?? fromDate
+  const periodTo = ledgerQuery.data?.to_date ?? toDate
 
   if (ledgerQuery.isError) {
     return (
@@ -36,20 +61,67 @@ export function ClientLedgerPage() {
         </div>
         <div>
           <h1 className="text-xl font-bold text-slate-800">كشف حساب العميل</h1>
-          <p className="mt-0.5 text-sm text-slate-500">حركة الذمم والدفعات المقدمة كما قيّدها النظام</p>
+          <p className="mt-0.5 text-sm text-slate-500">
+            حركة الذمم والدفعات المقدمة — افتراضيًا من أول السنة حتى اليوم
+          </p>
         </div>
       </div>
 
-      <div className="card max-w-sm px-4 py-3">
-        <label className="mb-1 block text-xs text-slate-500">العميل</label>
-        <ClientSelect
-          value={clientId}
-          onChange={(id) => {
-            setClientId(id)
-            setPage(1)
-          }}
-          emptyLabel="اختر العميل"
-        />
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="card max-w-sm px-4 py-3">
+          <label className="mb-1 block text-xs text-slate-500">العميل</label>
+          <ClientSelect
+            value={clientId}
+            onChange={(id) => {
+              setClientId(id)
+              setPage(1)
+            }}
+            emptyLabel="اختر العميل"
+          />
+        </div>
+        <div className="card px-4 py-3">
+          <Label htmlFor="ledger-from" className="mb-1 block text-xs text-slate-500">
+            من تاريخ
+          </Label>
+          <input
+            id="ledger-from"
+            type="date"
+            className="input w-full min-w-[10rem]"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value)
+              setPage(1)
+            }}
+          />
+        </div>
+        <div className="card px-4 py-3">
+          <Label htmlFor="ledger-to" className="mb-1 block text-xs text-slate-500">
+            إلى تاريخ
+          </Label>
+          <input
+            id="ledger-to"
+            type="date"
+            className="input w-full min-w-[10rem]"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value)
+              setPage(1)
+            }}
+          />
+        </div>
+        {!isDefaultPeriod ? (
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => {
+              setFromDate(yearStartIsoDate())
+              setToDate(todayIsoDate())
+              setPage(1)
+            }}
+          >
+            من أول السنة حتى اليوم
+          </button>
+        ) : null}
       </div>
 
       {clientId && summaryQuery.data ? (
@@ -73,6 +145,14 @@ export function ClientLedgerPage() {
         <div className="card p-10 text-center text-slate-500">اختر عميلاً لعرض كشف الحساب</div>
       ) : (
         <>
+          {periodFrom || periodTo ? (
+            <p className="text-sm text-slate-600">
+              الفترة المعروضة:{' '}
+              <span dir="ltr">
+                {periodFrom || '—'} → {periodTo || '—'}
+              </span>
+            </p>
+          ) : null}
           <div className="table-container">
             <div className="overflow-x-auto">
               <table className="w-full" dir="rtl">
@@ -87,15 +167,17 @@ export function ClientLedgerPage() {
                 </thead>
                 <tbody>
                   {ledgerQuery.isLoading ? (
-                    <TableSkeleton rows={8} cols={4} />
+                    <TableSkeleton rows={8} cols={5} />
                   ) : entries.length === 0 ? (
-                    <EmptyState title="لا توجد حركات" />
+                    <EmptyState title="لا توجد حركات في هذه الفترة" colSpan={5} />
                   ) : (
                     entries.map((entry) => (
                       <tr key={entry.id} className="table-row">
                         <td className="table-cell">{formatInvoiceDate(entry.entry_date)}</td>
                         <td className="table-cell">
-                          {LEDGER_ENTRY_TYPE_LABELS[entry.entry_type ?? ''] ?? entry.entry_type ?? '—'}
+                          {LEDGER_ENTRY_TYPE_LABELS[entry.entry_type ?? ''] ??
+                            entry.entry_type ??
+                            '—'}
                         </td>
                         <td className="table-cell">{entry.description || '—'}</td>
                         <td className="table-cell">{formatInvoiceMoney(entry.debit)}</td>

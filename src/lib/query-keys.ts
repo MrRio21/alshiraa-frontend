@@ -117,18 +117,32 @@ export const notificationKeys = {
   unreadCount: () => [...notificationKeys.all, 'unread-count'] as const,
 }
 
-export const paymentRequestKeys = createQueryKeys('payment-requests')
-export const clientInvoiceKeys = createQueryKeys('client-invoices')
+export const financeAccountKeys = {
+  all: ['accounts-chart'] as const,
+  tree: () => [...financeAccountKeys.all, 'tree'] as const,
+  cashBank: () => [...financeAccountKeys.all, 'cash-bank'] as const,
+}
+
+export const paymentRequestKeys = {
+  ...createQueryKeys('payment-requests'),
+  confirmPreview: (ids: number[]) =>
+    [...paymentRequestKeys.all, 'confirm-preview', [...ids].sort((a, b) => a - b)] as const,
+}
+
+export const clientInvoiceKeys = {
+  ...createQueryKeys('client-invoices'),
+  unexportedClearance: (params?: unknown) =>
+    ['client-invoices', 'clearance-unexported', params] as const,
+  readyToIssueClearance: (params?: unknown) =>
+    ['client-invoices', 'clearance-ready-to-issue', params] as const,
+  byShipment: (params?: unknown) => ['client-invoices', 'by-shipment', params] as const,
+}
 export const clientAdvanceKeys = createQueryKeys('client-advances')
+export const employeeAdvanceKeys = createQueryKeys('employee-advances')
 export const generalExpenseKeys = createQueryKeys('general-expenses')
 export const todoKeys = {
   ...createQueryKeys('todos'),
   my: (params?: unknown) => ['todos', 'my', params] as const,
-}
-
-export const financeAccountKeys = {
-  all: ['accounts-chart'] as const,
-  tree: () => [...financeAccountKeys.all, 'tree'] as const,
 }
 
 export const clientLedgerKeys = {

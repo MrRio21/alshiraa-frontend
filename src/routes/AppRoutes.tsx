@@ -37,12 +37,16 @@ import { AgentFormPage } from '@/features/agents/components/AgentFormPage'
 import { AgentDetailPage } from '@/features/agents/components/AgentDetailPage'
 import { FinancePage } from '@/features/finance/components/FinancePage'
 import { PaymentRequestsPage } from '@/features/finance/components/PaymentRequestsPage'
-import { TransportInvoicingPage } from '@/features/finance/components/TransportInvoicingPage'
+import { ConfirmPaymentPage } from '@/features/finance/components/ConfirmPaymentPage'
 import { TransportInvoiceOrderPage } from '@/features/finance/components/TransportInvoiceOrderPage'
+import { IssueClearanceInvoicePage } from '@/features/finance/components/IssueClearanceInvoicePage'
+import { ShipmentInvoicingBoardPage } from '@/features/finance/components/ShipmentInvoicingBoardPage'
 import { ClientInvoicesPage } from '@/features/finance/components/ClientInvoicesPage'
 import { ClientInvoiceDetailPage } from '@/features/finance/components/ClientInvoiceDetailPage'
 import { ClientAdvancesPage } from '@/features/finance/components/ClientAdvancesPage'
+import { EmployeeAdvancesPage } from '@/features/finance/components/EmployeeAdvancesPage'
 import { GeneralExpensesPage } from '@/features/finance/components/GeneralExpensesPage'
+import { CreatePaymentVoucherPage } from '@/features/finance/components/CreatePaymentVoucherPage'
 import { AccountsChartPage } from '@/features/finance/components/AccountsChartPage'
 import { ClientLedgerPage } from '@/features/finance/components/ClientLedgerPage'
 import { FinancialReportsPage } from '@/features/finance/components/reports/FinancialReportsPage'
@@ -456,6 +460,14 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="finance/payment-requests/confirm"
+          element={
+            <ProtectedRoute requiredPermission="payment-requests.update">
+              <ConfirmPaymentPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="finance/payment-requests"
           element={
             <ProtectedRoute requiredPermission="payment-requests.index">
@@ -486,6 +498,24 @@ export function AppRoutes() {
               requiredAnyPermission={['client-advances.index', 'client-advances.store']}
             >
               <ClientAdvancesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/employee-advances"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['employee-advances.index', 'employee-advances.store']}
+            >
+              <EmployeeAdvancesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/expenses/create"
+          element={
+            <ProtectedRoute requiredPermission="general-expenses.store">
+              <CreatePaymentVoucherPage />
             </ProtectedRoute>
           }
         />
@@ -546,6 +576,32 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="finance/invoicing"
+          element={
+            <ProtectedRoute
+              requiredAnyPermission={['client-invoices.index', 'client-invoices.store']}
+            >
+              <ShipmentInvoicingBoardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/clearance-invoices/issue/:shipmentId"
+          element={
+            <ProtectedRoute requiredPermission="client-invoices.store">
+              <IssueClearanceInvoicePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="finance/clearance-invoices"
+          element={<Navigate to="/finance/invoicing" replace />}
+        />
+        <Route
+          path="finance/combined-invoices"
+          element={<Navigate to="/finance/invoicing" replace />}
+        />
+        <Route
           path="finance/transport-invoices/:orderId"
           element={
             <ProtectedRoute
@@ -557,13 +613,7 @@ export function AppRoutes() {
         />
         <Route
           path="finance/transport-invoices"
-          element={
-            <ProtectedRoute
-              requiredAnyPermission={['client-invoices.index', 'client-invoices.store']}
-            >
-              <TransportInvoicingPage />
-            </ProtectedRoute>
-          }
+          element={<Navigate to="/finance/invoicing" replace />}
         />
         <Route
           path="suppliers/create"

@@ -26,5 +26,12 @@ export const PAYMENT_REQUEST_ERROR_MESSAGES: Record<string, string> = {
   'logistics.payment_request.client_responsibility_no_finance_task':
     'هذا الرسم على العميل ولا يظهر في قائمة الحسابات',
   'logistics.payment_request.duplicate_active': 'يوجد طلب سداد معلّق لهذا الرسم',
+  'logistics.payment_request.amount_required': 'يجب إدخال مبلغ السداد',
+  'logistics.payment_request.account_required': 'يجب اختيار حساب الصندوق أو البنك',
+  'logistics.payment_request.confirm_not_found': 'بعض طلبات السداد غير موجودة',
+  'logistics.payment_request.confirm_not_pending': 'يمكن تأكيد الطلبات المعلقة فقط',
+  'finance.account_not_found': 'الحساب غير موجود',
+  'finance.account_not_posting': 'يجب اختيار حساب ترحيل نشط (وليس حساباً رئيسياً)',
+  'finance.account_must_be_cash_or_bank_child': 'يجب أن يكون الحساب تحت الصندوق أو البنك',
   'logistics.charge_paid_immutable': 'لا يمكن تعديل رسم مسدد',
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Loader2, Wallet } from 'lucide-react'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
@@ -15,10 +15,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { CASH_BANK_LABELS, FINANCE_PERMISSIONS, todayIsoDate } from '../constants/finance.constants'
+import { FINANCE_PERMISSIONS, todayIsoDate } from '../constants/finance.constants'
 import { useClientAdvances, useCreateClientAdvance } from '../hooks/useClientAdvances'
-import { formatFinancePartyName, formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
+import { useCashBankAccounts } from '../hooks/useAccountsChart'
+import {
+  formatFinancePartyName,
+  formatInvoiceDate,
+  formatInvoiceMoney,
+} from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
+import type { FinanceAccount } from '../types/financeAccount.type'
 
 export function ClientAdvancesPage() {
   const [page, setPage] = useState(1)
@@ -51,7 +57,9 @@ export function ClientAdvancesPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-800">الدفعات المقدمة</h1>
-            <p className="mt-0.5 text-sm text-slate-500">عهدة العملاء — يقيّدها النظام في الصندوق أو البنك</p>
+            <p className="mt-0.5 text-sm text-slate-500">
+              عهدة العملاء — تُقيَّد على حساب صندوق أو بنك ترحيلي
+            </p>
           </div>
         </div>
         <Can permission={FINANCE_PERMISSIONS.advancesStore}>
@@ -82,15 +90,16 @@ export function ClientAdvancesPage() {
                 <th className="table-cell">العميل</th>
                 <th className="table-cell">المبلغ</th>
                 <th className="table-cell">غير المطبق</th>
+                <th className="table-cell">الحساب</th>
                 <th className="table-cell">التاريخ</th>
                 <th className="table-cell">المرجع</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={5} />
+                <TableSkeleton rows={8} cols={7} />
               ) : advances.length === 0 ? (
-                <EmptyState title="لا توجد دفعات مقدمة" />
+                <EmptyState title="لا توجد دفعات مقدمة" colSpan={7} />
               ) : (
                 advances.map((advance) => (
                   <tr key={advance.id} className="table-row">
@@ -100,6 +109,11 @@ export function ClientAdvancesPage() {
                     <td className="table-cell">{formatFinancePartyName(advance.client)}</td>
                     <td className="table-cell">{formatInvoiceMoney(advance.amount)}</td>
                     <td className="table-cell">{formatInvoiceMoney(advance.unapplied_amount)}</td>
+                    <td className="table-cell text-sm">
+                      {advance.account
+                        ? `${advance.account.code} — ${advance.account.name_ar || advance.account.code}`
+                        : '—'}
+                    </td>
                     <td className="table-cell">{formatInvoiceDate(advance.received_at)}</td>
                     <td className="table-cell">{advance.reference || '—'}</td>
                   </tr>
@@ -125,11 +139,40 @@ function CreateAdvanceDialog({
 }) {
   const [clientId, setClientId] = useState<number | null>(null)
   const [amount, setAmount] = useState('')
-  const [receivedIn, setReceivedIn] = useState<'cash' | 'bank'>('bank')
-  const [receivedAt, setReceivedAt] = useState(todayIsoDate)
+  const [headerId, setHeaderId] = useState<number | ''>('')
+  const [accountId, setAccountId] = useState<number | ''>('')
+  const [receivedAt, setReceivedAt] = useState(() => todayIsoDate())
   const [reference, setReference] = useState('')
   const [notes, setNotes] = useState('')
   const { mutate, isPending } = useCreateClientAdvance()
+  const { data: headers = [], isLoading: accountsLoading } = useCashBankAccounts(open)
+
+  const selectedHeader = useMemo(
+    () => headers.find((h) => h.id === headerId) ?? null,
+    [headers, headerId]
+  )
+  const children: FinanceAccount[] = useMemo(() => {
+    const list = selectedHeader?.children ?? []
+    return list.filter((c) => !c.is_header && c.is_active !== false)
+  }, [selectedHeader])
+
+  useEffect(() => {
+    if (!open) return
+    setClientId(null)
+    setAmount('')
+    setHeaderId('')
+    setAccountId('')
+    setReceivedAt(todayIsoDate())
+    setReference('')
+    setNotes('')
+  }, [open])
+
+  useEffect(() => {
+    if (accountId === '') return
+    if (!children.some((c) => c.id === accountId)) {
+      setAccountId('')
+    }
+  }, [children, accountId])
 
   const close = () => {
     if (isPending) return
@@ -137,28 +180,20 @@ function CreateAdvanceDialog({
   }
 
   const confirm = () => {
-    if (!clientId) return
+    if (!clientId || accountId === '') return
     const numeric = Number(amount)
     if (!Number.isFinite(numeric) || numeric <= 0) return
     mutate(
       {
         client_id: clientId,
         amount: numeric,
-        received_in: receivedIn,
+        account_id: accountId,
         received_at: receivedAt || undefined,
         reference: reference.trim() || undefined,
         notes: notes.trim() || undefined,
       },
       {
-        onSuccess: () => {
-          setClientId(null)
-          setAmount('')
-          setReceivedIn('bank')
-          setReceivedAt(todayIsoDate())
-          setReference('')
-          setNotes('')
-          onOpenChange(false)
-        },
+        onSuccess: () => onOpenChange(false),
       }
     )
   }
@@ -172,7 +207,12 @@ function CreateAdvanceDialog({
         <div className="space-y-3 py-1">
           <div>
             <Label>العميل</Label>
-            <ClientSelect value={clientId} onChange={setClientId} allowEmpty={false} className="input mt-1 w-full" />
+            <ClientSelect
+              value={clientId}
+              onChange={setClientId}
+              allowEmpty={false}
+              className="input mt-1 w-full"
+            />
           </div>
           <div>
             <Label htmlFor="advance-amount">المبلغ</Label>
@@ -182,21 +222,56 @@ function CreateAdvanceDialog({
               min="0.01"
               step="0.01"
               className="input mt-1 w-full"
+              dir="ltr"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
           </div>
           <div>
-            <Label htmlFor="advance-received-in">الاستلام في</Label>
+            <Label htmlFor="advance-header">الحساب الرئيسي</Label>
             <select
-              id="advance-received-in"
+              id="advance-header"
               className="input mt-1 w-full"
-              value={receivedIn}
-              onChange={(e) => setReceivedIn(e.target.value as 'cash' | 'bank')}
+              value={headerId === '' ? '' : String(headerId)}
+              disabled={accountsLoading}
+              onChange={(e) => {
+                const v = e.target.value
+                setHeaderId(v ? Number(v) : '')
+                setAccountId('')
+              }}
             >
-              {(Object.keys(CASH_BANK_LABELS) as Array<'cash' | 'bank'>).map((value) => (
-                <option key={value} value={value}>
-                  {CASH_BANK_LABELS[value]}
+              <option value="">
+                {accountsLoading ? 'جاري التحميل...' : 'اختر الصندوق أو البنك'}
+              </option>
+              {headers.map((header) => (
+                <option key={header.id} value={header.id}>
+                  {header.code} — {header.name_ar || header.code}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="advance-account">الحساب الفرعي (ترحيل)</Label>
+            <select
+              id="advance-account"
+              className="input mt-1 w-full"
+              value={accountId === '' ? '' : String(accountId)}
+              disabled={!selectedHeader || children.length === 0}
+              onChange={(e) => {
+                const v = e.target.value
+                setAccountId(v ? Number(v) : '')
+              }}
+            >
+              <option value="">
+                {!selectedHeader
+                  ? 'اختر الحساب الرئيسي أولاً'
+                  : children.length === 0
+                    ? 'لا توجد حسابات فرعية'
+                    : 'اختر حساب الترحيل'}
+              </option>
+              {children.map((child) => (
+                <option key={child.id} value={child.id}>
+                  {child.code} — {child.name_ar || child.code}
                 </option>
               ))}
             </select>
@@ -237,7 +312,7 @@ function CreateAdvanceDialog({
           <Button
             type="button"
             className="btn-primary"
-            disabled={isPending || !clientId || !amount}
+            disabled={isPending || !clientId || !amount || accountId === ''}
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

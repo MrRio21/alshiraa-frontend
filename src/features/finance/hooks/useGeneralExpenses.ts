@@ -9,6 +9,7 @@ import { generalExpenseService } from '../api/generalExpenseService'
 import { FINANCE_PERMISSIONS } from '../constants/finance.constants'
 import type {
   CreateGeneralExpensePayload,
+  CreateGeneralExpenseResult,
   GeneralExpenseListParams,
 } from '../types/generalExpense.type'
 
@@ -31,13 +32,17 @@ export function useCreateGeneralExpense() {
   return useMutation({
     mutationFn: (payload: CreateGeneralExpensePayload) =>
       generalExpenseService.create(payload, { skipGlobalErrorHandler: true }),
-    onSuccess: (expense) => {
+    onSuccess: (result: CreateGeneralExpenseResult) => {
       queryClient.invalidateQueries({ queryKey: generalExpenseKeys.all })
-      toast.success(
-        expense.expense_number
-          ? `تم تسجيل المصروف ${expense.expense_number}`
-          : 'تم تسجيل المصروف'
-      )
+      if (result.kind === 'expense') {
+        toast.success(
+          result.expense.expense_number || result.expense.voucher_number
+            ? `تم تسجيل المصروف ${result.expense.voucher_number ?? result.expense.expense_number}`
+            : 'تم تسجيل المصروف العام'
+        )
+        return
+      }
+      toast.success('تم تسجيل المصروف العام وطباعة القسيمة')
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
@@ -46,7 +51,7 @@ export function useCreateGeneralExpense() {
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر تسجيل المصروف'))
+      toast.error(firstField || getErrorMessage(error, 'تعذر تسجيل المصروف العام'))
     },
   })
 }

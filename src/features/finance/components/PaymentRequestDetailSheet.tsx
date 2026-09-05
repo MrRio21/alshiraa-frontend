@@ -6,7 +6,6 @@ import {
 } from '@/components/ui/sheet'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { formatShipmentDateTime } from '@/features/shipments/utils/shipmentTableConstants'
-import type { Shipment } from '@/features/shipments/types/shipment.type'
 import { ViewInvoiceButton } from './ViewInvoiceButton'
 import { paymentRequestStatusLabel } from '../utils/paymentRequestLabels'
 import {
@@ -22,7 +21,6 @@ import type { PaymentRequest } from '../types/paymentRequest.type'
 
 interface PaymentRequestDetailSheetProps {
   request: PaymentRequest | null
-  shipment?: Shipment | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onMarkPaid?: (request: PaymentRequest) => void
@@ -41,7 +39,6 @@ function DetailRow({ label, value }: { label: string; value: string | null | und
 
 export function PaymentRequestDetailSheet({
   request,
-  shipment,
   open,
   onOpenChange,
   onMarkPaid,
@@ -64,8 +61,8 @@ export function PaymentRequestDetailSheet({
         </div>
 
         <div className="mt-4">
-          <DetailRow label="رقم المعاملة" value={transactionNumberDisplay(request, shipment)} />
-          <DetailRow label="العميل" value={clientDisplayName(request, shipment)} />
+          <DetailRow label="رقم المعاملة" value={transactionNumberDisplay(request)} />
+          <DetailRow label="العميل" value={clientDisplayName(request)} />
           <DetailRow label="نوع الرسم" value={chargeTypeDisplay(request)} />
           <DetailRow label="المبلغ" value={amountDisplay(request)} />
           <DetailRow label="رقم الفاتورة" value={invoiceNumberDisplay(request)} />

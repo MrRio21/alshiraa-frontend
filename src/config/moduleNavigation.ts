@@ -252,6 +252,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
           'client-invoices.show',
           'client-invoices.store',
           'client-advances.index',
+          'employee-advances.index',
           'general-expenses.index',
           'accounts-chart.index',
           'client-ledgers.index',
@@ -272,13 +273,13 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
       },
       {
         path: '/finance/invoices',
-        label: 'فواتير العملاء',
+        label: 'سجل الفواتير',
         icon: FileText,
         anyPermissions: ['client-invoices.index', 'client-invoices.show'],
       },
       {
-        path: '/finance/transport-invoices',
-        label: 'فوترة النقل',
+        path: '/finance/invoicing',
+        label: 'فوترة الشحنات',
         icon: FileText,
         anyPermissions: ['client-invoices.index', 'client-invoices.store'],
       },
@@ -287,6 +288,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         label: 'الدفعات المقدمة',
         icon: Wallet,
         anyPermissions: ['client-advances.index', 'client-advances.store'],
+      },
+      {
+        path: '/finance/employee-advances',
+        label: 'عهدة الموظفين',
+        icon: Wallet,
+        anyPermissions: ['employee-advances.index', 'employee-advances.store'],
       },
       {
         path: '/finance/expenses',

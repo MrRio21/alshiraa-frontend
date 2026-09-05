@@ -10,6 +10,7 @@ export interface ClientAdvance extends BaseEntity {
     name_en?: string | null
   } | null
   shipment_id?: number | null
+  account_id?: number | null
   amount?: string | number | null
   unapplied_amount?: string | number | null
   received_at?: string | null
@@ -28,11 +29,12 @@ export interface ClientAdvanceListParams extends PaginationParams {
   shipment_id?: number
 }
 
+/** POST /client-advances — account_id must be a cash/bank posting child account. */
 export interface CreateClientAdvancePayload {
   client_id: number
   shipment_id?: number | null
   amount: number
-  received_in: 'cash' | 'bank'
+  account_id: number
   received_at?: string
   reference?: string
   notes?: string

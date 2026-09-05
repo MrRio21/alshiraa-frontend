@@ -84,6 +84,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
       'client-invoices.index',
       'client-invoices.store',
       'client-advances.index',
+      'employee-advances.index',
       'general-expenses.index',
       'accounts-chart.index',
       'client-ledgers.index',

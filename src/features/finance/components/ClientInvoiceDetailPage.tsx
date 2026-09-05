@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, FileText, Loader2 } from 'lucide-react'
+import { ChevronLeft, FileText, Loader2, Printer, Wallet } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { getErrorMessage } from '@/lib/axios'
@@ -12,10 +12,12 @@ import {
 } from '../constants/clientInvoice.constants'
 import { CLIENT_INVOICE_SOURCE_LABELS } from '../constants/finance.constants'
 import { useClientInvoice } from '../hooks/useClientInvoices'
+import { clientInvoiceService } from '../api/clientInvoiceService'
+import { authorizedDownloadError, openBlobInNewTab } from '../utils/authorizedDownload'
 import { formatFinancePartyName, formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { CollectInvoiceDialog } from './CollectInvoiceDialog'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
-import type { ClientInvoiceSource } from '../types/clientInvoice.type'
+import type { ClientInvoicePayment, ClientInvoiceSource } from '../types/clientInvoice.type'
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -26,11 +28,34 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   )
 }
 
+function accountLabel(payment: ClientInvoicePayment): string {
+  const account = payment.account
+  if (!account) return '—'
+  const name = account.name_ar || account.name_en || ''
+  return account.code ? `${account.code}${name ? ` — ${name}` : ''}` : name || '—'
+}
+
 export function ClientInvoiceDetailPage() {
   const { id } = useParams()
   const invoiceId = id ? Number.parseInt(id, 10) : 0
   const { data: invoice, isLoading, isError, error, refetch } = useClientInvoice(invoiceId)
   const [collectOpen, setCollectOpen] = useState(false)
+  const [printingPaymentId, setPrintingPaymentId] = useState<number | null>(null)
+  const [paymentPrintError, setPaymentPrintError] = useState<string | null>(null)
+
+  const printPaymentReceipt = async (payment: ClientInvoicePayment) => {
+    if (!invoice) return
+    setPrintingPaymentId(payment.id)
+    setPaymentPrintError(null)
+    try {
+      const blob = await clientInvoiceService.printPayment(invoice.id, payment.id)
+      openBlobInNewTab(blob)
+    } catch (err) {
+      setPaymentPrintError(authorizedDownloadError(err, 'تعذر طباعة إيصال التحصيل'))
+    } finally {
+      setPrintingPaymentId(null)
+    }
+  }
 
   if (isLoading) {
     return (
@@ -60,6 +85,7 @@ export function ClientInvoiceDetailPage() {
   const canCollect = invoice.status === 'issued' || invoice.status === 'partially_paid'
   const sourceLabel =
     CLIENT_INVOICE_SOURCE_LABELS[invoice.source as ClientInvoiceSource] ?? invoice.source ?? '—'
+  const payments = invoice.payments ?? []
 
   return (
     <div className="animate-slide-up space-y-5">
@@ -67,7 +93,7 @@ export function ClientInvoiceDetailPage() {
         <div>
           <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
             <Link to="/finance/invoices" className="hover:text-navy-700">
-              فواتير العملاء
+              سجل الفواتير
             </Link>
             <ChevronLeft className="h-4 w-4" />
             <span>تفاصيل الفاتورة</span>
@@ -202,7 +228,84 @@ export function ClientInvoiceDetailPage() {
         </div>
       </div>
 
-      <CollectInvoiceDialog invoice={invoice} open={collectOpen} onOpenChange={setCollectOpen} />
+      <div className="table-container">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-6 py-3">
+          <div className="flex items-center gap-2">
+            <Wallet className="h-4 w-4 text-navy-700" />
+            <h2 className="font-semibold text-slate-800">التحصيلات</h2>
+            <span className="text-xs text-slate-500">({payments.length})</span>
+          </div>
+          {paymentPrintError ? (
+            <span className="text-xs text-red-600">{paymentPrintError}</span>
+          ) : null}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full" dir="rtl">
+            <thead>
+              <tr className="table-header">
+                <th className="table-cell">المبلغ</th>
+                <th className="table-cell">التاريخ</th>
+                <th className="table-cell">الحساب</th>
+                <th className="table-cell">بواسطة</th>
+                <th className="table-cell">ملاحظات</th>
+                <th className="table-cell">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="table-cell py-8 text-center text-slate-500">
+                    لا توجد تحصيلات مسجّلة على هذه الفاتورة
+                  </td>
+                </tr>
+              ) : (
+                payments.map((payment) => {
+                  const busy = printingPaymentId === payment.id
+                  return (
+                    <tr key={payment.id} className="table-row">
+                      <td className="table-cell font-medium">
+                        {formatInvoiceMoney(payment.amount, invoice.currency_code)}
+                      </td>
+                      <td className="table-cell">{formatInvoiceDate(payment.paid_at)}</td>
+                      <td className="table-cell text-sm">{accountLabel(payment)}</td>
+                      <td className="table-cell text-sm">
+                        {payment.created_by_user?.name ?? '—'}
+                      </td>
+                      <td className="table-cell text-sm text-slate-600">
+                        {payment.notes?.trim() || '—'}
+                      </td>
+                      <td className="table-cell">
+                        <Can permission={CLIENT_INVOICE_PERMISSIONS.print}>
+                          <button
+                            type="button"
+                            className="btn-secondary btn-sm"
+                            disabled={busy || printingPaymentId != null}
+                            onClick={() => printPaymentReceipt(payment)}
+                          >
+                            {busy ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Printer className="h-3.5 w-3.5" />
+                            )}
+                            طباعة إيصال
+                          </button>
+                        </Can>
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <CollectInvoiceDialog
+        invoice={invoice}
+        open={collectOpen}
+        onOpenChange={setCollectOpen}
+        onCollected={() => refetch()}
+      />
     </div>
   )
 }

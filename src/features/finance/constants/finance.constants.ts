@@ -2,14 +2,20 @@ import type { ClientInvoiceSource } from '../types/clientInvoice.type'
 
 export const FINANCE_PERMISSIONS = {
   accountsChartIndex: 'accounts-chart.index',
+  accountsChartStore: 'accounts-chart.store',
   settingsIndex: 'finance-settings.index',
   settingsUpdate: 'finance-settings.update',
   advancesIndex: 'client-advances.index',
   advancesShow: 'client-advances.show',
   advancesStore: 'client-advances.store',
+  employeeAdvancesIndex: 'employee-advances.index',
+  employeeAdvancesShow: 'employee-advances.show',
+  employeeAdvancesStore: 'employee-advances.store',
+  employeeAdvancesSettle: 'employee-advances.settle',
   expensesIndex: 'general-expenses.index',
   expensesShow: 'general-expenses.show',
   expensesStore: 'general-expenses.store',
+  expensesPrint: 'general-expenses.print',
   ledgersIndex: 'client-ledgers.index',
   ledgersShow: 'client-ledgers.show',
   fiscalPreview: 'fiscal-years.preview',
@@ -27,9 +33,12 @@ export const FINANCE_HUB_PERMISSIONS = [
   'client-invoices.store',
   'client-advances.index',
   'client-advances.store',
+  'employee-advances.index',
+  'employee-advances.store',
   'general-expenses.index',
   'general-expenses.store',
   'accounts-chart.index',
+  'accounts-chart.store',
   'client-ledgers.index',
   'finance-settings.index',
   'fiscal-years.preview',
@@ -44,6 +53,7 @@ export const CLIENT_INVOICE_SOURCE_LABELS: Record<ClientInvoiceSource, string> =
   clearance: 'تخليص',
   transport: 'نقل',
   yard: 'ساحة',
+  combined: 'مجمّعة',
 }
 
 export const CASH_BANK_LABELS: Record<'cash' | 'bank', string> = {
@@ -81,17 +91,6 @@ export const SETTING_LABELS: Record<string, string> = {
   company_logo_path: 'شعار الشركة',
 }
 
-export const GENERAL_EXPENSE_CATEGORIES = [
-  'إيجار',
-  'رواتب إدارية',
-  'كهرباء ومياه',
-  'صيانة',
-  'قرطاسية',
-  'اتصالات',
-  'تأمين',
-  'أخرى',
-] as const
-
 export const LEDGER_ENTRY_TYPE_LABELS: Record<string, string> = {
   advance_in: 'دفعة مقدمة',
   disbursement: 'مصروف مدفوع عن العميل',
@@ -106,6 +105,11 @@ export function todayIsoDate(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
+/** First day of the current calendar year (YYYY-01-01). */
+export function yearStartIsoDate(date = new Date()): string {
+  return `${date.getFullYear()}-01-01`
+}
+
 export function flattenFinanceAccounts<T extends { children?: T[]; is_header?: boolean; id: number }>(
   nodes: T[],
   acc: T[] = []
@@ -115,4 +119,29 @@ export function flattenFinanceAccounts<T extends { children?: T[]; is_header?: b
     if (node.children?.length) flattenFinanceAccounts(node.children, acc)
   }
   return acc
+}
+
+const CASH_BANK_PARENT_CODES = new Set(['1110', '1120'])
+
+/** Active posting children under Cash (1110) or Bank (1120) for mark-paid account_id. */
+export function cashBankPostingAccounts<
+  T extends {
+    id: number
+    code: string
+    name_ar?: string | null
+    is_header?: boolean
+    is_active?: boolean
+    children?: T[]
+  },
+>(tree: T[]): T[] {
+  const parents = flattenFinanceAccounts(tree).filter((a) => CASH_BANK_PARENT_CODES.has(a.code))
+  const result: T[] = []
+  for (const parent of parents) {
+    for (const child of parent.children ?? []) {
+      if (child.is_header) continue
+      if (child.is_active === false) continue
+      result.push(child)
+    }
+  }
+  return result.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
 }

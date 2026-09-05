@@ -1,12 +1,14 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { CLIENT_INVOICE_PERMISSIONS, getClientInvoiceStatusLabel, getClientInvoiceStatusVariant } from '../constants/clientInvoice.constants'
+import {
+  CLIENT_INVOICE_PERMISSIONS,
+  getClientInvoiceStatusLabel,
+  getClientInvoiceStatusVariant,
+} from '../constants/clientInvoice.constants'
 import { useShipmentClientInvoices } from '../hooks/useClientInvoices'
 import { formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
-import { IssueClientInvoiceDialog } from './IssueClientInvoiceDialog'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
 
 interface Props {
@@ -15,8 +17,7 @@ interface Props {
   clientLabel?: string
 }
 
-export function ShipmentClearanceInvoiceCard({ shipmentId, shipmentLabel, clientLabel }: Props) {
-  const [open, setOpen] = useState(false)
+export function ShipmentClearanceInvoiceCard({ shipmentId }: Props) {
   const { invoices } = useShipmentClientInvoices(shipmentId)
   const clearanceInvoice = invoices.find((invoice) => invoice.source === 'clearance') ?? null
 
@@ -42,9 +43,12 @@ export function ShipmentClearanceInvoiceCard({ shipmentId, shipmentLabel, client
           </div>
         ) : (
           <Can permission={CLIENT_INVOICE_PERMISSIONS.store}>
-            <button type="button" className="btn-primary btn-sm" onClick={() => setOpen(true)}>
-              إصدار فاتورة التخليص
-            </button>
+            <Link
+              to={`/finance/clearance-invoices/issue/${shipmentId}`}
+              className="btn-primary btn-sm"
+            >
+              معاينة وإصدار
+            </Link>
           </Can>
         )}
       </div>
@@ -58,17 +62,9 @@ export function ShipmentClearanceInvoiceCard({ shipmentId, shipmentLabel, client
         </p>
       ) : (
         <p className="text-sm text-slate-500">
-          يصدر النظام بنود الفاتورة من رسوم التخليص والمصاريف المستردة عند التأكيد.
+          افتح صفحة المعاينة لمراجعة البنود ثم تأكيد إصدار فاتورة التخليص.
         </p>
       )}
-      <IssueClientInvoiceDialog
-        kind="clearance"
-        shipmentId={shipmentId}
-        contextLabel={shipmentLabel}
-        clientLabel={clientLabel}
-        open={open}
-        onOpenChange={setOpen}
-      />
     </div>
   )
 }

@@ -10,11 +10,24 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { toast } from 'sonner'
+import { useAuthStore } from '@/store/authStore'
 import { todayIsoDate } from '../constants/finance.constants'
+import { CLIENT_INVOICE_PERMISSIONS } from '../constants/clientInvoice.constants'
 import {
   useIssueClearanceInvoice,
   useIssueYardInvoice,
 } from '../hooks/useIssueClientInvoice'
+import { clientInvoiceService } from '../api/clientInvoiceService'
+import { authorizedDownloadError, openBlobInNewTab } from '../utils/authorizedDownload'
+import {
+  clearancePricingSourceLabel,
+  formatInvoiceMoney,
+} from '../utils/clientInvoiceDisplay'
+import type {
+  ClearanceReadyToIssueItem,
+  ClientInvoice,
+} from '../types/clientInvoice.type'
 
 interface Props {
   kind: 'clearance' | 'yard'
@@ -22,9 +35,13 @@ interface Props {
   yardExitId?: number
   contextLabel: string
   clientLabel?: string
+  /** Show/require clearance service amount when backend flags needs_clearance_service_amount. */
+  needsClearanceServiceAmount?: boolean
+  /** Draft from ready-to-issue endpoint — shown as pricing preview. */
+  readyDraft?: ClearanceReadyToIssueItem | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onIssued?: () => void
+  onIssued?: (invoice: ClientInvoice) => void
 }
 
 export function IssueClientInvoiceDialog({
@@ -33,51 +50,88 @@ export function IssueClientInvoiceDialog({
   yardExitId,
   contextLabel,
   clientLabel,
+  needsClearanceServiceAmount = false,
+  readyDraft = null,
   open,
   onOpenChange,
   onIssued,
 }: Props) {
-  const [issueDate, setIssueDate] = useState(todayIsoDate)
+  const canPrint = useAuthStore((s) => s.hasPermission(CLIENT_INVOICE_PERMISSIONS.print))
+  const [issueDate, setIssueDate] = useState(() => todayIsoDate())
   const [dueDate, setDueDate] = useState('')
   const [applyAdvances, setApplyAdvances] = useState(true)
+  const [printAfter, setPrintAfter] = useState(true)
   const [notes, setNotes] = useState('')
+  const [clearanceServiceAmount, setClearanceServiceAmount] = useState('')
+  const [printing, setPrinting] = useState(false)
   const clearance = useIssueClearanceInvoice()
   const yard = useIssueYardInvoice()
   const isPending = kind === 'clearance' ? clearance.isPending : yard.isPending
+  const busy = isPending || printing
 
   useEffect(() => {
-    if (!open) {
-      setIssueDate(todayIsoDate())
-      setDueDate('')
-      setApplyAdvances(true)
-      setNotes('')
-    }
+    if (!open) return
+    setIssueDate(todayIsoDate())
+    setDueDate('')
+    setApplyAdvances(true)
+    setPrintAfter(true)
+    setNotes('')
+    setClearanceServiceAmount('')
   }, [open])
 
   const close = () => {
-    if (isPending) return
+    if (busy) return
+    onOpenChange(false)
+  }
+
+  const afterIssue = async (invoice: ClientInvoice) => {
+    onIssued?.(invoice)
+    if (printAfter && canPrint) {
+      setPrinting(true)
+      try {
+        // View only — does not mark exported; invoice stays in unexported queue if not opted in.
+        const blob = await clientInvoiceService.print(invoice.id)
+        openBlobInNewTab(blob)
+      } catch (err) {
+        toast.error(authorizedDownloadError(err, 'تم الإصدار لكن تعذر فتح ملف الفاتورة'))
+      } finally {
+        setPrinting(false)
+        onOpenChange(false)
+      }
+      return
+    }
     onOpenChange(false)
   }
 
   const confirm = () => {
+    const amountNum = Number(clearanceServiceAmount)
+    if (
+      kind === 'clearance' &&
+      needsClearanceServiceAmount &&
+      (!Number.isFinite(amountNum) || amountNum < 0)
+    ) {
+      toast.error('أدخل مبلغ رسوم التخليص')
+      return
+    }
+
     const payload = {
       issue_date: issueDate || undefined,
       due_date: dueDate || undefined,
       apply_advances: applyAdvances,
       notes: notes.trim() || undefined,
-    }
-    const onSuccess = () => {
-      onOpenChange(false)
-      onIssued?.()
+      clearance_service_amount:
+        kind === 'clearance' && clearanceServiceAmount.trim() !== '' && Number.isFinite(amountNum)
+          ? amountNum
+          : undefined,
     }
 
     if (kind === 'clearance') {
       if (!shipmentId) return
-      clearance.mutate({ shipmentId, payload }, { onSuccess })
+      clearance.mutate({ shipmentId, payload }, { onSuccess: afterIssue })
       return
     }
     if (!yardExitId) return
-    yard.mutate({ yardExitId, payload }, { onSuccess })
+    yard.mutate({ yardExitId, payload }, { onSuccess: afterIssue })
   }
 
   const title = kind === 'clearance' ? 'تأكيد إصدار فاتورة التخليص؟' : 'تأكيد إصدار فاتورة الساحة؟'
@@ -109,6 +163,47 @@ export function IssueClientInvoiceDialog({
             ) : null}
           </div>
 
+          {kind === 'clearance' && readyDraft ? (
+            <div className="space-y-1 rounded-md border border-navy-100 bg-navy-50/40 px-3 py-2 text-xs">
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">رسوم الخدمة</span>
+                <span className="font-medium" dir="ltr">
+                  {formatInvoiceMoney(
+                    readyDraft.pricing?.resolved_service_amount ?? readyDraft.subtotal_service,
+                    readyDraft.currency_code
+                  )}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">مصدر الرسوم</span>
+                <span className="font-medium">
+                  {clearancePricingSourceLabel(readyDraft.pricing?.resolved_source)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">مستردات</span>
+                <span className="font-medium" dir="ltr">
+                  {formatInvoiceMoney(
+                    readyDraft.subtotal_reimbursement,
+                    readyDraft.currency_code
+                  )}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500">ضريبة</span>
+                <span className="font-medium" dir="ltr">
+                  {formatInvoiceMoney(readyDraft.tax_amount, readyDraft.currency_code)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-navy-100 pt-1">
+                <span className="text-slate-600">الإجمالي المتوقع</span>
+                <span className="font-semibold" dir="ltr">
+                  {formatInvoiceMoney(readyDraft.total, readyDraft.currency_code)}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
           <div>
             <Label htmlFor="issue-invoice-date">تاريخ الإصدار</Label>
             <input
@@ -131,6 +226,23 @@ export function IssueClientInvoiceDialog({
             />
           </div>
 
+          {kind === 'clearance' && needsClearanceServiceAmount ? (
+            <div>
+              <Label htmlFor="clearance-service-amount">مبلغ رسوم التخليص</Label>
+              <input
+                id="clearance-service-amount"
+                type="number"
+                min={0}
+                step="0.01"
+                className="input mt-1 w-full"
+                dir="ltr"
+                value={clearanceServiceAmount}
+                onChange={(e) => setClearanceServiceAmount(e.target.value)}
+                placeholder="مطلوب — لا يوجد سعر عقد"
+              />
+            </div>
+          ) : null}
+
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
@@ -139,6 +251,17 @@ export function IssueClientInvoiceDialog({
             />
             تطبيق الدفعات المقدمة المتاحة
           </label>
+
+          {canPrint ? (
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={printAfter}
+                onChange={(e) => setPrintAfter(e.target.checked)}
+              />
+              فتح PDF الفاتورة بعد الإصدار (بدون تصدير)
+            </label>
+          ) : null}
 
           <div>
             <Label htmlFor="issue-invoice-notes">ملاحظات</Label>
@@ -153,16 +276,16 @@ export function IssueClientInvoiceDialog({
         </div>
 
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" disabled={isPending} onClick={close}>
+          <Button type="button" variant="outline" disabled={busy} onClick={close}>
             إلغاء
           </Button>
           <Button
             type="button"
             className="btn-primary"
-            disabled={isPending || !canSubmit}
+            disabled={busy || !canSubmit}
             onClick={confirm}
           >
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             تأكيد الإصدار
           </Button>
         </DialogFooter>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import {
   Dialog,
@@ -10,48 +10,115 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { useMarkPaymentRequestPaid } from '../hooks/useMarkPaymentRequestPaid'
-import { PAID_FROM_LABELS } from '../utils/paymentRequestLabels'
-import type { PaidFrom, PaymentRequest } from '../types/paymentRequest.type'
+import {
+  useMarkPaymentRequestPaid,
+  useMarkPaymentRequestsPaidBatch,
+} from '../hooks/useMarkPaymentRequestPaid'
+import { useAccountsChart } from '../hooks/useAccountsChart'
+import { cashBankPostingAccounts } from '../constants/finance.constants'
+import {
+  amountDisplay,
+  chargeTypeDisplay,
+  paymentRequestAmountNumber,
+  sumPaymentRequestAmounts,
+} from '../utils/paymentRequestDisplay'
+import type { PaymentRequest } from '../types/paymentRequest.type'
 
 interface MarkPaidDialogProps {
-  request: PaymentRequest | null
+  /** One or more pending payment requests to mark paid. */
+  requests: PaymentRequest[]
   open: boolean
   onOpenChange: (open: boolean) => void
   onPaid?: () => void
 }
 
-export function MarkPaidDialog({ request, open, onOpenChange, onPaid }: MarkPaidDialogProps) {
-  const [paidFrom, setPaidFrom] = useState<PaidFrom | ''>('')
+export function MarkPaidDialog({ requests, open, onOpenChange, onPaid }: MarkPaidDialogProps) {
+  const [amount, setAmount] = useState('')
+  const [accountId, setAccountId] = useState<number | ''>('')
   const [notes, setNotes] = useState('')
   const [receipt, setReceipt] = useState<File | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const { mutate, isPending } = useMarkPaymentRequestPaid()
+  const single = useMarkPaymentRequestPaid()
+  const batch = useMarkPaymentRequestsPaidBatch()
+  const { data: chart = [], isLoading: chartLoading } = useAccountsChart(open)
+  const cashBankAccounts = useMemo(() => cashBankPostingAccounts(chart), [chart])
+  const isPending = single.isPending || batch.isPending
+  const count = requests.length
+  const isBatch = count > 1
 
   useEffect(() => {
     if (!open) {
-      setPaidFrom('')
+      setAmount('')
+      setAccountId('')
       setNotes('')
       setReceipt(null)
       if (fileRef.current) fileRef.current.value = ''
+      return
     }
-  }, [open])
+    if (requests.length === 1) {
+      const n = paymentRequestAmountNumber(requests[0])
+      setAmount(n != null ? String(n) : '')
+    } else {
+      setAmount('')
+    }
+    setAccountId('')
+    setNotes('')
+    setReceipt(null)
+    if (fileRef.current) fileRef.current.value = ''
+  }, [open, requests])
 
   const close = () => {
     if (isPending) return
     onOpenChange(false)
   }
 
+  const parsedAmount = Number(amount)
+  const amountOk = !isBatch && Number.isFinite(parsedAmount) && parsedAmount > 0
+  const accountOk = typeof accountId === 'number' && accountId > 0
+  const batchAmountsOk =
+    isBatch &&
+    requests.every((r) => {
+      const n = paymentRequestAmountNumber(r)
+      return n != null && n > 0
+    })
+  const canSubmit = accountOk && (isBatch ? batchAmountsOk : amountOk) && count > 0
+
   const confirm = () => {
-    if (!request) return
-    mutate(
-      {
+    if (!canSubmit || typeof accountId !== 'number') return
+
+    const shared = {
+      status: 'paid' as const,
+      account_id: accountId,
+      notes: notes.trim() || undefined,
+      receipt,
+    }
+
+    if (isBatch) {
+      const items = requests.map((request) => ({
         id: request.id,
         data: {
-          status: 'paid',
-          paid_from: paidFrom || undefined,
-          notes: notes.trim() || undefined,
-          receipt,
+          ...shared,
+          amount: paymentRequestAmountNumber(request)!,
+        },
+      }))
+      batch.mutate(
+        { items },
+        {
+          onSuccess: () => {
+            onOpenChange(false)
+            onPaid?.()
+          },
+        }
+      )
+      return
+    }
+
+    single.mutate(
+      {
+        id: requests[0].id,
+        data: {
+          ...shared,
+          amount: parsedAmount,
         },
       },
       {
@@ -67,33 +134,95 @@ export function MarkPaidDialog({ request, open, onOpenChange, onPaid }: MarkPaid
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent className="max-w-md" dir="rtl">
         <DialogHeader>
-          <DialogTitle>تأكيد سداد الفاتورة؟</DialogTitle>
+          <DialogTitle>
+            {isBatch ? `تأكيد سداد ${count} طلبات؟` : 'تأكيد سداد الفاتورة؟'}
+          </DialogTitle>
           <DialogDescription>
-            سيتم تعليم طلب السداد كمسدد. الإيصال ووسيلة السداد اختياريان.
+            {isBatch
+              ? 'يُسدَّد كل طلب بمبلغ رسمه من حساب الصندوق/البنك المختار. الملاحظات والإيصال اختياريان.'
+              : 'أدخل مبلغ السداد واختر حساب الصندوق أو البنك. الملاحظات والإيصال اختياريان.'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-1">
+          {isBatch ? (
+            <div className="max-h-36 space-y-1 overflow-y-auto rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm">
+              <p className="font-medium text-slate-700">
+                الإجمالي: {sumPaymentRequestAmounts(requests) ?? '—'}
+              </p>
+              {requests.map((request) => (
+                <div key={request.id} className="flex justify-between gap-2 text-slate-600">
+                  <span>{chargeTypeDisplay(request) ?? `#${request.id}`}</span>
+                  <span>{amountDisplay(request) ?? '—'}</span>
+                </div>
+              ))}
+              {!batchAmountsOk ? (
+                <p className="text-xs text-amber-800">بعض الطلبات بلا مبلغ صالح على الرسم.</p>
+              ) : null}
+            </div>
+          ) : requests[0] ? (
+            <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500">الرسم</span>
+                <span className="font-medium">
+                  {chargeTypeDisplay(requests[0]) ?? `#${requests[0].id}`}
+                </span>
+              </div>
+              <div className="mt-1 flex justify-between gap-2">
+                <span className="text-slate-500">مبلغ الرسم</span>
+                <span className="font-medium">{amountDisplay(requests[0]) ?? '—'}</span>
+              </div>
+            </div>
+          ) : null}
+
           <div>
             <Label>الحالة</Label>
             <p className="mt-1 text-sm font-medium text-emerald-700">مسدد</p>
           </div>
 
+          {!isBatch ? (
+            <div>
+              <Label htmlFor="paid-amount">مبلغ السداد</Label>
+              <input
+                id="paid-amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                className="input mt-1 w-full"
+                dir="ltr"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+          ) : null}
+
           <div>
-            <Label htmlFor="paid-from">وسيلة السداد</Label>
+            <Label htmlFor="paid-account">حساب الصندوق / البنك</Label>
             <select
-              id="paid-from"
+              id="paid-account"
               className="input mt-1 w-full"
-              value={paidFrom}
-              onChange={(e) => setPaidFrom(e.target.value as PaidFrom | '')}
+              value={accountId === '' ? '' : String(accountId)}
+              onChange={(e) => {
+                const v = e.target.value
+                setAccountId(v ? Number(v) : '')
+              }}
+              disabled={chartLoading}
             >
-              <option value="">بدون تحديد (الافتراضي في النظام)</option>
-              {(Object.keys(PAID_FROM_LABELS) as PaidFrom[]).map((value) => (
-                <option key={value} value={value}>
-                  {PAID_FROM_LABELS[value]}
+              <option value="">
+                {chartLoading ? 'جاري تحميل الحسابات...' : 'اختر حساب ترحيل'}
+              </option>
+              {cashBankAccounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.code} — {account.name_ar || account.code}
                 </option>
               ))}
             </select>
+            {!chartLoading && cashBankAccounts.length === 0 ? (
+              <p className="mt-1 text-xs text-amber-800">
+                لا توجد حسابات صندوق/بنك ترحيلية. أضفها من دليل الحسابات أولاً.
+              </p>
+            ) : null}
           </div>
 
           <div>
@@ -126,9 +255,14 @@ export function MarkPaidDialog({ request, open, onOpenChange, onPaid }: MarkPaid
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
             إغلاق
           </Button>
-          <Button type="button" className="btn-primary" disabled={isPending || !request} onClick={confirm}>
+          <Button
+            type="button"
+            className="btn-primary"
+            disabled={isPending || !canSubmit}
+            onClick={confirm}
+          >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            تأكيد السداد
+            {isBatch ? `تأكيد سداد ${count}` : 'تأكيد السداد'}
           </Button>
         </DialogFooter>
       </DialogContent>

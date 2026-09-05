@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
-import { BarChart3, Loader2 } from 'lucide-react'
+import { BookOpen, Loader2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { useAuthStore } from '@/store/authStore'
@@ -8,6 +8,7 @@ import {
   FINANCE_PERMISSIONS,
   flattenFinanceAccounts,
   todayIsoDate,
+  yearStartIsoDate,
 } from '../../constants/finance.constants'
 import { useAccountsChart } from '../../hooks/useAccountsChart'
 import {
@@ -21,6 +22,7 @@ import { formatFinancePartyName, formatInvoiceMoney } from '../../utils/clientIn
 import { FinanceQueryError } from '../FinanceQueryError'
 import { moneyCell, ReportTable } from './ReportTable'
 import type { FinanceAccount } from '../../types/financeAccount.type'
+import type { TrialBalanceRow } from '../../types/financialReport.type'
 
 type ReportKind =
   | 'trial-balance'
@@ -54,8 +56,8 @@ export function FinancialReportsPage() {
   const available = REPORT_OPTIONS.filter((option) => hasPermission(option.permission))
   const [kind, setKind] = useState<ReportKind>(available[0]?.value ?? 'trial-balance')
   const [asOf, setAsOf] = useState(todayIsoDate)
-  const [fromDate, setFromDate] = useState('')
-  const [toDate, setToDate] = useState(todayIsoDate)
+  const [fromDate, setFromDate] = useState(() => yearStartIsoDate())
+  const [toDate, setToDate] = useState(() => todayIsoDate())
   const [accountId, setAccountId] = useState<number | null>(null)
   const [clientId, setClientId] = useState<number | null>(null)
 
@@ -67,21 +69,25 @@ export function FinancialReportsPage() {
     )
   }
 
+  const currentLabel = available.find((o) => o.value === kind)?.label ?? 'تقرير'
+
   return (
     <div className="animate-slide-up space-y-5">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-50">
-          <BarChart3 className="h-5 w-5 text-navy-700" />
+          <BookOpen className="h-5 w-5 text-navy-700" />
         </div>
         <div>
           <h1 className="text-xl font-bold text-slate-800">التقارير المالية</h1>
-          <p className="mt-0.5 text-sm text-slate-500">من القيود المرحلة في النظام — بدون تعديل يدوي</p>
+          <p className="mt-0.5 text-sm text-slate-500">
+            عرض دفتري — حركة الحسابات والإجماليات كما يقرأها المحاسب
+          </p>
         </div>
       </div>
 
       <div className="card flex flex-wrap items-end gap-3 px-4 py-3">
         <div>
-          <label className="mb-1 block text-xs text-slate-500">التقرير</label>
+          <label className="mb-1 block text-xs text-slate-500">دفتر التقرير</label>
           <select
             className="input"
             value={kind}
@@ -97,7 +103,12 @@ export function FinancialReportsPage() {
         {(kind === 'trial-balance' || kind === 'balance-sheet') && (
           <div>
             <label className="mb-1 block text-xs text-slate-500">حتى تاريخ</label>
-            <input type="date" className="input" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+            <input
+              type="date"
+              className="input"
+              value={asOf}
+              onChange={(e) => setAsOf(e.target.value)}
+            />
           </div>
         )}
         {(kind === 'profit-loss' || kind === 'account-statement' || kind === 'client-statement') && (
@@ -113,43 +124,63 @@ export function FinancialReportsPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs text-slate-500">إلى</label>
-              <input type="date" className="input" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+              <input
+                type="date"
+                className="input"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+              />
             </div>
           </>
         )}
       </div>
 
-      <Can permission={FINANCE_PERMISSIONS.reportTrialBalance}>
-        {kind === 'trial-balance' ? <TrialBalancePanel asOfDate={asOf || undefined} /> : null}
-      </Can>
-      <Can permission={FINANCE_PERMISSIONS.reportProfitLoss}>
-        {kind === 'profit-loss' ? (
-          <ProfitLossPanel fromDate={fromDate || undefined} toDate={toDate || undefined} />
-        ) : null}
-      </Can>
-      <Can permission={FINANCE_PERMISSIONS.reportBalanceSheet}>
-        {kind === 'balance-sheet' ? <BalanceSheetPanel asOfDate={asOf || undefined} /> : null}
-      </Can>
-      <Can permission={FINANCE_PERMISSIONS.reportAccountStatement}>
-        {kind === 'account-statement' ? (
-          <AccountStatementPanel
-            accountId={accountId}
-            onAccountChange={setAccountId}
-            fromDate={fromDate || undefined}
-            toDate={toDate || undefined}
-          />
-        ) : null}
-      </Can>
-      <Can permission={FINANCE_PERMISSIONS.reportClientStatement}>
-        {kind === 'client-statement' ? (
-          <ClientStatementPanel
-            clientId={clientId}
-            onClientChange={setClientId}
-            fromDate={fromDate || undefined}
-            toDate={toDate || undefined}
-          />
-        ) : null}
-      </Can>
+      <div className="rounded-lg border border-slate-300 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-800 bg-slate-50 px-4 py-3">
+          <h2 className="text-base font-bold text-slate-900">{currentLabel}</h2>
+          <p className="text-xs text-slate-500" dir="ltr">
+            {(kind === 'trial-balance' || kind === 'balance-sheet') && asOf
+              ? `as of ${asOf}`
+              : fromDate || toDate
+                ? `${fromDate || '…'} → ${toDate || '…'}`
+                : null}
+          </p>
+        </div>
+
+        <div className="space-y-4 p-4">
+          <Can permission={FINANCE_PERMISSIONS.reportTrialBalance}>
+            {kind === 'trial-balance' ? <TrialBalancePanel asOfDate={asOf || undefined} /> : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportProfitLoss}>
+            {kind === 'profit-loss' ? (
+              <ProfitLossPanel fromDate={fromDate || undefined} toDate={toDate || undefined} />
+            ) : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportBalanceSheet}>
+            {kind === 'balance-sheet' ? <BalanceSheetPanel asOfDate={asOf || undefined} /> : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportAccountStatement}>
+            {kind === 'account-statement' ? (
+              <AccountStatementPanel
+                accountId={accountId}
+                onAccountChange={setAccountId}
+                fromDate={fromDate || undefined}
+                toDate={toDate || undefined}
+              />
+            ) : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportClientStatement}>
+            {kind === 'client-statement' ? (
+              <ClientStatementPanel
+                clientId={clientId}
+                onClientChange={setClientId}
+                fromDate={fromDate || undefined}
+                toDate={toDate || undefined}
+              />
+            ) : null}
+          </Can>
+        </div>
+      </div>
     </div>
   )
 }
@@ -187,14 +218,141 @@ function LoadingOrError({
   return <>{children}</>
 }
 
+function LedgerTotals({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm font-bold text-slate-900">
+      {children}
+    </div>
+  )
+}
+
+/** ترتيب قياسي: حسابات الميزانية ثم قائمة الدخل */
+const TRIAL_BALANCE_TYPE_ORDER: Record<string, number> = {
+  asset: 1,
+  liability: 2,
+  equity: 3,
+  revenue: 4,
+  expense: 5,
+}
+
+const TRIAL_BALANCE_TYPE_LABELS: Record<string, string> = {
+  asset: 'أصول',
+  liability: 'خصوم',
+  equity: 'حقوق ملكية',
+  revenue: 'إيرادات',
+  expense: 'مصروفات',
+}
+
+const TRIAL_BALANCE_DEBIT_TYPES = ['asset', 'expense'] as const
+const TRIAL_BALANCE_CREDIT_TYPES = ['liability', 'equity', 'revenue'] as const
+
+type TrialBalanceSection = {
+  type: string
+  label: string
+  rows: Array<{ name: string; amount: string }>
+}
+
+function toTrialBalanceRows(accounts: TrialBalanceRow[], side: 'debit' | 'credit') {
+  return accounts
+    .sort((a, b) =>
+      String(a.account?.code ?? '').localeCompare(String(b.account?.code ?? ''), 'ar', {
+        numeric: true,
+      })
+    )
+    .map((row) => ({
+      name: row.account?.name_ar || row.account?.name_en || '—',
+      amount: moneyCell(side === 'debit' ? row.debit_balance : row.credit_balance),
+    }))
+}
+
+function groupTrialBalanceByNature(
+  accounts: TrialBalanceRow[] | undefined,
+  side: 'debit' | 'credit',
+  preferredTypes: readonly string[]
+): TrialBalanceSection[] {
+  const filtered = (accounts ?? []).filter((row) => {
+    const amount = Number(side === 'debit' ? row.debit_balance : row.credit_balance)
+    return Number.isFinite(amount) && amount > 0
+  })
+
+  const preferred = preferredTypes
+    .map((type) => {
+      const typeAccounts = filtered.filter((row) => (row.account?.type ?? '') === type)
+      return {
+        type,
+        label: TRIAL_BALANCE_TYPE_LABELS[type] ?? type,
+        rows: toTrialBalanceRows(typeAccounts, side),
+      }
+    })
+    .filter((section) => section.rows.length > 0)
+
+  const known = new Set(preferredTypes)
+  const leftovers = filtered.filter((row) => !known.has(row.account?.type ?? ''))
+  const leftoverTypes = [...new Set(leftovers.map((row) => row.account?.type || 'other'))].sort(
+    (a, b) => (TRIAL_BALANCE_TYPE_ORDER[a] ?? 99) - (TRIAL_BALANCE_TYPE_ORDER[b] ?? 99)
+  )
+
+  const extra = leftoverTypes.map((type) => {
+    const typeAccounts = leftovers.filter((row) => (row.account?.type || 'other') === type)
+    return {
+      type,
+      label: TRIAL_BALANCE_TYPE_LABELS[type] ?? type,
+      rows: toTrialBalanceRows(typeAccounts, side),
+    }
+  })
+
+  return [...preferred, ...extra]
+}
+
+function TrialBalanceSide({
+  title,
+  sections,
+  emptyMessage,
+}: {
+  title: string
+  sections: TrialBalanceSection[]
+  emptyMessage: string
+}) {
+  const columns = [
+    { key: 'name', header: 'اسم الحساب' },
+    { key: 'amount', header: 'الرصيد', align: 'end' as const, money: true },
+  ]
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-lg border border-slate-300 bg-navy-800 px-4 py-2 text-center text-sm font-bold text-white">
+        {title}
+      </div>
+      {sections.length === 0 ? (
+        <div className="rounded-lg border border-slate-300 bg-white px-4 py-10 text-center text-sm text-slate-500">
+          {emptyMessage}
+        </div>
+      ) : (
+        sections.map((section) => (
+          <ReportTable
+            key={section.type}
+            title={section.label}
+            columns={columns}
+            rows={section.rows}
+            maxHeightClassName="max-h-[min(36vh,20rem)]"
+          />
+        ))
+      )}
+    </div>
+  )
+}
+
 function TrialBalancePanel({ asOfDate }: { asOfDate?: string }) {
   const query = useTrialBalance(asOfDate)
-  const rows = (query.data?.accounts ?? []).map((row) => ({
-    code: row.account?.code ?? '—',
-    name: row.account?.name_ar || row.account?.name_en || '—',
-    debit: moneyCell(row.debit_balance),
-    credit: moneyCell(row.credit_balance),
-  }))
+  const debitSections = useMemo(
+    () => groupTrialBalanceByNature(query.data?.accounts, 'debit', TRIAL_BALANCE_DEBIT_TYPES),
+    [query.data?.accounts]
+  )
+  const creditSections = useMemo(
+    () => groupTrialBalanceByNature(query.data?.accounts, 'credit', TRIAL_BALANCE_CREDIT_TYPES),
+    [query.data?.accounts]
+  )
+
   return (
     <LoadingOrError
       isLoading={query.isLoading}
@@ -202,19 +360,34 @@ function TrialBalancePanel({ asOfDate }: { asOfDate?: string }) {
       error={query.error}
       refetch={() => query.refetch()}
     >
-      <ReportTable
-        columns={[
-          { key: 'code', header: 'الرمز' },
-          { key: 'name', header: 'الحساب' },
-          { key: 'debit', header: 'مدين', align: 'end' },
-          { key: 'credit', header: 'دائن', align: 'end' },
-        ]}
-        rows={rows}
-      />
-      <div className="flex flex-wrap gap-4 text-sm font-medium text-slate-700">
-        <span>إجمالي المدين: {formatInvoiceMoney(query.data?.total_debit_balance)}</span>
-        <span>إجمالي الدائن: {formatInvoiceMoney(query.data?.total_credit_balance)}</span>
-        <span>{query.data?.is_balanced ? 'متوازن' : 'غير متوازن'}</span>
+      <div className="space-y-3">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <TrialBalanceSide
+            title="الأرصدة المدينة"
+            sections={debitSections}
+            emptyMessage="لا توجد أرصدة مدينة"
+          />
+          <TrialBalanceSide
+            title="الأرصدة الدائنة"
+            sections={creditSections}
+            emptyMessage="لا توجد أرصدة دائنة"
+          />
+        </div>
+        <div className="border-t-[3px] border-double border-slate-900 bg-amber-50 px-4 py-3">
+          <LedgerTotals>
+            <span>
+              مجموع الأرصدة المدينة:{' '}
+              <span dir="ltr">{formatInvoiceMoney(query.data?.total_debit_balance)}</span>
+            </span>
+            <span>
+              مجموع الأرصدة الدائنة:{' '}
+              <span dir="ltr">{formatInvoiceMoney(query.data?.total_credit_balance)}</span>
+            </span>
+            <span className={query.data?.is_balanced ? 'text-emerald-800' : 'text-amber-800'}>
+              {query.data?.is_balanced ? 'الميزان متعادل' : 'الميزان غير متعادل'}
+            </span>
+          </LedgerTotals>
+        </div>
       </div>
     </LoadingOrError>
   )
@@ -223,13 +396,22 @@ function TrialBalancePanel({ asOfDate }: { asOfDate?: string }) {
 function ProfitLossPanel({ fromDate, toDate }: { fromDate?: string; toDate?: string }) {
   const query = useProfitAndLoss({ from_date: fromDate, to_date: toDate })
   const revenueRows = (query.data?.revenue?.accounts ?? []).map((row) => ({
+    code: row.account?.code ?? '—',
     name: row.account?.name_ar || row.account?.code || '—',
-    balance: moneyCell(row.balance),
+    amount: moneyCell(row.balance),
   }))
   const expenseRows = (query.data?.expenses?.accounts ?? []).map((row) => ({
+    code: row.account?.code ?? '—',
     name: row.account?.name_ar || row.account?.code || '—',
-    balance: moneyCell(row.balance),
+    amount: moneyCell(row.balance),
   }))
+
+  const sideColumns = [
+    { key: 'code', header: 'الرمز' },
+    { key: 'name', header: 'الحساب' },
+    { key: 'amount', header: 'المبلغ', align: 'end' as const, money: true },
+  ]
+
   return (
     <LoadingOrError
       isLoading={query.isLoading}
@@ -237,23 +419,32 @@ function ProfitLossPanel({ fromDate, toDate }: { fromDate?: string; toDate?: str
       error={query.error}
       refetch={() => query.refetch()}
     >
-      <h2 className="font-semibold text-slate-800">الإيرادات</h2>
-      <ReportTable
-        columns={[
-          { key: 'name', header: 'الحساب' },
-          { key: 'balance', header: 'الرصيد', align: 'end' },
-        ]}
-        rows={revenueRows}
-      />
-      <h2 className="font-semibold text-slate-800">المصروفات</h2>
-      <ReportTable
-        columns={[
-          { key: 'name', header: 'الحساب' },
-          { key: 'balance', header: 'الرصيد', align: 'end' },
-        ]}
-        rows={expenseRows}
-      />
-      <p className="text-sm font-semibold">صافي الربح: {formatInvoiceMoney(query.data?.net_profit)}</p>
+      <div className="space-y-3">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ReportTable
+            title="الأرباح / الإيرادات"
+            columns={sideColumns}
+            rows={revenueRows}
+            emptyMessage="لا توجد إيرادات في الفترة"
+            maxHeightClassName="max-h-[min(48vh,28rem)]"
+          />
+          <ReportTable
+            title="الخسائر / المصروفات"
+            columns={sideColumns}
+            rows={expenseRows}
+            emptyMessage="لا توجد مصروفات في الفترة"
+            maxHeightClassName="max-h-[min(48vh,28rem)]"
+          />
+        </div>
+        <div className="border-t-[3px] border-double border-slate-900 bg-amber-50 px-4 py-3">
+          <LedgerTotals>
+            <span>صافي نتيجة الفترة (أرباح − خسائر)</span>
+            <span dir="ltr" className="text-base">
+              {formatInvoiceMoney(query.data?.net_profit)}
+            </span>
+          </LedgerTotals>
+        </div>
+      </div>
     </LoadingOrError>
   )
 }
@@ -261,12 +452,25 @@ function ProfitLossPanel({ fromDate, toDate }: { fromDate?: string; toDate?: str
 function BalanceSheetPanel({ asOfDate }: { asOfDate?: string }) {
   const query = useBalanceSheet(asOfDate)
   const sectionRows = (
-    accounts: Array<{ account?: { name_ar?: string | null; code?: string | null } | null; balance?: string | number | null }> | undefined
+    accounts:
+      | Array<{
+          account?: { name_ar?: string | null; code?: string | null } | null
+          balance?: string | number | null
+        }>
+      | undefined
   ) =>
     (accounts ?? []).map((row) => ({
+      code: row.account?.code ?? '—',
       name: row.account?.name_ar || row.account?.code || '—',
       balance: moneyCell(row.balance),
     }))
+
+  const moneyCols = [
+    { key: 'code', header: 'رمز الحساب' },
+    { key: 'name', header: 'اسم الحساب' },
+    { key: 'balance', header: 'الرصيد', align: 'end' as const, money: true },
+  ]
+
   return (
     <LoadingOrError
       isLoading={query.isLoading}
@@ -274,37 +478,42 @@ function BalanceSheetPanel({ asOfDate }: { asOfDate?: string }) {
       error={query.error}
       refetch={() => query.refetch()}
     >
-      <h2 className="font-semibold text-slate-800">الأصول</h2>
-      <ReportTable
-        columns={[
-          { key: 'name', header: 'الحساب' },
-          { key: 'balance', header: 'الرصيد', align: 'end' },
-        ]}
-        rows={sectionRows(query.data?.assets?.accounts)}
-      />
-      <h2 className="font-semibold text-slate-800">الخصوم</h2>
-      <ReportTable
-        columns={[
-          { key: 'name', header: 'الحساب' },
-          { key: 'balance', header: 'الرصيد', align: 'end' },
-        ]}
-        rows={sectionRows(query.data?.liabilities?.accounts)}
-      />
-      <h2 className="font-semibold text-slate-800">حقوق الملكية</h2>
-      <ReportTable
-        columns={[
-          { key: 'name', header: 'الحساب' },
-          { key: 'balance', header: 'الرصيد', align: 'end' },
-        ]}
-        rows={sectionRows(query.data?.equity?.accounts)}
-      />
-      <div className="flex flex-wrap gap-4 text-sm font-medium">
-        <span>إجمالي الأصول: {formatInvoiceMoney(query.data?.total_assets)}</span>
-        <span>
-          إجمالي الخصوم وحقوق الملكية:{' '}
-          {formatInvoiceMoney(query.data?.total_liabilities_and_equity)}
-        </span>
-        <span>{query.data?.is_balanced ? 'متوازنة' : 'غير متوازنة'}</span>
+      <div className="space-y-4">
+        <ReportTable
+          title="الأصول"
+          columns={moneyCols}
+          rows={sectionRows(query.data?.assets?.accounts)}
+          emptyMessage="لا توجد أصول"
+        />
+        <ReportTable
+          title="الخصوم"
+          columns={moneyCols}
+          rows={sectionRows(query.data?.liabilities?.accounts)}
+          emptyMessage="لا توجد خصوم"
+        />
+        <ReportTable
+          title="حقوق الملكية"
+          columns={moneyCols}
+          rows={sectionRows(query.data?.equity?.accounts)}
+          emptyMessage="لا توجد حقوق ملكية"
+          footer={
+            <LedgerTotals>
+              <span>
+                إجمالي الأصول:{' '}
+                <span dir="ltr">{formatInvoiceMoney(query.data?.total_assets)}</span>
+              </span>
+              <span>
+                الخصوم + حقوق الملكية:{' '}
+                <span dir="ltr">
+                  {formatInvoiceMoney(query.data?.total_liabilities_and_equity)}
+                </span>
+              </span>
+              <span className={query.data?.is_balanced ? 'text-emerald-800' : 'text-amber-800'}>
+                {query.data?.is_balanced ? 'الميزانية متعادلة' : 'الميزانية غير متعادلة'}
+              </span>
+            </LedgerTotals>
+          }
+        />
       </div>
     </LoadingOrError>
   )
@@ -326,7 +535,10 @@ function AccountStatementPanel({
     () => flattenFinanceAccounts(chart.data ?? []).filter((account) => !account.is_header),
     [chart.data]
   )
-  const query = useAccountStatement(accountId ?? undefined, { from_date: fromDate, to_date: toDate })
+  const query = useAccountStatement(accountId ?? undefined, {
+    from_date: fromDate,
+    to_date: toDate,
+  })
   const rows = (query.data?.entries ?? []).map((entry) => ({
     date: entry.date ?? '—',
     number: entry.entry_number ?? '—',
@@ -337,7 +549,7 @@ function AccountStatementPanel({
   }))
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="max-w-md">
         <label className="mb-1 block text-xs text-slate-500">الحساب</label>
         <select
@@ -354,7 +566,9 @@ function AccountStatementPanel({
         </select>
       </div>
       {!accountId ? (
-        <div className="card p-8 text-center text-slate-500">اختر حساباً لعرض الكشف</div>
+        <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 py-12 text-center text-slate-500">
+          اختر حسابًا لفتح دفتر الحركة
+        </div>
       ) : (
         <LoadingOrError
           isLoading={query.isLoading}
@@ -362,20 +576,29 @@ function AccountStatementPanel({
           error={query.error}
           refetch={() => query.refetch()}
         >
-          <p className="text-sm text-slate-600">
-            رصيد أول المدة: {formatInvoiceMoney(query.data?.opening_balance)} — رصيد آخر المدة:{' '}
-            {formatInvoiceMoney(query.data?.closing_balance)}
-          </p>
           <ReportTable
+            title="دفتر حركة الحساب"
             columns={[
               { key: 'date', header: 'التاريخ' },
-              { key: 'number', header: 'القيد' },
+              { key: 'number', header: 'رقم القيد' },
               { key: 'description', header: 'البيان' },
-              { key: 'debit', header: 'مدين', align: 'end' },
-              { key: 'credit', header: 'دائن', align: 'end' },
-              { key: 'balance', header: 'الرصيد', align: 'end' },
+              { key: 'debit', header: 'مدين', align: 'end', money: true },
+              { key: 'credit', header: 'دائن', align: 'end', money: true },
+              { key: 'balance', header: 'الرصيد', align: 'end', money: true },
             ]}
             rows={rows}
+            footer={
+              <LedgerTotals>
+                <span>
+                  رصيد أول المدة:{' '}
+                  <span dir="ltr">{formatInvoiceMoney(query.data?.opening_balance)}</span>
+                </span>
+                <span>
+                  رصيد آخر المدة:{' '}
+                  <span dir="ltr">{formatInvoiceMoney(query.data?.closing_balance)}</span>
+                </span>
+              </LedgerTotals>
+            }
           />
         </LoadingOrError>
       )}
@@ -394,7 +617,10 @@ function ClientStatementPanel({
   fromDate?: string
   toDate?: string
 }) {
-  const query = useClientStatement(clientId ?? undefined, { from_date: fromDate, to_date: toDate })
+  const query = useClientStatement(clientId ?? undefined, {
+    from_date: fromDate,
+    to_date: toDate,
+  })
   const rows = (query.data?.entries ?? []).map((entry) => ({
     date: entry.date ?? '—',
     number: entry.entry_number ?? '—',
@@ -405,13 +631,15 @@ function ClientStatementPanel({
   }))
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="max-w-sm">
         <label className="mb-1 block text-xs text-slate-500">العميل</label>
         <ClientSelect value={clientId} onChange={onClientChange} emptyLabel="اختر العميل" />
       </div>
       {!clientId ? (
-        <div className="card p-8 text-center text-slate-500">اختر عميلاً لعرض الكشف</div>
+        <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 py-12 text-center text-slate-500">
+          اختر عميلًا لفتح دفتر كشف العميل
+        </div>
       ) : (
         <LoadingOrError
           isLoading={query.isLoading}
@@ -419,21 +647,32 @@ function ClientStatementPanel({
           error={query.error}
           refetch={() => query.refetch()}
         >
-          <p className="text-sm text-slate-600">
-            {formatFinancePartyName(query.data?.client)} — أول المدة:{' '}
-            {formatInvoiceMoney(query.data?.opening_balance)} — آخر المدة:{' '}
-            {formatInvoiceMoney(query.data?.closing_balance)}
+          <p className="text-sm font-semibold text-slate-800">
+            العميل: {formatFinancePartyName(query.data?.client)}
           </p>
           <ReportTable
+            title="دفتر كشف العميل"
             columns={[
               { key: 'date', header: 'التاريخ' },
-              { key: 'number', header: 'القيد' },
+              { key: 'number', header: 'رقم القيد' },
               { key: 'description', header: 'البيان' },
-              { key: 'debit', header: 'مدين', align: 'end' },
-              { key: 'credit', header: 'دائن', align: 'end' },
-              { key: 'balance', header: 'الرصيد', align: 'end' },
+              { key: 'debit', header: 'مدين', align: 'end', money: true },
+              { key: 'credit', header: 'دائن', align: 'end', money: true },
+              { key: 'balance', header: 'الرصيد', align: 'end', money: true },
             ]}
             rows={rows}
+            footer={
+              <LedgerTotals>
+                <span>
+                  رصيد أول المدة:{' '}
+                  <span dir="ltr">{formatInvoiceMoney(query.data?.opening_balance)}</span>
+                </span>
+                <span>
+                  رصيد آخر المدة:{' '}
+                  <span dir="ltr">{formatInvoiceMoney(query.data?.closing_balance)}</span>
+                </span>
+              </LedgerTotals>
+            }
           />
         </LoadingOrError>
       )}

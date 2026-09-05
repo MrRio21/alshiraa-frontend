@@ -1,9 +1,11 @@
+import { Fragment, useState } from 'react'
+import { ChevronLeft } from 'lucide-react'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { Can } from '@/components/shared/Can'
+import { cn } from '@/lib/utils'
 import { formatShipmentDateTime } from '@/features/shipments/utils/shipmentTableConstants'
-import type { Shipment } from '@/features/shipments/types/shipment.type'
 import { ViewInvoiceButton } from './ViewInvoiceButton'
 import { PAYMENT_REQUESTS_UPDATE_PERMISSION } from '../hooks/usePaymentRequests'
 import { paymentRequestStatusLabel } from '../utils/paymentRequestLabels'
@@ -11,101 +13,189 @@ import {
   amountDisplay,
   chargeTypeDisplay,
   clientDisplayName,
+  groupPaymentRequestsByShipment,
   invoiceNumberDisplay,
   issuerDisplay,
-  paymentRequestShipmentId,
   requestedByDisplay,
+  sumPaymentRequestAmounts,
   transactionNumberDisplay,
 } from '../utils/paymentRequestDisplay'
 import type { PaymentRequest } from '../types/paymentRequest.type'
 
-const COLS = 10
+const COLS = 7
 
 interface PaymentRequestTableProps {
   requests: PaymentRequest[]
-  shipmentsById: Map<number, Shipment>
   isLoading: boolean
+  emptyMessage?: string
   onOpen: (request: PaymentRequest) => void
   onMarkPaid: (request: PaymentRequest) => void
+  onMarkPaidAll: (requests: PaymentRequest[]) => void
 }
 
 export function PaymentRequestTable({
   requests,
-  shipmentsById,
   isLoading,
+  emptyMessage = 'لا توجد طلبات سداد معلقة حالياً.',
   onOpen,
   onMarkPaid,
+  onMarkPaidAll,
 }: PaymentRequestTableProps) {
+  const groups = groupPaymentRequestsByShipment(requests)
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+
+  const toggle = (key: string) => {
+    setExpanded((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
   return (
     <div className="table-container">
       <div className="overflow-x-auto">
         <table className="w-full" dir="rtl">
           <thead className="table-header">
             <tr>
+              <th className="table-header-cell w-10" />
               <th className="table-header-cell">رقم المعاملة</th>
               <th className="table-header-cell">العميل</th>
-              <th className="table-header-cell">نوع الرسم</th>
-              <th className="table-header-cell">المبلغ</th>
-              <th className="table-header-cell">رقم الفاتورة</th>
-              <th className="table-header-cell">الجهة المصدرة</th>
-              <th className="table-header-cell">تاريخ الطلب</th>
-              <th className="table-header-cell">طالب السداد</th>
-              <th className="table-header-cell">الحالة</th>
+              <th className="table-header-cell">عدد الطلبات</th>
+              <th className="table-header-cell">إجمالي المبالغ</th>
+              <th className="table-header-cell">أحدث طلب</th>
               <th className="table-header-cell">إجراء</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <TableSkeleton rows={8} cols={COLS - 1} />
-            ) : requests.length === 0 ? (
-              <EmptyState title="لا توجد طلبات سداد معلقة حالياً." colSpan={COLS} />
+            ) : groups.length === 0 ? (
+              <EmptyState title={emptyMessage} colSpan={COLS} />
             ) : (
-              requests.map((request) => {
-                const shipment = shipmentsById.get(paymentRequestShipmentId(request) ?? 0)
-                const pending = request.status === 'pending'
+              groups.map((group) => {
+                const first = group.requests[0]
+                const isOpen = Boolean(expanded[group.key])
+                const pending = group.requests.filter((r) => r.status === 'pending')
+                const latestAt = group.requests
+                  .map((r) => r.requested_at)
+                  .filter(Boolean)
+                  .sort()
+                  .at(-1)
+
                 return (
-                  <tr key={request.id} className="table-row">
-                    <td className="table-cell">
-                      <button
-                        type="button"
-                        className="font-medium text-navy-700 hover:underline"
-                        onClick={() => onOpen(request)}
-                      >
-                        {transactionNumberDisplay(request, shipment) ?? '—'}
-                      </button>
-                    </td>
-                    <td className="table-cell">{clientDisplayName(request, shipment) ?? '—'}</td>
-                    <td className="table-cell">{chargeTypeDisplay(request) ?? '—'}</td>
-                    <td className="table-cell">{amountDisplay(request) ?? '—'}</td>
-                    <td className="table-cell">{invoiceNumberDisplay(request) ?? '—'}</td>
-                    <td className="table-cell">{issuerDisplay(request) ?? '—'}</td>
-                    <td className="table-cell text-sm">
-                      {formatShipmentDateTime(request.requested_at)}
-                    </td>
-                    <td className="table-cell">{requestedByDisplay(request) ?? '—'}</td>
-                    <td className="table-cell">
-                      <StatusBadge
-                        variant={pending ? 'warning' : 'success'}
-                        label={paymentRequestStatusLabel(request.status)}
-                      />
-                    </td>
-                    <td className="table-cell">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <ViewInvoiceButton request={request} />
-                        {pending && (
+                  <Fragment key={group.key}>
+                    <tr className="table-row bg-slate-50/80">
+                      <td className="table-cell">
+                        <button
+                          type="button"
+                          className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-white hover:text-navy-700"
+                          aria-expanded={isOpen}
+                          aria-label={isOpen ? 'طي الطلبات' : 'عرض الطلبات'}
+                          onClick={() => toggle(group.key)}
+                        >
+                          <ChevronLeft
+                            className={cn(
+                              'h-4 w-4 transition-transform duration-200',
+                              isOpen && '-rotate-90'
+                            )}
+                          />
+                        </button>
+                      </td>
+                      <td className="table-cell">
+                        <button
+                          type="button"
+                          className="font-semibold text-navy-800 hover:underline"
+                          onClick={() => toggle(group.key)}
+                        >
+                          {transactionNumberDisplay(first) ?? '—'}
+                        </button>
+                      </td>
+                      <td className="table-cell font-medium">
+                        {clientDisplayName(first) ?? '—'}
+                      </td>
+                      <td className="table-cell">
+                        <span className="inline-flex items-center rounded-full bg-navy-50 px-2.5 py-0.5 text-sm font-medium text-navy-800">
+                          {group.requests.length} طلب
+                          {group.pendingCount > 0 && group.pendingCount !== group.requests.length
+                            ? ` · ${group.pendingCount} معلق`
+                            : null}
+                        </span>
+                      </td>
+                      <td className="table-cell font-medium">
+                        {sumPaymentRequestAmounts(group.requests) ?? '—'}
+                      </td>
+                      <td className="table-cell text-sm">
+                        {latestAt ? formatShipmentDateTime(latestAt) : '—'}
+                      </td>
+                      <td className="table-cell">
+                        {pending.length > 0 ? (
                           <Can permission={PAYMENT_REQUESTS_UPDATE_PERMISSION}>
                             <button
                               type="button"
                               className="btn-primary btn-sm"
-                              onClick={() => onMarkPaid(request)}
+                              onClick={() => onMarkPaidAll(pending)}
                             >
-                              تعليم كمسدد
+                              {pending.length > 1
+                                ? `سداد الكل (${pending.length})`
+                                : 'علم كمسدد'}
                             </button>
                           </Can>
+                        ) : (
+                          <span className="text-xs text-slate-400">لا طلبات معلقة</span>
                         )}
-                      </div>
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+
+                    {isOpen
+                      ? group.requests.map((request) => {
+                          const rowPending = request.status === 'pending'
+                          return (
+                            <tr key={request.id} className="table-row bg-white">
+                              <td className="table-cell" />
+                              <td className="table-cell" colSpan={2}>
+                                <div className="pr-2">
+                                  <button
+                                    type="button"
+                                    className="font-medium text-navy-700 hover:underline"
+                                    onClick={() => onOpen(request)}
+                                  >
+                                    {chargeTypeDisplay(request) ?? `طلب #${request.id}`}
+                                  </button>
+                                  <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500">
+                                    <span>فاتورة: {invoiceNumberDisplay(request) ?? '—'}</span>
+                                    <span>مصدر: {issuerDisplay(request) ?? '—'}</span>
+                                    <span>طالب: {requestedByDisplay(request) ?? '—'}</span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="table-cell">{amountDisplay(request) ?? '—'}</td>
+                              <td className="table-cell text-sm">
+                                {formatShipmentDateTime(request.requested_at)}
+                              </td>
+                              <td className="table-cell">
+                                <StatusBadge
+                                  variant={rowPending ? 'warning' : 'success'}
+                                  label={paymentRequestStatusLabel(request.status)}
+                                />
+                              </td>
+                              <td className="table-cell">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <ViewInvoiceButton request={request} />
+                                  {rowPending ? (
+                                    <Can permission={PAYMENT_REQUESTS_UPDATE_PERMISSION}>
+                                      <button
+                                        type="button"
+                                        className="btn-secondary btn-sm"
+                                        onClick={() => onMarkPaid(request)}
+                                      >
+                                        سداد
+                                      </button>
+                                    </Can>
+                                  ) : null}
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })
+                      : null}
+                  </Fragment>
                 )
               })
             )}

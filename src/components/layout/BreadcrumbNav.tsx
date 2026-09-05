@@ -20,8 +20,10 @@ const ROUTE_LABELS: Record<string, string> = {
   finance: 'الحسابات',
   'payment-requests': 'طلبات السداد',
   'transport-invoices': 'فوترة النقل',
-  invoices: 'فواتير العملاء',
+  invoicing: 'فوترة الشحنات',
+  invoices: 'سجل الفواتير',
   advances: 'الدفعات المقدمة',
+  'employee-advances': 'عهدة الموظفين',
   expenses: 'المصروفات العامة',
   accounts: 'دليل الحسابات',
   ledgers: 'كشف العميل',
@@ -116,8 +118,20 @@ function resolveCurrentLabel(segments: string[]): string {
     return segments.length >= 3 ? 'تفاصيل الفاتورة' : ROUTE_LABELS.invoices
   }
 
+  if (segments[0] === 'finance' && segments[1] === 'expenses' && segments[2] === 'create') {
+    return 'تسجيل مصروف عام'
+  }
+
+  if (segments[0] === 'finance' && segments[1] === 'invoicing') {
+    return ROUTE_LABELS.invoicing
+  }
+
+  if (segments[0] === 'finance' && segments[1] === 'clearance-invoices') {
+    return segments.length >= 4 && segments[2] === 'issue' ? 'إصدار فاتورة تخليص' : ROUTE_LABELS.invoicing
+  }
+
   if (segments[0] === 'finance' && segments[1] === 'transport-invoices') {
-    return segments.length >= 3 ? 'سياق فاتورة النقل' : ROUTE_LABELS['transport-invoices']
+    return segments.length >= 3 ? 'سياق فاتورة النقل' : ROUTE_LABELS.invoicing
   }
 
   if (segments[0] === 'transport' && last === 'workspace') {

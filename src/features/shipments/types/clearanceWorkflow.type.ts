@@ -330,6 +330,13 @@ export interface PaymentRequest extends BaseEntity {
   shipment_charge_id: number
   shipment_id?: number | null
   shipment_charge?: ShipmentCharge | null
+  charge_type_id?: number | null
+  charge_type?: {
+    id: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
   requested_by: number | null
   requested_by_user?: { id: number; name: string } | null
   assigned_accountant_id: number | null
@@ -339,14 +346,28 @@ export interface PaymentRequest extends BaseEntity {
   paid_at: string | null
   paid_by: number | null
   notes: string | null
-  /** Not currently returned by PaymentRequestResource — prefer shipment lookup. */
   transaction_number?: string | null
-  client?: { id: number; name?: string; name_ar?: string; name_en?: string | null } | null
+  client_id?: number | null
+  client?: {
+    id: number
+    code?: string | null
+    name?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+  shipment?: {
+    id: number
+    transaction_number?: string | null
+    client_id?: number | null
+  } | null
 }
 
 export interface MarkPaymentRequestPaidInput {
   status: 'paid'
-  paid_from?: PaidFrom
+  /** Paid amount — required by finance backend when marking paid. */
+  amount: number
+  /** Posting cash/bank child account id (under 1110 or 1120). */
+  account_id: number
   notes?: string | null
   receipt?: File | null
 }
@@ -360,7 +381,8 @@ export interface CreatePaymentRequestInput {
 export type UpdatePaymentRequestInput = Partial<
   Pick<PaymentRequest, 'status' | 'assigned_accountant_id' | 'notes'>
 > & {
-  paid_from?: PaidFrom
+  amount?: number
+  account_id?: number
 }
 
 export interface TransportReadinessRequirement {

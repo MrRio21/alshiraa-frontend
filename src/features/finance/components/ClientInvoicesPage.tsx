@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, FileText } from 'lucide-react'
+import { Eye, FileText, Search } from 'lucide-react'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import {
   CLIENT_INVOICE_PERMISSIONS,
@@ -21,11 +22,20 @@ import { FinanceQueryError } from './FinanceQueryError'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
 import type { ClientInvoice, ClientInvoiceSource, ClientInvoiceStatus } from '../types/clientInvoice.type'
 
+function invoiceTxn(invoice: ClientInvoice): string {
+  return (
+    invoice.transaction_number?.trim() ||
+    invoice.shipment?.transaction_number?.trim() ||
+    '—'
+  )
+}
+
 const SOURCE_OPTIONS: Array<{ value: '' | ClientInvoiceSource; label: string }> = [
   { value: '', label: 'كل المصادر' },
   { value: 'clearance', label: CLIENT_INVOICE_SOURCE_LABELS.clearance },
   { value: 'transport', label: CLIENT_INVOICE_SOURCE_LABELS.transport },
   { value: 'yard', label: CLIENT_INVOICE_SOURCE_LABELS.yard },
+  { value: 'combined', label: CLIENT_INVOICE_SOURCE_LABELS.combined },
 ]
 
 const STATUS_OPTIONS: Array<{ value: '' | ClientInvoiceStatus; label: string }> = [
@@ -38,18 +48,26 @@ const STATUS_OPTIONS: Array<{ value: '' | ClientInvoiceStatus; label: string }> 
 
 export function ClientInvoicesPage() {
   const [page, setPage] = useState(1)
+  const [transactionNumber, setTransactionNumber] = useState('')
   const [clientId, setClientId] = useState<number | null>(null)
   const [source, setSource] = useState<'' | ClientInvoiceSource>('')
   const [status, setStatus] = useState<'' | ClientInvoiceStatus>('')
   const [collectTarget, setCollectTarget] = useState<ClientInvoice | null>(null)
+  const debouncedTxn = useDebouncedValue(transactionNumber, 400)
 
-  const { data, isLoading, isError, error, refetch } = useClientInvoices({
-    page,
-    per_page: 20,
-    client_id: clientId ?? undefined,
-    source: source || undefined,
-    status: status || undefined,
-  })
+  const listParams = useMemo(
+    () => ({
+      page,
+      per_page: 20,
+      transaction_number: debouncedTxn.trim() || undefined,
+      client_id: clientId ?? undefined,
+      source: source || undefined,
+      status: status || undefined,
+    }),
+    [page, debouncedTxn, clientId, source, status]
+  )
+
+  const { data, isLoading, isError, error, refetch } = useClientInvoices(listParams)
   const invoices = getPaginatedItems(data)
 
   if (isError) {
@@ -70,7 +88,7 @@ export function ClientInvoicesPage() {
           <FileText className="h-5 w-5 text-navy-700" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">فواتير العملاء</h1>
+          <h1 className="text-xl font-bold text-slate-800">سجل الفواتير</h1>
           <p className="mt-0.5 text-sm text-slate-500">
             فواتير التخليص والنقل والساحات الصادرة من النظام
           </p>
@@ -78,6 +96,22 @@ export function ClientInvoicesPage() {
       </div>
 
       <div className="card flex flex-wrap items-end gap-3 px-4 py-3">
+        <div className="min-w-[180px] flex-1">
+          <label className="mb-1 block text-xs text-slate-500">رقم المعاملة</label>
+          <div className="relative">
+            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              className="input w-full pr-9"
+              dir="ltr"
+              placeholder="TXN-…"
+              value={transactionNumber}
+              onChange={(e) => {
+                setTransactionNumber(e.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+        </div>
         <div className="min-w-[200px] flex-1">
           <label className="mb-1 block text-xs text-slate-500">العميل</label>
           <ClientSelect
@@ -131,6 +165,7 @@ export function ClientInvoicesPage() {
             <thead>
               <tr className="table-header">
                 <th className="table-cell">رقم الفاتورة</th>
+                <th className="table-cell">رقم المعاملة</th>
                 <th className="table-cell">العميل</th>
                 <th className="table-cell">المصدر</th>
                 <th className="table-cell">التاريخ</th>
@@ -142,7 +177,7 @@ export function ClientInvoicesPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={7} />
+                <TableSkeleton rows={8} cols={8} />
               ) : invoices.length === 0 ? (
                 <EmptyState title="لا توجد فواتير" description="لم يصدر النظام فواتير تطابق عوامل التصفية" />
               ) : (
@@ -150,6 +185,9 @@ export function ClientInvoicesPage() {
                   <tr key={invoice.id} className="table-row">
                     <td className="table-cell font-mono" dir="ltr">
                       {invoice.invoice_number}
+                    </td>
+                    <td className="table-cell font-mono text-sm" dir="ltr">
+                      {invoiceTxn(invoice)}
                     </td>
                     <td className="table-cell">{formatFinancePartyName(invoice.client)}</td>
                     <td className="table-cell">

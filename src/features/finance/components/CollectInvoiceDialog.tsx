@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import {
   Dialog,
@@ -10,10 +10,13 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { CASH_BANK_LABELS, todayIsoDate } from '../constants/finance.constants'
+import { todayIsoDate } from '../constants/finance.constants'
+import { useCashBankAccounts } from '../hooks/useAccountsChart'
 import { useCollectClientInvoice } from '../hooks/useIssueClientInvoice'
+import { openBlobInNewTab } from '../utils/authorizedDownload'
 import { formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import type { ClientInvoice } from '../types/clientInvoice.type'
+import type { FinanceAccount } from '../types/financeAccount.type'
 
 interface Props {
   invoice: ClientInvoice | null
@@ -23,41 +26,72 @@ interface Props {
 }
 
 export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected }: Props) {
-  const [receivedIn, setReceivedIn] = useState<'cash' | 'bank'>('bank')
+  const { data: headers = [], isLoading: accountsLoading } = useCashBankAccounts(open)
+  const [headerId, setHeaderId] = useState<number | ''>('')
+  const [accountId, setAccountId] = useState<number | ''>('')
   const [amount, setAmount] = useState('')
   const [paidAt, setPaidAt] = useState(todayIsoDate)
   const [notes, setNotes] = useState('')
+  const [printReceipt, setPrintReceipt] = useState(true)
   const { mutate, isPending } = useCollectClientInvoice()
+
+  const selectedHeader = useMemo(
+    () => headers.find((h) => h.id === headerId) ?? null,
+    [headers, headerId]
+  )
+  const children: FinanceAccount[] = useMemo(() => {
+    const list = selectedHeader?.children ?? []
+    return list.filter((c) => !c.is_header && c.is_active !== false)
+  }, [selectedHeader])
 
   useEffect(() => {
     if (!open) {
-      setReceivedIn('bank')
+      setHeaderId('')
+      setAccountId('')
       setAmount('')
       setPaidAt(todayIsoDate())
       setNotes('')
+      setPrintReceipt(true)
     }
   }, [open])
+
+  useEffect(() => {
+    if (accountId === '') return
+    if (!children.some((c) => c.id === accountId)) {
+      setAccountId('')
+    }
+  }, [children, accountId])
 
   const close = () => {
     if (isPending) return
     onOpenChange(false)
   }
 
+  const canSubmit =
+    !isPending &&
+    invoice != null &&
+    typeof accountId === 'number' &&
+    accountId > 0
+
   const confirm = () => {
-    if (!invoice) return
+    if (!invoice || typeof accountId !== 'number') return
     const numericAmount = amount.trim() === '' ? undefined : Number(amount)
     mutate(
       {
         id: invoice.id,
         payload: {
-          received_in: receivedIn,
+          account_id: accountId,
           amount: numericAmount && Number.isFinite(numericAmount) ? numericAmount : undefined,
           paid_at: paidAt || undefined,
           notes: notes.trim() || undefined,
+          print: printReceipt,
         },
       },
       {
-        onSuccess: () => {
+        onSuccess: (result) => {
+          if (result.kind === 'receipt') {
+            openBlobInNewTab(result.receipt)
+          }
           onOpenChange(false)
           onCollected?.()
         },
@@ -71,7 +105,7 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
         <DialogHeader>
           <DialogTitle>تحصيل الفاتورة</DialogTitle>
           <DialogDescription>
-            التحصيل يقيّده النظام في الصندوق أو البنك. اترك المبلغ فارغاً لتحصيل المتبقي كاملاً.
+            اختر حساب الصندوق أو البنك (رئيسي ثم فرعي). اترك المبلغ فارغاً لتحصيل المتبقي كاملاً.
           </DialogDescription>
         </DialogHeader>
 
@@ -92,16 +126,51 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
           </div>
 
           <div>
-            <Label htmlFor="collect-received-in">وسيلة التحصيل</Label>
+            <Label htmlFor="collect-header">الحساب الرئيسي</Label>
             <select
-              id="collect-received-in"
+              id="collect-header"
               className="input mt-1 w-full"
-              value={receivedIn}
-              onChange={(e) => setReceivedIn(e.target.value as 'cash' | 'bank')}
+              value={headerId === '' ? '' : String(headerId)}
+              disabled={accountsLoading}
+              onChange={(e) => {
+                const v = e.target.value
+                setHeaderId(v ? Number(v) : '')
+                setAccountId('')
+              }}
             >
-              {(Object.keys(CASH_BANK_LABELS) as Array<'cash' | 'bank'>).map((value) => (
-                <option key={value} value={value}>
-                  {CASH_BANK_LABELS[value]}
+              <option value="">
+                {accountsLoading ? 'جاري التحميل...' : 'اختر الصندوق أو البنك'}
+              </option>
+              {headers.map((header) => (
+                <option key={header.id} value={header.id}>
+                  {header.code} — {header.name_ar || header.code}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <Label htmlFor="collect-account">الحساب الفرعي (ترحيل)</Label>
+            <select
+              id="collect-account"
+              className="input mt-1 w-full"
+              value={accountId === '' ? '' : String(accountId)}
+              disabled={!selectedHeader || children.length === 0}
+              onChange={(e) => {
+                const v = e.target.value
+                setAccountId(v ? Number(v) : '')
+              }}
+            >
+              <option value="">
+                {!selectedHeader
+                  ? 'اختر الحساب الرئيسي أولاً'
+                  : children.length === 0
+                    ? 'لا توجد حسابات فرعية'
+                    : 'اختر حساب الترحيل'}
+              </option>
+              {children.map((child) => (
+                <option key={child.id} value={child.id}>
+                  {child.code} — {child.name_ar || child.code}
                 </option>
               ))}
             </select>
@@ -115,6 +184,7 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
               min="0"
               step="0.01"
               className="input mt-1 w-full"
+              dir="ltr"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="المتبقي بالكامل إن تُرك فارغاً"
@@ -142,6 +212,15 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
               placeholder="اختياري"
             />
           </div>
+
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={printReceipt}
+              onChange={(e) => setPrintReceipt(e.target.checked)}
+            />
+            طباعة إيصال التحصيل بعد التأكيد
+          </label>
         </div>
 
         <DialogFooter className="gap-2">
@@ -151,7 +230,7 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
           <Button
             type="button"
             className="btn-primary"
-            disabled={isPending || !invoice}
+            disabled={!canSubmit}
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

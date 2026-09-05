@@ -352,7 +352,7 @@ export function TransportInvoiceOrderPage() {
 function BackLink() {
   return (
     <Link
-      to="/finance/transport-invoices"
+      to="/finance/invoicing"
       className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700"
     >
       <ChevronLeft className="h-4 w-4" />

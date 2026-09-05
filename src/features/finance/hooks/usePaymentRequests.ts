@@ -43,3 +43,22 @@ export function usePaymentRequest(id: number | undefined, enabled = true) {
     },
   })
 }
+
+export function useConfirmPaymentPreview(ids: number[], enabled = true) {
+  const canUpdate = useAuthStore((state) =>
+    state.hasPermission(PAYMENT_REQUESTS_UPDATE_PERMISSION)
+  )
+  const sorted = [...ids].filter((id) => id > 0).sort((a, b) => a - b)
+  return useQuery({
+    queryKey: paymentRequestKeys.confirmPreview(sorted),
+    queryFn: () =>
+      paymentRequestService.confirmPaymentPreview(sorted, { skipGlobalErrorHandler: true }),
+    enabled: enabled && canUpdate && sorted.length > 0,
+    retry: (count, error) => {
+      if (axios.isAxiosError(error) && (error.response?.status === 403 || error.response?.status === 400)) {
+        return false
+      }
+      return count < 1
+    },
+  })
+}

@@ -3,24 +3,36 @@ import {
   normalizePaginatedResponse,
   type LaravelPaginatedPayload,
 } from '@/lib/normalizePagination'
-import type { PaginatedResponse } from '@/types/api.type'
 import type {
   ClientFinanceSummary,
   ClientLedgerEntry,
   ClientLedgerListParams,
+  ClientLedgerListResult,
 } from '../types/clientLedger.type'
+
+type LedgerPayload = LaravelPaginatedPayload<ClientLedgerEntry> & {
+  from_date?: string | null
+  to_date?: string | null
+  items?: ClientLedgerEntry[]
+  pagination?: unknown
+}
 
 export const clientLedgerService = {
   list: async (
     clientId: number,
-    params?: Omit<ClientLedgerListParams, 'client_id'>,
+    params?: ClientLedgerListParams,
     options?: { skipGlobalErrorHandler?: boolean }
-  ): Promise<PaginatedResponse<ClientLedgerEntry>> => {
-    const res = await axiosInstance.get<LaravelPaginatedPayload<ClientLedgerEntry>>(
-      `/clients/${clientId}/ledger`,
-      { params, skipGlobalErrorHandler: options?.skipGlobalErrorHandler }
-    )
-    return normalizePaginatedResponse(res.data)
+  ): Promise<ClientLedgerListResult> => {
+    const res = await axiosInstance.get<LedgerPayload>(`/clients/${clientId}/ledger`, {
+      params,
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+    })
+    const payload = res.data
+    return {
+      ...normalizePaginatedResponse(payload),
+      from_date: payload.from_date ?? null,
+      to_date: payload.to_date ?? null,
+    }
   },
 
   summary: async (clientId: number): Promise<ClientFinanceSummary> => {
