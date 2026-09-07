@@ -1,5 +1,6 @@
 import type { AuthUser } from '@/features/auth/types/auth.type'
 import { hasRepresentativeQueuePrivilegedRole } from '@/features/shipments/utils/representativeQueue'
+import { SUPER_ROLES } from '@/store/authStore'
 import type { Todo, TodoStatus } from '../types/todo.type'
 
 export const TODO_PERMISSIONS = {
@@ -42,6 +43,10 @@ export function isPublicTodo(todo: { shipment_id?: number | null }): boolean {
   return todo.shipment_id == null
 }
 
+export type TodoScope = 'my' | 'all'
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000
+
 export function formatTodoDate(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
@@ -53,6 +58,57 @@ export function formatTodoDate(value: string | null | undefined): string {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+export function isSuperTodoViewer(user: AuthUser | null | undefined): boolean {
+  return Boolean(user?.roles?.some((role) => (SUPER_ROLES as readonly string[]).includes(role)))
+}
+
+/** Super Admin / Developer start on the system-wide list; everyone else starts on their own. */
+export function getDefaultTodoScope(options: {
+  canMy: boolean
+  canIndex: boolean
+  user?: AuthUser | null
+}): TodoScope {
+  if (options.canIndex && isSuperTodoViewer(options.user)) return 'all'
+  if (options.canMy) return 'my'
+  return options.canIndex ? 'all' : 'my'
+}
+
+export function isOpenTodoStatus(status: string | null | undefined): boolean {
+  return status !== 'completed' && status !== 'cancelled'
+}
+
+/** Open tasks whose due date passed more than 24 hours ago. */
+export function isTodoOverdueMoreThanOneDay(
+  todo: Pick<Todo, 'due_at' | 'status'>,
+  now = Date.now()
+): boolean {
+  if (!todo.due_at || !isOpenTodoStatus(todo.status)) return false
+  const due = new Date(todo.due_at).getTime()
+  if (Number.isNaN(due)) return false
+  return now - due > ONE_DAY_MS
+}
+
+export function getTodoOverdueDays(
+  todo: Pick<Todo, 'due_at' | 'status'>,
+  now = Date.now()
+): number | null {
+  if (!isTodoOverdueMoreThanOneDay(todo, now) || !todo.due_at) return null
+  const due = new Date(todo.due_at).getTime()
+  return Math.floor((now - due) / ONE_DAY_MS)
+}
+
+export function formatTodoOverdueLabel(
+  todo: Pick<Todo, 'due_at' | 'status'>,
+  now = Date.now()
+): string | null {
+  const days = getTodoOverdueDays(todo, now)
+  if (days == null) return null
+  if (days <= 1) return 'متأخر أكثر من يوم'
+  if (days === 2) return 'متأخر يومين'
+  if (days >= 3 && days <= 10) return `متأخر ${days} أيام`
+  return `متأخر ${days} يومًا`
 }
 
 export function toDatetimeLocalValue(value: string | null | undefined): string {

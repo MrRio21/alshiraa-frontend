@@ -36,7 +36,9 @@ const CREATE_DEFAULTS: YardFormInput = {
   code: '',
   name_ar: '',
   name_en: '',
-  city_id: null,
+  city_id: undefined as unknown as number,
+  location: '',
+  capacity: null,
   is_active: true,
   notes: '',
 }
@@ -46,7 +48,9 @@ function toFormValues(yard: Yard): YardFormInput {
     code: yard.code,
     name_ar: yard.name_ar,
     name_en: yard.name_en ?? '',
-    city_id: yard.city_id,
+    city_id: yard.city_id ?? (undefined as unknown as number),
+    location: yard.location ?? '',
+    capacity: yard.capacity,
     is_active: isEntityActive(yard),
     notes: yard.notes ?? '',
   }
@@ -57,7 +61,9 @@ function toPayload(data: YardFormInput): CreateYardInput {
     code: data.code,
     name_ar: data.name_ar,
     name_en: data.name_en || null,
-    city_id: data.city_id || null,
+    city_id: data.city_id,
+    location: data.location || null,
+    capacity: data.capacity ?? null,
     is_active: data.is_active,
     notes: data.notes || null,
   }
@@ -96,7 +102,7 @@ export function YardFormPage() {
     if (isEdit) {
       updateYard(
         { id: yardId, data: payload as UpdateYardInput },
-        { onSuccess: () => navigate('/yards') },
+        { onSuccess: () => navigate(`/yards/${yardId}`) },
       )
     } else {
       createYard(payload, { onSuccess: (created) => navigate(`/yards/${created.id}`) })
@@ -140,7 +146,7 @@ export function YardFormPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                الكود <span className="text-red-500">*</span>
+                الرمز <span className="text-red-500">*</span>
               </Label>
               <Input {...register('code')} placeholder="YARD-JED-01" dir="ltr" className="font-mono" />
               {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
@@ -170,20 +176,44 @@ export function YardFormPage() {
               <Label>الاسم بالإنجليزية</Label>
               <Input {...register('name_en')} placeholder="Main Yard" dir="ltr" />
             </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label>المدينة</Label>
+            <div className="space-y-2">
+              <Label>
+                المدينة <span className="text-red-500">*</span>
+              </Label>
               <Controller
                 name="city_id"
                 control={control}
                 render={({ field }) => (
                   <CitySelect
                     value={field.value ?? null}
-                    onChange={field.onChange}
-                    allowEmpty
-                    emptyLabel="— اختياري —"
+                    onChange={(id) => field.onChange(id)}
+                    allowEmpty={false}
+                    emptyLabel="— اختر المدينة —"
+                    selectedFallback={
+                      yard?.city
+                        ? { id: yard.city.id, name: yard.city.name_ar || yard.city.name }
+                        : null
+                    }
                   />
                 )}
               />
+              {errors.city_id && <p className="text-sm text-red-500">{errors.city_id.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label>الموقع</Label>
+              <Input {...register('location')} placeholder="الوصف المختصر للموقع" />
+            </div>
+            <div className="space-y-2">
+              <Label>السعة</Label>
+              <Input
+                type="number"
+                min={0}
+                {...register('capacity', {
+                  setValueAs: (v) => (v === '' || v === null ? null : Number(v)),
+                })}
+                placeholder="200"
+              />
+              {errors.capacity && <p className="text-sm text-red-500">{errors.capacity.message}</p>}
             </div>
             <div className="space-y-2 md:col-span-2">
               <Label>ملاحظات</Label>

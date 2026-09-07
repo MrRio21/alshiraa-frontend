@@ -13,7 +13,7 @@ import { ShipmentHistoryTab } from './detail/ShipmentHistoryTab'
 import { ShipmentMasterDataTab } from './detail/ShipmentMasterDataTab'
 import { ShipmentOverviewTab } from './detail/ShipmentOverviewTab'
 import { EntryStageWorkspace } from './detail/EntryStageWorkspace'
-import { DetailCollapse, DetailPanel } from './detail/DetailLayout'
+import { DetailPanel } from './detail/DetailLayout'
 import { useAuthStore } from '@/store/authStore'
 import { canViewTransportReadiness } from '../utils/shipmentDepartmentSession'
 import {
@@ -183,13 +183,7 @@ export function ShipmentDetailPage() {
               shipment={shipment}
               readOnly={operation}
             />
-            <DetailCollapse
-              title="التسليم"
-              description="بيانات التسليم وأذونات التسليم (D/O)"
-              defaultOpen
-            >
-              <ShipmentDeliveryTab shipmentId={shipment.id} seaContainer={seaContainer} />
-            </DetailCollapse>
+            <ShipmentDeliveryTab shipmentId={shipment.id} seaContainer={seaContainer} />
           </div>
         )}
 

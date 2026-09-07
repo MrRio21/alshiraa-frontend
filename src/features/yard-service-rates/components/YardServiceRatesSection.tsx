@@ -1,17 +1,20 @@
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, DollarSign, Loader2 } from 'lucide-react'
+import { Eye, Plus, Pencil, Trash2, DollarSign, Loader2 } from 'lucide-react'
 import { useYardServiceRates, useDeleteYardServiceRate } from '../hooks/useYardServiceRates'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { YardServiceRateModal } from './YardServiceRateModal'
-import { BILLING_UNIT_LABELS, type YardServiceRate } from '../types/yardServiceRate.type'
+import { YardSelect } from '@/features/yards/components/YardSelect'
+import {
+  BILLING_UNIT_LABELS,
+  getServiceRateName,
+  type YardServiceRate,
+} from '../types/yardServiceRate.type'
 
 interface YardServiceRatesSectionProps {
   yardId?: number
-  /** When false, the rates query is not fetched (lazy tab). */
   enabled?: boolean
-  /** Compact embed mode inside Yard Details (no page header). */
   embedded?: boolean
 }
 
@@ -20,33 +23,25 @@ export function YardServiceRatesSection({
   enabled = true,
   embedded = false,
 }: YardServiceRatesSectionProps) {
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingRate, setEditingRate] = useState<YardServiceRate | null>(null)
+  const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null)
+  const [selectedRate, setSelectedRate] = useState<YardServiceRate | null>(null)
+  const [filterYardId, setFilterYardId] = useState<number | null>(yardId ?? null)
 
+  const effectiveYardId = yardId ?? filterYardId
   const { data, isLoading } = useYardServiceRates(
-    { per_page: 200, ...(yardId != null ? { yard_id: yardId } : {}) },
+    { per_page: 200, ...(effectiveYardId != null ? { yard_id: effectiveYardId } : {}) },
     enabled
   )
   const { mutate: deleteRate } = useDeleteYardServiceRate()
   const rates = getPaginatedItems(data)
 
-  const openCreate = () => {
-    setEditingRate(null)
-    setModalOpen(true)
-  }
-
-  const openEdit = (rate: YardServiceRate) => {
-    setEditingRate(rate)
-    setModalOpen(true)
-  }
-
-  const closeModal = () => {
-    setModalOpen(false)
-    setEditingRate(null)
+  const openModal = (mode: 'create' | 'edit' | 'view', rate: YardServiceRate | null = null) => {
+    setSelectedRate(rate)
+    setModalMode(mode)
   }
 
   const handleDelete = (rate: YardServiceRate) => {
-    if (confirm(`هل أنت متأكد من حذف خدمة "${rate.service_name_ar}"؟`)) {
+    if (confirm(`هل أنت متأكد من حذف خدمة "${getServiceRateName(rate)}"؟`)) {
       deleteRate(rate.id)
     }
   }
@@ -54,17 +49,15 @@ export function YardServiceRatesSection({
   return (
     <div className="space-y-4" dir="rtl">
       {!embedded && (
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="text-lg font-bold text-slate-800">أسعار خدمات الساحات</h2>
+            <h2 className="text-lg font-bold text-slate-800">أسعار وخدمات الساحات</h2>
             <p className="text-slate-500 text-sm mt-0.5">
-              {yardId != null
-                ? `تسعير مرتبط بالساحة — yard_id=${yardId}`
-                : 'تسعير عام — جميع الساحات'}
+              الأسعار الحالية كما يعيدها نظام الساحات
             </p>
           </div>
           <Can permission="yard-service-rates.store">
-            <button type="button" className="btn-primary" onClick={openCreate}>
+            <button type="button" className="btn-primary" onClick={() => openModal('create')}>
               <Plus className="w-4 h-4" />
               إضافة خدمة
             </button>
@@ -76,11 +69,23 @@ export function YardServiceRatesSection({
         <div className="flex items-center justify-between">
           <p className="text-sm text-slate-500">أسعار الخدمات لهذه الساحة</p>
           <Can permission="yard-service-rates.store">
-            <button type="button" className="btn-primary text-sm" onClick={openCreate}>
+            <button type="button" className="btn-primary text-sm" onClick={() => openModal('create')}>
               <Plus className="w-4 h-4" />
               إضافة
             </button>
           </Can>
+        </div>
+      )}
+
+      {!embedded && (
+        <div className="card px-4 py-3 max-w-sm">
+          <YardSelect
+            value={filterYardId}
+            onChange={setFilterYardId}
+            allowEmpty
+            emptyLabel="كل الساحات"
+            activeOnly={false}
+          />
         </div>
       )}
 
@@ -89,18 +94,19 @@ export function YardServiceRatesSection({
           <table className="w-full" dir="rtl">
             <thead className="table-header">
               <tr>
+                {!embedded && <th className="table-header-cell">الساحة</th>}
                 <th className="table-header-cell">الخدمة</th>
-                <th className="table-header-cell">الكود</th>
+                <th className="table-header-cell">الرمز</th>
                 <th className="table-header-cell text-center">السعر</th>
                 <th className="table-header-cell">وحدة الفوترة</th>
                 <th className="table-header-cell text-center">الحالة</th>
-                <th className="table-header-cell w-24">الإجراءات</th>
+                <th className="table-header-cell w-28">الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center">
+                  <td colSpan={embedded ? 6 : 7} className="py-12 text-center">
                     <Loader2 className="h-6 w-6 animate-spin text-navy-700 mx-auto" />
                   </td>
                 </tr>
@@ -109,15 +115,18 @@ export function YardServiceRatesSection({
                   title="لا توجد خدمات تسعير"
                   description="أضف خدمة تسعير جديدة للبدء"
                   icon={DollarSign}
-                  colSpan={6}
-                  action={{ label: 'إضافة خدمة', onClick: openCreate }}
+                  colSpan={embedded ? 6 : 7}
+                  action={{ label: 'إضافة خدمة', onClick: () => openModal('create') }}
                 />
               ) : (
                 rates.map((rate) => (
                   <tr key={rate.id} className="table-row">
-                    <td className="table-cell font-medium">
-                      {rate.name ?? rate.service_name_ar}
-                    </td>
+                    {!embedded && (
+                      <td className="table-cell text-slate-600">
+                        {rate.yard?.name || rate.yard?.name_ar || '—'}
+                      </td>
+                    )}
+                    <td className="table-cell font-medium">{getServiceRateName(rate)}</td>
                     <td className="table-cell font-mono text-sm" dir="ltr">
                       {rate.service_code}
                     </td>
@@ -125,7 +134,7 @@ export function YardServiceRatesSection({
                       {Number(rate.rate).toLocaleString('ar-SA')}
                     </td>
                     <td className="table-cell text-slate-600">
-                      {BILLING_UNIT_LABELS[rate.billing_unit]}
+                      {BILLING_UNIT_LABELS[rate.billing_unit] ?? rate.billing_unit}
                     </td>
                     <td className="table-cell text-center">
                       <span
@@ -140,10 +149,20 @@ export function YardServiceRatesSection({
                     </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1">
+                        <Can permission="yard-service-rates.show">
+                          <button
+                            type="button"
+                            onClick={() => openModal('view', rate)}
+                            className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
+                            title="عرض"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                        </Can>
                         <Can permission="yard-service-rates.update">
                           <button
                             type="button"
-                            onClick={() => openEdit(rate)}
+                            onClick={() => openModal('edit', rate)}
                             className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
                             title="تعديل"
                           >
@@ -170,8 +189,16 @@ export function YardServiceRatesSection({
         </div>
       </div>
 
-      {modalOpen && yardId != null && (
-        <YardServiceRateModal yardId={yardId} rate={editingRate} onClose={closeModal} />
+      {modalMode && (
+        <YardServiceRateModal
+          yardId={yardId}
+          rate={selectedRate}
+          mode={modalMode}
+          onClose={() => {
+            setModalMode(null)
+            setSelectedRate(null)
+          }}
+        />
       )}
     </div>
   )

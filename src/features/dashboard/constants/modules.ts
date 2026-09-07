@@ -8,7 +8,9 @@ import {
   Settings,
   CheckSquare,
   Building2,
+  Gauge,
 } from 'lucide-react'
+import { MANAGEMENT_ANY_PERMISSION } from '@/features/management/constants/permissions'
 
 export interface DashboardModule {
   id: string
@@ -19,9 +21,34 @@ export interface DashboardModule {
   description: string
   /** Hide this module card unless the user holds at least one of these permissions. */
   requiredAnyPermission?: string[]
+  /** Hide from developer / super-admin (permission bypass still applies to routes). */
+  hideFromSuperRoles?: boolean
+}
+
+export function filterDashboardModules(
+  modules: DashboardModule[],
+  options: {
+    hasAnyPermission: (permissions: string[]) => boolean
+    isSuperRole?: boolean
+  }
+): DashboardModule[] {
+  return modules.filter((module) => {
+    if (module.hideFromSuperRoles && options.isSuperRole) return false
+    if (!module.requiredAnyPermission) return true
+    return options.hasAnyPermission(module.requiredAnyPermission)
+  })
 }
 
 export const DASHBOARD_MODULES: DashboardModule[] = [
+  {
+    id: 'management',
+    title: 'مركز التحكم',
+    description: 'نظرة مباشرة على حالة العمليات وما يحتاج إلى تدخل إداري',
+    icon: Gauge,
+    color: '#0e4d6b',
+    route: '/management',
+    requiredAnyPermission: [...MANAGEMENT_ANY_PERMISSION],
+  },
   {
     id: 'customs',
     title: 'التخليص الجمركي',
@@ -61,7 +88,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     description: 'إدارة ساحات التخزين والتفريغ',
     icon: Warehouse,
     color: '#8b5cf6',
-    route: '/yards',
+    route: '/yards/dashboard',
     requiredAnyPermission: [
       'yards.index',
       'yard-entries.index',
@@ -111,6 +138,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     color: '#475569',
     route: '/settings/company',
     requiredAnyPermission: ['company-settings.show'],
+    hideFromSuperRoles: true,
   },
   {
     id: 'tasks',

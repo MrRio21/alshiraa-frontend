@@ -1,12 +1,27 @@
 import { useMemo, useState } from 'react'
 import axios from 'axios'
-import { AlertCircle, CheckSquare, Eye, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
+import {
+  AlertCircle,
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  CheckSquare,
+  Clock3,
+  Eye,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+} from 'lucide-react'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { UserAvatar } from '@/components/shared/UserAvatar'
 import { Can } from '@/components/shared/Can'
 import { getErrorMessage } from '@/lib/axios'
+import { cn } from '@/lib/utils'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useAuthStore } from '@/store/authStore'
@@ -17,18 +32,20 @@ import {
   canEditTodo,
   canViewTodo,
   formatTodoDate,
+  formatTodoOverdueLabel,
+  getDefaultTodoScope,
   getTodoStatusLabel,
   getTodoStatusVariant,
+  isTodoOverdueMoreThanOneDay,
   TODO_PERMISSIONS,
   TODO_STATUS_LABELS,
+  type TodoScope,
 } from '../constants/todo.constants'
 import { useDeleteTodo, useMyTodos, useTodos, useUpdateTodo } from '../hooks/useTodos'
 import { CreateTodoDialog } from './CreateTodoDialog'
 import { TodoDetailDialog } from './TodoDetailDialog'
 import { TodoStatusSelect } from './TodoStatusSelect'
 import type { Todo, TodoStatus } from '../types/todo.type'
-
-type Scope = 'my' | 'all'
 
 const EMPTY_FILTERS = {
   search: '',
@@ -43,7 +60,9 @@ export default function TasksPage() {
   const canIndex = hasPermission(TODO_PERMISSIONS.index)
 
   const [page, setPage] = useState(1)
-  const [scope, setScope] = useState<Scope>(canMy ? 'my' : 'all')
+  const [scope, setScope] = useState<TodoScope>(() =>
+    getDefaultTodoScope({ canMy, canIndex, user })
+  )
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [createOpen, setCreateOpen] = useState(false)
   const [viewingTodoId, setViewingTodoId] = useState<number | null>(null)
@@ -73,6 +92,13 @@ export default function TasksPage() {
   const total = getTotalCount(activeQuery.data)
   const viewingTodo = todos.find((todo) => todo.id === viewingTodoId) ?? null
 
+  const stats = useMemo(() => {
+    const overdue = todos.filter((todo) => isTodoOverdueMoreThanOneDay(todo)).length
+    const pending = todos.filter((todo) => todo.status === 'pending').length
+    const completed = todos.filter((todo) => todo.status === 'completed').length
+    return { overdue, pending, completed }
+  }, [todos])
+
   const activeFiltersCount = Object.entries(filters).filter(
     ([key, value]) => key !== 'search' && Boolean(value)
   ).length
@@ -80,6 +106,13 @@ export default function TasksPage() {
   const resetFilters = () => {
     setFilters(EMPTY_FILTERS)
     setPage(1)
+  }
+
+  const changeScope = (next: TodoScope) => {
+    if (next === scope) return
+    setScope(next)
+    setPage(1)
+    setFilters((current) => ({ ...current, assigned_to: next === 'my' ? '' : current.assigned_to }))
   }
 
   if (!canMy && !canIndex) {
@@ -124,16 +157,20 @@ export default function TasksPage() {
   }
 
   return (
-    <div className="animate-slide-up space-y-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-50">
+    <div className="animate-slide-up space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="mb-1 flex items-center gap-2">
             <CheckSquare className="h-5 w-5 text-navy-700" />
+            <h1 className="text-xl font-bold text-slate-800">
+              {scope === 'all' ? 'كل المهام' : 'مهامي'}
+            </h1>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-800">المهام العامة</h1>
-            <p className="mt-0.5 text-sm text-slate-500">عدد النتائج: {total} سجل</p>
-          </div>
+          <p className="text-sm text-slate-500">
+            {scope === 'all'
+              ? `عرض مهام النظام بالكامل — ${total} سجل`
+              : `المهام المسندة إليك — ${total} سجل`}
+          </p>
         </div>
         <Can permission={TODO_PERMISSIONS.store}>
           <button type="button" className="btn-primary" onClick={() => setCreateOpen(true)}>
@@ -143,13 +180,63 @@ export default function TasksPage() {
         </Can>
       </div>
 
-      <div className="card px-4 py-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryCard
+          icon={CheckSquare}
+          value={total}
+          label="إجمالي النتائج"
+          tone="navy"
+        />
+        <SummaryCard
+          icon={Clock3}
+          value={stats.pending}
+          label="قيد الانتظار (هذه الصفحة)"
+          tone="amber"
+        />
+        <SummaryCard
+          icon={AlertTriangle}
+          value={stats.overdue}
+          label="متأخرة أكثر من يوم"
+          tone="red"
+        />
+        <SummaryCard
+          icon={CheckCircle2}
+          value={stats.completed}
+          label="مكتملة (هذه الصفحة)"
+          tone="green"
+        />
+      </div>
+
+      <div className="card space-y-4 px-4 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {canMy && canIndex ? (
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+              <ScopeButton active={scope === 'all'} onClick={() => changeScope('all')}>
+                كل المهام
+              </ScopeButton>
+              <ScopeButton active={scope === 'my'} onClick={() => changeScope('my')}>
+                مهامي
+              </ScopeButton>
+            </div>
+          ) : (
+            <p className="text-sm font-medium text-slate-600">
+              {scope === 'all' ? 'كل المهام' : 'مهامي'}
+            </p>
+          )}
+          {stats.overdue > 0 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              {stats.overdue} مهمة متأخرة أكثر من يوم
+            </span>
+          ) : null}
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[200px] flex-1">
             <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               className="input pr-10"
-              placeholder="بحث..."
+              placeholder="بحث بالعنوان أو الوصف..."
               value={filters.search}
               onChange={(e) => {
                 setFilters((current) => ({ ...current, search: e.target.value }))
@@ -157,20 +244,6 @@ export default function TasksPage() {
               }}
             />
           </div>
-
-          {canMy && canIndex ? (
-            <select
-              className="input w-[150px]"
-              value={scope}
-              onChange={(e) => {
-                setScope(e.target.value as Scope)
-                setPage(1)
-              }}
-            >
-              <option value="my">مهامي</option>
-              <option value="all">كل المهام</option>
-            </select>
-          ) : null}
 
           <select
             className="input w-[150px]"
@@ -180,7 +253,7 @@ export default function TasksPage() {
               setPage(1)
             }}
           >
-            <option value="">الحالة</option>
+            <option value="">كل الحالات</option>
             {(Object.keys(TODO_STATUS_LABELS) as TodoStatus[]).map((value) => (
               <option key={value} value={value}>
                 {TODO_STATUS_LABELS[value]}
@@ -214,21 +287,21 @@ export default function TasksPage() {
       <div className="table-container">
         <div className="overflow-x-auto">
           <table className="w-full" dir="rtl">
-            <thead>
-              <tr className="table-header">
-                <th className="table-cell">المهمة</th>
-                <th className="table-cell">المكلّف</th>
-                <th className="table-cell">الاستحقاق</th>
-                <th className="table-cell">الحالة</th>
-                <th className="table-cell">إجراءات</th>
+            <thead className="table-header">
+              <tr>
+                <th className="table-header-cell">المهمة</th>
+                <th className="table-header-cell">المكلّف</th>
+                <th className="table-header-cell">الاستحقاق</th>
+                <th className="table-header-cell">الحالة</th>
+                <th className="table-header-cell w-28">إجراءات</th>
               </tr>
             </thead>
             <tbody>
               {activeQuery.isLoading ? (
-                <TableSkeleton rows={8} cols={4} />
+                <TableSkeleton rows={8} cols={5} />
               ) : todos.length === 0 ? (
                 <EmptyState
-                  title="لا توجد مهام عامة"
+                  title={scope === 'my' ? 'لا توجد مهام مسندة إليك' : 'لا توجد مهام عامة'}
                   description="أنشئ مهمة مستقلة أو غيّر عوامل التصفية"
                   icon={CheckSquare}
                   colSpan={5}
@@ -247,30 +320,66 @@ export default function TasksPage() {
                   const canEdit = canEditTodo(user, todo)
                   const canDelete = canDeleteTodo(user, todo)
                   const canChangeStatus = canChangeTodoStatus(user, todo)
+                  const overdue = isTodoOverdueMoreThanOneDay(todo)
+                  const overdueLabel = formatTodoOverdueLabel(todo)
                   return (
-                    <tr key={todo.id} className="table-row">
-                      <td className="table-cell">
-                        {canView ? (
-                          <button
-                            type="button"
-                            className="font-medium text-navy-700 hover:underline"
-                            onClick={() => setViewingTodoId(todo.id)}
-                          >
-                            {todo.name}
-                          </button>
-                        ) : (
-                          <p className="font-medium text-slate-800">{todo.name}</p>
-                        )}
-                        {todo.description ? (
-                          <p className="mt-0.5 max-w-md truncate text-xs text-slate-500">
-                            {todo.description}
-                          </p>
-                        ) : null}
+                    <tr
+                      key={todo.id}
+                      className={cn(
+                        'table-row',
+                        overdue && 'bg-red-50/80 hover:bg-red-50 even:bg-red-50/70'
+                      )}
+                    >
+                      <td className="table-cell whitespace-normal">
+                        <div className="flex items-start gap-2">
+                          {overdue ? (
+                            <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                            </span>
+                          ) : null}
+                          <div className="min-w-0">
+                            {canView ? (
+                              <button
+                                type="button"
+                                className="font-medium text-navy-700 hover:underline"
+                                onClick={() => setViewingTodoId(todo.id)}
+                              >
+                                {todo.name}
+                              </button>
+                            ) : (
+                              <p className="font-medium text-slate-800">{todo.name}</p>
+                            )}
+                            {todo.description ? (
+                              <p className="mt-0.5 max-w-md truncate text-xs text-slate-500">
+                                {todo.description}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
                       </td>
                       <td className="table-cell">
-                        {todo.assigned_to_user?.name ?? `#${todo.assigned_to}`}
+                        <div className="flex items-center gap-2">
+                          <UserAvatar
+                            name={todo.assigned_to_user?.name ?? String(todo.assigned_to)}
+                            size="sm"
+                          />
+                          <span>{todo.assigned_to_user?.name ?? `#${todo.assigned_to}`}</span>
+                        </div>
                       </td>
-                      <td className="table-cell">{formatTodoDate(todo.due_at)}</td>
+                      <td className="table-cell whitespace-normal">
+                        <div className="flex flex-col gap-1">
+                          <span className={cn('inline-flex items-center gap-1.5', overdue && 'font-medium text-red-700')}>
+                            <CalendarClock className={cn('h-3.5 w-3.5', overdue ? 'text-red-500' : 'text-slate-400')} />
+                            {formatTodoDate(todo.due_at)}
+                          </span>
+                          {overdue && overdueLabel ? (
+                            <span className="inline-flex w-fit items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                              <AlertTriangle className="h-3 w-3" />
+                              {overdueLabel}
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
                       <td className="table-cell">
                         {canChangeStatus ? (
                           <Can
@@ -375,5 +484,61 @@ export default function TasksPage() {
         todo={editingTodo}
       />
     </div>
+  )
+}
+
+function SummaryCard({
+  icon: Icon,
+  value,
+  label,
+  tone,
+}: {
+  icon: typeof CheckSquare
+  value: number
+  label: string
+  tone: 'navy' | 'amber' | 'red' | 'green'
+}) {
+  const tones = {
+    navy: 'bg-navy-50 text-navy-700',
+    amber: 'bg-amber-50 text-amber-700',
+    red: 'bg-red-50 text-red-600',
+    green: 'bg-green-50 text-green-600',
+  }
+
+  return (
+    <div className={cn('card flex items-center gap-4 p-4', tone === 'red' && value > 0 && 'border-red-200')}>
+      <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', tones[tone])}>
+        <Icon className="h-5 w-5" />
+      </div>
+      <div>
+        <p className={cn('text-2xl font-bold', tone === 'red' && value > 0 ? 'text-red-700' : 'text-slate-800')}>
+          {value}
+        </p>
+        <p className="text-xs text-slate-500">{label}</p>
+      </div>
+    </div>
+  )
+}
+
+function ScopeButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',
+        active ? 'bg-white text-navy-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+      )}
+    >
+      {children}
+    </button>
   )
 }

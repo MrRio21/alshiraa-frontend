@@ -4,6 +4,10 @@ import { usersApi } from '../api/users.api'
 import { userKeys, authKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage, isGloballyHandledHttpError } from '@/lib/axios'
 import { normalizeUserAccess } from '../utils/normalizeUserAccess'
+import {
+  getDeleteUserErrorMessage,
+  getSyncRolesErrorMessage,
+} from '../utils/privilegedUserProtection'
 import { refreshAuthSession } from '@/features/auth/utils/refreshAuthSession'
 import { useAuthStore } from '@/store/authStore'
 import type { UserListParams } from '../types/user.types'
@@ -142,9 +146,11 @@ export function useDeleteUser() {
       queryClient.removeQueries({ queryKey: userKeys.access(deletedId) })
       toast.success('تم حذف المستخدم بنجاح')
     },
-    onError: (error: unknown) => {
-      if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف المستخدم'))
+    onError: (error: unknown, deletedId) => {
+      void queryClient.invalidateQueries({ queryKey: userKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: userKeys.detail(deletedId) })
+      void queryClient.invalidateQueries({ queryKey: userKeys.access(deletedId) })
+      toast.error(getDeleteUserErrorMessage(error))
     },
   })
 }
@@ -165,9 +171,11 @@ export function useSyncUserRoles() {
       await refreshAuthIfCurrentUser(queryClient, id)
       toast.success('تم تحديث أدوار المستخدم')
     },
-    onError: (error: unknown) => {
-      if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث الأدوار'))
+    onError: (error: unknown, { id }) => {
+      void queryClient.invalidateQueries({ queryKey: userKeys.access(id) })
+      void queryClient.invalidateQueries({ queryKey: userKeys.detail(id) })
+      void queryClient.invalidateQueries({ queryKey: userKeys.lists() })
+      toast.error(getSyncRolesErrorMessage(error))
     },
   })
 }

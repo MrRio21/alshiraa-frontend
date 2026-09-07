@@ -49,12 +49,12 @@ export function YardMapCard({
         ) : occupancy.length === 0 ? (
           <p className="text-center text-slate-400 py-10">لا توجد ساحات بعد</p>
         ) : (
-          occupancy.map(({ yard, slots, emptyCount, totalCount }) => (
+          occupancy.map(({ yard, slots, occupiedCount, totalCount }) => (
             <YardSlotBlock
               key={yard.id}
               yardName={yard.name_ar}
               slots={slots}
-              occupiedCount={totalCount - emptyCount}
+              occupiedCount={occupiedCount}
               totalCount={totalCount}
             />
           ))

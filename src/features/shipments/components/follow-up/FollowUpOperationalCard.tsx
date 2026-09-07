@@ -8,6 +8,7 @@ import { useVesselStatuses } from '@/features/master-data/hooks/useVesselStatuse
 import { useShipmentDailyUpdateHistory } from '@/features/daily-updates/hooks/useDailyUpdates'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
+import { useAuthStore } from '@/store/authStore'
 import { useShipmentUpdates } from '../../hooks/useClearanceWorkflow'
 import { useFollowUpDeliveryOrder } from '../../hooks/useFollowUp'
 import {
@@ -33,8 +34,11 @@ import {
   toDateInputValue,
   toDateTimeLocalValue,
 } from '../../utils/followUpWorkspace'
-import { lookupDisplayName, vesselStatusLabel } from '../../utils/followUpLabels'
+import { vesselStatusLabel } from '../../utils/followUpLabels'
+import { formatClearanceStatusDisplayLabel } from '../../utils/clearanceWorkflowLabels'
 import { isBulkCargo, isSeaContainer } from '../../utils/shipmentWorkflow'
+import { canAttachRepresentativeDoInvoice } from '../../utils/representativeQueue'
+import { ContainerReturnEirField } from '../representative/ContainerReturnEirField'
 
 interface FollowUpOperationalCardProps {
   shipment: Shipment
@@ -57,6 +61,8 @@ export function FollowUpOperationalCard({
   canWriteDo,
   canSeeHistory,
 }: FollowUpOperationalCardProps) {
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const canAttachEir = canAttachRepresentativeDoInvoice(hasPermission)
   const bulk = isBulkCargo(shipment)
   const { data: history, isLoading: historyLoading } = useShipmentDailyUpdateHistory(shipment.id, {
     enabled: canSeeHistory,
@@ -96,7 +102,6 @@ export function FollowUpOperationalCard({
   const [doIssuedAt, setDoIssuedAt] = useState('')
   const [doExpiry, setDoExpiry] = useState('')
   const [agentId, setAgentId] = useState<number | null>(null)
-  const [containerReturnEmail, setContainerReturnEmail] = useState('')
   const [doNotes, setDoNotes] = useState('')
   const [cuttingStatus, setCuttingStatus] = useState<FollowUpCuttingStatus | ''>('')
   const [operationalError, setOperationalError] = useState<string | null>(null)
@@ -119,11 +124,9 @@ export function FollowUpOperationalCard({
     setDoIssuedAt(toDateTimeLocalValue(doSource.issued_at))
     setDoExpiry(toDateInputValue(doSource.expires_at))
     setAgentId(doSource.agent_id)
-    setContainerReturnEmail(doSource.container_return_email ?? '')
     setDoNotes(doSource.notes ?? '')
   }, [
     doSource.agent_id,
-    doSource.container_return_email,
     doSource.delivery_order_number,
     doSource.expires_at,
     doSource.issued_at,
@@ -189,7 +192,6 @@ export function FollowUpOperationalCard({
         issuedAt: doIssuedAt,
         expiresAt: doExpiry,
         notes: doNotes,
-        containerReturnEmail,
       }),
       {
         onError: (error) => {
@@ -241,7 +243,7 @@ export function FollowUpOperationalCard({
               <option value="">— اختر —</option>
               {clearanceStatuses.map((status) => (
                 <option key={status.id} value={status.id}>
-                  {lookupDisplayName(status)}
+                  {formatClearanceStatusDisplayLabel(status.name_ar, status.name_en)}
                 </option>
               ))}
             </select>
@@ -404,14 +406,10 @@ export function FollowUpOperationalCard({
                     onChange={(e) => setDoExpiry(e.target.value)}
                   />
                 </div>
-                <div>
-                  <Label>بريد إرجاع الحاوية</Label>
-                  <input
-                    type="email"
-                    className="input mt-1 w-full py-2"
-                    value={containerReturnEmail}
-                    disabled={!showDoWrite || !canWriteDo}
-                    onChange={(e) => setContainerReturnEmail(e.target.value)}
+                <div className="md:col-span-2 xl:col-span-3">
+                  <ContainerReturnEirField
+                    shipmentId={shipment.id}
+                    canAttach={showDoWrite && canWriteDo && canAttachEir}
                   />
                 </div>
                 <div className="md:col-span-2 xl:col-span-3">

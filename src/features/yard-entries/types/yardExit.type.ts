@@ -2,15 +2,25 @@ export interface YardExit {
   id: number
   yard_entry_id: number
   exited_at: string
-  storage_days?: number | null
-  chargeable_days?: number | null
-  free_days_used?: number | null
-  storage_amount?: number | null
-  services_amount?: number | null
-  total_amount?: number | null
+  exit_date: string | null
+  storage_days: number | null
+  total_duration_days: number | null
+  grace_period_days: number | null
+  billable_days: number | null
+  free_days_used: number | null
+  chargeable_days: number | null
+  storage_amount: number | null
+  storage_fees: number | null
+  handling_fees: number | null
+  extra_fees: number | null
+  services_amount: number | null
+  total_amount: number | null
+  inspection_notes: string | null
   condition_on_exit: string | null
   released_to_name: string | null
   released_to_phone: string | null
+  receiver_name: string | null
+  receiver_phone: string | null
   notes: string | null
   created_at: string
   updated_at: string
@@ -18,13 +28,47 @@ export interface YardExit {
 
 export interface CreateYardExitInput {
   exited_at?: string
+  exit_date?: string | null
   free_days_used?: number | null
   storage_amount?: number | null
+  storage_fees?: number | null
+  handling_fees?: number | null
+  extra_fees?: number | null
   services_amount?: number | null
+  inspection_notes?: string | null
   condition_on_exit?: string | null
   released_to_name?: string | null
   released_to_phone?: string | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
   notes?: string | null
 }
 
-export type UpdateYardExitInput = Partial<CreateYardExitInput>
+export type UpdateYardExitInput = Partial<CreateYardExitInput> & {
+  storage_days?: number | null
+  total_duration_days?: number | null
+  grace_period_days?: number | null
+  billable_days?: number | null
+  chargeable_days?: number | null
+  total_amount?: number | null
+}
+
+export function getExitReceiverName(exit: YardExit): string {
+  return exit.released_to_name || exit.receiver_name || '—'
+}
+
+export function getExitReceiverPhone(exit: YardExit): string {
+  return exit.released_to_phone || exit.receiver_phone || '—'
+}
+
+export function getExitStorageAmount(exit: YardExit): number | null {
+  return exit.storage_amount ?? exit.storage_fees ?? null
+}
+
+export function getExitServicesAmount(exit: YardExit): number | null {
+  if (exit.services_amount != null) return exit.services_amount
+  const handling = exit.handling_fees ?? 0
+  const extra = exit.extra_fees ?? 0
+  if (exit.handling_fees == null && exit.extra_fees == null) return null
+  return handling + extra
+}

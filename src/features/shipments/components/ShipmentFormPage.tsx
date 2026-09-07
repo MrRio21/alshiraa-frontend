@@ -77,29 +77,38 @@ import { ShipmentWizardDocumentsStep } from './ShipmentWizardDocumentsStep'
 import { ShipmentWizardContainersStep } from './wizard/ShipmentWizardContainersStep'
 import { ShipmentWizardReviewStep } from './wizard/ShipmentWizardReviewStep'
 
-type OperationWizardStepKey =
-  | 'basics'
-  | 'parties'
-  | 'shipping'
-  | 'containers'
-  | 'documents'
-  | 'review'
+type OperationWizardStepKey = 'details' | 'attachments' | 'review'
 
-const ALL_WIZARD_STEPS: Array<{
+function getVisibleWizardSteps(containerCargo: boolean): Array<{
   key: OperationWizardStepKey
   label: string
+  hint: string
   icon: typeof Package
-}> = [
-  { key: 'basics', label: 'البيانات الأساسية والموانئ', icon: Package },
-  { key: 'parties', label: 'الأطراف', icon: Users },
-  { key: 'shipping', label: 'بيانات الشحن', icon: Ship },
-  { key: 'containers', label: 'الحاويات', icon: Container },
-  { key: 'documents', label: 'المستندات — اختياري', icon: FileText },
-  { key: 'review', label: 'المراجعة والحفظ', icon: ClipboardCheck },
-]
+}> {
+  return [
+    {
+      key: 'details',
+      label: 'بيانات الشحنة',
+      hint: 'التشغيل والأطراف والشحن',
+      icon: Package,
+    },
+    {
+      key: 'attachments',
+      label: containerCargo ? 'الحاويات والمستندات' : 'المستندات',
+      hint: containerCargo ? 'بطاقات الحاويات والمرفقات' : 'مرفقات اختيارية',
+      icon: containerCargo ? Container : FileText,
+    },
+    {
+      key: 'review',
+      label: 'المراجعة',
+      hint: 'تأكيد ثم حفظ',
+      icon: ClipboardCheck,
+    },
+  ]
+}
 
 const STEP_FIELDS: Record<OperationWizardStepKey, (keyof ShipmentFormInput)[]> = {
-  basics: [
+  details: [
     'transaction_number',
     'operation_type',
     'shipment_mode',
@@ -108,16 +117,11 @@ const STEP_FIELDS: Record<OperationWizardStepKey, (keyof ShipmentFormInput)[]> =
     'port_of_loading_id',
     'port_of_entry_id',
     'terminal_id',
+    'client_id',
+    'bl_number',
   ],
-  parties: ['client_id'],
-  shipping: ['bl_number'],
-  containers: [],
-  documents: [],
+  attachments: [],
   review: [],
-}
-
-function getVisibleWizardSteps(containerCargo: boolean) {
-  return ALL_WIZARD_STEPS.filter((item) => item.key !== 'containers' || containerCargo)
 }
 
 const optionalNumber = {
@@ -129,13 +133,13 @@ function findFirstErrorStep(
   errors: FieldErrors<ShipmentFormInput>,
   visible: Array<{ key: OperationWizardStepKey }>
 ): OperationWizardStepKey {
-  if (errors.containers && visible.some((item) => item.key === 'containers')) {
-    return 'containers'
+  if (errors.containers && visible.some((item) => item.key === 'attachments')) {
+    return 'attachments'
   }
   for (const item of visible) {
     if (STEP_FIELDS[item.key].some((field) => errors[field])) return item.key
   }
-  return visible[0]?.key ?? 'basics'
+  return visible[0]?.key ?? 'details'
 }
 
 function entityName(
@@ -154,7 +158,7 @@ export function ShipmentFormPage() {
   const routeId = id ? parseInt(id, 10) : 0
   const isRouteEdit = routeId > 0
 
-  const [stepKey, setStepKey] = useState<OperationWizardStepKey>('basics')
+  const [stepKey, setStepKey] = useState<OperationWizardStepKey>('details')
   const [docSlots, setDocSlots] = useState<WizardDocumentSlot[]>([])
   const [createdId, setCreatedId] = useState<number | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -200,10 +204,16 @@ export function ShipmentFormPage() {
   const clientId = watch('client_id')
   const portOfEntryId = watch('port_of_entry_id')
   const cargoForm = watch('cargo_form')
+  const shipmentMode = watch('shipment_mode')
   const containers = watch('containers') ?? []
   const containersCount = watch('containers_count')
-  const containerCargo = usesContainers(cargoForm)
-  const visibleSteps = useMemo(() => getVisibleWizardSteps(containerCargo), [containerCargo])
+  const containerCargo =
+    usesContainers(cargoForm) && shipmentMode !== 'air' && cargoForm !== 'bulk'
+  const showContainersSection = containerCargo && containers.length > 0
+  const visibleSteps = useMemo(
+    () => getVisibleWizardSteps(showContainersSection),
+    [showContainersSection]
+  )
   const { data: selectedClient } = useClient(clientId || undefined)
 
   const { data: portsData } = usePorts({ per_page: 200, status: 'active' })
@@ -274,12 +284,6 @@ export function ShipmentFormPage() {
   }, [containerCargo, containersCount, setValue, watch])
 
   useEffect(() => {
-    if (!containerCargo && stepKey === 'containers') {
-      setStepKey('documents')
-    }
-  }, [containerCargo, stepKey])
-
-  useEffect(() => {
     if (!isRouteEdit || !shipment) return
     if (canAccessForm) return
     toast.error(
@@ -313,7 +317,7 @@ export function ShipmentFormPage() {
       const ok = await trigger(fieldsToCheck, { shouldFocus: true })
       if (!ok) return false
     }
-    if (targetStep === 'containers' && containerCargo) {
+    if (targetStep === 'attachments' && showContainersSection) {
       const items = watch('containers') ?? []
       if (items.some((item) => !item.container_number?.trim())) {
         toast.error('رقم الحاوية مطلوب في كل بطاقة')
@@ -326,7 +330,7 @@ export function ShipmentFormPage() {
         return false
       }
     }
-    if (targetStep === 'documents') {
+    if (targetStep === 'attachments') {
       if (wizardDocumentsMissingType(docSlots)) {
         toast.error('نوع المستند مطلوب لكل ملف')
         return false
@@ -359,7 +363,7 @@ export function ShipmentFormPage() {
     if (!submitIntentRef.current || isSubmitting) return
     submitIntentRef.current = false
     if (wizardDocumentsMissingType(docSlots)) {
-      setStepKey('documents')
+      setStepKey('attachments')
       toast.error('نوع المستند مطلوب لكل ملف مختار')
       return
     }
@@ -381,7 +385,7 @@ export function ShipmentFormPage() {
         await shipmentService.update(nextId, toShipmentUpdatePayload(data, originalClientId))
       }
 
-      if (usesContainers(data.cargo_form)) {
+      if (usesContainers(data.cargo_form) && data.shipment_mode !== 'air' && data.cargo_form !== 'bulk') {
         await syncContainersForShipment(nextId, data.containers)
       }
 
@@ -456,78 +460,88 @@ export function ShipmentFormPage() {
         : 'إنشاء الشحنة'
   const cancelTarget =
     isExisting && savedId > 0 ? `/shipments/${savedId}` : '/shipments'
+  const currentStepIndex = visibleSteps.findIndex((item) => item.key === stepKey)
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-slide-up pb-8">
-      <div>
-        <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
-          <Link to="/shipments" className="hover:text-navy-700">
-            الشحنات
-          </Link>
-          <ChevronLeft className="h-4 w-4" />
-          <span>
-            {isCorrection ? 'تصحيح بيانات الاستقبال' : isExisting && isRouteEdit ? 'تعديل' : 'إضافة'}
-          </span>
+    <div className="max-w-5xl mx-auto space-y-4 animate-slide-up pb-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="mb-1 flex items-center gap-2 text-sm text-slate-500">
+            <Link to="/shipments" className="hover:text-navy-700">
+              الشحنات
+            </Link>
+            <ChevronLeft className="h-4 w-4" />
+            <span>
+              {isCorrection ? 'تصحيح بيانات الاستقبال' : isExisting && isRouteEdit ? 'تعديل' : 'إضافة'}
+            </span>
+          </div>
+          <h1 className="text-xl font-bold text-slate-800">
+            {isCorrection
+              ? 'تصحيح بيانات الاستقبال بعد التحويل'
+              : isExisting && shipment
+                ? `تعديل: ${shipment.transaction_number}`
+                : 'إضافة شحنة جديدة'}
+          </h1>
+          {isCorrection ? (
+            <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md p-3 mt-2">
+              هذه الشحنة غادرت مرحلة العمليات. يمكنك تصحيح بيانات الاستقبال فقط دون تغيير
+              المرحلة الحالية أو الموظف المسؤول أو بيانات البيان.
+            </p>
+          ) : (
+            <p className="text-sm text-slate-500 mt-1">
+              ثلاث خطوات فقط: البيانات، المرفقات، ثم المراجعة والحفظ
+            </p>
+          )}
         </div>
-        <h1 className="text-xl font-bold text-slate-800">
-          {isCorrection
-            ? 'تصحيح بيانات الاستقبال بعد التحويل'
-            : isExisting && shipment
-              ? `تعديل: ${shipment.transaction_number}`
-              : 'إضافة شحنة جديدة'}
-        </h1>
-        {isCorrection ? (
-          <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md p-3 mt-2">
-            هذه الشحنة غادرت مرحلة العمليات. يمكنك تصحيح بيانات الاستقبال فقط دون تغيير
-            المرحلة الحالية أو الموظف المسؤول أو بيانات البيان.
-          </p>
-        ) : (
-          <p className="text-sm text-slate-500 mt-1">معالج إنشاء تشغيلي — بيانات التشغيل فقط</p>
-        )}
+        <p className="text-xs text-slate-400">
+          الخطوة {currentStepIndex + 1} من {visibleSteps.length}
+        </p>
       </div>
 
-      <div className="sticky top-0 z-10 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-        <div className="flex items-center gap-1 overflow-x-auto">
+      <div className="sticky top-0 z-10 card p-1.5">
+        <div className="grid grid-cols-3 gap-1">
           {visibleSteps.map((item, index) => {
             const Icon = item.icon
             const active = stepKey === item.key
-            const done = visibleSteps.findIndex((step) => step.key === stepKey) > index
+            const done = currentStepIndex > index
             return (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => setStepKey(item.key)}
-                className="flex items-center gap-2 min-w-0 flex-1"
-              >
-                <div
-                  className={cn(
-                    'w-8 h-8 rounded-full border-2 flex items-center justify-center flex-shrink-0 text-xs font-semibold',
-                    active && 'bg-navy-700 border-navy-700 text-white',
-                    done && 'bg-green-600 border-green-600 text-white',
-                    !active && !done && 'border-slate-300 text-slate-400'
-                  )}
-                >
-                  {done ? <Check className="w-4 h-4" /> : index + 1}
-                </div>
-                <span
-                  className={cn(
-                    'text-xs truncate hidden sm:flex items-center gap-1',
-                    active && 'text-navy-700 font-semibold',
-                    done && 'text-green-600',
-                    !active && !done && 'text-slate-400'
-                  )}
-                >
-                  <Icon className="w-3.5 h-3.5 flex-shrink-0" />
-                  {item.label}
-                </span>
-                {index < visibleSteps.length - 1 && (
-                  <div
-                    className={cn(
-                      'h-0.5 flex-1 mx-1 hidden md:block',
-                      done ? 'bg-green-600' : 'bg-slate-200'
-                    )}
-                  />
+                className={cn(
+                  'rounded-xl px-3 py-2.5 text-right transition-colors',
+                  active && 'bg-navy-700 text-white',
+                  done && !active && 'bg-green-50 text-green-800',
+                  !active && !done && 'text-slate-500 hover:bg-slate-50'
                 )}
+              >
+                <span className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold flex-shrink-0',
+                      active && 'bg-white/15 text-white',
+                      done && !active && 'bg-green-600 text-white',
+                      !active && !done && 'bg-slate-100 text-slate-500'
+                    )}
+                  >
+                    {done ? <Check className="w-3.5 h-3.5" /> : index + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1 text-sm font-semibold leading-5">
+                      <Icon className="h-3.5 w-3.5 flex-shrink-0 hidden sm:block" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    <span
+                      className={cn(
+                        'hidden md:block text-[11px] leading-4 truncate',
+                        active ? 'text-white/75' : 'text-slate-400'
+                      )}
+                    >
+                      {item.hint}
+                    </span>
+                  </span>
+                </span>
               </button>
             )
           })}
@@ -544,7 +558,7 @@ export function ShipmentFormPage() {
           })(e)
         }}
       >
-        <div className="card p-6 animate-slide-up space-y-6">
+        <div className="card p-4 sm:p-5 animate-slide-up space-y-4">
           {submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -559,161 +573,156 @@ export function ShipmentFormPage() {
             </div>
           )}
 
-          {stepKey === 'basics' && (
-            <>
-              <FormSection title="البيانات الأساسية" icon={Package} />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>رقم المعاملة (تلقائي) *</Label>
-                  <Input
-                    {...register('transaction_number')}
-                    dir="ltr"
-                    className="font-mono"
-                    disabled
-                    readOnly
-                  />
-                  {errors.transaction_number && (
-                    <p className="text-sm text-red-500">{errors.transaction_number.message}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label>نوع المعاملة *</Label>
-                  <select className="input w-full" {...register('operation_type')}>
-                    {OPERATION_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {OPERATION_TYPE_LABELS[type]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label>وسيلة الشحن *</Label>
-                  <select className="input w-full" {...register('shipment_mode')}>
-                    {SHIPMENT_MODES.map((mode) => (
-                      <option key={mode} value={mode}>
-                        {SHIPMENT_MODE_LABELS[mode]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label>شكل الحمولة *</Label>
-                  <select className="input w-full" {...register('cargo_form')}>
-                    {CARGO_FORMS.map((form) => (
-                      <option key={form} value={form}>
-                        {CARGO_FORM_LABELS[form]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label>تاريخ المعاملة</Label>
-                  <Input type="date" {...register('transaction_date')} dir="ltr" />
-                </div>
-              </div>
-              <div className="border-t border-slate-200 pt-6 space-y-4">
-                <FormSection title="الموانئ والمحطات" icon={Anchor} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>ميناء التحميل</Label>
-                    <Controller
-                      name="port_of_loading_id"
-                      control={control}
-                      render={({ field }) => (
-                        <PortSelect value={field.value ?? null} onChange={field.onChange} allowEmpty />
+          {stepKey === 'details' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                  <FormSection title="البيانات الأساسية" icon={Package} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label>رقم المعاملة (تلقائي) *</Label>
+                      <Input
+                        {...register('transaction_number')}
+                        dir="ltr"
+                        className="font-mono"
+                        disabled
+                        readOnly
+                      />
+                      {errors.transaction_number && (
+                        <p className="text-sm text-red-500">{errors.transaction_number.message}</p>
                       )}
-                    />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>نوع المعاملة *</Label>
+                      <select className="input w-full" {...register('operation_type')}>
+                        {OPERATION_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {OPERATION_TYPE_LABELS[type]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>وسيلة الشحن *</Label>
+                      <select className="input w-full" {...register('shipment_mode')}>
+                        {SHIPMENT_MODES.map((mode) => (
+                          <option key={mode} value={mode}>
+                            {SHIPMENT_MODE_LABELS[mode]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>شكل الحمولة *</Label>
+                      <select className="input w-full" {...register('cargo_form')}>
+                        {CARGO_FORMS.map((form) => (
+                          <option key={form} value={form}>
+                            {CARGO_FORM_LABELS[form]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label>تاريخ المعاملة</Label>
+                      <Input type="date" {...register('transaction_date')} dir="ltr" />
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>ميناء الوصول</Label>
+                </section>
+
+                <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                  <FormSection title="الموانئ والمحطات" icon={Anchor} />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label>ميناء التحميل</Label>
+                      <Controller
+                        name="port_of_loading_id"
+                        control={control}
+                        render={({ field }) => (
+                          <PortSelect value={field.value ?? null} onChange={field.onChange} allowEmpty />
+                        )}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>ميناء الوصول</Label>
+                      <Controller
+                        name="port_of_entry_id"
+                        control={control}
+                        render={({ field }) => (
+                          <PortSelect
+                            value={field.value ?? null}
+                            onChange={(next) => {
+                              field.onChange(next)
+                              setValue('terminal_id', null)
+                            }}
+                            allowEmpty
+                          />
+                        )}
+                      />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label>المحطة</Label>
+                      <Controller
+                        name="terminal_id"
+                        control={control}
+                        render={({ field }) => (
+                          <TerminalSelect
+                            value={field.value ?? null}
+                            onChange={field.onChange}
+                            portId={portOfEntryId}
+                            allowEmpty
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                <FormSection title="العميل والأطراف" icon={Users} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label>العميل *</Label>
                     <Controller
-                      name="port_of_entry_id"
+                      name="client_id"
                       control={control}
                       render={({ field }) => (
-                        <PortSelect
-                          value={field.value ?? null}
+                        <ClientSelect
+                          value={field.value || null}
                           onChange={(next) => {
-                            field.onChange(next)
-                            setValue('terminal_id', null)
+                            field.onChange(next ?? 0)
+                            setValue('sub_client_id', null)
                           }}
-                          allowEmpty
                         />
                       )}
                     />
+                    {errors.client_id && (
+                      <p className="text-sm text-red-500">{errors.client_id.message}</p>
+                    )}
                   </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <Label>المحطة</Label>
+                  <div className="space-y-1.5">
+                    <Label>العميل الفرعي</Label>
                     <Controller
-                      name="terminal_id"
+                      name="sub_client_id"
                       control={control}
                       render={({ field }) => (
-                        <TerminalSelect
+                        <SubClientSelect
+                          clientId={clientId || null}
                           value={field.value ?? null}
                           onChange={field.onChange}
-                          portId={portOfEntryId}
-                          allowEmpty
                         />
                       )}
                     />
                   </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {stepKey === 'parties' && (
-            <>
-              <FormSection title="العميل (مطلوب)" icon={Users} />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2 md:col-span-2">
-                  <Label>العميل *</Label>
-                  <Controller
-                    name="client_id"
-                    control={control}
-                    render={({ field }) => (
-                      <ClientSelect
-                        value={field.value || null}
-                        onChange={(next) => {
-                          field.onChange(next ?? 0)
-                          setValue('sub_client_id', null)
-                        }}
-                      />
-                    )}
-                  />
-                  {errors.client_id && (
-                    <p className="text-sm text-red-500">{errors.client_id.message}</p>
+                  {selectedClient?.default_follow_up_user && (
+                    <div className="md:col-span-2 rounded-lg bg-white border border-slate-200 p-3 text-sm">
+                      <span className="text-slate-500">موظف خدمة العملاء: </span>
+                      <span className="font-medium text-slate-800">
+                        {selectedClient.default_follow_up_user.name}
+                      </span>
+                    </div>
                   )}
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>العميل الفرعي</Label>
-                  <Controller
-                    name="sub_client_id"
-                    control={control}
-                    render={({ field }) => (
-                      <SubClientSelect
-                        clientId={clientId || null}
-                        value={field.value ?? null}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
-                </div>
-                {selectedClient?.default_follow_up_user && (
-                  <div className="md:col-span-2 rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm">
-                    <span className="text-slate-500">موظف خدمة العملاء (من إعدادات العميل): </span>
-                    <span className="font-medium text-slate-800">
-                      {selectedClient.default_follow_up_user.name}
-                    </span>
-                    <p className="text-xs text-slate-400 mt-1">
-                      يُعرض للقراءة فقط ويُعيَّن تلقائياً من بيانات العميل — لا يُختار يدوياً هنا.
-                    </p>
-                  </div>
-                )}
-              </div>
-              <div className="border-t border-slate-200 pt-6 space-y-4">
-                <FormSection title="الأطراف الأخرى (اختياري)" icon={Users} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label>الوكيل الملاحي المحلي</Label>
                     <Controller
                       name="agent_id"
@@ -722,11 +731,8 @@ export function ShipmentFormPage() {
                         <AgentSelect value={field.value ?? null} onChange={field.onChange} allowEmpty />
                       )}
                     />
-                    <p className="text-xs text-slate-400">
-                      يمثل شركة الشحن ويتابع معاملات الوصول وإذن التسليم.
-                    </p>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label>شركة / خط الشحن</Label>
                     <Controller
                       name="shipping_line_id"
@@ -739,11 +745,8 @@ export function ShipmentFormPage() {
                         />
                       )}
                     />
-                    <p className="text-xs text-slate-400">
-                      الناقل البحري أو الجوي المسؤول عن نقل الشحنة.
-                    </p>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label>وكيل الشحن</Label>
                     <Controller
                       name="freight_forwarder_id"
@@ -756,9 +759,8 @@ export function ShipmentFormPage() {
                         />
                       )}
                     />
-                    <p className="text-xs text-slate-400">وسيط يرتب الحجز والشحن والمستندات.</p>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label>المورد</Label>
                     <Controller
                       name="supplier_id"
@@ -771,109 +773,114 @@ export function ShipmentFormPage() {
                         />
                       )}
                     />
-                    <p className="text-xs text-slate-400">البائع أو مصدر البضاعة.</p>
                   </div>
                 </div>
-              </div>
-            </>
-          )}
+              </section>
 
-          {stepKey === 'shipping' && (
-            <>
-              <FormSection title="بيانات الشحن" icon={Ship} />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>رقم البوليصة (B/L) *</Label>
-                  <Input {...register('bl_number')} dir="ltr" />
-                  {errors.bl_number && (
-                    <p className="text-sm text-red-500">{errors.bl_number.message}</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label>رقم البيان</Label>
-                  <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800" dir="ltr">
-                    {formatBayanNumberDisplay(shipment?.bayan_number)}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label>تاريخ الوصول المتوقع</Label>
-                  <Input type="date" {...register('expected_arrival_date')} dir="ltr" />
-                </div>
-                <div className="space-y-2">
-                  <Label>تاريخ الشحن</Label>
-                  <Input type="date" {...register('shipping_date')} dir="ltr" />
-                </div>
-                <div className="space-y-2">
-                  <Label>الوزن الإجمالي (kg)</Label>
-                  <Input type="number" step="0.01" min={0} dir="ltr" {...register('gross_weight', optionalNumber)} />
-                </div>
-                <div className="space-y-2">
-                  <Label>الوزن الصافي (kg)</Label>
-                  <Input type="number" step="0.01" min={0} dir="ltr" {...register('net_weight', optionalNumber)} />
-                </div>
-                <div className="space-y-2">
-                  <Label>الحجم (CBM)</Label>
-                  <Input type="number" step="0.01" min={0} dir="ltr" {...register('volume_cbm', optionalNumber)} />
-                </div>
-                <div className="space-y-2">
-                  <Label>عدد الحاويات</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    dir="ltr"
-                    {...register('containers_count', optionalNumber)}
-                  />
-                  {containerCargo && (
-                    <p className="text-xs text-slate-400">
-                      أدخل العدد لإنشاء بطاقة لكل حاوية في الخطوة التالية.
+              <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                <FormSection title="بيانات الشحن" icon={Ship} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label>رقم البوليصة (B/L) *</Label>
+                    <Input {...register('bl_number')} dir="ltr" />
+                    {errors.bl_number && (
+                      <p className="text-sm text-red-500">{errors.bl_number.message}</p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>رقم البيان</Label>
+                    <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800" dir="ltr">
+                      {formatBayanNumberDisplay(shipment?.bayan_number)}
                     </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>تاريخ الوصول المتوقع</Label>
+                    <Input type="date" {...register('expected_arrival_date')} dir="ltr" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>تاريخ الشحن</Label>
+                    <Input type="date" {...register('shipping_date')} dir="ltr" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>الوزن الإجمالي (kg)</Label>
+                    <Input type="number" step="0.01" min={0} dir="ltr" {...register('gross_weight', optionalNumber)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>الوزن الصافي (kg)</Label>
+                    <Input type="number" step="0.01" min={0} dir="ltr" {...register('net_weight', optionalNumber)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>الحجم (CBM)</Label>
+                    <Input type="number" step="0.01" min={0} dir="ltr" {...register('volume_cbm', optionalNumber)} />
+                  </div>
+                  {containerCargo && (
+                    <div className="space-y-1.5">
+                      <Label>عدد الحاويات</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        dir="ltr"
+                        {...register('containers_count', optionalNumber)}
+                      />
+                      <p className="text-xs text-slate-400">يُنشئ بطاقات الحاويات في الخطوة التالية</p>
+                    </div>
                   )}
+                  <div className="space-y-1.5">
+                    <Label>عدد الطرود</Label>
+                    <Input type="number" min={0} dir="ltr" {...register('packages_count', optionalNumber)} />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label>عدد الطرود</Label>
-                  <Input type="number" min={0} dir="ltr" {...register('packages_count', optionalNumber)} />
-                </div>
-              </div>
-            </>
+              </section>
+            </div>
           )}
 
-          {stepKey === 'containers' && containerCargo && (
-            <>
-              <FormSection
-                title={`الحاويات (${containers.length})`}
-                icon={Container}
-                description="بطاقات تُنشأ حسب العدد المدخل في بيانات الشحن. أدخل بيانات كل حاوية مباشرة دون نافذة منبثقة."
-              />
-              <ShipmentWizardContainersStep
-                containers={containers}
-                disabled={stageLocked}
-                onChange={(next) => {
-                  setValue('containers', next)
-                  setValue('containers_count', next.length)
-                }}
-              />
-              {errors.containers && (
-                <p className="text-sm text-red-500">تحقق من أرقام الحاويات المدخلة</p>
+          {stepKey === 'attachments' && (
+            <div className="space-y-5">
+              {showContainersSection && (
+                <section className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-7 h-7 rounded-lg bg-navy-50 flex items-center justify-center flex-shrink-0">
+                      <Container className="w-3.5 h-3.5 text-navy-700" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-semibold text-slate-700">الحاويات</h3>
+                        <span className="inline-flex items-center rounded-full bg-navy-700 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                          {containers.length}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400">أدخل بيانات كل حاوية مباشرة دون نافذة منبثقة.</p>
+                    </div>
+                  </div>
+                  <ShipmentWizardContainersStep
+                    containers={containers}
+                    disabled={stageLocked}
+                    onChange={(next) => {
+                      setValue('containers', next)
+                      setValue('containers_count', next.length)
+                    }}
+                  />
+                  {errors.containers && (
+                    <p className="text-sm text-red-500">تحقق من أرقام الحاويات المدخلة</p>
+                  )}
+                </section>
               )}
-            </>
-          )}
-
-          {stepKey === 'documents' && (
-            <>
-              <FormSection
-                title="المستندات — اختياري"
-                icon={FileText}
-                description="يمكن إنشاء الشحنة دون مستندات. إذا رُفع ملف فيجب تحديد نوع المستند."
-              />
-              <ShipmentWizardDocumentsStep
-                slots={docSlots}
-                onChange={setDocSlots}
-                onRemoveUploaded={async (slot) => {
-                  if (!savedId || !slot.uploadedId) return
-                  await shipmentDocumentService.remove(savedId, slot.uploadedId)
-                }}
-              />
-            </>
+              <section className="space-y-3">
+                <FormSection
+                  title="المستندات — اختياري"
+                  icon={FileText}
+                  description="يمكن إنشاء الشحنة دون مستندات. إذا رُفع ملف فيجب تحديد نوع المستند."
+                />
+                <ShipmentWizardDocumentsStep
+                  slots={docSlots}
+                  onChange={setDocSlots}
+                  onRemoveUploaded={async (slot) => {
+                    if (!savedId || !slot.uploadedId) return
+                    await shipmentDocumentService.remove(savedId, slot.uploadedId)
+                  }}
+                />
+              </section>
+            </div>
           )}
 
           {stepKey === 'review' && (
@@ -908,7 +915,7 @@ export function ShipmentFormPage() {
             className="btn-secondary"
             disabled={isSubmitting}
             onClick={() => {
-              if (stepKey === 'basics') {
+              if (stepKey === 'details') {
                 navigate(cancelTarget)
                 return
               }
@@ -916,7 +923,7 @@ export function ShipmentFormPage() {
             }}
           >
             <ChevronRight className="w-4 h-4" />
-            {stepKey === 'basics' ? 'إلغاء' : 'السابق'}
+            {stepKey === 'details' ? 'إلغاء' : 'السابق'}
           </Button>
           <Button
             type="button"

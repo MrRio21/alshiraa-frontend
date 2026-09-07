@@ -1,12 +1,15 @@
 import { BAYAN_STATUS_LABELS } from '../../utils/shipmentLabels'
 import { isOperationStage } from '../../utils/shipmentWorkflow'
 import type { BayanStatus, Shipment } from '../../types/shipment.type'
+import type { ShipmentClearance } from '../../types/clearanceWorkflow.type'
 import { DetailField, DetailFieldGrid, DetailNotice, DetailPanel } from './DetailLayout'
 
 export const BAYAN_NOT_RECORDED_LABEL = 'لم يُسجّل بعد'
 
 interface BayanDisplayCardProps {
   shipment: Shipment
+  /** Prefer live clearance record when present so the card stays in sync after save. */
+  clearance?: ShipmentClearance | null
   hideStatus?: boolean
   /** Operation/correction: رقم البيان only, no status/dates/controls. */
   numberOnly?: boolean
@@ -17,12 +20,22 @@ export function formatBayanNumberDisplay(value: string | null | undefined): stri
   return trimmed ? trimmed : BAYAN_NOT_RECORDED_LABEL
 }
 
+function resolveBayan(shipment: Shipment, clearance?: ShipmentClearance | null) {
+  const bayan_number = clearance?.bayan_number ?? shipment.bayan_number
+  const bayan_status = clearance?.bayan_status ?? shipment.bayan_status
+  const bayan_date = clearance?.bayan_date ?? shipment.bayan_date
+  const bayan_date_hijri = shipment.bayan_date_hijri
+  return { bayan_number, bayan_status, bayan_date, bayan_date_hijri }
+}
+
 export function BayanDisplayCard({
   shipment,
+  clearance,
   hideStatus = false,
   numberOnly = false,
 }: BayanDisplayCardProps) {
-  const raw = shipment.bayan_number
+  const resolved = resolveBayan(shipment, clearance)
+  const raw = resolved.bayan_number
   const hasBayan = Boolean(raw?.trim())
   const numberValue = formatBayanNumberDisplay(raw)
 
@@ -50,14 +63,14 @@ export function BayanDisplayCard({
             <DetailField
               label="حالة البيان"
               value={
-                shipment.bayan_status
-                  ? BAYAN_STATUS_LABELS[shipment.bayan_status as BayanStatus]
+                resolved.bayan_status
+                  ? BAYAN_STATUS_LABELS[resolved.bayan_status as BayanStatus]
                   : '—'
               }
             />
           ) : null}
-          <DetailField label="تاريخ البيان" value={shipment.bayan_date || '—'} />
-          <DetailField label="تاريخ البيان (هجري)" value={shipment.bayan_date_hijri || '—'} />
+          <DetailField label="تاريخ البيان" value={resolved.bayan_date || '—'} />
+          <DetailField label="تاريخ البيان (هجري)" value={resolved.bayan_date_hijri || '—'} />
         </DetailFieldGrid>
       ) : (
         <DetailNotice>لم تتم إضافة رقم البيان بعد</DetailNotice>

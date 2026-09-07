@@ -8,9 +8,10 @@ interface YardSelectProps {
   allowEmpty?: boolean
   emptyLabel?: string
   className?: string
+  activeOnly?: boolean
 }
 
-/** Active yards picker for operational yard flows (entries / slots). */
+/** Yards picker for operational yard flows (entries / slots / rates). */
 export function YardSelect({
   value,
   onChange,
@@ -18,9 +19,10 @@ export function YardSelect({
   allowEmpty = false,
   emptyLabel = '— اختر الساحة —',
   className = 'input w-full',
+  activeOnly = true,
 }: YardSelectProps) {
-  const { data, isLoading } = useYards({ per_page: 200 })
-  const yards = getPaginatedItems(data).filter((y) => y.is_active)
+  const { data, isLoading } = useYards({ per_page: 200, status: activeOnly ? 'active' : 'all' })
+  const yards = getPaginatedItems(data).filter((y) => (activeOnly ? y.is_active : true))
 
   return (
     <select

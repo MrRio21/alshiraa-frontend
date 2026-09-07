@@ -35,7 +35,7 @@ export function useCreateYardEntry() {
     onSuccess: (newEntry) => {
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       queryClient.setQueryData(yardEntryKeys.detail(newEntry.id), newEntry)
-      const yardId = newEntry.yard_slot?.yard_id ?? newEntry.yardSlot?.yard_id
+      const yardId = newEntry.yard_id ?? newEntry.yard_slot?.yard_id ?? newEntry.yardSlot?.yard_id
       if (yardId) {
         queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
       }

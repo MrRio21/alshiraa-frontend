@@ -7,6 +7,7 @@ import {
   lookupDisplayName,
   vesselStatusLabel,
 } from './followUpLabels'
+import { isEirImageAttachedMarker } from './representativeQueue'
 import type { ShipmentStage } from '../types/shipment.type'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -42,6 +43,12 @@ export function formatActivityScalar(value: unknown, field?: string | null): str
   }
   if (typeof value === 'string') {
     const trimmed = value.trim()
+    if (
+      (field === 'container_return_email' || field === 'eir' || field === 'eir_email') &&
+      isEirImageAttachedMarker(trimmed)
+    ) {
+      return 'تم إرفاق الصورة'
+    }
     if (field === 'delivery_order_status' || field === 'status') {
       const doLabel = deliveryOrderStatusLabel(trimmed)
       if (doLabel) return doLabel

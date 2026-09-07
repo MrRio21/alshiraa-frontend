@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, Eye, Warehouse } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { useYards, useDeleteYard } from '../hooks/useYards'
+import { getYardDisplayName } from '../types/yard.type'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
+import { useCities } from '@/features/cities/hooks/useCities'
 
 export function YardsListPage() {
   const navigate = useNavigate()
@@ -15,13 +17,19 @@ export function YardsListPage() {
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState<string>('all')
 
-  const { data, isLoading, error } = useYards({
+  const { data, isLoading, error, refetch } = useYards({
     page,
     per_page: 10,
     search: search || undefined,
     status: activeFilter,
   })
   const { mutate: deleteYard } = useDeleteYard()
+  const { data: citiesData } = useCities({ per_page: 200, status: 'all' })
+  const cities = getPaginatedItems(citiesData)
+  const cityNameById = useMemo(
+    () => new Map(cities.map((city) => [city.id, city.name_ar || city.name])),
+    [cities]
+  )
 
   const yards = getPaginatedItems(data)
   const total = getTotalCount(data)
@@ -37,6 +45,9 @@ export function YardsListPage() {
       <div className="p-8 text-center text-red-500 animate-slide-up">
         <p>حدث خطأ في تحميل البيانات</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
+        <button type="button" className="btn-secondary mt-4" onClick={() => refetch()}>
+          إعادة المحاولة
+        </button>
       </div>
     )
   }
@@ -90,23 +101,24 @@ export function YardsListPage() {
           <table className="w-full" dir="rtl">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell w-16">#</th>
                 <th className="table-header-cell">الرمز</th>
-                <th className="table-header-cell">الاسم</th>
+                <th className="table-header-cell">الاسم بالعربية</th>
+                <th className="table-header-cell">الاسم بالإنجليزية</th>
                 <th className="table-header-cell">المدينة</th>
+                <th className="table-header-cell text-center">السعة</th>
                 <th className="table-header-cell text-center">الحالة</th>
                 <th className="table-header-cell w-28">الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={6} />
+                <TableSkeleton rows={8} cols={7} />
               ) : yards.length === 0 ? (
                 <EmptyState
                   title="لا توجد ساحات"
                   description="أضف ساحة تخزين جديدة للبدء"
                   icon={Warehouse}
-                  colSpan={6}
+                  colSpan={7}
                   action={{
                     label: 'إضافة ساحة جديدة',
                     onClick: () => navigate('/yards/new'),
@@ -115,22 +127,22 @@ export function YardsListPage() {
               ) : (
                 yards.map((yard) => (
                   <tr key={yard.id} className="table-row">
-                    <td className="table-cell font-mono text-sm text-slate-500">{yard.id}</td>
                     <td className="table-cell font-mono text-sm" dir="ltr">
                       {yard.code}
                     </td>
-                    <td className="table-cell">
-                      <div className="font-medium">{yard.name ?? yard.name_ar}</div>
-                      {yard.name_en && (
-                        <div className="text-xs text-slate-500" dir="ltr">
-                          {yard.name_en}
-                        </div>
-                      )}
+                    <td className="table-cell font-medium">{getYardDisplayName(yard)}</td>
+                    <td className="table-cell text-slate-600" dir="ltr">
+                      {yard.name_en || <span className="text-slate-400">—</span>}
                     </td>
                     <td className="table-cell text-slate-600">
-                      {yard.city?.name_ar ?? yard.city?.name ?? (
-                        <span className="text-slate-400">—</span>
-                      )}
+                      {yard.city?.name_ar ??
+                        yard.city?.name ??
+                        (yard.city_id ? cityNameById.get(yard.city_id) : null) ?? (
+                          <span className="text-slate-400">—</span>
+                        )}
+                    </td>
+                    <td className="table-cell text-center text-slate-600">
+                      {yard.capacity ?? <span className="text-slate-400">—</span>}
                     </td>
                     <td className="table-cell text-center">
                       <span

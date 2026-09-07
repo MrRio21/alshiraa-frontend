@@ -51,6 +51,17 @@ const ROUTE_LABELS: Record<string, string> = {
   notifications: 'الإشعارات',
   tasks: 'المهام العامة',
   workspace: 'تشغيل الشحنة',
+  yards: 'الساحات',
+  dashboard: 'نظرة عامة',
+  inbound: 'دخول دفعة',
+  outbound: 'تسجيل خروج',
+  'yard-entries': 'سجلات الدخول والخروج',
+  'yard-service-rates': 'أسعار وخدمات الساحات',
+  management: 'مركز التحكم',
+  exceptions: 'التنبيهات التشغيلية',
+  workloads: 'أحمال العمل',
+  audit: 'سجل النشاط',
+  'access-control': 'التحكم في الوصول',
 }
 
 function resolveCurrentLabel(segments: string[]): string {
@@ -140,6 +151,26 @@ function resolveCurrentLabel(segments: string[]): string {
 
   if (segments[0] === 'transport' && segments[1] === 'work-queue' && last === 'create-order') {
     return 'إنشاء أمر نقل'
+  }
+
+  if (segments[0] === 'yards' && segments.length === 2 && /^\d+$/.test(last)) {
+    return 'تفاصيل الساحة'
+  }
+
+  if (segments[0] === 'yards' && last === 'new') {
+    return 'إضافة ساحة'
+  }
+
+  if (segments[0] === 'yard-entries' && last === 'new') {
+    return 'تسجيل دخول'
+  }
+
+  if (segments[0] === 'yard-entries' && segments.length === 2 && /^\d+$/.test(last)) {
+    return 'تفاصيل الدخول'
+  }
+
+  if (segments[0] === 'management' && segments[1] === 'access-control' && segments[2] === 'users') {
+    return 'وصول المستخدم'
   }
 
   return ROUTE_LABELS[last] ?? last

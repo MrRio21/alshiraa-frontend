@@ -49,7 +49,9 @@ export function useUpdateYardExit(entryId: number) {
     mutationFn: (data: UpdateYardExitInput) => yardExitService.update(entryId, data),
     onSuccess: (updatedExit) => {
       queryClient.setQueryData(yardExitKeys.detail(entryId), updatedExit)
+      queryClient.invalidateQueries({ queryKey: yardExitKeys.lists() })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
+      queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       toast.success('تم تحديث بيانات الخروج بنجاح')
     },
     onError: (error: unknown) => {
@@ -69,6 +71,7 @@ export function useDeleteYardExit(entryId: number, yardId?: number) {
     mutationFn: () => yardExitService.remove(entryId),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: yardExitKeys.detail(entryId) })
+      queryClient.invalidateQueries({ queryKey: yardExitKeys.lists() })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       if (yardId) {

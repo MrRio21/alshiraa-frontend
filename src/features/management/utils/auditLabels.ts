@@ -1,0 +1,281 @@
+import {
+  AUDIT_ACTIONS,
+  AUDIT_CATEGORIES,
+  AUDIT_ENTITY_TYPES,
+  AUDIT_MODULES,
+  AUDIT_SEVERITIES,
+  PASSWORD_AUDIT_ACTIONS,
+  type AuditAction,
+  type AuditCategory,
+  type AuditEntityType,
+  type AuditModule,
+  type AuditSeverity,
+} from '../types/audit.type'
+
+export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+  USER_CREATED: 'إنشاء مستخدم',
+  USER_UPDATED: 'تعديل مستخدم',
+  USER_DEPARTMENT_CHANGED: 'تغيير قسم موظف',
+  USER_ACTIVATED: 'تفعيل مستخدم',
+  USER_DEACTIVATED: 'إيقاف مستخدم',
+  USER_DELETED: 'حذف مستخدم',
+  ADMIN_PASSWORD_CHANGED: 'تغيير كلمة مرور مستخدم بواسطة الإدارة',
+  USER_PASSWORD_CHANGED: 'تغيير كلمة المرور',
+  USER_PASSWORD_RESET: 'إعادة تعيين كلمة المرور',
+  USER_ROLE_SYNCED: 'تعديل أدوار المستخدم',
+  ROLE_PRIVILEGED_ASSIGNED: 'منح دور إداري حساس',
+  ROLE_PRIVILEGED_REMOVED: 'سحب دور إداري حساس',
+  USER_PERMISSIONS_SYNCED: 'تعديل الصلاحيات المباشرة',
+  ROLE_CREATED: 'إنشاء دور',
+  ROLE_UPDATED: 'تعديل دور',
+  ROLE_DELETED: 'حذف دور',
+  ROLE_PERMISSIONS_UPDATED: 'تعديل صلاحيات الدور',
+  PERMISSION_CREATED: 'إنشاء صلاحية',
+  PERMISSION_DELETED: 'حذف صلاحية',
+  SHIPMENT_DELETED: 'حذف شحنة',
+  SHIPMENT_TRANSACTION_NUMBER_CORRECTED: 'تصحيح رقم المعاملة',
+  SHIPMENT_OPERATION_LOCK_OVERRIDDEN: 'تعديل بيانات الشحنة بعد الإغلاق',
+  SHIPMENT_STAGE_REQUIREMENTS_OVERRIDDEN: 'تجاوز متطلبات مرحلة',
+  FINANCE_SETTINGS_UPDATED: 'تعديل إعدادات الحسابات',
+  FISCAL_YEAR_CLOSED: 'إغلاق السنة المالية',
+  INVOICE_COLLECTED: 'تحصيل فاتورة',
+  PAYMENT_CONFIRMED: 'تأكيد سداد',
+  TRANSPORT_ORDER_CANCELLED: 'إلغاء أمر نقل',
+  TRANSPORT_TRIP_CANCELLED: 'إلغاء رحلة نقل',
+  TRANSPORT_ORDER_DELETED: 'حذف أمر نقل',
+  TRANSPORT_TRIP_DELETED: 'حذف رحلة نقل',
+  TRANSPORT_EXPENSE_APPROVED: 'اعتماد مصروف نقل',
+  TRANSPORT_EXPENSE_DELETED: 'حذف مصروف نقل',
+  YARD_DELETED: 'حذف ساحة',
+  YARD_ENTRY_DELETED: 'حذف حركة دخول للساحة',
+  YARD_EXIT_DELETED: 'حذف حركة خروج من الساحة',
+  YARD_RATE_CREATED: 'إضافة سعر خدمة ساحة',
+  YARD_RATE_UPDATED: 'تعديل سعر خدمة ساحة',
+  YARD_RATE_DELETED: 'حذف سعر خدمة ساحة',
+  CLIENT_CREATED: 'إنشاء عميل',
+  CLIENT_UPDATED: 'تعديل عميل',
+  CLIENT_DELETED: 'حذف عميل',
+  CLIENT_FOLLOW_UP_OFFICER_CHANGED: 'تغيير مسؤول متابعة العميل',
+  CLIENT_PORTAL_USER_CHANGED: 'ربط مستخدم بوابة العميل',
+  MASTER_DATA_CREATED: 'إضافة بيان أساسي',
+  MASTER_DATA_UPDATED: 'تعديل بيان أساسي',
+  MASTER_DATA_DELETED: 'حذف بيان أساسي',
+  CONTRACT_CREATED: 'إنشاء عقد',
+  CONTRACT_UPDATED: 'تعديل عقد',
+  CONTRACT_DELETED: 'حذف عقد',
+  CONTRACT_RATE_CREATED: 'إضافة سعر عقد',
+  CONTRACT_RATE_UPDATED: 'تعديل سعر عقد',
+  CONTRACT_RATE_DELETED: 'حذف سعر عقد',
+  CONTRACT_DOCUMENT_CREATED: 'إضافة مستند عقد',
+  CONTRACT_DOCUMENT_UPDATED: 'تعديل مستند عقد',
+  CONTRACT_DOCUMENT_DELETED: 'حذف مستند عقد',
+}
+
+export const AUDIT_SEVERITY_LABELS: Record<AuditSeverity, string> = {
+  critical: 'حرج',
+  high: 'مرتفع',
+  warning: 'تحذير',
+  info: 'معلومات',
+}
+
+export const AUDIT_CATEGORY_LABELS: Record<AuditCategory, string> = {
+  security: 'الأمان',
+  users: 'المستخدمون',
+  roles_permissions: 'الأدوار والصلاحيات',
+  shipments: 'الشحنات',
+  finance: 'الحسابات',
+  transport: 'النقل',
+  yard: 'الساحات',
+  clients: 'العملاء',
+  master_data: 'البيانات الأساسية',
+  contracts: 'العقود',
+  settings: 'الإعدادات',
+}
+
+export const AUDIT_MODULE_LABELS: Record<AuditModule, string> = {
+  auth: 'المستخدمون',
+  permission: 'الصلاحيات',
+  logistics: 'التخليص',
+  finance: 'الحسابات',
+  transport: 'النقل',
+  yard: 'الساحات',
+  masterdata: 'البيانات الأساسية',
+  contracts: 'العقود',
+}
+
+export const AUDIT_ENTITY_LABELS: Record<AuditEntityType, string> = {
+  user: 'مستخدم',
+  role: 'دور',
+  permission: 'صلاحية',
+  shipment: 'شحنة',
+  client: 'عميل',
+  department: 'قسم',
+  contract: 'عقد',
+  contract_clearance_rate: 'سعر تخليص',
+  contract_transport_rate: 'سعر نقل',
+  contract_document: 'مستند عقد',
+  finance_setting: 'إعداد حسابات',
+  fiscal_year: 'سنة مالية',
+  client_invoice: 'فاتورة',
+  payment_request: 'طلب سداد',
+  transport_order: 'أمر نقل',
+  transport_trip: 'رحلة نقل',
+  transport_expense: 'مصروف نقل',
+  yard: 'ساحة',
+  yard_entry: 'حركة دخول',
+  yard_exit: 'حركة خروج',
+  yard_service_rate: 'سعر ساحة',
+  agent: 'وكيل',
+  supplier: 'مورد',
+  freight_forwarder: 'وكيل شحن',
+  shipping_line: 'خط شحن',
+  port: 'ميناء',
+  terminal: 'محطة',
+  clearance_status: 'حالة تخليص',
+  vessel_status: 'حالة سفينة',
+  shipment_status: 'حالة شحنة',
+}
+
+export const AUDIT_FIELD_LABELS: Record<string, string> = {
+  department_id: 'القسم',
+  name: 'الاسم',
+  email: 'البريد الإلكتروني',
+  status: 'الحالة',
+  user_type: 'نوع المستخدم',
+  roles: 'الأدوار',
+  permissions: 'الصلاحيات',
+  transaction_number: 'رقم المعاملة',
+  bl_number: 'رقم البوليصة',
+  current_stage: 'المرحلة',
+  is_active: 'الحالة',
+  code: 'الرمز',
+  rate: 'السعر',
+  amount: 'المبلغ',
+  notes: 'ملاحظات',
+  reason: 'السبب',
+  phone: 'الهاتف',
+  follow_up_officer_id: 'مسؤول المتابعة',
+  portal_user_id: 'مستخدم البوابة',
+  invoice_number: 'رقم الفاتورة',
+  order_number: 'رقم الأمر',
+  trip_number: 'رقم الرحلة',
+  collected_at: 'تاريخ التحصيل',
+  closed_at: 'تاريخ الإغلاق',
+  year: 'السنة',
+  source: 'المصدر',
+  actor_type: 'نوع المنفّذ',
+  shipment_activity_log_id: 'سجل نشاط الشحنة',
+  privileged_roles: 'الأدوار الحساسة',
+  added: 'تمت الإضافة',
+  removed: 'تمت الإزالة',
+  retained: 'لم تتغير',
+}
+
+export const REDACTED_VALUE_LABEL = 'تم إخفاء القيمة لأسباب أمنية'
+
+const SENSITIVE_FIELD_KEYS = new Set([
+  'password',
+  'password_confirmation',
+  'current_password',
+  'password_hash',
+  'remember_token',
+  'token',
+  'api_token',
+  'reset_token',
+  'authorization',
+  'secret',
+  'invoice_path',
+  'receipt_path',
+  'file_path',
+  'signed_url',
+  'binary',
+])
+
+function labelFromRecord<T extends string>(
+  record: Record<T, string>,
+  value: string | null | undefined,
+  fallback?: string
+): string {
+  if (!value) return fallback ?? '—'
+  if (value in record) return record[value as T]
+  return fallback ?? value
+}
+
+export function humanizeCode(value: string): string {
+  const normalized = value
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+  return normalized.replace(/^\p{L}/u, (char) => char.toUpperCase())
+}
+
+export function getAuditActionLabel(action: string | null | undefined): string {
+  if (!action) return '—'
+  if (action in AUDIT_ACTION_LABELS) return AUDIT_ACTION_LABELS[action as AuditAction]
+  return humanizeCode(action)
+}
+
+export function getAuditSeverityLabel(severity: string | null | undefined): string {
+  return labelFromRecord(AUDIT_SEVERITY_LABELS, severity)
+}
+
+export function getAuditCategoryLabel(category: string | null | undefined): string {
+  if (!category) return '—'
+  if (category in AUDIT_CATEGORY_LABELS) return AUDIT_CATEGORY_LABELS[category as AuditCategory]
+  return humanizeCode(category)
+}
+
+export function getAuditModuleLabel(module: string | null | undefined): string {
+  if (!module) return '—'
+  if (module in AUDIT_MODULE_LABELS) return AUDIT_MODULE_LABELS[module as AuditModule]
+  return humanizeCode(module)
+}
+
+export function getAuditEntityLabel(type: string | null | undefined): string {
+  if (!type) return 'عنصر'
+  if (type in AUDIT_ENTITY_LABELS) return AUDIT_ENTITY_LABELS[type as AuditEntityType]
+  return humanizeCode(type)
+}
+
+export function getAuditFieldLabel(key: string): string {
+  if (key in AUDIT_FIELD_LABELS) return AUDIT_FIELD_LABELS[key]
+  return humanizeCode(key)
+}
+
+export function isKnownAuditAction(action: string): action is AuditAction {
+  return (AUDIT_ACTIONS as readonly string[]).includes(action)
+}
+
+export function isKnownAuditSeverity(value: string): value is AuditSeverity {
+  return (AUDIT_SEVERITIES as readonly string[]).includes(value)
+}
+
+export function isKnownAuditCategory(value: string): value is AuditCategory {
+  return (AUDIT_CATEGORIES as readonly string[]).includes(value)
+}
+
+export function isKnownAuditModule(value: string): value is AuditModule {
+  return (AUDIT_MODULES as readonly string[]).includes(value)
+}
+
+export function isKnownAuditEntity(value: string): value is AuditEntityType {
+  return (AUDIT_ENTITY_TYPES as readonly string[]).includes(value)
+}
+
+export function isPasswordAuditAction(action: string | null | undefined): boolean {
+  return Boolean(action && (PASSWORD_AUDIT_ACTIONS as readonly string[]).includes(action))
+}
+
+export function isSensitiveAuditField(key: string): boolean {
+  const normalized = key.toLowerCase()
+  if (SENSITIVE_FIELD_KEYS.has(normalized)) return true
+  return /password|token|secret|signed_url|file_path/.test(normalized)
+}
+
+export function formatAuditDateTime(value: string | null | undefined): string {
+  if (!value) return '—'
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return '—'
+  return parsed.toLocaleString('ar-SA')
+}

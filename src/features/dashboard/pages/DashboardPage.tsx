@@ -1,20 +1,22 @@
 import { Ship, LogOut, User } from 'lucide-react'
-import { useAuthStore } from '@/store/authStore'
+import { SUPER_ROLES, useAuthStore } from '@/store/authStore'
 import { useLogout } from '@/features/auth/hooks/useLogout'
 import { Button } from '@/components/ui/button'
 import { transportHomePath } from '@/features/transport/utils/transportSession'
 import { ModuleCard } from '../components/ModuleCard'
-import { DASHBOARD_MODULES } from '../constants/modules'
+import { DASHBOARD_MODULES, filterDashboardModules } from '../constants/modules'
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user)
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const hasAnyPermission = useAuthStore((state) => state.hasAnyPermission)
+  const hasRole = useAuthStore((state) => state.hasRole)
   const { mutate: signOut, isPending: isLoggingOut } = useLogout()
 
-  const visibleModules = DASHBOARD_MODULES.filter(
-    (module) => !module.requiredAnyPermission || hasAnyPermission(module.requiredAnyPermission)
-  ).map((module) =>
+  const visibleModules = filterDashboardModules(DASHBOARD_MODULES, {
+    hasAnyPermission,
+    isSuperRole: hasRole([...SUPER_ROLES]),
+  }).map((module) =>
     module.id === 'transport'
       ? { ...module, route: transportHomePath(hasPermission) }
       : module

@@ -1,0 +1,127 @@
+import { useRef } from 'react'
+import { ImagePlus, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { useContainerReturnEir } from '../../hooks/useContainerReturnEir'
+import { CONTAINER_RETURN_EIR_ACCEPT } from '../../utils/representativeQueue'
+
+interface ContainerReturnEirFieldProps {
+  shipmentId: number
+  canAttach: boolean
+  compact?: boolean
+  hideLabel?: boolean
+}
+
+export function ContainerReturnEirField({
+  shipmentId,
+  canAttach,
+  compact = false,
+  hideLabel = false,
+}: ContainerReturnEirFieldProps) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const eir = useContainerReturnEir(shipmentId)
+
+  const pickFile = () => fileRef.current?.click()
+
+  const fileInput = (
+    <input
+      ref={fileRef}
+      type="file"
+      className="hidden"
+      accept={CONTAINER_RETURN_EIR_ACCEPT}
+      onChange={(event) => {
+        void eir.attachImage(event.target.files?.[0])
+        event.currentTarget.value = ''
+      }}
+    />
+  )
+
+  if (compact) {
+    return (
+      <div className="flex flex-col items-start gap-1">
+        {fileInput}
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+            eir.hasImage ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
+          }`}
+        >
+          {eir.hasImage ? 'مرفقة' : 'غير مرفقة'}
+        </span>
+        {canAttach && (
+          <button
+            type="button"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-navy-700 hover:underline"
+            disabled={eir.attaching}
+            onClick={pickFile}
+          >
+            {eir.attaching ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <ImagePlus className="h-3 w-3" />
+            )}
+            {eir.hasImage ? 'استبدال الصورة' : 'إرفاق صورة'}
+          </button>
+        )}
+        {eir.hasImage && (
+          <button
+            type="button"
+            className="text-[11px] font-medium text-navy-700 hover:underline"
+            onClick={eir.viewImage}
+          >
+            عرض الصورة
+          </button>
+        )}
+        {eir.actionError && <p className="text-[11px] text-red-600">{eir.actionError}</p>}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-2">
+      {!hideLabel && (
+        <div>
+          <Label>صورة رجوع الحاوية (EIR)</Label>
+          <p className="mt-0.5 text-xs text-slate-500">أرفق صورة فقط — JPG أو PNG أو WEBP أو GIF.</p>
+        </div>
+      )}
+      {hideLabel && (
+        <p className="text-xs text-slate-500">أرفق صورة فقط — JPG أو PNG أو WEBP أو GIF.</p>
+      )}
+      {fileInput}
+      {eir.imageUrl ? (
+        <button type="button" className="block" onClick={eir.viewImage}>
+          <img
+            src={eir.imageUrl}
+            alt="صورة رجوع الحاوية"
+            className="max-h-32 rounded-md border border-slate-200 object-contain"
+          />
+        </button>
+      ) : (
+        <p className="text-sm text-slate-500">لم تُرفق صورة بعد.</p>
+      )}
+      <div className="flex flex-wrap gap-1.5">
+        {canAttach && (
+          <Button
+            type="button"
+            className="btn-primary btn-sm"
+            disabled={eir.attaching}
+            onClick={pickFile}
+          >
+            {eir.attaching ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ImagePlus className="h-4 w-4" />
+            )}
+            {eir.hasImage ? 'استبدال الصورة' : 'إرفاق صورة'}
+          </Button>
+        )}
+        {eir.hasImage && (
+          <Button type="button" variant="outline" className="btn-sm" onClick={eir.viewImage}>
+            عرض الصورة
+          </Button>
+        )}
+      </div>
+      {eir.actionError && <p className="text-sm text-red-600">{eir.actionError}</p>}
+    </div>
+  )
+}

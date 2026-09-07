@@ -1,94 +1,72 @@
 import { Link } from 'react-router-dom'
-import { Printer, ClipboardList } from 'lucide-react'
-import type { EntryBatchGroup } from '@/features/yard-entries/utils/groupEntriesByBatch'
-import { entrySlotLabel } from '@/features/yard-entries/utils/groupEntriesByBatch'
-import { usePrintReceiptStore } from '@/store/printReceiptStore'
+import { ClipboardList } from 'lucide-react'
+import {
+  ENTRY_STATUS_COLORS,
+  ENTRY_STATUS_LABELS,
+  getEntryCargoLabel,
+  getEntryYardName,
+  type YardEntry,
+  type YardEntryStatus,
+} from '@/features/yard-entries/types/yardEntry.type'
+import { formatYardDateTime } from '@/features/yard-entries/utils/yardStay'
 
-export function RecentEntriesTable({ groups }: { groups: EntryBatchGroup[] }) {
-  const openReceipt = usePrintReceiptStore((s) => s.openReceipt)
-
-  const handlePrint = (group: EntryBatchGroup) => {
-    const first = group.entries[0]
-    openReceipt({
-      entry_number: first.entry_number,
-      external_reference: group.externalReference,
-      displayReference: group.reference,
-      batches: [
-        {
-          external_reference: group.reference,
-          entries: group.entries.map((e) => ({
-            entry_number: e.entry_number,
-            yard_slot_code: entrySlotLabel(e),
-          })),
-        },
-      ],
-    })
-  }
-
+export function RecentEntriesTable({ entries }: { entries: YardEntry[] }) {
   return (
     <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
-        <ClipboardList className="h-5 w-5 text-navy-700" />
-        <h2 className="font-semibold text-slate-800">أحدث عمليات الإدخال</h2>
+      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <ClipboardList className="h-5 w-5 text-navy-700" />
+          <h2 className="font-semibold text-slate-800">أحدث سجلات الدخول</h2>
+        </div>
+        <Link to="/yard-entries" className="text-sm text-navy-700 hover:underline">
+          عرض الكل
+        </Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm" dir="rtl">
           <thead className="table-header">
             <tr>
-              <th className="table-header-cell">المرجع</th>
-              <th className="table-header-cell">العميل</th>
-              <th className="table-header-cell">الحاوية</th>
-              <th className="table-header-cell">الوصف</th>
-              <th className="table-header-cell text-center">عدد السجلات</th>
-              <th className="table-header-cell">التاريخ</th>
-              <th className="table-header-cell w-24">إجراء</th>
+              <th className="table-header-cell">رقم الدخول</th>
+              <th className="table-header-cell">الساحة</th>
+              <th className="table-header-cell">الحاوية / الحمولة</th>
+              <th className="table-header-cell">الحالة</th>
+              <th className="table-header-cell">وقت الدخول</th>
             </tr>
           </thead>
           <tbody>
-            {groups.length === 0 ? (
+            {entries.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-10 text-center text-slate-400">
+                <td colSpan={5} className="py-10 text-center text-slate-400">
                   لا توجد عمليات دخول حتى الآن
                 </td>
               </tr>
             ) : (
-              groups.map((group) => (
-                <tr key={group.key} className="table-row">
+              entries.map((entry) => (
+                <tr key={entry.id} className="table-row">
                   <td className="table-cell">
                     <Link
-                      to={
-                        group.externalReference
-                          ? '/yards/outbound'
-                          : `/yard-entries/${group.entries[0].id}`
-                      }
+                      to={`/yard-entries/${entry.id}`}
                       className="font-mono font-medium text-navy-700 hover:underline"
                       dir="ltr"
                     >
-                      {group.reference}
+                      {entry.entry_number}
                     </Link>
                   </td>
-                  <td className="table-cell text-slate-600">{group.clientName}</td>
-                  <td className="table-cell text-slate-600" dir="ltr">
-                    {group.containerNumber || '—'}
-                  </td>
+                  <td className="table-cell text-slate-600">{getEntryYardName(entry)}</td>
                   <td className="table-cell text-slate-600 max-w-[160px] truncate">
-                    {group.goodsDescription || '—'}
-                  </td>
-                  <td className="table-cell text-center">
-                    <span className="font-medium text-navy-700">{group.entries.length}</span>
-                  </td>
-                  <td className="table-cell text-sm text-slate-500" dir="ltr">
-                    {new Date(group.latestDate).toLocaleDateString('ar-SA')}
+                    {getEntryCargoLabel(entry)}
                   </td>
                   <td className="table-cell">
-                    <button
-                      type="button"
-                      onClick={() => handlePrint(group)}
-                      className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-                      title="طباعة العقد"
+                    <span
+                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                        ENTRY_STATUS_COLORS[entry.status as YardEntryStatus] ?? ''
+                      }`}
                     >
-                      <Printer className="h-4 w-4" />
-                    </button>
+                      {ENTRY_STATUS_LABELS[entry.status as YardEntryStatus] ?? entry.status}
+                    </span>
+                  </td>
+                  <td className="table-cell text-slate-500" dir="ltr">
+                    {formatYardDateTime(entry.entered_at)}
                   </td>
                 </tr>
               ))

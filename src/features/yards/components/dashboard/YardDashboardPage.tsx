@@ -1,127 +1,112 @@
-import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { LogIn, LogOut, MapPin, ClipboardList, Plus } from 'lucide-react'
+import { LogIn, Warehouse, MapPin, ClipboardList, LayoutGrid, CheckCircle2 } from 'lucide-react'
 import { useYards } from '../../hooks/useYards'
 import { useYardsOccupancy } from '../../hooks/useYardsOccupancy'
 import { useYardEntries } from '@/features/yard-entries/hooks/useYardEntries'
 import { useYardExits } from '@/features/yard-entries/hooks/useYardExits'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
-import { groupEntriesByBatch } from '@/features/yard-entries/utils/groupEntriesByBatch'
 import { KpiCard } from '@/features/dashboard/components/KpiCard'
 import { YardMapCard } from './YardMapCard'
 import { RecentEntriesTable } from './RecentEntriesTable'
-
-function isToday(dateStr: string) {
-  const d = new Date(dateStr)
-  const now = new Date()
-  return (
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate()
-  )
-}
+import { RecentExitsTable } from './RecentExitsTable'
+import { Can } from '@/components/shared/Can'
 
 export function YardDashboardPage() {
-  const { data: yardsData } = useYards({ per_page: 200 })
+  const { data: yardsData } = useYards({ per_page: 200, status: 'all' })
   const yards = getPaginatedItems(yardsData)
+  const yardsTotal = getTotalCount(yardsData)
+  const activeYards = yards.filter((yard) => yard.is_active).length
 
   const { occupancy, totals, isLoading: occupancyLoading } = useYardsOccupancy(yards)
 
   const { data: activeCountData } = useYardEntries({ per_page: 1, status: 'active' })
   const activeEntriesCount = getTotalCount(activeCountData)
 
-  const { data: recentEntriesData, isLoading: entriesLoading } = useYardEntries({
-    per_page: 100,
+  const { data: recentEntriesData } = useYardEntries({
+    per_page: 8,
     sort_by: 'entered_at',
     sort_dir: 'desc',
   })
   const recentEntries = getPaginatedItems(recentEntriesData)
-  const entriesToday = useMemo(
-    () => recentEntries.filter((e) => isToday(e.entered_at)).length,
-    [recentEntries]
-  )
 
   const { data: recentExitsData } = useYardExits({
-    per_page: 100,
+    per_page: 8,
     sort_by: 'exited_at',
     sort_dir: 'desc',
   })
   const recentExits = getPaginatedItems(recentExitsData)
-  const exitsToday = useMemo(
-    () => recentExits.filter((e) => isToday(e.exited_at)).length,
-    [recentExits]
-  )
-
-  const recentGroups = useMemo(
-    () => groupEntriesByBatch(recentEntries).slice(0, 8),
-    [recentEntries]
-  )
 
   return (
     <div className="space-y-6 animate-slide-up" dir="rtl">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">لوحة قيادة الساحات</h1>
-          <p className="text-slate-500 text-sm mt-0.5">نظرة عامة على حركة الدخول والخروج والإشغال</p>
+          <h1 className="text-xl font-bold text-slate-800">نظرة عامة على الساحات</h1>
+          <p className="text-slate-500 text-sm mt-0.5">
+            ملخص تشغيلي من بيانات وحدة الساحات الحالية
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link to="/yards/inbound">
-            <button type="button" className="btn-primary">
-              <LogIn className="w-4 h-4" />
-              حركة الدخول
-            </button>
-          </Link>
-          <Link to="/yards/outbound">
-            <button type="button" className="btn-secondary">
-              <LogOut className="w-4 h-4" />
-              الخروج والفوترة
-            </button>
-          </Link>
-          <Link to="/yards">
-            <button type="button" className="btn-secondary">
-              <MapPin className="w-4 h-4" />
-              إدارة الساحات
-            </button>
-          </Link>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Can permission="yard-entries.store">
+            <Link to="/yard-entries/new">
+              <button type="button" className="btn-primary">
+                <LogIn className="w-4 h-4" />
+                تسجيل دخول
+              </button>
+            </Link>
+          </Can>
+          <Can permission="yards.index">
+            <Link to="/yards">
+              <button type="button" className="btn-secondary">
+                <Warehouse className="w-4 h-4" />
+                الساحات
+              </button>
+            </Link>
+          </Can>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard title="إخراج اليوم" value={exitsToday} icon={LogOut} variant="warning" href="/yards/outbound" />
-        <KpiCard title="إدخال اليوم" value={entriesToday} icon={LogIn} variant="success" href="/yards/inbound" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <KpiCard title="عدد الساحات" value={yardsTotal} icon={Warehouse} variant="navy" href="/yards" />
         <KpiCard
-          title="المواقع المتاحة"
-          value={occupancyLoading ? '—' : `${totals.empty}/${totals.total}`}
-          subtitle="فارغ من إجمالي المواقع"
-          icon={MapPin}
-          variant="navy"
+          title="الساحات النشطة"
+          value={activeYards}
+          subtitle="حسب حالة التفعيل"
+          icon={CheckCircle2}
+          variant="success"
           href="/yards"
         />
         <KpiCard
-          title="الطلبيات النشطة"
+          title="الموجود حالياً داخل الساحات"
           value={activeEntriesCount}
-          subtitle="داخل الساحة حاليًا"
+          subtitle="سجلات بحالة داخل الساحة"
           icon={ClipboardList}
           variant="info"
           href="/yard-entries"
+        />
+        <KpiCard
+          title="الأماكن المتاحة"
+          value={occupancyLoading ? '—' : totals.empty}
+          subtitle={occupancyLoading ? undefined : `من ${totals.total} موقع`}
+          icon={MapPin}
+          variant="blue"
+          href="/yards"
+        />
+        <KpiCard
+          title="الأماكن المشغولة"
+          value={occupancyLoading ? '—' : totals.occupied}
+          subtitle="حسب حالة الموقع"
+          icon={LayoutGrid}
+          variant="warning"
+          href="/yards"
         />
       </div>
 
       <YardMapCard occupancy={occupancy} isLoading={occupancyLoading} />
 
-      <RecentEntriesTable groups={recentGroups} />
-
-      {!entriesLoading && yards.length === 0 && (
-        <div className="card p-8 text-center">
-          <p className="text-slate-500 mb-3">لا توجد ساحات مسجّلة بعد</p>
-          <Link to="/yards/new">
-            <button type="button" className="btn-primary mx-auto">
-              <Plus className="w-4 h-4" />
-              إضافة ساحة جديدة
-            </button>
-          </Link>
-        </div>
-      )}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <RecentEntriesTable entries={recentEntries} />
+        <RecentExitsTable exits={recentExits} />
+      </div>
     </div>
   )
 }

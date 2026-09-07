@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useAuthStore } from '@/store/authStore'
 import { CitySelect } from '@/features/cities/components/CitySelect'
 import { AgentSelect } from '@/features/agents/components/AgentSelect'
-import { getPaginatedItems } from '@/lib/normalizePagination'
 import {
   useCreateDeliveryDetails,
   useCreateDeliveryOrder,
@@ -22,6 +23,9 @@ import {
   DELIVERY_ORDER_STATUSES,
 } from '../../utils/clearanceWorkflowLabels'
 import type { DeliveryOrderStatus } from '../../types/clearanceWorkflow.type'
+import { canAttachRepresentativeDoInvoice } from '../../utils/representativeQueue'
+import { DetailPanel } from '../detail/DetailLayout'
+import { ContainerReturnEirField } from '../representative/ContainerReturnEirField'
 
 interface ShipmentDeliveryTabProps {
   shipmentId: number
@@ -32,6 +36,8 @@ export function ShipmentDeliveryTab({
   shipmentId,
   seaContainer = false,
 }: ShipmentDeliveryTabProps) {
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const canAttachEir = canAttachRepresentativeDoInvoice(hasPermission)
   const { data: details, isLoading: detailsLoading } = useShipmentDeliveryDetails(shipmentId)
   const { data: ordersData, isLoading: ordersLoading } = useShipmentDeliveryOrders(shipmentId)
   const { mutate: createDetails, isPending: creatingDetails } =
@@ -56,7 +62,6 @@ export function ShipmentDeliveryTab({
     agent_id: null as number | null,
     status: 'not_started' as DeliveryOrderStatus,
     notes: '',
-    container_return_email: '',
   })
 
   useEffect(() => {
@@ -96,7 +101,6 @@ export function ShipmentDeliveryTab({
         agent_id: orderForm.agent_id,
         status: orderForm.status,
         notes: orderForm.notes || null,
-        container_return_email: orderForm.container_return_email || null,
       },
       {
         onSuccess: () =>
@@ -105,7 +109,6 @@ export function ShipmentDeliveryTab({
             agent_id: null,
             status: 'not_started',
             notes: '',
-            container_return_email: '',
           }),
       }
     )
@@ -120,11 +123,12 @@ export function ShipmentDeliveryTab({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="card max-w-3xl space-y-4 p-5">
-        <h2 className="font-semibold text-slate-800">بيانات التسليم</h2>
-        <p className="text-xs text-slate-500">أدخل مدينة التسليم أو رابط موقع التسليم — يكفي أحدهما.</p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="space-y-4" key={`delivery-${shipmentId}`}>
+      <DetailPanel
+        title="بيانات التسليم"
+        description="أدخل مدينة التسليم أو رابط موقع التسليم — يكفي أحدهما"
+      >
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <Label>مدينة التسليم</Label>
             <CitySelect
@@ -144,7 +148,7 @@ export function ShipmentDeliveryTab({
           <div>
             <Label>اسم المستلم</Label>
             <input
-              className="input w-full mt-1"
+              className="input mt-1 w-full"
               value={form.recipient_name}
               onChange={(e) => setForm((f) => ({ ...f, recipient_name: e.target.value }))}
             />
@@ -152,7 +156,7 @@ export function ShipmentDeliveryTab({
           <div>
             <Label>هاتف المستلم *</Label>
             <input
-              className="input w-full mt-1"
+              className="input mt-1 w-full"
               value={form.recipient_phone}
               onChange={(e) => setForm((f) => ({ ...f, recipient_phone: e.target.value }))}
             />
@@ -160,7 +164,7 @@ export function ShipmentDeliveryTab({
           <div className="md:col-span-2">
             <Label>رابط موقع التسليم</Label>
             <input
-              className="input w-full mt-1"
+              className="input mt-1 w-full"
               value={form.location_url}
               onChange={(e) => setForm((f) => ({ ...f, location_url: e.target.value }))}
               placeholder="https://..."
@@ -169,7 +173,7 @@ export function ShipmentDeliveryTab({
           <div className="md:col-span-2">
             <Label>ملاحظات</Label>
             <textarea
-              className="input w-full mt-1 min-h-[60px]"
+              className="input mt-1 min-h-[60px] w-full"
               value={form.delivery_notes}
               onChange={(e) => setForm((f) => ({ ...f, delivery_notes: e.target.value }))}
             />
@@ -180,26 +184,33 @@ export function ShipmentDeliveryTab({
             details ? 'shipment-delivery-details.update' : 'shipment-delivery-details.store'
           }
         >
-          <Button
-            type="button"
-            className="btn-primary"
-            disabled={creatingDetails || updatingDetails}
-            onClick={saveDetails}
-          >
-            {creatingDetails || updatingDetails ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            حفظ
-          </Button>
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <Button
+              type="button"
+              className="btn-primary"
+              disabled={creatingDetails || updatingDetails}
+              onClick={saveDetails}
+            >
+              {creatingDetails || updatingDetails ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              حفظ بيانات التسليم
+            </Button>
+          </div>
         </Can>
-      </div>
+      </DetailPanel>
 
       {seaContainer ? (
-      <div className="card p-6 space-y-4">
-        <h2 className="font-semibold text-slate-800">أوامر التسليم</h2>
-        <p className="text-xs text-slate-400">مطلوب للشحنات البحرية بالحاويات — الحالة Linked مهمة لجاهزية النقل.</p>
+      <DetailPanel
+        title="أوامر التسليم"
+        description="مطلوب للشحنات البحرية بالحاويات — الحالة Linked مهمة لجاهزية النقل"
+      >
+
+        <div className="border-b border-slate-100 pb-4">
+            <ContainerReturnEirField shipmentId={shipmentId} canAttach={canAttachEir} />
+        </div>
 
         <Can permission="shipment-delivery-orders.store">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-end border-b border-slate-100 pb-4">
@@ -240,17 +251,6 @@ export function ShipmentDeliveryTab({
                 ))}
               </select>
             </div>
-            <div>
-              <Label>بريد إرجاع الحاوية</Label>
-              <input
-                className="input w-full mt-1"
-                type="email"
-                value={orderForm.container_return_email}
-                onChange={(e) =>
-                  setOrderForm((f) => ({ ...f, container_return_email: e.target.value }))
-                }
-              />
-            </div>
             <Button
               type="button"
               className="btn-primary"
@@ -275,14 +275,13 @@ export function ShipmentDeliveryTab({
                   <th className="table-header-cell">الرقم</th>
                   <th className="table-header-cell">الوكيل</th>
                   <th className="table-header-cell">الحالة</th>
-                  <th className="table-header-cell">بريد الإرجاع</th>
                   <th className="table-header-cell">تاريخ الربط</th>
                   <th className="table-header-cell w-28">إجراءات</th>
                 </tr>
               </thead>
               <tbody>
                 {ordersLoading ? (
-                  <TableSkeleton rows={2} cols={6} />
+                  <TableSkeleton rows={2} cols={5} />
                 ) : orders.length === 0 ? (
                   <EmptyState title="لا أوامر تسليم" />
                 ) : (
@@ -319,28 +318,6 @@ export function ShipmentDeliveryTab({
                           </select>
                         </Can>
                       </td>
-                      <td className="table-cell">
-                        <Can
-                          permission="shipment-delivery-orders.update"
-                          fallback={
-                            <span className="text-sm">{order.container_return_email ?? '—'}</span>
-                          }
-                        >
-                          <input
-                            className="input input-sm"
-                            type="email"
-                            defaultValue={order.container_return_email ?? ''}
-                            onBlur={(e) => {
-                              const next = e.target.value.trim()
-                              if (next === (order.container_return_email ?? '')) return
-                              updateOrder({
-                                orderId: order.id,
-                                data: { container_return_email: next || null },
-                              })
-                            }}
-                          />
-                        </Can>
-                      </td>
                       <td className="table-cell text-sm">
                         {order.linked_at
                           ? new Date(order.linked_at).toLocaleDateString('ar-SA')
@@ -365,14 +342,13 @@ export function ShipmentDeliveryTab({
             </table>
           </div>
         </div>
-      </div>
+      </DetailPanel>
       ) : (
-        <div className="card p-6">
-          <h2 className="font-semibold text-slate-800">أوامر التسليم</h2>
-          <p className="text-sm text-slate-500 mt-2">
+        <DetailPanel title="أوامر التسليم">
+          <p className="text-sm text-slate-500">
             أمر التسليم غير منطبق على الشحنات غير البحرية بالحاويات (جوي / سائب / أخرى).
           </p>
-        </div>
+        </DetailPanel>
       )}
     </div>
   )

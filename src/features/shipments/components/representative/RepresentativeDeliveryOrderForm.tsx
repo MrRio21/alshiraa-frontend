@@ -10,6 +10,7 @@ import {
   followUpMutationError,
   useFollowUpUpdateDeliveryOrder,
 } from '../../hooks/useFollowUpMutations'
+import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
 import type { FollowUpDeliveryOrderStatusCode } from '../../types/followUp.type'
 import type { Shipment } from '../../types/shipment.type'
 import { isHttpStatus } from '../../utils/shipmentDetailPresentation'
@@ -23,19 +24,22 @@ import {
   toDateTimeLocalValue,
 } from '../../utils/followUpWorkspace'
 import {
-  containerReturnEmailError,
+  canLinkDeliveryOrder,
   FOLLOW_UP_DO_STATUS_LABELS,
-  isAwaitingEir,
+  type RepresentativeStepState,
 } from '../../utils/representativeQueue'
+import { RepresentativeStepHeader } from './RepresentativeStepHeader'
 
 interface RepresentativeDeliveryOrderFormProps {
   shipment: Shipment
   canWrite: boolean
+  stepState: RepresentativeStepState
 }
 
 export function RepresentativeDeliveryOrderForm({
   shipment,
   canWrite,
+  stepState,
 }: RepresentativeDeliveryOrderFormProps) {
   const {
     data: dedicatedDo,
@@ -61,28 +65,30 @@ export function RepresentativeDeliveryOrderForm({
     },
   })
 
+  const invoice = useRepresentativeDoInvoice(shipment)
+  const alreadyLinked = isFollowUpDoLinked(doSource.status)
+  const canLink = canLinkDeliveryOrder({
+    hasInvoice: invoice.hasInvoice,
+    alreadyLinked,
+  })
   const [doStatus, setDoStatus] = useState<FollowUpDeliveryOrderStatusCode>('not_linked')
   const [doNumber, setDoNumber] = useState('')
-  const [containerReturnEmail, setContainerReturnEmail] = useState('')
   const [doIssuedAt, setDoIssuedAt] = useState('')
   const [doExpiry, setDoExpiry] = useState('')
   const [agentId, setAgentId] = useState<number | null>(null)
   const [doNotes, setDoNotes] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
-  const [emailError, setEmailError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null)
 
   useEffect(() => {
     setDoStatus(normalizeFollowUpDoStatus(doSource.status))
     setDoNumber(doSource.delivery_order_number ?? '')
-    setContainerReturnEmail(doSource.container_return_email ?? '')
     setDoIssuedAt(toDateTimeLocalValue(doSource.issued_at))
     setDoExpiry(toDateInputValue(doSource.expires_at))
     setAgentId(doSource.agent_id)
     setDoNotes(doSource.notes ?? '')
   }, [
     doSource.agent_id,
-    doSource.container_return_email,
     doSource.delivery_order_number,
     doSource.expires_at,
     doSource.issued_at,
@@ -90,18 +96,13 @@ export function RepresentativeDeliveryOrderForm({
     doSource.status,
   ])
 
-  const awaitingEir = isAwaitingEir({
-    status: doStatus,
-    email: containerReturnEmail,
-  })
-  const linked = isFollowUpDoLinked(doStatus)
-
   const submit = () => {
     setFormError(null)
     setFieldErrors(null)
-    const nextEmailError = containerReturnEmailError(containerReturnEmail)
-    setEmailError(nextEmailError)
-    if (nextEmailError) return
+    if (doStatus === 'linked' && !canLink) {
+      setFormError('أرفق فاتورة إذن التسليم أولاً قبل ربط الإذن.')
+      return
+    }
 
     save(
       buildFollowUpDeliveryOrderPayload({
@@ -111,7 +112,6 @@ export function RepresentativeDeliveryOrderForm({
         issuedAt: doIssuedAt,
         expiresAt: doExpiry,
         notes: doNotes,
-        containerReturnEmail,
       }),
       {
         onSuccess: () => {
@@ -123,8 +123,6 @@ export function RepresentativeDeliveryOrderForm({
             return
           }
           setFieldErrors(getValidationErrors(err))
-          const emailField = fieldError(getValidationErrors(err), 'container_return_email')
-          if (emailField) setEmailError('أدخل إيميل صحيحًا لإيميل رجوع الحاوية')
           setFormError(followUpMutationError(err, 'فشل تحديث إذن التسليم'))
         },
       }
@@ -145,23 +143,13 @@ export function RepresentativeDeliveryOrderForm({
     : null
 
   return (
-    <section className="card space-y-4 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold text-slate-800">إذن التسليم</h2>
-        {awaitingEir ? (
-          <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-            بانتظار EIR
-          </span>
-        ) : (
-          <span
-            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
-              linked ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {FOLLOW_UP_DO_STATUS_LABELS[doStatus]}
-          </span>
-        )}
-      </div>
+    <section id="do-link" className="card space-y-4 p-4">
+      <RepresentativeStepHeader
+        step={2}
+        title="ربط إذن التسليم"
+        state={stepState}
+        description="بعد إرفاق الفاتورة حدّث حالة الإذن ورقمَه ثم احفظ."
+      />
 
       {loadWarning && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
@@ -172,9 +160,9 @@ export function RepresentativeDeliveryOrderForm({
         </div>
       )}
 
-      {awaitingEir && (
+      {!invoice.hasInvoice && !alreadyLinked && (
         <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          إذن التسليم مربوط، أضف إيميل رجوع الحاوية لإكمال المهمة.
+          أرفق الفاتورة في الخطوة 1 قبل ربط إذن التسليم. يمكنك إدخال رقم الإذن الآن.
         </p>
       )}
 
@@ -189,10 +177,20 @@ export function RepresentativeDeliveryOrderForm({
                 className="input mt-1 w-full py-2"
                 value={doStatus}
                 disabled={!canWrite}
-                onChange={(e) => setDoStatus(e.target.value as FollowUpDeliveryOrderStatusCode)}
+                onChange={(e) => {
+                  const next = e.target.value as FollowUpDeliveryOrderStatusCode
+                  if (next === 'linked' && !canLink) {
+                    setFormError('أرفق فاتورة إذن التسليم أولاً قبل ربط الإذن.')
+                    return
+                  }
+                  setFormError(null)
+                  setDoStatus(next)
+                }}
               >
                 <option value="not_linked">{FOLLOW_UP_DO_STATUS_LABELS.not_linked}</option>
-                <option value="linked">{FOLLOW_UP_DO_STATUS_LABELS.linked}</option>
+                <option value="linked" disabled={!canLink}>
+                  {FOLLOW_UP_DO_STATUS_LABELS.linked}
+                </option>
               </select>
               {fieldError(fieldErrors, 'status') && (
                 <p className="mt-1 text-xs text-red-600">{fieldError(fieldErrors, 'status')}</p>
@@ -210,26 +208,6 @@ export function RepresentativeDeliveryOrderForm({
               {fieldError(fieldErrors, 'delivery_order_number') && (
                 <p className="mt-1 text-xs text-red-600">
                   {fieldError(fieldErrors, 'delivery_order_number')}
-                </p>
-              )}
-            </div>
-            <div className="md:col-span-2">
-              <Label>إيميل رجوع الحاوية (EIR)</Label>
-              <input
-                type="email"
-                dir="ltr"
-                className="input mt-1 w-full py-2"
-                value={containerReturnEmail}
-                disabled={!canWrite}
-                onChange={(e) => {
-                  setContainerReturnEmail(e.target.value)
-                  setEmailError(null)
-                }}
-                placeholder="return@example.com"
-              />
-              {(emailError || fieldError(fieldErrors, 'container_return_email')) && (
-                <p className="mt-1 text-xs text-red-600">
-                  {emailError ?? 'أدخل إيميل صحيحًا لإيميل رجوع الحاوية'}
                 </p>
               )}
             </div>

@@ -2,14 +2,30 @@ import type { YardEntryType } from './yardEntry.type'
 
 export interface BatchEntryItemInput {
   entry_number: string
-  yard_slot_id: number
+  yard_slot_id?: number | null
+  entry_type?: YardEntryType
+  entered_at?: string
+  expected_exit_at?: string | null
+  shipment_id?: number | null
+  shipment_container_id?: number | null
+  item_description?: string | null
+  free_days?: number
+  condition_on_entry?: string | null
+  notes?: string | null
 }
 
 export interface CreateYardEntryBatchInput {
   yard_id: number
   client_id?: number | null
-  external_reference?: string | null
+  shipment_id?: number | null
+  shipment_container_id?: number | null
+  transport_order_id?: number | null
   entry_type?: YardEntryType
+  entered_at?: string
+  external_reference?: string | null
+  external_customer_name?: string | null
+  item_description?: string | null
+  free_days?: number
   entries: BatchEntryItemInput[]
 }
 

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Ship, LogOut, Home } from 'lucide-react'
-import { useAuthStore } from '@/store/authStore'
+import { SUPER_ROLES, useAuthStore } from '@/store/authStore'
 import { useUIStore } from '@/store/uiStore'
 import { useLogout } from '@/features/auth/hooks/useLogout'
 import {
@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 
 export function Sidebar() {
   const location = useLocation()
-  const { user, hasPermission, hasAnyPermission, isSessionReady } = useAuthStore()
+  const { user, hasPermission, hasAnyPermission, hasRole, isSessionReady } = useAuthStore()
   const { mutate: signOut, isPending: isLoggingOut } = useLogout()
   const currentModule = useUIStore((state) => state.currentModule)
   const setCurrentModule = useUIStore((state) => state.setCurrentModule)
@@ -43,6 +43,7 @@ export function Sidebar() {
           hideMyShipmentsForAccounts: isAccountsDepartmentOnlyUser(user),
           hideClearanceForTransport: isTransportDepartmentOnlyUser(user),
           hideMyShipmentsForPrivileged: hasRepresentativeQueuePrivilegedRole(user),
+          hideForSuperRoles: hasRole([...SUPER_ROLES]),
         })
       : []
 

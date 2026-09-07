@@ -280,3 +280,20 @@ export const companySettingsKeys = {
   company: () => [...companySettingsKeys.all, 'company'] as const,
   logo: () => [...companySettingsKeys.all, 'logo'] as const,
 }
+
+// ── Management ────────────────────────────────────────────────────────────────
+export const managementKeys = {
+  all: ['management'] as const,
+  commandCenter: () => [...managementKeys.all, 'command-center'] as const,
+  exceptions: (params?: unknown) => [...managementKeys.all, 'exceptions', params] as const,
+  workloads: () => [...managementKeys.all, 'workloads'] as const,
+  search: (query: string) => [...managementKeys.all, 'search', query] as const,
+  auditLogs: (params?: unknown) => [...managementKeys.all, 'audit-logs', params] as const,
+  accessControlOverview: () => [...managementKeys.all, 'access-control', 'overview'] as const,
+  accessControlUsers: (params?: unknown) =>
+    [...managementKeys.all, 'access-control', 'users', params] as const,
+  accessControlUser: (id: number) =>
+    [...managementKeys.all, 'access-control', 'user', id] as const,
+  accessControlRoleCompare: (roles: string[]) =>
+    [...managementKeys.all, 'access-control', 'roles-compare', roles] as const,
+}

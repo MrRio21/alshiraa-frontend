@@ -1,7 +1,6 @@
-import { Trash2, Container } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { EmptyState } from '@/components/shared/EmptyState'
 import type { ShipmentContainerFormInput } from '../../schemas/shipment.schema'
 import {
   CONTAINER_STATUSES,
@@ -41,18 +40,10 @@ export function ShipmentWizardContainersStep({
     onChange(containers.filter((_, i) => i !== index))
   }
 
-  if (containers.length === 0) {
-    return (
-      <EmptyState
-        title="لا توجد بطاقات حاويات"
-        description="أدخل عدد الحاويات في خطوة بيانات الشحن لإنشاء البطاقات."
-        icon={Container}
-      />
-    )
-  }
+  if (containers.length === 0) return null
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 w-full">
       <p className="text-xs text-slate-500">
         {disabled
           ? 'الحاويات مقفلة بعد مغادرة مرحلة التشغيل'
@@ -67,7 +58,7 @@ export function ShipmentWizardContainersStep({
           return (
             <div
               key={container.id ?? `container-card-${index}`}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2"
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-semibold text-slate-700">حاوية {index + 1}</span>

@@ -1,0 +1,252 @@
+import {
+  ACCESS_KNOWN_ROLES,
+  ACCESS_MANAGEMENT_ROLES,
+  ACCESS_OPERATIONAL_ROLES,
+  ACCESS_SYSTEM_ACCOUNT_ROLES,
+  ACCESS_WARNING_CODES,
+  ACCESS_WARNING_SEVERITIES,
+  type AccessKnownRole,
+  type AccessPermissionSource,
+  type AccessReviewTone,
+  type AccessWarning,
+  type AccessWarningCode,
+  type AccessWarningSeverity,
+} from '../types/accessControl.type'
+
+export const ROLE_LABELS: Record<AccessKnownRole, string> = {
+  developer: 'مطور النظام',
+  'super-admin': 'مدير النظام الأعلى',
+  admin: 'مدير النظام',
+  manager: 'مدير',
+  viewer: 'مشاهد',
+  client: 'عميل',
+  operator: 'تشغيل',
+  entry: 'إدخال',
+  'customer-service': 'خدمة العملاء',
+  representative: 'مندوب',
+  accounts: 'حسابات',
+  transport: 'نقل',
+}
+
+export const USER_TYPE_LABELS: Record<string, string> = {
+  employee: 'موظف',
+  client: 'عميل',
+}
+
+export const ACCESS_WARNING_LABELS: Record<AccessWarningCode, string> = {
+  INACTIVE_USER_WITH_ASSIGNMENTS: 'موظف غير نشط وما زالت لديه معاملات مسندة',
+  CLIENT_ROLE_TYPE_MISMATCH: 'نوع الحساب لا يتوافق مع الدور المسند',
+  USER_WITHOUT_ROLE: 'المستخدم بدون دور',
+  EMPLOYEE_WITHOUT_DEPARTMENT: 'الموظف غير مرتبط بقسم',
+  ROLE_DEPARTMENT_MISMATCH: 'الدور لا يتوافق مع قسم الموظف',
+  MULTIPLE_PRIVILEGED_ROLES: 'المستخدم يحمل أكثر من دور إداري حساس',
+  DIRECT_PERMISSIONS_PRESENT: 'لديه صلاحيات مباشرة خارج الأدوار',
+}
+
+export const ACCESS_WARNING_SEVERITY_LABELS: Record<AccessWarningSeverity, string> = {
+  high: 'مرتفع',
+  medium: 'متوسط',
+  low: 'منخفض',
+  info: 'معلومة',
+}
+
+export const REVIEW_TONE_LABELS: Record<AccessReviewTone, string> = {
+  problem: 'مشكلة',
+  review: 'مراجعة',
+  info: 'معلومة',
+  none: '—',
+}
+
+export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
+  shipments: 'الشحنات',
+  containers: 'الحاويات',
+  'shipment-stages': 'مراحل الشحنة',
+  'shipment-assignments': 'تعيينات الشحنة',
+  'shipment-activity': 'سجل نشاط الشحنة',
+  'shipment-clearances': 'تخليص الشحنة',
+  'daily-updates': 'التحديثات اليومية',
+  users: 'المستخدمون',
+  'user-roles': 'أدوار وصلاحيات المستخدم',
+  roles: 'الأدوار',
+  permissions: 'الصلاحيات',
+  clients: 'العملاء',
+  'sub-clients': 'العملاء الفرعيون',
+  contracts: 'العقود',
+  'transport-orders': 'أوامر النقل',
+  'transport-trips': 'رحلات النقل',
+  'transport-carriers': 'شركات النقل',
+  'transport-drivers': 'السائقون',
+  'transport-vehicles': 'المركبات',
+  yards: 'الساحات',
+  'yard-entries': 'إدخالات الساحة',
+  'yard-exits': 'إخراجات الساحة',
+  'yard-service-rates': 'أسعار خدمات الساحة',
+  'payment-requests': 'طلبات السداد',
+  'client-invoices': 'فواتير العملاء',
+  'accounts-chart': 'دليل الحسابات',
+  'client-ledgers': 'كشف حساب العميل',
+  'financial-reports': 'التقارير المالية',
+  'management-dashboard': 'مركز التحكم',
+  'management-exceptions': 'التنبيهات التشغيلية',
+  'management-workloads': 'أحمال العمل',
+  'management-audit': 'سجل النشاط',
+  'management-access-control': 'التحكم في الوصول',
+  'management-access-control-user': 'تفاصيل صلاحيات المستخدم',
+  departments: 'الأقسام',
+  agents: 'الوكلاء',
+  ports: 'الموانئ',
+  cities: 'المدن',
+  terminals: 'المحطات',
+}
+
+export const PERMISSION_ACTION_LABELS: Record<string, string> = {
+  index: 'عرض القائمة',
+  show: 'عرض التفاصيل',
+  store: 'إضافة',
+  update: 'تعديل',
+  destroy: 'حذف',
+  view: 'عرض',
+  use: 'استخدام',
+  'change-status': 'تغيير الحالة',
+  'sync-roles': 'تعيين الأدوار',
+  'sync-permissions': 'تعيين الصلاحيات',
+}
+
+export const ASSIGNEE_CAPABILITY_LABELS: Record<string, string> = {
+  operation_stage_writes: 'تعديلات مرحلة التشغيل',
+  entry_stage_writes: 'تعديلات مرحلة الإدخال',
+  follow_up_writes: 'تعديلات المتابعة',
+  representative_delivery_order: 'إذن تسليم المندوب',
+}
+
+function labelFromRecord(record: Record<string, string>, value: string | null | undefined, fallback?: string) {
+  if (!value) return fallback ?? '—'
+  return record[value] ?? fallback ?? value
+}
+
+export function getRoleLabel(name: string | null | undefined): string {
+  return labelFromRecord(ROLE_LABELS, name)
+}
+
+export function getUserTypeLabel(type: string | null | undefined): string {
+  return labelFromRecord(USER_TYPE_LABELS, type)
+}
+
+export function getUserStatusLabel(status: number | string | null | undefined): string {
+  if (status === 1 || status === '1' || status === 'active') return 'نشط'
+  if (status === 0 || status === '0' || status === 'inactive') return 'غير نشط'
+  return '—'
+}
+
+export function getAccessWarningLabel(code: string | null | undefined): string {
+  return labelFromRecord(ACCESS_WARNING_LABELS, code, 'ملاحظة على إعدادات الوصول')
+}
+
+export function getAccessWarningSeverityLabel(severity: string | null | undefined): string {
+  return labelFromRecord(ACCESS_WARNING_SEVERITY_LABELS, severity)
+}
+
+export function getPermissionResourceLabel(resource: string | null | undefined, fallbackAr?: string | null): string {
+  if (fallbackAr) return fallbackAr
+  if (!resource) return 'أخرى'
+  return PERMISSION_RESOURCE_LABELS[resource] ?? resource.replace(/-/g, ' ')
+}
+
+export function getPermissionSlugParts(slug: string): { resource: string; action: string } {
+  const dot = slug.indexOf('.')
+  if (dot === -1) return { resource: slug, action: '' }
+  return { resource: slug.slice(0, dot), action: slug.slice(dot + 1) }
+}
+
+export function getPermissionLabel(slug: string, labelAr?: string | null): string {
+  if (labelAr) return labelAr
+  const { resource, action } = getPermissionSlugParts(slug)
+  const resourceLabel = getPermissionResourceLabel(resource)
+  const actionLabel = action ? (PERMISSION_ACTION_LABELS[action] ?? action) : ''
+  return actionLabel ? `${resourceLabel} — ${actionLabel}` : resourceLabel
+}
+
+export function getBypassSourceLabel(source: string | null | undefined): string {
+  if (!source) return '—'
+  return getRoleLabel(source)
+}
+
+export function isManagementRole(name: string): boolean {
+  return (ACCESS_MANAGEMENT_ROLES as readonly string[]).includes(name)
+}
+
+export function isOperationalRole(name: string): boolean {
+  return (ACCESS_OPERATIONAL_ROLES as readonly string[]).includes(name)
+}
+
+export function isSystemAccountRole(name: string): boolean {
+  return (ACCESS_SYSTEM_ACCOUNT_ROLES as readonly string[]).includes(name)
+}
+
+export function isKnownAccessWarning(code: string): code is AccessWarningCode {
+  return (ACCESS_WARNING_CODES as readonly string[]).includes(code)
+}
+
+export function isKnownWarningSeverity(value: string): value is AccessWarningSeverity {
+  return (ACCESS_WARNING_SEVERITIES as readonly string[]).includes(value)
+}
+
+export function isKnownRoleName(name: string): name is AccessKnownRole {
+  return (ACCESS_KNOWN_ROLES as readonly string[]).includes(name)
+}
+
+export function formatPermissionSources(sources: AccessPermissionSource[]): string {
+  if (!sources.length) return '—'
+  const parts = sources.map((source) => {
+    if (source.type === 'direct') return 'صلاحية مباشرة'
+    if (source.type === 'role') return getRoleLabel(source.name)
+    return source.name || source.type
+  })
+  return [...new Set(parts)].join(' + ')
+}
+
+export function getAssigneeCapabilityLabel(code: string): string {
+  return ASSIGNEE_CAPABILITY_LABELS[code] ?? code
+}
+
+export function getDepartmentDisplay(
+  department: { name_ar?: string | null; name_en?: string | null; code?: string | null } | null | undefined,
+  options?: { isSystemAccount?: boolean; hasMissingDepartmentWarning?: boolean }
+): string {
+  if (department?.name_ar) return department.name_ar
+  if (department?.name_en) return department.name_en
+  if (department?.code) return department.code
+  if (options?.isSystemAccount && !options.hasMissingDepartmentWarning) return 'حساب نظام'
+  return '—'
+}
+
+export function warningSeverityRank(severity: string): number {
+  if (severity === 'high') return 0
+  if (severity === 'medium') return 1
+  if (severity === 'low') return 2
+  if (severity === 'info') return 3
+  return 4
+}
+
+export function sortAccessWarnings(warnings: AccessWarning[]): AccessWarning[] {
+  return [...warnings].sort(
+    (left, right) => warningSeverityRank(left.severity) - warningSeverityRank(right.severity)
+  )
+}
+
+export function getReviewTone(warnings: AccessWarning[]): AccessReviewTone {
+  if (warnings.some((warning) => warning.severity === 'high')) return 'problem'
+  if (warnings.some((warning) => warning.severity === 'medium')) return 'review'
+  if (warnings.some((warning) => warning.severity === 'low' || warning.severity === 'info')) {
+    return 'info'
+  }
+  return 'none'
+}
+
+export function isInterventionSeverity(severity: string): boolean {
+  return severity === 'high' || severity === 'medium'
+}
+
+export function isInformationalSeverity(severity: string): boolean {
+  return severity === 'low' || severity === 'info'
+}

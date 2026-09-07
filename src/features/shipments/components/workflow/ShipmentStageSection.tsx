@@ -1,424 +1,249 @@
 import { useState } from 'react'
-
-import { Loader2, RefreshCw } from 'lucide-react'
-
+import { ArrowLeft, GitBranch, Loader2, RefreshCw } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
-
 import { Button } from '@/components/ui/button'
-
 import { Label } from '@/components/ui/label'
-
 import {
-
   useShipmentStageHistory,
-
   useTransferShipmentStage,
-
 } from '../../hooks/useClearanceWorkflow'
-
 import { getRequirementLabel } from '../../utils/clearanceWorkflowLabels'
-
-import { STAGE_LABELS } from '../../utils/shipmentLabels'
-
+import { STAGE_COLORS } from '../../utils/shipmentLabels'
+import {
+  getDetailStageLabel,
+  getResponsibleDepartmentLabel,
+} from '../../utils/shipmentDetailPresentation'
 import { getApprovedNextStages } from '../../utils/shipmentWorkflow'
-
+import { formatShipmentDateTime } from '../../utils/shipmentTableConstants'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
-
-
+import { DetailNotice, DetailPanel } from '../detail/DetailLayout'
 
 interface ShipmentStageSectionProps {
-
   shipment: Shipment
-
   enabled?: boolean
-
   /** Hide the generic transfer form when Operation → Entry is handled on Overview. */
-
   hideTransfer?: boolean
-
 }
 
-
+function stageOptionLabel(stage: ShipmentStage): string {
+  if (stage === 'follow_up') return 'إكمال الإدخال → خدمة العملاء'
+  if (stage === 'transport') return 'نقل إلى النقل'
+  return getDetailStageLabel(stage)
+}
 
 export function ShipmentStageSection({
-
   shipment,
-
   enabled = true,
-
   hideTransfer = false,
-
 }: ShipmentStageSectionProps) {
-
   const approved = getApprovedNextStages(shipment.current_stage)
-
   const defaultNext = approved[0] ?? ''
-
   const [toStage, setToStage] = useState<ShipmentStage | ''>(defaultNext)
-
   const [notes, setNotes] = useState('')
-
   const [useOverride, setUseOverride] = useState(false)
 
-
-
   const { data: history, isLoading: historyLoading } = useShipmentStageHistory(
-
     shipment.id,
-
     enabled
-
   )
-
   const { mutate: transfer, isPending } = useTransferShipmentStage(shipment.id)
 
-
-
   const isCompleteEntry = shipment.current_stage === 'entry' && toStage === 'follow_up'
-
   const isTransferToTransport = toStage === 'transport'
-
-
+  const stageColors = STAGE_COLORS[shipment.current_stage] ?? {
+    bg: 'bg-slate-100',
+    text: 'text-slate-800',
+  }
 
   const handleTransfer = () => {
-
     if (!toStage) return
-
     transfer(
-
       {
-
         to_stage: toStage,
-
         notes: notes || null,
-
         use_override: useOverride,
-
       },
-
       {
-
         onSuccess: () => {
-
           setNotes('')
-
           setUseOverride(false)
-
         },
-
       }
-
     )
-
   }
-
-
 
   const targets = [...approved]
-
   if (shipment.current_stage !== 'cancelled' && shipment.current_stage !== 'closed') {
-
     if (!targets.includes('cancelled')) targets.push('cancelled')
-
   }
 
-
-
   return (
-
-    <div className="card space-y-4 p-5">
-
-      <div className="flex items-center justify-between gap-4">
-
-        <div>
-
-          <h2 className="font-semibold text-slate-800">المرحلة الحالية</h2>
-
-          <span className="badge badge-secondary mt-2 inline-block">
-
-            {STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage}
-
-          </span>
-
-        </div>
-
-      </div>
-
-
-
-      {shipment.current_stage === 'entry' && (
-
-        <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm">
-
-          <p className="text-slate-500">مسؤول خدمة العملاء التالي</p>
-
-          <p className="font-medium text-slate-800">
-
-            {shipment.client_follow_up_user?.name ?? '— غير معيّن على العميل'}
-
-          </p>
-
-          <p className="text-xs text-slate-400 mt-1">
-
-            يُعيَّن تلقائياً من client_follow_up_user_id عند النقل إلى المتابعة. رقم البيان مطلوب.
-
-          </p>
-
-        </div>
-
-      )}
-
-
-
-      <Can permission="shipment-stages.transfer">
-
-        {!hideTransfer && targets.length > 0 && (
-
-          <div className="border-t border-slate-100 pt-4 space-y-3">
-
-            <h3 className="text-sm font-medium text-slate-700">نقل المرحلة</h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-
-              <div>
-
-                <Label htmlFor="to_stage">إلى مرحلة</Label>
-
-                <select
-
-                  id="to_stage"
-
-                  className="input w-full mt-1"
-
-                  value={toStage}
-
-                  onChange={(e) => setToStage(e.target.value as ShipmentStage | '')}
-
-                >
-
-                  <option value="">— اختر المرحلة —</option>
-
-                  {targets.map((stage) => (
-
-                    <option key={stage} value={stage}>
-
-                      {stage === 'follow_up'
-
-                        ? 'إكمال الإدخال → خدمة العملاء'
-
-                        : stage === 'transport'
-
-                          ? 'نقل إلى النقل'
-
-                          : STAGE_LABELS[stage]}
-
-                    </option>
-
-                  ))}
-
-                </select>
-
-              </div>
-
-              <div>
-
-                <Label htmlFor="stage_notes">ملاحظات</Label>
-
-                <input
-
-                  id="stage_notes"
-
-                  className="input w-full mt-1"
-
-                  value={notes}
-
-                  onChange={(e) => setNotes(e.target.value)}
-
-                  placeholder="اختياري"
-
-                />
-
-              </div>
-
+    <DetailPanel
+      compact
+      title="المرحلة الحالية"
+      action={
+        <span
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${stageColors.bg} ${stageColors.text}`}
+        >
+          {getDetailStageLabel(shipment.current_stage)}
+        </span>
+      }
+    >
+      <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(11rem,14rem)_minmax(0,1fr)]">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2">
+            <div className="flex items-center gap-1.5 text-slate-500">
+              <GitBranch className="h-3.5 w-3.5" />
+              <p className="text-[11px] font-medium">المرحلة النشطة</p>
             </div>
-
-
-
-            {isCompleteEntry && !shipment.bayan_number?.trim() && (
-
-              <p className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-md p-2">
-
-                رقم البيان مطلوب قبل إكمال الإدخال.
-
-              </p>
-
-            )}
-
-
-
-            {isTransferToTransport && (
-
-              <p className="text-xs text-slate-500">
-
-                النقل إلى قسم النقل يدوي فقط ولا ينشئ أمر نقل تلقائياً. استخدم تبويب جاهزية النقل
-
-                عندما تكون الشحنة جاهزة.
-
-              </p>
-
-            )}
-
-
-
-            <Can permission="shipment-stages.override-requirements">
-
-              <label className="flex items-center gap-2 text-sm text-slate-600">
-
-                <input
-
-                  type="checkbox"
-
-                  checked={useOverride}
-
-                  onChange={(e) => setUseOverride(e.target.checked)}
-
-                />
-
-                تجاوز المتطلبات الناقصة
-
-              </label>
-
-            </Can>
-
-            <Button
-
-              type="button"
-
-              className="btn-primary"
-
-              disabled={!toStage || isPending || isTransferToTransport}
-
-              onClick={handleTransfer}
-
-            >
-
-              {isPending ? (
-
-                <Loader2 className="w-4 h-4 animate-spin" />
-
-              ) : (
-
-                <RefreshCw className="w-4 h-4" />
-
-              )}
-
-              {isCompleteEntry ? 'إكمال الإدخال' : 'نقل المرحلة'}
-
-            </Button>
-
-            {isTransferToTransport && (
-
-              <p className="text-xs text-slate-400">
-
-                استخدم زر «نقل إلى النقل» في تبويب جاهزية النقل عندما تكون النتيجة READY.
-
-              </p>
-
-            )}
-
+            <p className={`mt-1 text-sm font-bold ${stageColors.text}`}>
+              {getDetailStageLabel(shipment.current_stage)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              القسم: {getResponsibleDepartmentLabel(shipment.current_stage)}
+            </p>
+            {shipment.current_stage === 'entry' ? (
+              <div className="mt-2 border-t border-slate-200 pt-2">
+                <p className="text-[11px] font-medium text-slate-500">مسؤول خدمة العملاء التالي</p>
+                <p className="mt-0.5 text-xs font-semibold text-slate-800">
+                  {shipment.client_follow_up_user?.name ?? '— غير معيّن على العميل'}
+                </p>
+              </div>
+            ) : null}
           </div>
 
-        )}
-
-      </Can>
-
-
-
-      <Can permission="shipment-stages.index">
-
-        <div className="border-t border-slate-100 pt-4">
-
-          <h3 className="text-sm font-medium text-slate-700 mb-2">سجل المراحل</h3>
-
-          {historyLoading ? (
-
-            <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
-
-          ) : !history?.length ? (
-
-            <p className="text-sm text-slate-500">لا يوجد سجل بعد</p>
-
-          ) : (
-
-            <ul className="space-y-2 text-sm">
-
-              {history.map((log) => (
-
-                <li key={log.id} className="border border-slate-100 rounded-md p-3">
-
-                  <div className="flex flex-wrap gap-2">
-
-                    <span className="badge badge-secondary">
-
-                      {log.from_stage
-
-                        ? STAGE_LABELS[log.from_stage as ShipmentStage] ?? log.from_stage
-
-                        : '—'}
-
-                    </span>
-
-                    <span>←</span>
-
-                    <span className="badge badge-primary">
-
-                      {STAGE_LABELS[log.to_stage as ShipmentStage] ?? log.to_stage}
-
-                    </span>
-
-                    {log.used_override && (
-
-                      <span className="badge bg-amber-100 text-amber-800">تجاوز</span>
-
-                    )}
-
+          <Can permission="shipment-stages.transfer">
+            {!hideTransfer && targets.length > 0 ? (
+              <div className="space-y-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <div>
+                    <Label htmlFor="to_stage">إلى مرحلة</Label>
+                    <select
+                      id="to_stage"
+                      className="input mt-1 w-full"
+                      value={toStage}
+                      onChange={(e) => setToStage(e.target.value as ShipmentStage | '')}
+                    >
+                      <option value="">— اختر المرحلة —</option>
+                      {targets.map((stage) => (
+                        <option key={stage} value={stage}>
+                          {stageOptionLabel(stage)}
+                        </option>
+                      ))}
+                    </select>
                   </div>
+                  <div>
+                    <Label htmlFor="stage_notes">ملاحظات</Label>
+                    <input
+                      id="stage_notes"
+                      className="input mt-1 w-full"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="اختياري"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <Button
+                      type="button"
+                      className="btn-primary btn-sm w-full"
+                      disabled={!toStage || isPending || isTransferToTransport}
+                      onClick={handleTransfer}
+                    >
+                      {isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      {isCompleteEntry ? 'إكمال الإدخال' : 'نقل المرحلة'}
+                    </Button>
+                  </div>
+                </div>
 
-                  <p className="text-slate-500 mt-1">
+                {isCompleteEntry && !shipment.bayan_number?.trim() && (
+                  <DetailNotice tone="amber">رقم البيان مطلوب قبل إكمال الإدخال.</DetailNotice>
+                )}
 
-                    {log.changed_by_user?.name ?? '—'} ·{' '}
-
-                    {log.created_at ? new Date(log.created_at).toLocaleString('ar-SA') : '—'}
-
+                {isTransferToTransport && (
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    استخدم زر «نقل إلى النقل» في تبويب جاهزية النقل عندما تكون النتيجة READY.
                   </p>
+                )}
 
-                  {log.missing_requirement_codes?.length > 0 && (
-
-                    <p className="text-amber-700 mt-1">
-
-                      متطلبات: {log.missing_requirement_codes.map(getRequirementLabel).join('، ')}
-
-                    </p>
-
-                  )}
-
-                  {log.notes && <p className="text-slate-600 mt-1">{log.notes}</p>}
-
-                </li>
-
-              ))}
-
-            </ul>
-
-          )}
-
+                <Can permission="shipment-stages.override-requirements">
+                  <label className="flex items-center gap-2 text-xs text-slate-600">
+                    <input
+                      type="checkbox"
+                      checked={useOverride}
+                      onChange={(e) => setUseOverride(e.target.checked)}
+                    />
+                    تجاوز المتطلبات الناقصة
+                  </label>
+                </Can>
+              </div>
+            ) : null}
+          </Can>
         </div>
 
-      </Can>
-
-    </div>
-
+        <Can permission="shipment-stages.index">
+          <div className="border-t border-slate-100 pt-2.5">
+            <h3 className="mb-2 text-xs font-semibold text-slate-700">سجل المراحل</h3>
+            {historyLoading ? (
+              <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+            ) : !history?.length ? (
+              <p className="text-sm text-slate-500">لا يوجد سجل بعد</p>
+            ) : (
+              <ol className="max-h-40 space-y-0 overflow-y-auto">
+                {history.map((log, index) => {
+                  const fromLabel = log.from_stage
+                    ? getDetailStageLabel(log.from_stage as ShipmentStage)
+                    : '—'
+                  const toLabel = getDetailStageLabel(log.to_stage as ShipmentStage)
+                  const isLast = index === history.length - 1
+                  return (
+                    <li key={log.id} className="relative pr-5">
+                      {!isLast ? (
+                        <span
+                          className="absolute top-3 bottom-0 right-[5px] w-px bg-slate-200"
+                          aria-hidden
+                        />
+                      ) : null}
+                      <span
+                        className="absolute right-0 top-2 h-2.5 w-2.5 rounded-full border-2 border-white bg-navy-600"
+                        aria-hidden
+                      />
+                      <div className="mb-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5">
+                        <div className="flex flex-wrap items-center gap-1 text-xs">
+                          <span className="font-medium text-slate-600">{fromLabel}</span>
+                          <ArrowLeft className="h-3 w-3 text-slate-400" />
+                          <span className="font-semibold text-slate-800">{toLabel}</span>
+                          {log.used_override ? (
+                            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                              تجاوز
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-400">
+                          {log.changed_by_user?.name ?? '—'}
+                          {' · '}
+                          {formatShipmentDateTime(log.created_at)}
+                        </p>
+                        {log.missing_requirement_codes?.length > 0 ? (
+                          <p className="mt-0.5 text-[11px] text-amber-700">
+                            متطلبات: {log.missing_requirement_codes.map(getRequirementLabel).join('، ')}
+                          </p>
+                        ) : null}
+                        {log.notes ? (
+                          <p className="mt-0.5 text-[11px] text-slate-600">{log.notes}</p>
+                        ) : null}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
+          </div>
+        </Can>
+      </div>
+    </DetailPanel>
   )
-
 }
-

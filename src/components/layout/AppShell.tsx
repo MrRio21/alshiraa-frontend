@@ -4,6 +4,9 @@ import { Sidebar } from './Sidebar'
 import { BreadcrumbNav } from './BreadcrumbNav'
 import { PrintableReceipt } from '@/components/shared/PrintableReceipt'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
+import { Can } from '@/components/shared/Can'
+import { ManagementSearch } from '@/features/management/components/search/ManagementSearch'
+import { MANAGEMENT_SEARCH_USE } from '@/features/management/constants/permissions'
 
 export function AppShell() {
   return (
@@ -16,11 +19,18 @@ export function AppShell() {
             <BreadcrumbNav />
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" className="btn-ghost btn-sm gap-2">
-              <Search className="w-4 h-4" />
-              <span className="text-slate-400 text-xs">بحث سريع...</span>
-              <kbd className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-400">⌘K</kbd>
-            </button>
+            <Can
+              permission={MANAGEMENT_SEARCH_USE}
+              fallback={
+                <button type="button" className="btn-ghost btn-sm gap-2">
+                  <Search className="w-4 h-4" />
+                  <span className="text-slate-400 text-xs">بحث سريع...</span>
+                  <kbd className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-400">⌘K</kbd>
+                </button>
+              }
+            >
+              <ManagementSearch variant="header" />
+            </Can>
             <NotificationBell />
           </div>
         </header>

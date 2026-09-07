@@ -3,24 +3,37 @@ import { Loader2, Paperclip } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
 import type { Shipment } from '../../types/shipment.type'
+import type { RepresentativeStepState } from '../../utils/representativeQueue'
+import { RepresentativeStepHeader } from './RepresentativeStepHeader'
 
 interface RepresentativeDoInvoiceCardProps {
   shipment: Shipment
   canAttach: boolean
+  stepState: RepresentativeStepState
 }
 
-export function RepresentativeDoInvoiceCard({ shipment, canAttach }: RepresentativeDoInvoiceCardProps) {
+export function RepresentativeDoInvoiceCard({
+  shipment,
+  canAttach,
+  stepState,
+}: RepresentativeDoInvoiceCardProps) {
   const fileRef = useRef<HTMLInputElement>(null)
   const invoice = useRepresentativeDoInvoice(shipment)
 
   return (
     <section id="do-invoice" className="card space-y-3 p-4">
-      <div>
-        <h2 className="text-sm font-semibold text-slate-800">فاتورة إذن التسليم</h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          الإرفاق اختياري. حالة السداد يغيّرها مسؤول المتابعة بعد ظهور الفاتورة عنده.
+      <RepresentativeStepHeader
+        step={1}
+        title="فاتورة إذن التسليم"
+        state={stepState}
+        description="أرفق الفاتورة أولاً حتى تتمكن من ربط إذن التسليم. حالة السداد يغيّرها مسؤول المتابعة بعد ظهور الفاتورة عنده."
+      />
+
+      {!invoice.hasInvoice && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          الفاتورة مطلوبة قبل ربط إذن التسليم.
         </p>
-      </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <span
@@ -32,10 +45,10 @@ export function RepresentativeDoInvoiceCard({ shipment, canAttach }: Representat
         </span>
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-            invoice.hasInvoice ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'
+            invoice.hasInvoice ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'
           }`}
         >
-          {invoice.hasInvoice ? 'تم إرفاق الفاتورة' : 'لم تُرفق — اختياري'}
+          {invoice.hasInvoice ? 'تم إرفاق الفاتورة' : 'لم تُرفق بعد'}
         </span>
       </div>
 
@@ -63,7 +76,7 @@ export function RepresentativeDoInvoiceCard({ shipment, canAttach }: Representat
             ) : (
               <Paperclip className="h-4 w-4" />
             )}
-            إرفاق فاتورة إذن التسليم
+            {invoice.hasInvoice ? 'استبدال فاتورة إذن التسليم' : 'إرفاق فاتورة إذن التسليم'}
           </Button>
         )}
         {invoice.hasInvoice && (

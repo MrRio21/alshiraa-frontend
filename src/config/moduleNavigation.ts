@@ -18,7 +18,6 @@ import {
   KeyRound,
   LayoutDashboard,
   ListTodo,
-  DollarSign,
   Globe,
   MapPin,
   Route,
@@ -28,7 +27,17 @@ import {
   BarChart3,
   BookOpen,
   Landmark,
+  Gauge,
+  AlertTriangle,
+  ScrollText,
 } from 'lucide-react'
+import {
+  MANAGEMENT_DASHBOARD_VIEW,
+  MANAGEMENT_EXCEPTIONS_VIEW,
+  MANAGEMENT_WORKLOADS_VIEW,
+  MANAGEMENT_AUDIT_VIEW,
+  MANAGEMENT_ACCESS_CONTROL_VIEW,
+} from '@/features/management/constants/permissions'
 
 export interface ModuleNavItem {
   path: string
@@ -51,6 +60,8 @@ export interface ModuleNavItem {
   hideFromTransportDepartment?: boolean
   /** Hide from developer / super-admin / admin (personal work queues). */
   hideFromPrivilegedRoles?: boolean
+  /** Hide from developer / super-admin. Regular admin still sees the item. */
+  hideFromSuperRoles?: boolean
 }
 
 export interface ModuleNavConfig {
@@ -61,6 +72,43 @@ export interface ModuleNavConfig {
 }
 
 export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
+  {
+    id: 'management',
+    title: 'مركز التحكم',
+    homeRoute: '/management',
+    items: [
+      {
+        path: '/management',
+        label: 'مركز التحكم',
+        icon: Gauge,
+        permission: MANAGEMENT_DASHBOARD_VIEW,
+      },
+      {
+        path: '/management/exceptions',
+        label: 'التنبيهات التشغيلية',
+        icon: AlertTriangle,
+        permission: MANAGEMENT_EXCEPTIONS_VIEW,
+      },
+      {
+        path: '/management/workloads',
+        label: 'أحمال العمل',
+        icon: Users,
+        permission: MANAGEMENT_WORKLOADS_VIEW,
+      },
+      {
+        path: '/management/audit',
+        label: 'سجل النشاط',
+        icon: ScrollText,
+        permission: MANAGEMENT_AUDIT_VIEW,
+      },
+      {
+        path: '/management/access-control',
+        label: 'التحكم في الوصول',
+        icon: KeyRound,
+        permission: MANAGEMENT_ACCESS_CONTROL_VIEW,
+      },
+    ],
+  },
   {
     id: 'customs',
     title: 'التخليص الجمركي',
@@ -158,12 +206,6 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         icon: Tags,
         permission: 'shipment-update-statuses.index',
       },
-      {
-        path: '/yard-service-rates',
-        label: 'أسعار خدمات الساحات',
-        icon: DollarSign,
-        permission: 'yard-service-rates.index',
-      },
     ],
   },
   {
@@ -213,8 +255,14 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
   {
     id: 'yards',
     title: 'الساحات',
-    homeRoute: '/yards',
+    homeRoute: '/yards/dashboard',
     items: [
+      {
+        path: '/yards/dashboard',
+        label: 'نظرة عامة',
+        icon: LayoutDashboard,
+        anyPermissions: ['yards.index', 'yard-entries.index'],
+      },
       {
         path: '/yards',
         label: 'الساحات',
@@ -223,9 +271,15 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
       },
       {
         path: '/yard-entries',
-        label: 'سجلات الدخول',
+        label: 'سجلات الدخول والخروج',
         icon: ClipboardList,
         permission: 'yard-entries.index',
+      },
+      {
+        path: '/yard-service-rates',
+        label: 'أسعار وخدمات الساحات',
+        icon: Tags,
+        permission: 'yard-service-rates.index',
       },
     ],
   },
@@ -363,6 +417,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         label: 'الإعدادات',
         icon: Settings,
         permission: 'company-settings.show',
+        hideFromSuperRoles: true,
       },
     ],
   },
@@ -376,6 +431,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         label: 'بيانات الشركة',
         icon: Building2,
         permission: 'company-settings.show',
+        hideFromSuperRoles: true,
       },
     ],
   },
@@ -422,6 +478,7 @@ export function filterNavItemsByPermission(
     hideMyShipmentsForAccounts?: boolean
     hideClearanceForTransport?: boolean
     hideMyShipmentsForPrivileged?: boolean
+    hideForSuperRoles?: boolean
   }
 ): ModuleNavItem[] {
   return items.filter((item) => {
@@ -435,6 +492,9 @@ export function filterNavItemsByPermission(
       return false
     }
     if (item.hideFromPrivilegedRoles && options?.hideMyShipmentsForPrivileged) {
+      return false
+    }
+    if (item.hideFromSuperRoles && options?.hideForSuperRoles) {
       return false
     }
     if (item.requiresRepresentativeAccess) {

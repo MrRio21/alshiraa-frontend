@@ -99,6 +99,19 @@ export function getRequirementLabel(code: string): string {
   return REQUIREMENT_CODE_LABELS[code] ?? code
 }
 
+/** Display-only rename for master-data clearance status labels. */
+export function formatClearanceStatusDisplayLabel(
+  nameAr?: string | null,
+  nameEn?: string | null
+): string {
+  const ar = nameAr?.trim() ?? ''
+  const en = nameEn?.trim() ?? ''
+  if (ar === 'جاهزة للتخليص' || /ready\s*for\s*clearance/i.test(en) || /ready\s*for\s*clearance/i.test(ar)) {
+    return 'جاهزة للفسح'
+  }
+  return ar || en || '—'
+}
+
 export function normalizeReadinessItems(
   items: Array<string | { code: string; message?: string }> | undefined
 ): Array<{ code: string; message: string }> {

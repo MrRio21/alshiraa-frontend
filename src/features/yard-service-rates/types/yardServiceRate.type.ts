@@ -2,24 +2,31 @@ import type { PaginationParams } from '@/types/api.type'
 
 export type YardBillingUnit = 'fixed' | 'day' | 'unit' | 'ton' | 'hour'
 
+export const BILLING_UNITS: YardBillingUnit[] = ['fixed', 'day', 'unit', 'ton', 'hour']
+
 export const BILLING_UNIT_LABELS: Record<YardBillingUnit, string> = {
-  fixed: 'مقطوع',
-  day: 'يوم',
-  unit: 'وحدة',
-  ton: 'طن',
-  hour: 'ساعة',
+  fixed: 'مبلغ ثابت',
+  day: 'يومي',
+  unit: 'لكل وحدة',
+  ton: 'لكل طن',
+  hour: 'لكل ساعة',
 }
 
 export interface YardServiceRate {
   id: number
   yard_id: number
   service_code: string
+  service_key: string | null
   service_name_ar: string
   service_name_en: string | null
+  name_ar?: string | null
+  name_en?: string | null
   /** Localized display name from YardServiceRateResource. */
   name?: string
   billing_unit: YardBillingUnit
+  pricing_basis: number | null
   rate: number
+  amount: number | null
   currency_code: string
   is_active: boolean
   created_at: string
@@ -50,3 +57,12 @@ export const SERVICE_CODE = {
   HANDLING: 'handling',
   WRAPPING: 'wrapping',
 } as const
+
+export function getServiceRateName(rate: YardServiceRate): string {
+  return rate.name || rate.service_name_ar || rate.name_ar || rate.service_code
+}
+
+export function getBillingUnitLabel(unit: string | null | undefined): string {
+  if (!unit) return '—'
+  return BILLING_UNIT_LABELS[unit as YardBillingUnit] ?? unit
+}

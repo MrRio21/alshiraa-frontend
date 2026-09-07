@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Plus, Search, Pencil, Trash2, Eye, UserCog, ShieldCheck, Power } from 'lucide-react'
+import { Plus, Search, Pencil, Eye, UserCog, ShieldCheck, Power } from 'lucide-react'
+import { UserDeleteControl } from './UserDeleteControl'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useUsers, useChangeUserStatus, useDeleteUser } from '../hooks/useUsers'
@@ -25,6 +26,7 @@ export function UsersPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const hasPermission = useAuthStore((s) => s.hasPermission)
+  const currentUserId = useAuthStore((s) => s.user?.id)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const initialStatus = searchParams.get('status') ?? 'all'
@@ -44,12 +46,6 @@ export function UsersPage() {
 
   const users = getPaginatedItems(data)
   const total = getTotalCount(data)
-
-  const handleDelete = (user: User) => {
-    if (confirm(`هل أنت متأكد من حذف المستخدم "${user.name}"؟ لا يمكن التراجع عن هذا الإجراء.`)) {
-      deleteUser(user.id)
-    }
-  }
 
   const handleToggleStatus = (user: User) => {
     const nextStatus = user.status === 1 ? 0 : 1
@@ -221,14 +217,14 @@ export function UsersPage() {
                           </Link>
                         </Can>
                         <Can permission="users.destroy">
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(user)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                            title="حذف"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          <UserDeleteControl
+                            currentUserId={currentUserId}
+                            targetUserId={user.id}
+                            targetRoles={user.roles}
+                            targetName={user.name}
+                            variant="icon"
+                            onConfirmDelete={() => deleteUser(user.id)}
+                          />
                         </Can>
                       </div>
                     </td>

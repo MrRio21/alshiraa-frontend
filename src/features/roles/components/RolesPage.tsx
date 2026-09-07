@@ -10,6 +10,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
+import { MANAGEMENT_ACCESS_CONTROL_VIEW } from '@/features/management/constants/permissions'
 import type { Role } from '../types/role.types'
 
 export function RolesPage() {
@@ -49,14 +50,23 @@ export function RolesPage() {
           <h1 className="text-xl font-bold text-slate-800">الأدوار والصلاحيات</h1>
           <p className="text-slate-500 text-sm mt-0.5">إدارة الأدوار وصلاحيات الوصول — {total} دور</p>
         </div>
-        <Can permission="roles.store">
-          <Link to="/roles/create">
-            <button type="button" className="btn-primary">
-              <Plus className="w-4 h-4" />
-              إضافة دور
-            </button>
-          </Link>
-        </Can>
+        <div className="flex flex-wrap gap-2">
+          <Can permission={MANAGEMENT_ACCESS_CONTROL_VIEW}>
+            <Link to="/management/access-control?tab=compare">
+              <button type="button" className="btn-secondary">
+                مقارنة الأدوار
+              </button>
+            </Link>
+          </Can>
+          <Can permission="roles.store">
+            <Link to="/roles/create">
+              <button type="button" className="btn-primary">
+                <Plus className="w-4 h-4" />
+                إضافة دور
+              </button>
+            </Link>
+          </Can>
+        </div>
       </div>
 
       <div className="card px-4 py-3">

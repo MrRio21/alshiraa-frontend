@@ -247,7 +247,6 @@ export function buildFollowUpDeliveryOrderPayload(input: {
   issuedAt: string
   expiresAt: string
   notes: string
-  containerReturnEmail: string
 }): UpdateFollowUpDeliveryOrderInput {
   return {
     status: input.status,
@@ -256,7 +255,6 @@ export function buildFollowUpDeliveryOrderPayload(input: {
     issued_at: toBackendDateTime(input.issuedAt),
     expires_at: input.expiresAt.trim() || null,
     notes: input.notes.trim() || null,
-    container_return_email: input.containerReturnEmail.trim() || null,
   }
 }
 

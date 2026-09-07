@@ -2,17 +2,25 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { getErrorMessage } from '@/lib/axios'
 import { useShipment } from '../../hooks/useShipments'
+import { useFollowUpDeliveryOrder } from '../../hooks/useFollowUp'
+import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
+import { useContainerReturnEir } from '../../hooks/useContainerReturnEir'
 import { ShipmentActivityTimeline } from '../activity/ShipmentActivityTimeline'
 import { FollowUpDocumentsCard } from '../follow-up/FollowUpDocumentsCard'
 import { RepresentativeDeliveryOrderForm } from './RepresentativeDeliveryOrderForm'
 import { RepresentativeDoInvoiceCard } from './RepresentativeDoInvoiceCard'
+import { RepresentativeEirCard } from './RepresentativeEirCard'
+import { RepresentativeWorkflowProgress } from './RepresentativeStepHeader'
 import { CARGO_FORM_LABELS, SHIPMENT_MODE_LABELS, STAGE_COLORS, STAGE_LABELS } from '../../utils/shipmentLabels'
 import { entityName, isHttpStatus } from '../../utils/shipmentDetailPresentation'
+import { isFollowUpDoLinked } from '../../utils/followUpWorkspace'
+import type { Shipment } from '../../types/shipment.type'
 import {
   canAttachRepresentativeDoInvoice,
   canWriteRepresentativeDeliveryOrder,
   REPRESENTATIVE_DO_UPDATE_PERMISSIONS,
   REPRESENTATIVE_QUEUE_PAGE_LABEL,
+  representativeWorkflowSteps,
   shipmentArrivalPortName,
   shipmentContainerCount,
 } from '../../utils/representativeQueue'
@@ -95,7 +103,7 @@ export function RepresentativeShipmentPage() {
           </span>
         </div>
         <p className="text-xs text-slate-500">
-          المرحلة للعرض فقط. يمكن تحديث إذن التسليم من التشغيل أو الإدخال أو المتابعة، ويمكن لأكثر من مندوب العمل على نفس الشحنة.
+          ابدأ بإرفاق الفاتورة، ثم اربط إذن التسليم، وبعد الربط أرفق صورة رجوع الحاوية. يمكن لأكثر من مندوب العمل على نفس الشحنة.
         </p>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-sm sm:grid-cols-3 lg:grid-cols-5">
           <div>
@@ -129,13 +137,57 @@ export function RepresentativeShipmentPage() {
         </div>
       </header>
 
-      <RepresentativeDeliveryOrderForm shipment={shipment} canWrite={canWriteDo} />
-
-      <RepresentativeDoInvoiceCard shipment={shipment} canAttach={canAttachInvoice} />
+      <RepresentativeWorkspace
+        shipment={shipment}
+        canWriteDo={canWriteDo}
+        canAttachInvoice={canAttachInvoice}
+      />
 
       <FollowUpDocumentsCard shipmentId={shipment.id} canWrite={false} />
 
       <ShipmentActivityTimeline shipmentId={shipment.id} emphasized />
     </div>
+  )
+}
+
+function RepresentativeWorkspace({
+  shipment,
+  canWriteDo,
+  canAttachInvoice,
+}: {
+  shipment: Shipment
+  canWriteDo: boolean
+  canAttachInvoice: boolean
+}) {
+  const invoice = useRepresentativeDoInvoice(shipment)
+  const eir = useContainerReturnEir(shipment.id)
+  const { data: dedicatedDo } = useFollowUpDeliveryOrder(shipment.id)
+  const linked = isFollowUpDoLinked(dedicatedDo?.status ?? shipment.delivery_order_status)
+  const steps = representativeWorkflowSteps({
+    hasInvoice: invoice.hasInvoice,
+    linked,
+    hasEir: eir.hasImage,
+  })
+
+  return (
+    <>
+      <RepresentativeWorkflowProgress steps={steps} />
+      <RepresentativeDoInvoiceCard
+        shipment={shipment}
+        canAttach={canAttachInvoice}
+        stepState={steps[0].state}
+      />
+      <RepresentativeDeliveryOrderForm
+        shipment={shipment}
+        canWrite={canWriteDo}
+        stepState={steps[1].state}
+      />
+      <RepresentativeEirCard
+        shipmentId={shipment.id}
+        canAttach={canAttachInvoice}
+        linked={linked}
+        stepState={steps[2].state}
+      />
+    </>
   )
 }

@@ -8,34 +8,31 @@ import {
   Warehouse,
   Calendar,
   LayoutGrid,
-  Plus,
   DollarSign,
   ClipboardList,
   History,
+  MapPin,
 } from 'lucide-react'
 import { useYard, useDeleteYard } from '../hooks/useYards'
-import { useYardSlots, useDeleteYardSlot } from '../hooks/useYardSlots'
+import { useYardSlots } from '../hooks/useYardSlots'
 import { useYardEntries } from '@/features/yard-entries/hooks/useYardEntries'
+import { useCities } from '@/features/cities/hooks/useCities'
+import { getYardDisplayName } from '../types/yard.type'
 import {
   ENTRY_STATUS_COLORS,
   ENTRY_STATUS_LABELS,
-  ENTRY_TYPE_LABELS,
+  getEntryCargoLabel,
   getEntrySlot,
   type YardEntryStatus,
-  type YardEntryType,
 } from '@/features/yard-entries/types/yardEntry.type'
+import { formatYardDateTime, formatYardStayDuration } from '@/features/yard-entries/utils/yardStay'
 import { YardServiceRatesSection } from '@/features/yard-service-rates/components/YardServiceRatesSection'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { YardSlotsPanel } from './YardSlotsPanel'
+import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
-import { YardSlotModal } from './YardSlotModal'
-import type { YardSlot } from '../types/yardSlot.type'
-import {
-  YARD_SLOT_STATUS_LABELS,
-  YARD_SLOT_STATUS_COLORS,
-} from '../types/yardSlot.type'
 
-type YardTab = 'overview' | 'rates' | 'entries' | 'history'
+type YardTab = 'overview' | 'slots' | 'present' | 'history' | 'rates'
 
 function DetailCard({
   icon,
@@ -73,6 +70,15 @@ export function YardDetailPage() {
   const [tab, setTab] = useState<YardTab>('overview')
   const { data: yard, isLoading } = useYard(yardId)
   const { mutate: deleteYard, isPending: isDeleting } = useDeleteYard()
+  const { data: citiesData } = useCities({ per_page: 200, status: 'all' })
+  const cities = getPaginatedItems(citiesData)
+  const { data: slotsData } = useYardSlots(yardId, { per_page: 1 }, !!yard)
+  const { data: activeEntriesData } = useYardEntries(
+    { yard_id: yardId, status: 'active', per_page: 1 },
+    !!yard
+  )
+  const slotsTotal = getTotalCount(slotsData)
+  const activeEntriesTotal = getTotalCount(activeEntriesData)
 
   const handleDelete = () => {
     if (!yard) return
@@ -93,11 +99,18 @@ export function YardDetailPage() {
     return <div className="p-8 text-center text-slate-500">الساحة غير موجودة</div>
   }
 
+  const cityName =
+    yard.city?.name_ar ??
+    yard.city?.name ??
+    cities.find((city) => city.id === yard.city_id)?.name_ar ??
+    '—'
+
   const tabs: { id: YardTab; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'نظرة عامة', icon: <LayoutGrid className="h-4 w-4" /> },
-    { id: 'rates', label: 'أسعار الخدمات', icon: <DollarSign className="h-4 w-4" /> },
-    { id: 'entries', label: 'سجلات نشطة', icon: <ClipboardList className="h-4 w-4" /> },
-    { id: 'history', label: 'السجل', icon: <History className="h-4 w-4" /> },
+    { id: 'slots', label: 'أماكن الساحة', icon: <MapPin className="h-4 w-4" /> },
+    { id: 'present', label: 'الموجود حالياً', icon: <ClipboardList className="h-4 w-4" /> },
+    { id: 'history', label: 'سجل الحركة', icon: <History className="h-4 w-4" /> },
+    { id: 'rates', label: 'الأسعار والخدمات', icon: <DollarSign className="h-4 w-4" /> },
   ]
 
   return (
@@ -111,24 +124,29 @@ export function YardDetailPage() {
             <ChevronLeft className="h-4 w-4" />
             <span>تفاصيل الساحة</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">{yard.name ?? yard.name_ar}</h1>
-          {yard.name_en && (
-            <p className="text-slate-500 text-sm mt-0.5" dir="ltr">
-              {yard.name_en}
-            </p>
-          )}
-          <p className="text-slate-500 text-sm mt-0.5 font-mono" dir="ltr">
-            {yard.code}
-          </p>
-          <span
-            className={`inline-flex mt-2 text-xs font-medium px-2 py-0.5 rounded-full ${
-              yard.is_active
-                ? 'bg-emerald-100 text-emerald-700'
-                : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            {yard.is_active ? 'نشط' : 'غير نشط'}
-          </span>
+          <h1 className="text-xl font-bold text-slate-800">{getYardDisplayName(yard)}</h1>
+          <div className="flex flex-wrap items-center gap-2 mt-2 text-sm text-slate-500">
+            <span className="font-mono" dir="ltr">
+              {yard.code}
+            </span>
+            <span>•</span>
+            <span>{cityName}</span>
+            {yard.capacity != null && (
+              <>
+                <span>•</span>
+                <span>السعة: {yard.capacity}</span>
+              </>
+            )}
+            <span
+              className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                yard.is_active
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {yard.is_active ? 'نشط' : 'غير نشط'}
+            </span>
+          </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap justify-end">
           <Link to="/yards">
@@ -175,188 +193,72 @@ export function YardDetailPage() {
 
       {tab === 'overview' && (
         <div className="space-y-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="card p-4">
+              <p className="text-xs text-slate-500">المواقع</p>
+              <p className="text-2xl font-bold text-slate-800 mt-1">{slotsTotal}</p>
+            </div>
+            <div className="card p-4">
+              <p className="text-xs text-slate-500">الموجود حالياً</p>
+              <p className="text-2xl font-bold text-slate-800 mt-1">{activeEntriesTotal}</p>
+            </div>
+            <div className="card p-4">
+              <p className="text-xs text-slate-500">السعة</p>
+              <p className="text-2xl font-bold text-slate-800 mt-1">{yard.capacity ?? '—'}</p>
+            </div>
+            <div className="card p-4">
+              <p className="text-xs text-slate-500">الحالة</p>
+              <p className="text-lg font-bold text-slate-800 mt-1">
+                {yard.is_active ? 'نشط' : 'غير نشط'}
+              </p>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <DetailCard icon={<Warehouse className="h-5 w-5" />} title="البيانات الأساسية">
+            <DetailCard icon={<Warehouse className="h-5 w-5" />} title="بيانات الساحة">
               <div className="space-y-3">
-                <DetailRow label="المعرّف:" value={yard.id} />
                 <DetailRow label="الرمز:" value={<span dir="ltr">{yard.code}</span>} />
                 <DetailRow label="الاسم بالعربية:" value={yard.name_ar} />
                 <DetailRow
                   label="الاسم بالإنجليزية:"
-                  value={
-                    yard.name_en ? (
-                      <span dir="ltr">{yard.name_en}</span>
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )
-                  }
+                  value={yard.name_en ? <span dir="ltr">{yard.name_en}</span> : '—'}
                 />
+                <DetailRow label="المدينة:" value={cityName} />
+                <DetailRow label="الموقع:" value={yard.location ?? '—'} />
+                <DetailRow label="السعة:" value={yard.capacity ?? '—'} />
+                <DetailRow label="ملاحظات:" value={yard.notes ?? '—'} />
               </div>
             </DetailCard>
 
-            <DetailCard icon={<LayoutGrid className="h-5 w-5" />} title="الموقع والحالة">
+            <DetailCard icon={<Calendar className="h-5 w-5" />} title="التواريخ">
               <div className="space-y-3">
-                <DetailRow
-                  label="المدينة:"
-                  value={yard.city?.name_ar ?? yard.city?.name ?? '—'}
-                />
-                <DetailRow
-                  label="الحالة:"
-                  value={yard.is_active ? 'نشط' : 'غير نشط'}
-                />
-                <DetailRow
-                  label="ملاحظات:"
-                  value={yard.notes ?? <span className="text-slate-400">—</span>}
-                />
+                <DetailRow label="تاريخ الإنشاء:" value={formatYardDateTime(yard.created_at)} />
+                <DetailRow label="آخر تحديث:" value={formatYardDateTime(yard.updated_at)} />
               </div>
             </DetailCard>
           </div>
-
-          <div className="flex items-center gap-3 text-sm text-slate-500">
-            <Calendar className="h-4 w-4" />
-            <span>تم الإنشاء: {new Date(yard.created_at).toLocaleDateString('ar-SA')}</span>
-            <span>•</span>
-            <span>آخر تحديث: {new Date(yard.updated_at).toLocaleDateString('ar-SA')}</span>
-          </div>
-
-          <YardSlotsSection yardId={yard.id} enabled />
         </div>
+      )}
+
+      {tab === 'slots' && <YardSlotsPanel yardId={yard.id} enabled />}
+
+      {tab === 'present' && (
+        <YardEntriesTab
+          yardId={yard.id}
+          status="active"
+          emptyLabel="لا توجد سجلات داخل هذه الساحة حالياً"
+        />
+      )}
+
+      {tab === 'history' && (
+        <YardEntriesTab
+          yardId={yard.id}
+          emptyLabel="لا يوجد سجل حركة لهذه الساحة بعد"
+        />
       )}
 
       {tab === 'rates' && (
         <YardServiceRatesSection yardId={yard.id} embedded enabled={tab === 'rates'} />
-      )}
-
-      {tab === 'entries' && (
-        <YardEntriesTab yardId={yard.id} status="active" emptyLabel="لا توجد سجلات نشطة في هذه الساحة" />
-      )}
-
-      {tab === 'history' && (
-        <div className="space-y-3">
-          <p className="text-sm text-slate-500">
-            سجل الخروج — السجلات ذات الحالة «خرج» في هذه الساحة.
-          </p>
-          <YardEntriesTab
-            yardId={yard.id}
-            status="exited"
-            emptyLabel="لا يوجد سجل خروج لهذه الساحة بعد"
-          />
-        </div>
-      )}
-    </div>
-  )
-}
-
-function YardSlotsSection({ yardId, enabled }: { yardId: number; enabled: boolean }) {
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingSlot, setEditingSlot] = useState<YardSlot | null>(null)
-
-  const { data, isLoading } = useYardSlots(yardId, { per_page: 200 }, enabled)
-  const { mutate: deleteSlot } = useDeleteYardSlot(yardId)
-  const slots = getPaginatedItems(data)
-
-  const occupied = slots.filter((s) => s.status === 'occupied').length
-
-  const handleDelete = (slot: YardSlot) => {
-    if (confirm(`هل أنت متأكد من حذف الموقع "${slot.slot_code}"؟`)) {
-      deleteSlot(slot.id)
-    }
-  }
-
-  return (
-    <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <LayoutGrid className="h-5 w-5 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">مواقع الساحة</h2>
-          <span className="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">
-            {slots.length} · مشغول {occupied}
-          </span>
-        </div>
-        <Can permission="yard-slots.store">
-          <button
-            type="button"
-            className="btn-primary text-sm"
-            onClick={() => {
-              setEditingSlot(null)
-              setModalOpen(true)
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            إضافة موقع
-          </button>
-        </Can>
-      </div>
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
-        </div>
-      ) : slots.length === 0 ? (
-        <div className="py-12 text-center text-slate-500">
-          <LayoutGrid className="h-10 w-10 mx-auto mb-3 text-slate-300" />
-          <p className="font-medium">لا توجد مواقع بعد</p>
-        </div>
-      ) : (
-        <div className="p-6">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {slots.map((slot) => (
-              <div
-                key={slot.id}
-                className="relative group border border-slate-200 rounded-lg p-3 hover:border-navy-300 hover:shadow-sm transition-all"
-              >
-                <div className="text-center mb-2">
-                  <p className="font-mono font-semibold text-slate-800 text-sm" dir="ltr">
-                    {slot.slot_code}
-                  </p>
-                </div>
-                <div className="flex justify-center">
-                  <span
-                    className={`text-xs font-medium px-2 py-0.5 rounded-full ${YARD_SLOT_STATUS_COLORS[slot.status]}`}
-                  >
-                    {YARD_SLOT_STATUS_LABELS[slot.status]}
-                  </span>
-                </div>
-                <div className="absolute inset-0 bg-white/80 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
-                  <Can permission="yard-slots.update">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingSlot(slot)
-                        setModalOpen(true)
-                      }}
-                      className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                      title="تعديل"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  </Can>
-                  <Can permission="yard-slots.destroy">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(slot)}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                      title="حذف"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </Can>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {modalOpen && (
-        <YardSlotModal
-          yardId={yardId}
-          slot={editingSlot}
-          onClose={() => {
-            setModalOpen(false)
-            setEditingSlot(null)
-          }}
-        />
       )}
     </div>
   )
@@ -368,10 +270,13 @@ function YardEntriesTab({
   emptyLabel,
 }: {
   yardId: number
-  status: 'active' | 'exited'
+  status?: 'active' | 'exited'
   emptyLabel: string
 }) {
-  const { data, isLoading } = useYardEntries({ yard_id: yardId, status, per_page: 100 }, true)
+  const { data, isLoading } = useYardEntries(
+    { yard_id: yardId, status, per_page: 100, sort_by: 'entered_at', sort_dir: 'desc' },
+    true
+  )
   const entries = useMemo(() => getPaginatedItems(data), [data])
 
   if (isLoading) {
@@ -391,12 +296,12 @@ function YardEntriesTab({
       <table className="w-full" dir="rtl">
         <thead className="table-header">
           <tr>
-            <th className="table-header-cell">المرجع</th>
-            <th className="table-header-cell">النوع</th>
+            <th className="table-header-cell">رقم الدخول</th>
+            <th className="table-header-cell">الحاوية / الحمولة</th>
             <th className="table-header-cell">الموقع</th>
-            <th className="table-header-cell">الشحنة</th>
+            <th className="table-header-cell">المدة</th>
             <th className="table-header-cell">الحالة</th>
-            <th className="table-header-cell">التاريخ</th>
+            <th className="table-header-cell">وقت الدخول</th>
           </tr>
         </thead>
         <tbody>
@@ -413,23 +318,12 @@ function YardEntriesTab({
                     {entry.entry_number}
                   </Link>
                 </td>
-                <td className="table-cell">
-                  {ENTRY_TYPE_LABELS[entry.entry_type as YardEntryType] ?? entry.entry_type}
-                </td>
+                <td className="table-cell text-slate-600">{getEntryCargoLabel(entry)}</td>
                 <td className="table-cell font-mono text-sm" dir="ltr">
                   {slot?.slot_code ?? '—'}
                 </td>
-                <td className="table-cell">
-                  {entry.shipment_id ? (
-                    <Link
-                      to={`/shipments/${entry.shipment_id}`}
-                      className="text-navy-700 hover:underline"
-                    >
-                      {entry.shipment?.shipment_number ?? `#${entry.shipment_id}`}
-                    </Link>
-                  ) : (
-                    '—'
-                  )}
+                <td className="table-cell text-slate-600">
+                  {formatYardStayDuration(entry.entered_at, entry.exit?.exited_at)}
                 </td>
                 <td className="table-cell">
                   <span
@@ -441,9 +335,7 @@ function YardEntriesTab({
                   </span>
                 </td>
                 <td className="table-cell text-sm text-slate-600">
-                  {entry.entered_at
-                    ? new Date(entry.entered_at).toLocaleString('ar-SA')
-                    : '—'}
+                  {formatYardDateTime(entry.entered_at)}
                 </td>
               </tr>
             )

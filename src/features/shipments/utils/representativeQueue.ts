@@ -63,7 +63,7 @@ export function canWriteRepresentativeDeliveryOrder(options: {
 }
 
 /**
- * Optional DO-invoice attach. Visibility is documents.store only —
+ * Invoice attach on the representative workspace. Visibility is documents.store only —
  * super-roles already pass via hasPermission().
  */
 export function canAttachRepresentativeDoInvoice(
@@ -72,12 +72,46 @@ export function canAttachRepresentativeDoInvoice(
   return hasPermission('documents.store')
 }
 
+export type RepresentativeStepState = 'done' | 'current' | 'locked'
+
+export function canLinkDeliveryOrder(options: {
+  hasInvoice: boolean
+  alreadyLinked: boolean
+}): boolean {
+  return options.hasInvoice || options.alreadyLinked
+}
+
+export function representativeWorkflowSteps(options: {
+  hasInvoice: boolean
+  linked: boolean
+  hasEir: boolean
+}): { step: 1 | 2 | 3; label: string; state: RepresentativeStepState }[] {
+  return [
+    { step: 1, label: 'فاتورة الإذن', state: options.hasInvoice ? 'done' : 'current' },
+    {
+      step: 2,
+      label: 'ربط الإذن',
+      state: options.linked ? 'done' : options.hasInvoice ? 'current' : 'locked',
+    },
+    {
+      step: 3,
+      label: 'صورة الرجوع',
+      state: !options.linked ? 'locked' : options.hasEir ? 'done' : 'current',
+    },
+  ]
+}
+
 export const FOLLOW_UP_DO_STATUS_LABELS: Record<FollowUpDeliveryOrderStatusCode, string> = {
   not_linked: 'غير مربوط',
   linked: 'مربوط',
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const CONTAINER_RETURN_EIR_FILE_PREFIX = 'صورة رجوع الحاوية (EIR)'
+export const CONTAINER_RETURN_EIR_ACCEPT = 'image/jpeg,image/jpg,image/png,image/webp,image/gif'
+export const EIR_IMAGE_ATTACHED_MARKER = 'eir-image@attached.local'
+const EIR_IMAGE_MIMES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'] as const
+const EIR_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif'] as const
+const EIR_IMAGE_MAX_BYTES = 5 * 1024 * 1024
 
 export function shipmentClientName(shipment: Pick<Shipment, 'client'>): string {
   return shipment.client?.name_ar?.trim() || shipment.client?.name_en?.trim() || ''
@@ -128,6 +162,54 @@ export function hasContainerReturnEmail(value: string | null | undefined): boole
   return Boolean(value?.trim())
 }
 
+export function isEirImageAttachedMarker(value: string | null | undefined): boolean {
+  return value?.trim().toLowerCase() === EIR_IMAGE_ATTACHED_MARKER
+}
+
+export function isContainerReturnEirDocument(doc: {
+  original_name?: string | null
+  document_type?: { code?: string | null; name_ar?: string; name_en?: string | null } | null
+}): boolean {
+  const typeHay = `${doc.document_type?.code ?? ''} ${doc.document_type?.name_ar ?? ''} ${doc.document_type?.name_en ?? ''}`.toLowerCase()
+  const nameHay = `${doc.original_name ?? ''}`.toLowerCase()
+  if (nameHay.includes('صورة رجوع الحاوية') || nameHay.includes('رجوع الحاوية (eir)')) return true
+  if (
+    typeHay.includes('eir') ||
+    typeHay.includes('container_return') ||
+    typeHay.includes('container-return') ||
+    typeHay.includes('رجوع الحاوية')
+  ) {
+    return true
+  }
+  return nameHay.includes('eir') && (nameHay.includes('رجوع') || nameHay.includes('return'))
+}
+
+export function containerReturnEirFileName(file: File): string {
+  return `${CONTAINER_RETURN_EIR_FILE_PREFIX} - ${file.name}`
+}
+
+export function containerReturnEirImageError(file: File): string | null {
+  const mime = file.type.toLowerCase()
+  const lowerName = file.name.toLowerCase()
+  const extensionOk = EIR_IMAGE_EXTENSIONS.some((ext) => lowerName.endsWith(ext))
+  const mimeOk = mime === '' ? extensionOk : EIR_IMAGE_MIMES.includes(mime as (typeof EIR_IMAGE_MIMES)[number])
+  if (!mimeOk && !extensionOk) {
+    return 'أرفق صورة فقط (JPG أو PNG أو WEBP أو GIF)'
+  }
+  if (file.size > EIR_IMAGE_MAX_BYTES) {
+    return 'حجم الصورة يتجاوز الحد الأقصى 5 ميجابايت'
+  }
+  return null
+}
+
+export function hasContainerReturnEir(options: {
+  email?: string | null
+  hasImage?: boolean
+}): boolean {
+  if (options.hasImage) return true
+  return hasContainerReturnEmail(options.email)
+}
+
 export function representativeDoStatusLabel(
   value: FollowUpDeliveryOrderStatus | null | undefined
 ): string {
@@ -136,9 +218,13 @@ export function representativeDoStatusLabel(
 
 export function isAwaitingEir(options: {
   status: FollowUpDeliveryOrderStatus | null | undefined
-  email: string | null | undefined
+  email?: string | null
+  hasImage?: boolean
 }): boolean {
-  return normalizeFollowUpDoStatus(options.status) === 'linked' && !hasContainerReturnEmail(options.email)
+  return (
+    normalizeFollowUpDoStatus(options.status) === 'linked' &&
+    !hasContainerReturnEir({ email: options.email, hasImage: options.hasImage })
+  )
 }
 
 export function representativeDoSummary(shipment: Shipment): {
@@ -156,12 +242,4 @@ export function representativeDoSummary(shipment: Shipment): {
     email,
     awaitingEir: isAwaitingEir({ status, email }),
   }
-}
-
-/** Empty is allowed. Non-empty values must look like an email. */
-export function containerReturnEmailError(value: string): string | null {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-  if (EMAIL_PATTERN.test(trimmed)) return null
-  return 'أدخل إيميل صحيحًا لإيميل رجوع الحاوية'
 }

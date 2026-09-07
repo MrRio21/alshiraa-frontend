@@ -109,6 +109,20 @@ import AdminPage from '@/features/admin/components/AdminPage'
 import TasksPage from '@/features/tasks/components/TasksPage'
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage'
 import { CompanySettingsPage } from '@/features/company-settings/components/CompanySettingsPage'
+import { CommandCenterPage } from '@/features/management/components/CommandCenterPage'
+import { ExceptionsPage } from '@/features/management/components/ExceptionsPage'
+import { WorkloadsPage } from '@/features/management/components/WorkloadsPage'
+import { AuditPage } from '@/features/management/components/AuditPage'
+import { AccessControlPage } from '@/features/management/components/AccessControlPage'
+import { AccessControlUserPage } from '@/features/management/components/AccessControlUserPage'
+import {
+  MANAGEMENT_DASHBOARD_VIEW,
+  MANAGEMENT_EXCEPTIONS_VIEW,
+  MANAGEMENT_WORKLOADS_VIEW,
+  MANAGEMENT_AUDIT_VIEW,
+  MANAGEMENT_ACCESS_CONTROL_VIEW,
+  MANAGEMENT_ACCESS_CONTROL_USER_VIEW,
+} from '@/features/management/constants/permissions'
 
 function RedirectToTransportOrder() {
   const { id } = useParams()
@@ -406,6 +420,54 @@ export function AppRoutes() {
           element={
             <ProtectedRoute requiredPermission="departments.index">
               <DepartmentsListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="management/exceptions"
+          element={
+            <ProtectedRoute requiredPermission={MANAGEMENT_EXCEPTIONS_VIEW}>
+              <ExceptionsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="management/workloads"
+          element={
+            <ProtectedRoute requiredPermission={MANAGEMENT_WORKLOADS_VIEW}>
+              <WorkloadsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="management/audit"
+          element={
+            <ProtectedRoute requiredPermission={MANAGEMENT_AUDIT_VIEW}>
+              <AuditPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="management/access-control/users/:id"
+          element={
+            <ProtectedRoute requiredPermission={MANAGEMENT_ACCESS_CONTROL_USER_VIEW}>
+              <AccessControlUserPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="management/access-control"
+          element={
+            <ProtectedRoute requiredPermission={MANAGEMENT_ACCESS_CONTROL_VIEW}>
+              <AccessControlPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="management"
+          element={
+            <ProtectedRoute requiredPermission={MANAGEMENT_DASHBOARD_VIEW}>
+              <CommandCenterPage />
             </ProtectedRoute>
           }
         />
@@ -1081,7 +1143,7 @@ export function AppRoutes() {
         <Route
           path="yards/dashboard"
           element={
-            <ProtectedRoute requiredPermission="yards.index">
+            <ProtectedRoute requiredAnyPermission={['yards.index', 'yard-entries.index']}>
               <YardDashboardPage />
             </ProtectedRoute>
           }

@@ -10,6 +10,10 @@ export interface Yard {
   name?: string
   city_id: number | null
   city?: City | null
+  location: string | null
+  capacity: number | null
+  /** Raw integer status from YardResource — prefer `is_active` in UI. */
+  status?: number | null
   is_active: boolean
   notes: string | null
   created_at: string
@@ -20,7 +24,9 @@ export interface CreateYardInput {
   code: string
   name_ar: string
   name_en?: string | null
-  city_id?: number | null
+  city_id: number
+  location?: string | null
+  capacity?: number | null
   is_active?: boolean
   notes?: string | null
 }
@@ -28,3 +34,7 @@ export interface CreateYardInput {
 export type UpdateYardInput = Partial<CreateYardInput>
 
 export type YardListParams = PaginationParams
+
+export function getYardDisplayName(yard: Pick<Yard, 'name' | 'name_ar' | 'code'>): string {
+  return yard.name || yard.name_ar || yard.code
+}

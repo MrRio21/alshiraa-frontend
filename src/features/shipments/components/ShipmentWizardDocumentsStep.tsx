@@ -115,12 +115,9 @@ export function ShipmentWizardDocumentsStep({
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-600">
-        هذه الخطوة اختيارية. يمكن إنشاء الشحنة دون رفع أي مستند. إذا اخترت رفع ملف فيجب تحديد نوع
-        المستند. الأنواع الإلزامية النهائية لم تُحدَّد بعد من Product.
       </p>
       <p className="text-xs text-slate-400">
-        الحد الأقصى لحجم الملف 20 ميجابايت حسب قاعدة Backend الحالية. استبدال مستند مرفوع يرفع الملف
-        الجديد أولاً ثم يحذف القديم بعد نجاح الرفع.
+        الحد الأقصى لحجم الملف 20 ميجابايت  
       </p>
 
       {!disabled && (

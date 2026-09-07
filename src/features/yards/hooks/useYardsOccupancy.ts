@@ -8,6 +8,7 @@ export interface YardOccupancy {
   yard: Yard
   slots: YardSlot[]
   emptyCount: number
+  occupiedCount: number
   totalCount: number
 }
 
@@ -31,6 +32,7 @@ export function useYardsOccupancy(yards: Yard[]) {
       yard,
       slots,
       emptyCount: slots.filter((s) => s.status === 'available').length,
+      occupiedCount: slots.filter((s) => s.status === 'occupied').length,
       totalCount: slots.length,
     }
   })
@@ -38,9 +40,10 @@ export function useYardsOccupancy(yards: Yard[]) {
   const totals = occupancy.reduce(
     (acc, o) => ({
       empty: acc.empty + o.emptyCount,
+      occupied: acc.occupied + o.occupiedCount,
       total: acc.total + o.totalCount,
     }),
-    { empty: 0, total: 0 }
+    { empty: 0, occupied: 0, total: 0 }
   )
 
   return { occupancy, totals, isLoading }

@@ -115,7 +115,9 @@ export const usersApi = {
   },
 
   remove: async (id: number): Promise<void> => {
-    await axiosInstance.delete(API_ROUTES.users.detail(id))
+    await axiosInstance.delete(API_ROUTES.users.detail(id), {
+      skipGlobalErrorHandler: true,
+    })
   },
 
   getRoles: async (id: number): Promise<RawUserAccessResponse> => {
@@ -125,7 +127,9 @@ export const usersApi = {
 
   /** PUT /users/:id/roles — replaces all assigned roles. Returns roles + effective permissions. */
   syncRoles: async (id: number, data: AssignRolesInput): Promise<RawUserAccessResponse> => {
-    const res = await axiosInstance.put<RawUserAccessResponse>(API_ROUTES.users.roles(id), data)
+    const res = await axiosInstance.put<RawUserAccessResponse>(API_ROUTES.users.roles(id), data, {
+      skipGlobalErrorHandler: true,
+    })
     return res.data
   },
 

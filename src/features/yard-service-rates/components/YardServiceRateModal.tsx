@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X, Loader2 } from 'lucide-react'
 import {
@@ -14,22 +14,24 @@ import type {
   CreateYardServiceRateInput,
   UpdateYardServiceRateInput,
 } from '../types/yardServiceRate.type'
-import { BILLING_UNIT_LABELS } from '../types/yardServiceRate.type'
+import { BILLING_UNIT_LABELS, getServiceRateName } from '../types/yardServiceRate.type'
+import { YardSelect } from '@/features/yards/components/YardSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 interface YardServiceRateModalProps {
-  yardId: number
+  yardId?: number
   rate?: YardServiceRate | null
+  mode?: 'create' | 'edit' | 'view'
   onClose: () => void
 }
 
 const billingUnits = Object.keys(BILLING_UNIT_LABELS) as YardBillingUnit[]
 
-function createDefaults(yardId: number): YardServiceRateFormInput {
+function createDefaults(yardId?: number): YardServiceRateFormInput {
   return {
-    yard_id: yardId,
+    yard_id: yardId ?? 0,
     service_code: '',
     service_name_ar: '',
     service_name_en: '',
@@ -67,8 +69,14 @@ function toPayload(data: YardServiceRateFormInput): CreateYardServiceRateInput {
 
 const toRequiredNum = (v: string) => (v === '' || Number.isNaN(Number(v)) ? 0 : Number(v))
 
-export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateModalProps) {
-  const isEdit = !!rate
+export function YardServiceRateModal({
+  yardId,
+  rate,
+  mode = 'create',
+  onClose,
+}: YardServiceRateModalProps) {
+  const isView = mode === 'view'
+  const isEdit = mode === 'edit' && !!rate
   const { mutate: createRate, isPending: isCreating } = useCreateYardServiceRate()
   const { mutate: updateRate, isPending: isUpdating } = useUpdateYardServiceRate()
   const isPending = isCreating || isUpdating
@@ -77,6 +85,7 @@ export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateM
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<YardServiceRateFormInput>({
     resolver: zodResolver(yardServiceRateSchema),
@@ -92,7 +101,8 @@ export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateM
   }, [rate, yardId, reset])
 
   const onSubmit = (data: YardServiceRateFormInput) => {
-    const payload = toPayload({ ...data, yard_id: yardId })
+    if (isView) return
+    const payload = toPayload({ ...data, yard_id: yardId ?? data.yard_id })
     if (isEdit && rate) {
       updateRate(
         { id: rate.id, data: payload as UpdateYardServiceRateInput },
@@ -108,25 +118,47 @@ export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateM
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 animate-slide-up">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-base">
-            {isEdit ? 'تعديل خدمة تسعير' : 'إضافة خدمة تسعير جديدة'}
+            {isView
+              ? `تفاصيل: ${rate ? getServiceRateName(rate) : 'خدمة'}`
+              : isEdit
+                ? 'تعديل سعر خدمة'
+                : 'إضافة سعر خدمة'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
-          <input type="hidden" {...register('yard_id', { valueAsNumber: true })} value={yardId} />
+          <div className="space-y-2">
+            <Label>
+              الساحة <span className="text-red-500">*</span>
+            </Label>
+            <Controller
+              name="yard_id"
+              control={control}
+              render={({ field }) => (
+                <YardSelect
+                  value={field.value || null}
+                  onChange={(id) => field.onChange(id ?? 0)}
+                  allowEmpty
+                  disabled={isView || !!yardId}
+                  activeOnly={false}
+                />
+              )}
+            />
+            {errors.yard_id && <p className="text-sm text-red-500">{errors.yard_id.message}</p>}
+          </div>
 
           <div className="space-y-2">
             <Label>
-              كود الخدمة (service_code) <span className="text-red-500">*</span>
+              رمز الخدمة <span className="text-red-500">*</span>
             </Label>
-            <Input {...register('service_code')} placeholder="daily_storage" dir="ltr" />
+            <Input {...register('service_code')} placeholder="daily_storage" dir="ltr" disabled={isView} />
             {errors.service_code && (
               <p className="text-sm text-red-500">{errors.service_code.message}</p>
             )}
@@ -134,17 +166,17 @@ export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateM
 
           <div className="space-y-2">
             <Label>
-              اسم الخدمة (عربي) <span className="text-red-500">*</span>
+              اسم الخدمة بالعربية <span className="text-red-500">*</span>
             </Label>
-            <Input {...register('service_name_ar')} placeholder="رسوم التخزين اليومي" />
+            <Input {...register('service_name_ar')} placeholder="تخزين يومي" disabled={isView} />
             {errors.service_name_ar && (
               <p className="text-sm text-red-500">{errors.service_name_ar.message}</p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label>اسم الخدمة (إنجليزي)</Label>
-            <Input {...register('service_name_en')} placeholder="Daily Storage" dir="ltr" />
+            <Label>اسم الخدمة بالإنجليزية</Label>
+            <Input {...register('service_name_en')} placeholder="Daily Storage" dir="ltr" disabled={isView} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -157,7 +189,7 @@ export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateM
                 step="0.01"
                 min={0}
                 {...register('rate', { setValueAs: toRequiredNum })}
-                placeholder="0.00"
+                disabled={isView}
               />
               {errors.rate && <p className="text-sm text-red-500">{errors.rate.message}</p>}
             </div>
@@ -166,6 +198,7 @@ export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateM
               <select
                 {...register('billing_unit')}
                 className="w-full border rounded-md px-3 py-2 text-sm bg-background h-9"
+                disabled={isView}
               >
                 {billingUnits.map((unit) => (
                   <option key={unit} value={unit}>
@@ -177,18 +210,20 @@ export function YardServiceRateModal({ yardId, rate, onClose }: YardServiceRateM
           </div>
 
           <label className="flex items-center gap-2 text-sm cursor-pointer pt-1">
-            <input type="checkbox" {...register('is_active')} className="rounded" />
+            <input type="checkbox" {...register('is_active')} className="rounded" disabled={isView} />
             <span>الخدمة نشطة</span>
           </label>
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              إلغاء
+              {isView ? 'إغلاق' : 'إلغاء'}
             </Button>
-            <Button type="submit" disabled={isPending} className="min-w-[120px]">
-              {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-              {isEdit ? 'حفظ التعديلات' : 'إضافة الخدمة'}
-            </Button>
+            {!isView && (
+              <Button type="submit" disabled={isPending} className="min-w-[120px]">
+                {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
+                {isEdit ? 'حفظ التعديلات' : 'إضافة الخدمة'}
+              </Button>
+            )}
           </div>
         </form>
       </div>

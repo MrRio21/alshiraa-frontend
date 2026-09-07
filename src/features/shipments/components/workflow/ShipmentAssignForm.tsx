@@ -17,9 +17,10 @@ import type { Shipment } from '../../types/shipment.type'
 
 interface Props {
   shipment: Shipment
+  compact?: boolean
 }
 
-export function ShipmentAssignForm({ shipment }: Props) {
+export function ShipmentAssignForm({ shipment, compact = false }: Props) {
   const [userId, setUserId] = useState<number | null>(null)
   const [assignmentType, setAssignmentType] = useState<AssignmentType>('manual')
   const { mutate: assign, isPending } = useAssignShipment(shipment.id)
@@ -49,8 +50,8 @@ export function ShipmentAssignForm({ shipment }: Props) {
   }
 
   return (
-    <div className="space-y-3">
-      <h3 className="text-sm font-medium text-slate-700">تعيين / إعادة تعيين</h3>
+    <div className={compact ? 'space-y-2' : 'space-y-3'}>
+      {compact ? null : <h3 className="text-sm font-medium text-slate-700">تعيين / إعادة تعيين</h3>}
       {departmentCode === OPERATION_DEPARTMENT_CODE ? (
         <p className="text-xs text-slate-500">
           عيّن موظفاً من قسم التشغيل ليصبح المسؤول الحالي عن المعاملة.
@@ -61,7 +62,7 @@ export function ShipmentAssignForm({ shipment }: Props) {
           في مرحلة الإدخال يجب أن يكون المعيّن موظفاً مؤهلاً في قسم الإدخال.
         </p>
       ) : null}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-2 ${compact ? 'sm:grid-cols-[1fr_8.5rem_auto]' : 'md:grid-cols-2'}`}>
         <div>
           <Label>الموظف</Label>
           <EmployeeUserSelect
@@ -86,16 +87,31 @@ export function ShipmentAssignForm({ shipment }: Props) {
             ))}
           </select>
         </div>
+        {compact ? (
+          <div className="flex items-end">
+            <Button
+              type="button"
+              className="btn-primary btn-sm w-full"
+              disabled={!userId || isPending}
+              onClick={handleAssign}
+            >
+              {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />}
+              تعيين
+            </Button>
+          </div>
+        ) : null}
       </div>
-      <Button
-        type="button"
-        className="btn-primary"
-        disabled={!userId || isPending}
-        onClick={handleAssign}
-      >
-        {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-        تعيين
-      </Button>
+      {compact ? null : (
+        <Button
+          type="button"
+          className="btn-primary"
+          disabled={!userId || isPending}
+          onClick={handleAssign}
+        >
+          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+          تعيين
+        </Button>
+      )}
     </div>
   )
 }

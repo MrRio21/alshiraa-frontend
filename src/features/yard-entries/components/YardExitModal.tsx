@@ -6,6 +6,9 @@ import { yardExitSchema, type YardExitFormInput } from '../schemas/yardExit.sche
 import { useCreateYardExit } from '../hooks/useCreateYardExit'
 import { useUpdateYardExit } from '../hooks/useUpdateYardExit'
 import type { YardExit, CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
+import type { YardEntry } from '../types/yardEntry.type'
+import { getEntryCargoLabel, getEntrySlot, getEntryYardName } from '../types/yardEntry.type'
+import { emptyToNull, formatYardDateTime, formatYardStayDuration, toDateTimeLocalValue } from '../utils/yardStay'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,33 +16,37 @@ import { Label } from '@/components/ui/label'
 interface YardExitModalProps {
   entryId: number
   yardId?: number
+  entry?: YardEntry | null
   existingExit?: YardExit | null
   onClose: () => void
 }
 
 const CREATE_DEFAULTS: YardExitFormInput = {
   condition_on_exit: '',
-  services_amount: 0,
-  storage_amount: 0,
+  inspection_notes: '',
+  services_amount: null,
+  storage_amount: null,
 }
 
 function toFormValues(exit: YardExit): YardExitFormInput {
   return {
-    exited_at: exit.exited_at?.slice(0, 16),
+    exited_at: toDateTimeLocalValue(exit.exited_at),
     free_days_used: exit.free_days_used,
     storage_amount: exit.storage_amount,
     services_amount: exit.services_amount,
+    handling_fees: exit.handling_fees,
+    extra_fees: exit.extra_fees,
     condition_on_exit: exit.condition_on_exit ?? '',
-    released_to_name: exit.released_to_name ?? '',
-    released_to_phone: exit.released_to_phone ?? '',
+    inspection_notes: exit.inspection_notes ?? '',
+    released_to_name: exit.released_to_name || exit.receiver_name || '',
+    released_to_phone: exit.released_to_phone || exit.receiver_phone || '',
     notes: exit.notes ?? '',
   }
 }
 
 const toOptionalNum = (v: string) => (v === '' || v === null ? null : Number(v))
-const toRequiredNum = (v: string) => (v === '' || Number.isNaN(Number(v)) ? 0 : Number(v))
 
-export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardExitModalProps) {
+export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }: YardExitModalProps) {
   const isEdit = !!existingExit
   const { mutate: createExit, isPending: isCreating } = useCreateYardExit(entryId, yardId)
   const { mutate: updateExit, isPending: isUpdating } = useUpdateYardExit(entryId)
@@ -64,17 +71,20 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
   }, [existingExit, reset])
 
   const onSubmit = (data: YardExitFormInput) => {
-    const clean = (v: string | null | undefined) => v || null
-
     const payload: CreateYardExitInput = {
       exited_at: data.exited_at || undefined,
       free_days_used: data.free_days_used ?? null,
       storage_amount: data.storage_amount ?? null,
       services_amount: data.services_amount ?? null,
-      condition_on_exit: clean(data.condition_on_exit),
-      released_to_name: clean(data.released_to_name),
-      released_to_phone: clean(data.released_to_phone),
-      notes: clean(data.notes),
+      handling_fees: data.handling_fees ?? null,
+      extra_fees: data.extra_fees ?? null,
+      condition_on_exit: emptyToNull(data.condition_on_exit),
+      inspection_notes: emptyToNull(data.inspection_notes),
+      released_to_name: emptyToNull(data.released_to_name),
+      released_to_phone: emptyToNull(data.released_to_phone),
+      receiver_name: emptyToNull(data.released_to_name),
+      receiver_phone: emptyToNull(data.released_to_phone),
+      notes: emptyToNull(data.notes),
     }
 
     if (isEdit) {
@@ -84,14 +94,16 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
     }
   }
 
+  const slot = entry ? getEntrySlot(entry) : undefined
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" dir="rtl">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 animate-slide-up max-h-[90vh] overflow-y-auto">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-xl mx-4 animate-slide-up max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white">
           <div className="flex items-center gap-2">
             <LogOut className="h-5 w-5 text-navy-700" />
             <h2 className="font-semibold text-slate-800 text-base">
-              {isEdit ? 'تعديل بيانات الخروج' : 'تسجيل خروج (Check-out)'}
+              {isEdit ? 'تعديل بيانات الخروج' : 'تسجيل خروج من الساحة'}
             </h2>
           </div>
           <button
@@ -104,9 +116,23 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+          {entry && (
+            <div className="rounded-lg bg-slate-50 border border-slate-100 p-4 text-sm space-y-1.5">
+              <p className="font-medium text-slate-800">سياق السجل قبل الخروج</p>
+              <p>الساحة: {getEntryYardName(entry)}</p>
+              <p>
+                رقم الدخول: <span dir="ltr">{entry.entry_number}</span>
+              </p>
+              <p>وقت الدخول: {formatYardDateTime(entry.entered_at)}</p>
+              <p>المدة الحالية: {formatYardStayDuration(entry.entered_at)}</p>
+              <p>الحاوية / الحمولة: {getEntryCargoLabel(entry)}</p>
+              <p>الموقع: {slot?.slot_code ?? '—'}</p>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>تاريخ الخروج</Label>
+              <Label>وقت الخروج</Label>
               <Input type="datetime-local" {...register('exited_at')} dir="ltr" />
             </div>
             <div className="space-y-2">
@@ -115,7 +141,7 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
                 type="number"
                 min={0}
                 {...register('free_days_used', { setValueAs: toOptionalNum })}
-                placeholder="تلقائي"
+                placeholder="يحسبه النظام إن تُرك فارغاً"
               />
               {errors.free_days_used && (
                 <p className="text-sm text-red-500">{errors.free_days_used.message}</p>
@@ -130,8 +156,8 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
                 type="number"
                 step="0.01"
                 min={0}
-                {...register('storage_amount', { setValueAs: toRequiredNum })}
-                placeholder="0.00"
+                {...register('storage_amount', { setValueAs: toOptionalNum })}
+                placeholder="يحسبه النظام إن تُرك فارغاً"
               />
             </div>
             <div className="space-y-2">
@@ -140,25 +166,33 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
                 type="number"
                 step="0.01"
                 min={0}
-                {...register('services_amount', { setValueAs: toRequiredNum })}
-                placeholder="0.00"
+                {...register('services_amount', { setValueAs: toOptionalNum })}
+                placeholder="يحسبه النظام إن تُرك فارغاً"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>حالة البضاعة عند الخروج</Label>
+            <Label>حالة الحمولة عند الخروج</Label>
             <Input {...register('condition_on_exit')} placeholder="سليم / تالف..." />
+          </div>
+          <div className="space-y-2">
+            <Label>ملاحظات المعاينة عند الخروج</Label>
+            <textarea
+              {...register('inspection_notes')}
+              rows={2}
+              className="w-full border rounded-md px-3 py-2 text-sm resize-none"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>اسم المستلِم</Label>
-              <Input {...register('released_to_name')} placeholder="اسم المستلِم" />
+              <Label>اسم المستلم</Label>
+              <Input {...register('released_to_name')} />
             </div>
             <div className="space-y-2">
-              <Label>رقم هاتف المستلِم</Label>
-              <Input {...register('released_to_phone')} placeholder="05xxxxxxxx" dir="ltr" />
+              <Label>هاتف المستلم</Label>
+              <Input {...register('released_to_phone')} dir="ltr" />
             </div>
           </div>
 
@@ -168,9 +202,12 @@ export function YardExitModal({ entryId, yardId, existingExit, onClose }: YardEx
               {...register('notes')}
               rows={2}
               className="w-full border rounded-md px-3 py-2 text-sm resize-none"
-              placeholder="ملاحظات إضافية..."
             />
           </div>
+
+          <p className="text-xs text-slate-400">
+            القيم النهائية لأيام التخزين والمبالغ تأتي من استجابة النظام بعد الحفظ.
+          </p>
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <Button type="button" variant="outline" onClick={onClose}>

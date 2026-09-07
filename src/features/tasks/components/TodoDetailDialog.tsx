@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Pencil, Trash2 } from 'lucide-react'
+import { AlertTriangle, Pencil, Trash2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -17,9 +17,11 @@ import {
   canDeleteTodo,
   canEditTodo,
   formatTodoDate,
+  formatTodoOverdueLabel,
   getTodoStatusLabel,
   getTodoStatusVariant,
   isPublicTodo,
+  isTodoOverdueMoreThanOneDay,
   TODO_PERMISSIONS,
 } from '../constants/todo.constants'
 import { useUpdateTodo } from '../hooks/useTodos'
@@ -51,6 +53,8 @@ export function TodoDetailDialog({
   const canEdit = canEditTodo(user, todo)
   const canDelete = canDeleteTodo(user, todo)
   const canChangeStatus = canChangeTodoStatus(user, todo)
+  const overdue = isTodoOverdueMoreThanOneDay(todo)
+  const overdueLabel = formatTodoOverdueLabel(todo)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -61,6 +65,13 @@ export function TodoDetailDialog({
             {isPublicTodo(todo) ? 'مهمة عامة مستقلة' : 'مهمة مرتبطة بشحنة'}
           </DialogDescription>
         </DialogHeader>
+
+        {overdue && overdueLabel ? (
+          <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            {overdueLabel} — الاستحقاق {formatTodoDate(todo.due_at)}
+          </div>
+        ) : null}
 
         <div className="space-y-3 text-sm">
           <DetailRow

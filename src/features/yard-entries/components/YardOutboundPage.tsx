@@ -6,7 +6,6 @@ import {
   Printer,
   LogOut,
   Package,
-  AlertTriangle,
   X,
 } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
@@ -15,11 +14,8 @@ import { getPaginatedItems } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePrintReceiptStore } from '@/store/printReceiptStore'
-import { useYardServiceRates } from '@/features/yard-service-rates/hooks/useYardServiceRates'
-import { SERVICE_CODE } from '@/features/yard-service-rates/types/yardServiceRate.type'
 import {
   groupEntriesByBatch,
-  estimateDaysSince,
   entrySlotLabel,
   type EntryBatchGroup,
 } from '../utils/groupEntriesByBatch'
@@ -39,12 +35,6 @@ export function YardOutboundPage() {
     sort_dir: 'desc',
   })
   const entries = getPaginatedItems(data)
-
-  const { data: ratesData } = useYardServiceRates({ per_page: 200 })
-  const rates = getPaginatedItems(ratesData)
-  const dailyStorageRate = rates.find((r) => r.service_code === SERVICE_CODE.DAILY_STORAGE)
-  const handlingRate = rates.find((r) => r.service_code === SERVICE_CODE.HANDLING)
-  const wrappingRate = rates.find((r) => r.service_code === SERVICE_CODE.WRAPPING)
 
   const allGroups = useMemo(() => groupEntriesByBatch(entries), [entries])
 
@@ -81,21 +71,6 @@ export function YardOutboundPage() {
   const selectedEntries = Array.from(selectedIds)
     .map((id) => entryById.get(id))
     .filter((e): e is NonNullable<typeof e> => !!e)
-
-  const preview = selectedEntries.reduce(
-    (acc, entry) => {
-      const days = estimateDaysSince(entry.entered_at)
-      const dailyRate = dailyStorageRate?.rate ?? 0
-      const storage = days * dailyRate
-      const services = (handlingRate?.rate ?? 0) + (wrappingRate?.rate ?? 0)
-      return {
-        storage: acc.storage + storage,
-        services: acc.services + services,
-        total: acc.total + storage + services,
-      }
-    },
-    { storage: 0, services: 0, total: 0 }
-  )
 
   const handleExitDone = ({ succeededIds }: { succeededIds: number[]; failedIds: number[] }) => {
     setSelectedIds((prev) => {
@@ -143,9 +118,9 @@ export function YardOutboundPage() {
             <ChevronLeft className="h-4 w-4" />
             <span>تسجيل الخروج</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">تسجيل الخروج (Check-out)</h1>
+          <h1 className="text-xl font-bold text-slate-800">تسجيل الخروج من الساحة</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            كل عملية خروج تتم على مستوى سجل واحد
+            يُفضَّل تنفيذ الخروج من سجل الدخول نفسه. هذه الشاشة اختيارية للمجموعات.
           </p>
         </div>
       </div>
@@ -164,8 +139,8 @@ export function YardOutboundPage() {
 
       <Tabs defaultValue="active">
         <TabsList>
-          <TabsTrigger value="active">الشحنات النشطة ({activeGroups.length})</TabsTrigger>
-          <TabsTrigger value="archive">الأرشيف — مكتملة ({archiveGroups.length})</TabsTrigger>
+          <TabsTrigger value="active">داخل الساحة ({activeGroups.length})</TabsTrigger>
+          <TabsTrigger value="archive">خرجت ({archiveGroups.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="active">
@@ -175,7 +150,7 @@ export function YardOutboundPage() {
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
             onPrint={handlePrintBatch}
-            emptyMessage="لا توجد شحنات نشطة حاليًا"
+            emptyMessage="لا توجد سجلات داخل الساحة حالياً"
           />
         </TabsContent>
 
@@ -186,7 +161,7 @@ export function YardOutboundPage() {
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
             onPrint={handlePrintBatch}
-            emptyMessage="لا توجد شحنات مكتملة بعد"
+            emptyMessage="لا توجد سجلات خرجت بعد"
           />
         </TabsContent>
       </Tabs>
@@ -196,19 +171,8 @@ export function YardOutboundPage() {
           <div className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between gap-4 flex-wrap mr-64">
             <div className="flex items-center gap-4 text-sm flex-wrap">
               <span className="font-semibold text-slate-800">{selectedIds.size} سجل محدد</span>
-              <span className="text-slate-400">|</span>
-              <span className="text-slate-500">
-                تقديري — تخزين: {preview.storage.toLocaleString('ar-SA')} ر.س
-              </span>
-              <span className="text-slate-500">
-                خدمات: {preview.services.toLocaleString('ar-SA')} ر.س
-              </span>
-              <span className="font-bold text-navy-700">
-                الإجمالي التقديري: {preview.total.toLocaleString('ar-SA')} ر.س
-              </span>
-              <span className="text-xs text-amber-600 flex items-center gap-1">
-                <AlertTriangle className="h-3.5 w-3.5" />
-                تقديري — القيم الفعلية تأتي من استجابة الباك بعد كل عملية خروج
+              <span className="text-xs text-slate-500">
+                المبالغ النهائية تظهر من استجابة النظام بعد كل عملية خروج
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -228,7 +192,7 @@ export function YardOutboundPage() {
       {exitModalOpen && selectedEntries.length > 0 && (
         <YardOutboundExitModal
           entries={selectedEntries}
-          defaultServicesAmount={(handlingRate?.rate ?? 0) + (wrappingRate?.rate ?? 0)}
+          defaultServicesAmount={0}
           onClose={() => setExitModalOpen(false)}
           onDone={handleExitDone}
         />

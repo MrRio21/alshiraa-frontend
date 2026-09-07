@@ -69,7 +69,11 @@ export function ShipmentWizardReviewStep({
   documents,
 }: ShipmentWizardReviewStepProps) {
   const containers = getValidContainers(values.containers)
-  const showContainers = usesContainers(values.cargo_form)
+  const containerApplicable =
+    usesContainers(values.cargo_form) &&
+    values.shipment_mode !== 'air' &&
+    values.cargo_form !== 'bulk'
+  const showContainers = containerApplicable && containers.length > 0
 
   return (
     <div className="space-y-4">
@@ -113,7 +117,9 @@ export function ShipmentWizardReviewStep({
           { label: 'الوزن الإجمالي', value: formatQty(values.gross_weight) },
           { label: 'الوزن الصافي', value: formatQty(values.net_weight) },
           { label: 'الحجم (CBM)', value: formatQty(values.volume_cbm) },
-          { label: 'عدد الحاويات', value: display(values.containers_count) },
+          ...(containerApplicable
+            ? [{ label: 'عدد الحاويات', value: display(values.containers_count) }]
+            : []),
           { label: 'عدد الطرود', value: display(values.packages_count) },
         ]}
       />

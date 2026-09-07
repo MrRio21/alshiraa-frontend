@@ -165,6 +165,9 @@ export function getErrorMessage(error: unknown, fallback = 'حدث خطأ غير
     return fallback
   }
   const message = error.response?.data?.message ?? error.message
+  if (message === 'Network Error' || error.code === 'ERR_NETWORK') {
+    return 'تعذر الاتصال بالخادم. تأكد أن Laravel Herd يعمل ثم أعد المحاولة.'
+  }
   if (!message || looksLikeSqlDump(message)) return fallback
   return message
 }

@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Search, Eye, Trash2, ClipboardList } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Plus, Search, Eye, Trash2, ClipboardList, LogOut } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { useYardEntries, useDeleteYardEntry } from '../hooks/useYardEntries'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
@@ -8,40 +8,69 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
-import { getEntrySlot } from '../types/yardEntry.type'
+import { YardSelect } from '@/features/yards/components/YardSelect'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { formatYardDateTime, formatYardStayDuration } from '../utils/yardStay'
 import {
   ENTRY_TYPE_LABELS,
   ENTRY_STATUS_LABELS,
   ENTRY_STATUS_COLORS,
   ENTRY_TYPES,
-  ENTRY_STATUSES,
+  getEntrySlot,
+  getEntryYardName,
+  getEntryCargoLabel,
   type YardEntryStatus,
   type YardEntryType,
 } from '../types/yardEntry.type'
 
 const selectClassName = 'border rounded-md px-3 py-2 text-sm bg-background h-9'
 
+type ListTab = 'active' | 'exited' | 'all'
+
 export function YardEntriesListPage() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialTab = (searchParams.get('tab') as ListTab) || 'active'
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [tab, setTab] = useState<ListTab>(
+    initialTab === 'exited' || initialTab === 'all' || initialTab === 'active' ? initialTab : 'active'
+  )
   const [statusFilter, setStatusFilter] = useState<string>('')
   const [typeFilter, setTypeFilter] = useState<string>('')
+  const [yardId, setYardId] = useState<number | null>(null)
+  const [clientId, setClientId] = useState<number | null>(null)
+
+  const statusParam = useMemo(() => {
+    if (tab === 'active') return 'active'
+    if (tab === 'exited') return 'exited'
+    return statusFilter || undefined
+  }, [tab, statusFilter])
 
   const { data, isLoading, error } = useYardEntries({
     page,
-    per_page: 10,
+    per_page: 12,
     search: search || undefined,
-    status: statusFilter !== '' ? (statusFilter as YardEntryStatus) : undefined,
+    status: statusParam as YardEntryStatus | undefined,
     entry_type: typeFilter !== '' ? (typeFilter as YardEntryType) : undefined,
+    yard_id: yardId ?? undefined,
+    client_id: clientId ?? undefined,
+    sort_by: 'entered_at',
+    sort_dir: 'desc',
   })
   const { mutate: deleteEntry } = useDeleteYardEntry()
 
   const entries = getPaginatedItems(data)
   const total = getTotalCount(data)
 
+  const handleTab = (next: ListTab) => {
+    setTab(next)
+    setPage(1)
+    setSearchParams(next === 'active' ? {} : { tab: next })
+  }
+
   const handleDelete = (id: number, ref: string) => {
-    if (confirm(`هل أنت متأكد من حذف السجل "${ref}"؟`)) {
+    if (confirm(`هل أنت متأكد من حذف سجل الدخول "${ref}"؟`)) {
       deleteEntry({ id })
     }
   }
@@ -55,12 +84,18 @@ export function YardEntriesListPage() {
     )
   }
 
+  const tabs: { id: ListTab; label: string }[] = [
+    { id: 'active', label: 'داخل الساحة' },
+    { id: 'exited', label: 'خرجت' },
+    { id: 'all', label: 'الكل' },
+  ]
+
   return (
     <div className="space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">سجلات الدخول</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة عمليات الدخول والخروج — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">سجلات الدخول والخروج</h1>
+          <p className="text-slate-500 text-sm mt-0.5">الحركة التشغيلية للساحات — {total} سجل</p>
         </div>
         <div className="flex items-center gap-2">
           <Can permission="yard-entries.store">
@@ -73,34 +108,39 @@ export function YardEntriesListPage() {
               </button>
             </Link>
           </Can>
-          <Can permission="yard-exits.store">
-            <Link to="/yards/outbound">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50"
-              >
-                تسجيل خروج
-              </button>
-            </Link>
-          </Can>
           <Can permission="yard-entries.store">
             <Link to="/yard-entries/new">
               <button type="button" className="btn-primary">
                 <Plus className="w-4 h-4" />
-                تسجيل دخول جديد
+                تسجيل دخول
               </button>
             </Link>
           </Can>
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => handleTab(item.id)}
+            className={`px-3 py-1.5 text-sm rounded-md ${
+              tab === item.id ? 'bg-navy-700 text-white' : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <div className="card px-4 py-3">
         <div className="flex flex-wrap gap-3">
-          <div className="relative flex-1 min-w-48">
+          <div className="relative flex-1 min-w-52">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               className="input pr-9 h-9 text-sm"
-              placeholder="البحث برقم السجل..."
+              placeholder="البحث برقم الدخول أو المرجع أو وصف الحمولة..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
@@ -108,21 +148,47 @@ export function YardEntriesListPage() {
               }}
             />
           </div>
-          <select
-            className={selectClassName}
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value)
+          <YardSelect
+            value={yardId}
+            onChange={(id) => {
+              setYardId(id)
               setPage(1)
             }}
-          >
-            <option value="">كل الحالات</option>
-            {ENTRY_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {ENTRY_STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
+            allowEmpty
+            emptyLabel="كل الساحات"
+            activeOnly={false}
+            className={selectClassName}
+          />
+          <ClientSelect
+            value={clientId}
+            onChange={(id) => {
+              setClientId(id)
+              setPage(1)
+            }}
+            allowEmpty
+            emptyLabel="كل العملاء"
+            activeOnly={false}
+            className={selectClassName}
+          />
+          {tab === 'all' && (
+            <select
+              className={selectClassName}
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">كل الحالات</option>
+              {(['active', 'reserved', 'exited', 'cancelled'] as YardEntryStatus[]).map(
+                (status) => (
+                  <option key={status} value={status}>
+                    {ENTRY_STATUS_LABELS[status]}
+                  </option>
+                )
+              )}
+            </select>
+          )}
           <select
             className={selectClassName}
             value={typeFilter}
@@ -146,52 +212,64 @@ export function YardEntriesListPage() {
           <table className="w-full" dir="rtl">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell w-16">#</th>
-                <th className="table-header-cell">رقم السجل</th>
-                <th className="table-header-cell">النوع</th>
-                <th className="table-header-cell">الموقع</th>
+                <th className="table-header-cell">رقم الدخول</th>
+                <th className="table-header-cell">الساحة</th>
+                <th className="table-header-cell">الحاوية / الحمولة</th>
+                <th className="table-header-cell">الشحنة</th>
                 <th className="table-header-cell">العميل</th>
-                <th className="table-header-cell">تاريخ الدخول</th>
+                <th className="table-header-cell">وقت الدخول</th>
+                <th className="table-header-cell">الموقع</th>
+                <th className="table-header-cell">المدة</th>
                 <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-24">الإجراءات</th>
+                <th className="table-header-cell w-28">الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={8} />
+                <TableSkeleton rows={8} cols={10} />
               ) : entries.length === 0 ? (
                 <EmptyState
-                  title="لا توجد سجلات دخول"
+                  title="لا توجد سجلات"
                   description="سجّل أول عملية دخول للبدء"
                   icon={ClipboardList}
-                  colSpan={8}
+                  colSpan={10}
                   action={{
-                    label: 'تسجيل دخول جديد',
+                    label: 'تسجيل دخول',
                     onClick: () => navigate('/yard-entries/new'),
                   }}
                 />
               ) : (
                 entries.map((entry) => (
                   <tr key={entry.id} className="table-row">
-                    <td className="table-cell font-mono text-sm text-slate-500">{entry.id}</td>
                     <td className="table-cell font-mono font-medium" dir="ltr">
                       {entry.entry_number}
                     </td>
-                    <td className="table-cell text-slate-600">
-                      {ENTRY_TYPE_LABELS[entry.entry_type as YardEntryType]}
-                    </td>
-                    <td className="table-cell font-mono text-sm text-slate-600" dir="ltr">
-                      {getEntrySlot(entry)?.slot_code ?? `#${entry.yard_slot_id}`}
+                    <td className="table-cell text-slate-600">{getEntryYardName(entry)}</td>
+                    <td className="table-cell text-slate-600 max-w-[160px] truncate">
+                      {getEntryCargoLabel(entry)}
                     </td>
                     <td className="table-cell text-slate-600">
-                      {entry.client?.name_ar ?? entry.client?.name ?? `#${entry.client_id}`}
+                      {entry.shipment?.shipment_number ||
+                        entry.shipment?.transaction_number ||
+                        (entry.shipment_id ? `#${entry.shipment_id}` : '—')}
+                    </td>
+                    <td className="table-cell text-slate-600">
+                      {entry.client?.name_ar ?? entry.client?.name ?? '—'}
                     </td>
                     <td className="table-cell text-sm text-slate-600" dir="ltr">
-                      {new Date(entry.entered_at).toLocaleDateString('ar-SA')}
+                      {formatYardDateTime(entry.entered_at)}
+                    </td>
+                    <td className="table-cell font-mono text-sm text-slate-600" dir="ltr">
+                      {getEntrySlot(entry)?.slot_code ?? '—'}
+                    </td>
+                    <td className="table-cell text-sm text-slate-600">
+                      {formatYardStayDuration(entry.entered_at, entry.exit?.exited_at)}
                     </td>
                     <td className="table-cell">
                       <span
-                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${ENTRY_STATUS_COLORS[entry.status as YardEntryStatus]}`}
+                        className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                          ENTRY_STATUS_COLORS[entry.status as YardEntryStatus]
+                        }`}
                       >
                         {ENTRY_STATUS_LABELS[entry.status as YardEntryStatus]}
                       </span>
@@ -209,6 +287,19 @@ export function YardEntriesListPage() {
                             </button>
                           </Link>
                         </Can>
+                        {entry.status === 'active' && (
+                          <Can permission="yard-exits.store">
+                            <Link to={`/yard-entries/${entry.id}`}>
+                              <button
+                                type="button"
+                                className="p-1.5 text-amber-700 hover:bg-amber-50 rounded-md transition-colors"
+                                title="تسجيل خروج"
+                              >
+                                <LogOut className="h-4 w-4" />
+                              </button>
+                            </Link>
+                          </Can>
+                        )}
                         <Can permission="yard-entries.destroy">
                           <button
                             type="button"

@@ -4,9 +4,9 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { Shipment } from '../types/shipment.type'
 import { ColoredBadge } from '../components/ColoredBadge'
 import { DeliveryOrderInvoiceCell } from '../components/representative/DeliveryOrderInvoiceCell'
+import { ContainerReturnEirField } from '../components/representative/ContainerReturnEirField'
 import { SHIPMENT_MODE_COLORS, SHIPMENT_MODE_LABELS, STAGE_COLORS, STAGE_LABELS } from '../utils/shipmentLabels'
 import {
-  hasContainerReturnEmail,
   representativeDoStatusLabel,
   representativeDoSummary,
   shipmentArrivalPortName,
@@ -96,6 +96,13 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
         ),
       },
       {
+        id: 'do_invoice',
+        header: 'فاتورة الإذن',
+        cell: ({ row }) => (
+          <DeliveryOrderInvoiceCell shipment={row.original} canAttach={canAttachInvoice} />
+        ),
+      },
+      {
         id: 'do_status',
         header: 'حالة الإذن',
         cell: ({ row }) => {
@@ -112,26 +119,14 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
         },
       },
       {
-        id: 'container_return_email',
-        header: 'إيميل رجوع الحاويات',
-        cell: ({ row }) => {
-          const present = hasContainerReturnEmail(representativeDoSummary(row.original).email)
-          return (
-            <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                present ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
-              }`}
-            >
-              {present ? 'موجود' : 'غير موجود'}
-            </span>
-          )
-        },
-      },
-      {
-        id: 'do_invoice',
-        header: 'فاتورة الإذن',
+        id: 'container_return_eir',
+        header: 'صورة رجوع الحاويات',
         cell: ({ row }) => (
-          <DeliveryOrderInvoiceCell shipment={row.original} canAttach={canAttachInvoice} />
+          <ContainerReturnEirField
+            shipmentId={row.original.id}
+            canAttach={canAttachInvoice}
+            compact
+          />
         ),
       },
       {

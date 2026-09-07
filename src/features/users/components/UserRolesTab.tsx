@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, ShieldCheck, ShieldAlert, Info } from 'lucide-react'
 import { useRoles } from '@/features/roles/hooks/useRoles'
@@ -9,6 +9,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
+import {
+  getRoleSelfAssignmentState,
+  hasNewlyAssignedSelfPromotionRoles,
+} from '../utils/privilegedUserProtection'
 import type { UserAccess } from '../types/user.types'
 
 interface UserRolesTabProps {
@@ -19,7 +23,10 @@ interface UserRolesTabProps {
 export function UserRolesTab({ userId, access }: UserRolesTabProps) {
   const navigate = useNavigate()
   const hasPermission = useAuthStore((s) => s.hasPermission)
+  const currentUserId = useAuthStore((s) => s.user?.id)
   const canSync = hasPermission('user-roles.sync-roles')
+  const isEditingSelf = currentUserId === userId
+  const existingOwnedRoles = useMemo(() => access.roles.map((role) => role.name), [access.roles])
 
   const { data: rolesData, isLoading: isLoadingRoles } = useRoles({ per_page: 200 })
   const { mutate: syncRoles, isPending } = useSyncUserRoles()
@@ -28,10 +35,18 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
   const [selected, setSelected] = useState<string[]>(() => access.roles.map((role) => role.name))
 
   const toggle = (name: string) => {
-    setSelected((prev) => (prev.includes(name) ? prev.filter((r) => r !== name) : [...prev, name]))
+    const assignment = getRoleSelfAssignmentState(name, existingOwnedRoles, isEditingSelf)
+    setSelected((prev) => {
+      if (prev.includes(name)) return prev.filter((r) => r !== name)
+      if (!assignment.canSelect) return prev
+      return [...prev, name]
+    })
   }
 
   const handleSave = () => {
+    if (hasNewlyAssignedSelfPromotionRoles(selected, existingOwnedRoles, isEditingSelf)) {
+      return
+    }
     const message =
       selected.length === 0
         ? 'لم يتم تحديد أي دور — سيتم إزالة جميع الأدوار الحالية من هذا المستخدم. هل تريد الاستمرار؟'
@@ -85,29 +100,46 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
         {allRoles.length === 0 ? (
           <p className="text-sm text-slate-400 text-center py-8">لا توجد أدوار متاحة</p>
         ) : (
-          allRoles.map((role) => (
-            <label
-              key={role.id}
-              className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-slate-50 cursor-pointer"
-            >
-              <Checkbox
-                checked={selected.includes(role.name)}
-                disabled={!canSync || isPending}
-                onChange={() => toggle(role.name)}
-              />
-              <span className="font-medium text-slate-700 text-sm" dir="ltr">
-                {role.name}
-              </span>
-              {isSystemRole(role.name) && (
-                <span className="text-[10px] bg-navy-700/10 text-navy-700 px-1.5 py-0.5 rounded font-medium text-right">
-                  دور نظام
-                </span>
-              )}
-              <span className="text-xs text-slate-400 mr-auto text-right" dir="rtl">
-                {role.permissions.length} صلاحية
-              </span>
-            </label>
-          ))
+          allRoles.map((role) => {
+            const assignment = getRoleSelfAssignmentState(
+              role.name,
+              existingOwnedRoles,
+              isEditingSelf
+            )
+            const blockedNewAssignment = !assignment.canSelect
+            return (
+              <div key={role.id}>
+                <label
+                  className={`flex items-center gap-3 rounded-md px-3 py-2 hover:bg-slate-50 ${
+                    blockedNewAssignment ? 'cursor-not-allowed' : 'cursor-pointer'
+                  }`}
+                >
+                  <Checkbox
+                    checked={selected.includes(role.name)}
+                    disabled={!canSync || isPending || blockedNewAssignment}
+                    aria-label={role.name}
+                    onChange={() => toggle(role.name)}
+                  />
+                  <span className="font-medium text-slate-700 text-sm" dir="ltr">
+                    {role.name}
+                  </span>
+                  {isSystemRole(role.name) && (
+                    <span className="text-[10px] bg-navy-700/10 text-navy-700 px-1.5 py-0.5 rounded font-medium text-right">
+                      دور نظام
+                    </span>
+                  )}
+                  <span className="text-xs text-slate-400 mr-auto text-right" dir="rtl">
+                    {role.permissions.length} صلاحية
+                  </span>
+                </label>
+                {assignment.blockedMessage ? (
+                  <p className="pr-10 pb-1 text-xs text-slate-500 text-right">
+                    {assignment.blockedMessage}
+                  </p>
+                ) : null}
+              </div>
+            )
+          })
         )}
       </div>
 

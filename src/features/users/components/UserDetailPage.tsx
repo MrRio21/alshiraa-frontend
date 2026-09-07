@@ -4,7 +4,6 @@ import {
   Loader2,
   ChevronLeft,
   Pencil,
-  Trash2,
   Power,
   UserCog,
   Calendar,
@@ -20,6 +19,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
 import { UserRolesTab } from './UserRolesTab'
+import { UserDeleteControl } from './UserDeleteControl'
+import { UserManagementAudit } from '@/features/management/components/audit/UserManagementAudit'
+import {
+  MANAGEMENT_ACCESS_CONTROL_USER_VIEW,
+  MANAGEMENT_AUDIT_VIEW,
+} from '@/features/management/constants/permissions'
 import { UserDirectPermissionsTab } from './UserDirectPermissionsTab'
 import { UserRoleBadges } from './UserRoleBadges'
 import { UserAvatar } from '@/components/shared/UserAvatar'
@@ -59,6 +64,7 @@ export function UserDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const userId = id ? parseInt(id, 10) : 0
   const hasPermission = useAuthStore((s) => s.hasPermission)
+  const currentUserId = useAuthStore((s) => s.user?.id)
 
   const { data: user, isLoading } = useUser(userId)
   const { data: access, isLoading: isLoadingAccess } = useUserRolesAndPermissions(
@@ -102,13 +108,6 @@ export function UserDetailPage() {
         ...access.effectivePermissions.map((p) => p.name).sort(),
       ].join('|')
     : 'loading'
-
-  const handleDelete = () => {
-    if (!user) return
-    if (confirm(`هل أنت متأكد من حذف المستخدم "${user.name}"؟ لا يمكن التراجع عن هذا الإجراء.`)) {
-      deleteUser(user.id, { onSuccess: () => navigate('/users') })
-    }
-  }
 
   const handleToggleStatus = () => {
     if (!user) return
@@ -156,6 +155,11 @@ export function UserDetailPage() {
           <Link to="/users">
             <Button variant="outline">العودة للقائمة</Button>
           </Link>
+          <Can permission={MANAGEMENT_ACCESS_CONTROL_USER_VIEW}>
+            <Link to={`/management/access-control/users/${user.id}`}>
+              <Button variant="outline">عرض صلاحيات المستخدم</Button>
+            </Link>
+          </Can>
           <Can permission="users.change-status">
             <Button variant="outline" onClick={handleToggleStatus} disabled={isChangingStatus}>
               {isChangingStatus ? (
@@ -175,14 +179,17 @@ export function UserDetailPage() {
             </Link>
           </Can>
           <Can permission="users.destroy">
-            <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
-              {isDeleting ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
-              ) : (
-                <Trash2 className="h-4 w-4 ml-2" />
-              )}
-              حذف
-            </Button>
+            <UserDeleteControl
+              currentUserId={currentUserId}
+              targetUserId={user.id}
+              targetRoles={roleNames}
+              targetName={user.name}
+              isDeleting={isDeleting}
+              variant="button"
+              onConfirmDelete={() =>
+                deleteUser(user.id, { onSuccess: () => navigate('/users') })
+              }
+            />
           </Can>
         </div>
       </div>
@@ -198,6 +205,11 @@ export function UserDetailPage() {
             </TabsTrigger>
             <TabsTrigger value="permissions" className="text-right">
               الصلاحيات المباشرة
+            </TabsTrigger>
+          </Can>
+          <Can permission={MANAGEMENT_AUDIT_VIEW} fallback={null}>
+            <TabsTrigger value="audit" className="text-right">
+              سجل التغييرات
             </TabsTrigger>
           </Can>
         </TabsList>
@@ -277,6 +289,20 @@ export function UserDetailPage() {
             </div>
           ) : (
             <UserDirectPermissionsTab key={permissionsTabKey} userId={user.id} access={access} />
+          )}
+        </TabsContent>
+
+        <TabsContent value="audit" dir="rtl">
+          {!hasPermission(MANAGEMENT_AUDIT_VIEW) ? (
+            <NoAccessNotice />
+          ) : (
+            <div className="card p-5">
+              <h2 className="mb-1 font-semibold text-slate-800">سجل التغييرات</h2>
+              <p className="mb-4 text-sm text-slate-500">
+                الأدوار والصلاحيات والقسم وتفعيل الحساب والإجراءات الإدارية على هذا المستخدم
+              </p>
+              <UserManagementAudit userId={user.id} enabled={tab === 'audit'} />
+            </div>
           )}
         </TabsContent>
       </Tabs>
