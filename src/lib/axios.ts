@@ -3,7 +3,7 @@ import type { ApiEnvelope } from '@/types/global.type'
 import { API_CONFIG } from './apiConfig'
 import { useAuthStore } from '@/store/authStore'
 
-const API_BASE_URL = `https://${import.meta.env.VITE_API_HOST}/api/v1`
+const API_BASE_URL = API_CONFIG.baseURL
 
 declare module 'axios' {
   export interface AxiosRequestConfig {

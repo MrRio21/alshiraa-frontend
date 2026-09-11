@@ -1,6 +1,6 @@
 
 export const API_CONFIG = {
-  baseURL: `https://${import.meta.env.VITE_API_HOST}/api/v1`,
+  baseURL: import.meta.env.VITE_API_URL,
   timeout: 15_000,
   storageKeys: {
     token: 'auth_token',
