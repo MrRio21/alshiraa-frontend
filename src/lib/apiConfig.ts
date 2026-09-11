@@ -1,3 +1,4 @@
+
 export const API_CONFIG = {
   baseURL: `https://${import.meta.env.VITE_API_HOST}/api/v1`,
   timeout: 15_000,
