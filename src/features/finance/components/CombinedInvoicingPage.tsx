@@ -60,7 +60,7 @@ export function CombinedInvoicingPage() {
       </div>
 
       <div className="card px-4 py-3">
-        <div className="relative max-w-md">
+        <div className="list-filter-search max-w-md">
           <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             className="input pr-9"
@@ -76,7 +76,7 @@ export function CombinedInvoicingPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full table-sticky-actions" dir="rtl">
             <thead>
               <tr className="table-header">
                 <th className="table-cell">رقم المعاملة</th>
@@ -103,7 +103,7 @@ export function CombinedInvoicingPage() {
                     </td>
                     <td className="table-cell">{formatFinancePartyName(shipment.client)}</td>
                     <td className="table-cell text-sm text-slate-600">
-                      {STAGE_LABELS[shipment.stage] ?? shipment.stage ?? '—'}
+                      {STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage ?? '—'}
                     </td>
                     <td className="table-cell">
                       <Can permission={CLIENT_INVOICE_PERMISSIONS.store}>

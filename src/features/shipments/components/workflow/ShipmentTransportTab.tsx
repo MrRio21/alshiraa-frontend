@@ -1,4 +1,5 @@
 import type { Shipment } from '../../types/shipment.type'
+import { isTransportNotRequired } from '../../utils/shipmentTransportRequirement'
 import {
   isTransportOperationalStage,
   type TransportFixTab,
@@ -26,6 +27,7 @@ export function ShipmentTransportTab({
   onNavigateTab,
 }: ShipmentTransportTabProps) {
   const operational = isTransportOperationalStage(shipment.current_stage)
+  const transportNotRequired = isTransportNotRequired(shipment)
   const showClosureOpen =
     shipment.current_stage === 'closure' || shipment.current_stage === 'closed'
 
@@ -37,7 +39,7 @@ export function ShipmentTransportTab({
         onNavigateTab={onNavigateTab}
       />
 
-      {operational ? (
+      {transportNotRequired || operational ? (
         <FollowUpTransportTab shipment={shipment} />
       ) : (
         <ShipmentRequirementsTab shipmentId={shipment.id} enabled={enabled} />
@@ -45,7 +47,11 @@ export function ShipmentTransportTab({
 
       <DetailCollapse
         title="فحوصات الإغلاق"
-        description="بعد اكتمال النقل لهذه الشحنة"
+        description={
+          transportNotRequired
+            ? 'تخليص فقط — فحوصات النقل وإثبات التسليم غير مطلوبة'
+            : 'بعد اكتمال النقل لهذه الشحنة'
+        }
         defaultOpen={showClosureOpen}
       >
         <ShipmentClosureChecksSection shipment={shipment} enabled={enabled} />

@@ -51,13 +51,13 @@ export function ShipmentRequirementsTab({
     >
       <Can permission="shipment-document-requirements.store">
         <div className="mb-4 flex flex-wrap items-end gap-2">
-          <div className="min-w-[200px] flex-1">
+          <div className="min-w-0 flex-1">
             <Label>نوع المستند</Label>
             <DocumentTypeSelect value={documentTypeId} onChange={setDocumentTypeId} />
           </div>
           <Button
             type="button"
-            className="btn-primary"
+            className="btn-primary w-full sm:w-auto"
             disabled={!documentTypeId || creating}
             onClick={handleAdd}
           >

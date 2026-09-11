@@ -15,6 +15,8 @@ function base(shipmentId: number) {
   return `/shipments/${shipmentId}/containers`
 }
 
+const CONTAINER_WRITE_TIMEOUT_MS = 60_000
+
 export const shipmentContainerService = {
   getAll: async (
     shipmentId: number,
@@ -50,6 +52,7 @@ export const shipmentContainerService = {
   ): Promise<ShipmentContainer> => {
     const res = await axiosInstance.post<ShipmentContainer>(base(shipmentId), data, {
       skipGlobalErrorHandler: true,
+      timeout: CONTAINER_WRITE_TIMEOUT_MS,
     })
     return res.data
   },
@@ -62,7 +65,7 @@ export const shipmentContainerService = {
     const res = await axiosInstance.put<ShipmentContainer>(
       `${base(shipmentId)}/${containerId}`,
       data,
-      { skipGlobalErrorHandler: true }
+      { skipGlobalErrorHandler: true, timeout: CONTAINER_WRITE_TIMEOUT_MS }
     )
     return res.data
   },
@@ -70,6 +73,7 @@ export const shipmentContainerService = {
   remove: async (shipmentId: number, containerId: number): Promise<void> => {
     await axiosInstance.delete(`${base(shipmentId)}/${containerId}`, {
       skipGlobalErrorHandler: true,
+      timeout: CONTAINER_WRITE_TIMEOUT_MS,
     })
   },
 }

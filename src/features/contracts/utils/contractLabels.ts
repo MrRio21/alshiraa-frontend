@@ -15,7 +15,7 @@ export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
 export const CARGO_CATEGORY_LABELS: Record<CargoCategory, string> = {
   mixed_container: 'حاويات مختلطة',
   packages: 'طرود',
-  bulk: 'سائب',
+  bulk: 'فرط',
 }
 
 export const DOCUMENT_STATUS_LABELS: Record<ContractDocumentStatus, string> = {

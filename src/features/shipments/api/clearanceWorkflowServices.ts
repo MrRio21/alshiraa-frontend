@@ -414,6 +414,17 @@ export const shipmentPaymentRequestService = {
   },
 }
 
+export const shipmentFinishWithoutTransportService = {
+  finish: async (shipmentId: number, notes?: string | null): Promise<Shipment> => {
+    const res = await axiosInstance.post<Shipment>(
+      `${base(shipmentId)}/finish-without-transport`,
+      notes?.trim() ? { notes: notes.trim() } : {},
+      { skipGlobalErrorHandler: true }
+    )
+    return res.data
+  },
+}
+
 export const transportReadinessService = {
   evaluate: async (shipmentId: number) => {
     const res = await axiosInstance.get<

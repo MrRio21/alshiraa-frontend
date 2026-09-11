@@ -58,14 +58,14 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
 
   return (
     <Can permission={TRANSPORT_WORK_QUEUE_PERMISSIONS.setExpectedDeparture} fallback={null}>
-      <div className="flex min-w-0 flex-col items-end gap-0.5">
+      <div className="flex min-w-0 flex-col items-stretch gap-0.5 sm:items-end">
         <p className="text-[11px] font-medium text-slate-500">موعد الخروج المتوقع</p>
         {editing ? (
           <div className="flex flex-col items-end gap-1">
             <div className="flex flex-wrap items-center justify-end gap-1">
               <input
                 type="datetime-local"
-                className="input max-w-[11.5rem] py-1 text-xs"
+                className="input w-full max-w-full py-1 text-xs sm:max-w-[11.5rem]"
                 dir="ltr"
                 value={draft}
                 disabled={isPending}

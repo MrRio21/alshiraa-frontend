@@ -1,5 +1,6 @@
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import type { AuditLog } from '../../types/audit.type'
 import { getAuditActorLabel } from '../../utils/auditActor'
 import { summarizeAuditChange } from '../../utils/auditDiff'
@@ -28,7 +29,7 @@ export function AuditTable({
   return (
     <div className="table-container">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[72rem]">
+        <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 7: 'xl' })}`}>
           <thead className="table-header">
             <tr>
               <th className="table-header-cell">الوقت</th>

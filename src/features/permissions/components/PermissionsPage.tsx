@@ -101,7 +101,7 @@ export function PermissionsPage() {
       </div>
 
       <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
-        <div className="relative max-w-md flex-1 min-w-[200px]">
+        <div className="list-filter-search">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
@@ -111,7 +111,7 @@ export function PermissionsPage() {
           />
         </div>
         <select
-          className="input max-w-[200px]"
+          className="input w-full min-w-0 sm:max-w-[200px]"
           value={resource}
           onChange={(e) => setResource(e.target.value)}
         >

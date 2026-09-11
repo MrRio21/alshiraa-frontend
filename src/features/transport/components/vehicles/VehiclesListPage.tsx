@@ -6,6 +6,7 @@ import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { useAuthStore } from '@/store/authStore'
 import {
   useTransportVehicles,
@@ -94,7 +95,7 @@ export function VehiclesListPage() {
       </div>
 
       <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
-        <div className="relative max-w-md flex-1 min-w-[200px]">
+        <div className="list-filter-search">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
@@ -107,7 +108,7 @@ export function VehiclesListPage() {
           />
         </div>
         <select
-          className="input max-w-[160px]"
+          className="input w-full min-w-0 sm:max-w-[160px]"
           value={ownership}
           onChange={(e) => {
             setOwnership(e.target.value)
@@ -122,7 +123,7 @@ export function VehiclesListPage() {
           ))}
         </select>
         <select
-          className="input max-w-[160px]"
+          className="input w-full min-w-0 sm:max-w-[160px]"
           value={status}
           onChange={(e) => {
             setStatus(e.target.value)
@@ -136,7 +137,7 @@ export function VehiclesListPage() {
           ))}
         </select>
         <select
-          className="input max-w-[200px]"
+          className="input w-full min-w-0 sm:max-w-[200px]"
           value={carrierId}
           onChange={(e) => {
             setCarrierId(e.target.value)
@@ -154,7 +155,7 @@ export function VehiclesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'xl' })}`} dir="rtl">
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">الرمز</th>

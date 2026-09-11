@@ -95,7 +95,7 @@ function KpiTile({
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-medium text-slate-500">{label}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-2">
-          <p className="truncate text-sm font-semibold text-slate-900">{value}</p>
+          <p className="break-words text-sm font-semibold text-slate-900">{value}</p>
           {action}
         </div>
       </div>
@@ -157,7 +157,7 @@ export function TransportOrderDetailsPage() {
           </nav>
 
           <h1 className="text-lg font-bold text-slate-800">تفاصيل أمر النقل</h1>
-          <p className="mt-1 font-mono text-xl font-bold tracking-wide text-slate-900">
+          <p className="mt-1 break-all font-mono text-xl font-bold tracking-wide text-slate-900">
             <Ltr>{order.order_number}</Ltr>
           </p>
           <p className="mt-1 text-sm text-slate-600">
@@ -191,7 +191,7 @@ export function TransportOrderDetailsPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
         <KpiTile label="المسار" value={formatRoute(order)} icon={<MapPin className="h-4 w-4" />} />
         <KpiTile
           label="نوع البضاعة"

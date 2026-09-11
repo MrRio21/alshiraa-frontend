@@ -26,14 +26,14 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
   const pages = getPageNumbers(current_page, last_page)
 
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-slate-500">
         {from != null && to != null
           ? `عرض ${from}-${to} من ${total} نتيجة`
           : `إجمالي ${total} نتيجة`}
       </p>
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           onClick={() => onPageChange(current_page - 1)}

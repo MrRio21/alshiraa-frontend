@@ -228,10 +228,10 @@ export function FollowUpOperationalCard({
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div>
+          <div className="min-w-0">
             <Label>حالة التخليص</Label>
             <select
-              className="input mt-1 w-full py-2"
+              className="input mt-1 w-full min-w-0 py-2"
               value={clearanceStatusId}
               disabled={!canWriteOperational || savingOperational}
               onChange={(e) => {
@@ -251,10 +251,10 @@ export function FollowUpOperationalCard({
               <p className="mt-1 text-xs text-red-600">{fieldError(operationalFieldErrors, 'clearance_status_id')}</p>
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <Label>حالة الوصول</Label>
             <select
-              className="input mt-1 w-full py-2"
+              className="input mt-1 w-full min-w-0 py-2"
               value={vesselStatusId}
               disabled={!canWriteOperational || savingOperational}
               onChange={(e) => {
@@ -274,12 +274,12 @@ export function FollowUpOperationalCard({
               <p className="mt-1 text-xs text-red-600">{fieldError(operationalFieldErrors, 'vessel_status_id')}</p>
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <Label>تاريخ الوصول المتوقع</Label>
             <input
               type="datetime-local"
               dir="ltr"
-              className="input mt-1 w-full py-2"
+              className="input mt-1 w-full min-w-0 max-w-full py-2"
               value={expectedArrivalAt}
               disabled={!canWriteOperational}
               onChange={(e) => setExpectedArrivalAt(e.target.value)}
@@ -352,10 +352,10 @@ export function FollowUpOperationalCard({
                 <p className="text-xs text-slate-500">يمكنك تحديث إذن التسليم فقط — بدون حالة التخليص أو موعد الوصول أو القص.</p>
               )}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                <div>
+                <div className="min-w-0">
                   <Label>حالة الربط</Label>
                   <select
-                    className="input mt-1 w-full py-2"
+                    className="input mt-1 w-full min-w-0 py-2"
                     value={doStatus}
                     disabled={!showDoWrite || !canWriteDo}
                     onChange={(e) => setDoStatus(e.target.value as FollowUpDeliveryOrderStatusCode)}
@@ -367,16 +367,16 @@ export function FollowUpOperationalCard({
                     <p className="mt-1 text-xs text-red-600">{fieldError(doFieldErrors, 'status')}</p>
                   )}
                 </div>
-                <div>
+                <div className="min-w-0">
                   <Label>رقم إذن التسليم</Label>
                   <input
-                    className="input mt-1 w-full py-2"
+                    className="input mt-1 w-full min-w-0 py-2"
                     value={doNumber}
                     disabled={!showDoWrite || !canWriteDo}
                     onChange={(e) => setDoNumber(e.target.value)}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <Label>الوكيل</Label>
                   <AgentSelect
                     value={agentId}
@@ -385,22 +385,22 @@ export function FollowUpOperationalCard({
                     disabled={!showDoWrite || !canWriteDo}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <Label>تاريخ الإصدار</Label>
                   <input
                     type="datetime-local"
                     dir="ltr"
-                    className="input mt-1 w-full py-2"
+                    className="input mt-1 w-full min-w-0 max-w-full py-2"
                     value={doIssuedAt}
                     disabled={!showDoWrite || !canWriteDo}
                     onChange={(e) => setDoIssuedAt(e.target.value)}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <Label>تاريخ الانتهاء</Label>
                   <input
                     type="date"
-                    className="input mt-1 w-full py-2"
+                    className="input mt-1 w-full min-w-0 max-w-full py-2"
                     value={doExpiry}
                     disabled={!showDoWrite || !canWriteDo}
                     onChange={(e) => setDoExpiry(e.target.value)}
@@ -424,7 +424,7 @@ export function FollowUpOperationalCard({
               </div>
               {doError && <p className="text-sm text-red-600">{doError}</p>}
               {canWriteDo && (
-                <Button type="button" className="btn-primary" disabled={savingDo} onClick={saveDoFields}>
+                <Button type="button" className="btn-primary w-full sm:w-auto" disabled={savingDo} onClick={saveDoFields}>
                   {savingDo ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   حفظ إذن التسليم
                 </Button>

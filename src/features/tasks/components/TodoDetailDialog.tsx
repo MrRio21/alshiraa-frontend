@@ -145,9 +145,9 @@ export function TodoDetailDialog({
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
+    <div className="flex flex-wrap justify-between gap-4 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
       <span className="shrink-0 text-slate-500">{label}</span>
-      <span className="text-left font-medium text-slate-800">{value}</span>
+      <span className="min-w-0 break-words text-left font-medium text-slate-800">{value}</span>
     </div>
   )
 }

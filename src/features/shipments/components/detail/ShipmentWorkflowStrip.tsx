@@ -24,9 +24,9 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
           const isCurrent = state === 'current'
           const isCompleted = state === 'completed'
           return (
-            <div key={step.stage} className="flex items-center gap-2">
+            <div key={step.stage} className="flex min-w-0 items-center gap-2 sm:min-w-0">
               <div
-                className={`min-w-[7.25rem] rounded-xl border px-3 py-2.5 transition-colors ${
+                className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 transition-colors sm:min-w-[7.25rem] sm:flex-none ${
                   isCurrent
                     ? 'border-navy-700 bg-navy-50 shadow-[inset_3px_0_0_0_#1B4F9C]'
                     : isCompleted
@@ -37,7 +37,7 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
                 <div className="flex items-center gap-1.5">
                   {isCompleted ? <Check className="h-3.5 w-3.5 text-green-700" /> : null}
                   <span
-                    className={`text-sm ${
+                    className={`break-words text-sm ${
                       isCurrent
                         ? 'font-bold text-navy-800'
                         : isCompleted
@@ -49,7 +49,7 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
                   </span>
                 </div>
                 {isCurrent ? (
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 break-words text-[11px] text-slate-500">
                     المسؤول: {shipment.current_assignee?.name ?? 'غير معيّن'}
                   </p>
                 ) : null}

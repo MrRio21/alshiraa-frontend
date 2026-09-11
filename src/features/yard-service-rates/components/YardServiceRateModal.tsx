@@ -115,8 +115,8 @@ export function YardServiceRateModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" dir="rtl">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-4 animate-slide-up">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-3 sm:mx-4 animate-slide-up max-h-[min(90vh,calc(100dvh-1.5rem))] overflow-y-auto">
+        <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-base">
             {isView
               ? `تفاصيل: ${rate ? getServiceRateName(rate) : 'خدمة'}`
@@ -133,7 +133,7 @@ export function YardServiceRateModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4 sm:p-6">
           <div className="space-y-2">
             <Label>
               الساحة <span className="text-red-500">*</span>
@@ -179,7 +179,7 @@ export function YardServiceRateModal({
             <Input {...register('service_name_en')} placeholder="Daily Storage" dir="ltr" disabled={isView} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>
                 السعر <span className="text-red-500">*</span>
@@ -214,12 +214,12 @@ export function YardServiceRateModal({
             <span>الخدمة نشطة</span>
           </label>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose}>
               {isView ? 'إغلاق' : 'إلغاء'}
             </Button>
             {!isView && (
-              <Button type="submit" disabled={isPending} className="min-w-[120px]">
+              <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[120px]">
                 {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
                 {isEdit ? 'حفظ التعديلات' : 'إضافة الخدمة'}
               </Button>

@@ -1,6 +1,7 @@
 import type { Shipment, ShipmentContainerStatus } from '../types/shipment.type'
 import type { ShipmentFormInput } from '../schemas/shipment.schema'
 import { expectedArrivalDate } from './shipmentWorkflow'
+import { generateNextTransactionNumber } from './transactionNumber'
 
 export const MAX_WIZARD_CONTAINER_CARDS = 50
 
@@ -41,13 +42,14 @@ export function resizeContainerCards(
 
 export function createShipmentDefaults(): ShipmentFormInput {
   return {
-    transaction_number: '',
+    transaction_number: generateNextTransactionNumber(null),
     client_id: 0,
     sub_client_id: null,
     operation_type: 'import',
     shipment_mode: 'sea',
     cargo_form: 'container',
     bl_number: '',
+    secondary_bl_number: '',
     transaction_date: new Date().toISOString().slice(0, 10),
     port_of_loading_id: null,
     port_of_entry_id: null,
@@ -95,6 +97,7 @@ export function shipmentToFormValues(shipment: Shipment): ShipmentFormInput {
     shipment_mode: shipment.shipment_mode,
     cargo_form: shipment.cargo_form,
     bl_number: shipment.bl_number ?? '',
+    secondary_bl_number: shipment.secondary_bl_number ?? '',
     transaction_date: shipment.transaction_date ?? '',
     port_of_loading_id: shipment.port_of_loading_id,
     port_of_entry_id: shipment.port_of_entry_id,

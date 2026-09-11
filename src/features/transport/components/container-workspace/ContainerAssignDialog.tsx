@@ -139,7 +139,7 @@ export function ContainerAssignDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="break-all pe-8">
             {isUpdate ? 'تعديل التعيين للحاوية' : 'تعيين النقل للحاوية'}{' '}
             <span className="font-mono font-bold tracking-wide" dir="ltr">
               {titleNumber}
@@ -149,7 +149,7 @@ export function ContainerAssignDialog({
 
         <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
           <p className="text-[11px] text-slate-400">رقم الحاوية</p>
-          <p className="text-base font-bold tracking-wide text-slate-900" dir="ltr">
+          <p className="break-all text-base font-bold tracking-wide text-slate-900" dir="ltr">
             {titleNumber}
           </p>
         </div>

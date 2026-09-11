@@ -56,7 +56,7 @@ function DetailCard({
   children: React.ReactNode
 }) {
   return (
-    <div className="card p-6">
+    <div className="card p-4 sm:p-6">
       <div className="flex items-center gap-2 mb-4 text-navy-700">
         {icon}
         <h2 className="font-semibold text-slate-800">{title}</h2>
@@ -68,9 +68,9 @@ function DetailCard({
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4 last:border-0">
+    <div className="flex flex-wrap justify-between border-b border-slate-100 pb-2 text-sm gap-4 last:border-0">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value ?? '—'}</span>
+      <span className="min-w-0 break-words font-medium text-slate-800 text-left">{value ?? '—'}</span>
     </div>
   )
 }
@@ -126,8 +126,8 @@ export function YardEntryDetailPage() {
 
   return (
     <div className="space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yard-entries" className="hover:text-navy-700 transition-colors">
               سجلات الدخول والخروج
@@ -136,7 +136,7 @@ export function YardEntryDetailPage() {
             <span>تفاصيل الدخول</span>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-xl font-bold text-slate-800 font-mono" dir="ltr">
+            <h1 className="break-all text-xl font-bold text-slate-800 font-mono" dir="ltr">
               {entry.entry_number}
             </h1>
             <span

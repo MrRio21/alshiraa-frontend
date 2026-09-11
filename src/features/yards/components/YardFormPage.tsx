@@ -23,11 +23,11 @@ interface FormSectionCardProps {
 function FormSectionCard({ icon, title, children }: FormSectionCardProps) {
   return (
     <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
+      <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex items-center gap-2">
         <span className="text-navy-700">{icon}</span>
         <h2 className="font-semibold text-slate-800">{title}</h2>
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
     </div>
   )
 }
@@ -123,8 +123,8 @@ export function YardFormPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yards" className="hover:text-navy-700 transition-colors">
               الساحات
@@ -226,13 +226,13 @@ export function YardFormPage() {
           </div>
         </FormSectionCard>
 
-        <div className="flex items-center justify-end gap-3 pb-8">
-          <Link to="/yards">
-            <Button type="button" variant="outline">
+        <div className="flex flex-wrap items-center justify-end gap-3 pb-8">
+          <Link to="/yards" className="w-full sm:w-auto">
+            <Button type="button" variant="outline" className="w-full sm:w-auto">
               إلغاء
             </Button>
           </Link>
-          <Button type="submit" disabled={isPending} className="min-w-[150px]">
+          <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[150px]">
             {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
             {isEdit ? 'حفظ التعديلات' : 'إنشاء ساحة'}
           </Button>

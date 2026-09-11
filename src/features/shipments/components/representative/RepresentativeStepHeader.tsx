@@ -72,7 +72,7 @@ export function RepresentativeWorkflowProgress({ steps }: RepresentativeWorkflow
           </span>
           <div className="min-w-0">
             <p className="text-[11px] text-slate-500">الخطوة {item.step}</p>
-            <p className="truncate text-sm font-medium text-slate-800">{item.label}</p>
+            <p className="break-words text-sm font-medium text-slate-800">{item.label}</p>
           </div>
           {index < steps.length - 1 && (
             <span className="hidden h-px flex-1 bg-slate-200 sm:block" aria-hidden />

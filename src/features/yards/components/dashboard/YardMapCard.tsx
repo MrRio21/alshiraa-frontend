@@ -20,12 +20,12 @@ export function YardMapCard({
 }) {
   return (
     <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <LayoutGrid className="h-5 w-5 text-navy-700" />
+      <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <LayoutGrid className="h-5 w-5 shrink-0 text-navy-700" />
           <h2 className="font-semibold text-slate-800">خريطة الساحة</h2>
         </div>
-        <div className="flex items-center gap-3 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400" /> متاح
           </span>
@@ -41,7 +41,7 @@ export function YardMapCard({
         </div>
       </div>
 
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {isLoading ? (
           <div className="flex items-center justify-center py-10">
             <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
@@ -77,7 +77,7 @@ function YardSlotBlock({
 }) {
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 className="font-semibold text-slate-700">{yardName}</h3>
         <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
           {occupiedCount}/{totalCount} مشغول
@@ -87,17 +87,19 @@ function YardSlotBlock({
       {totalCount === 0 ? (
         <p className="text-sm text-slate-400">لا توجد مواقع في هذه الساحة</p>
       ) : (
-        <div className="flex flex-wrap gap-1.5">
-          {slots.map((slot) => (
-            <span
-              key={slot.id}
-              title={slot.slot_code}
-              className={cn(
-                'w-7 h-7 rounded-md transition-colors',
-                SLOT_COLOR[slot.status]
-              )}
-            />
-          ))}
+        <div className="-mx-1 overflow-x-auto px-1">
+          <div className="flex min-w-min flex-wrap gap-1.5">
+            {slots.map((slot) => (
+              <span
+                key={slot.id}
+                title={slot.slot_code}
+                className={cn(
+                  'h-7 w-7 shrink-0 rounded-md transition-colors',
+                  SLOT_COLOR[slot.status]
+                )}
+              />
+            ))}
+          </div>
         </div>
       )}
     </div>

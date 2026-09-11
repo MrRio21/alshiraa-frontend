@@ -1,40 +1,75 @@
 import { useQuery } from '@tanstack/react-query'
 import { getShipments } from '../api/getShipments'
+import { shipmentService } from '../api/shipmentService'
+import { paymentRequestService } from '@/features/finance/api/paymentRequestService'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { shipmentKeys } from '@/lib/query-keys'
+import {
+  generateNextTransactionNumber,
+  latestClcNumber,
+} from '../utils/transactionNumber'
+import type { MyShipmentBucket } from '../types/shipment.type'
 
-const TRANSACTION_PREFIX = 'CLC'
-const TRANSACTION_START = 8001
-const CLC_NUMBER_PATTERN = /^CLC(\d+)$/i
+export { generateNextTransactionNumber } from '../utils/transactionNumber'
 
-function parseClcSequence(lastTransactionNumber: string | null | undefined): number | null {
-  if (!lastTransactionNumber) return null
-  const match = lastTransactionNumber.trim().match(CLC_NUMBER_PATTERN)
-  if (!match) return null
-  const num = Number.parseInt(match[1], 10)
-  return Number.isFinite(num) ? num : null
-}
+const MY_SHIPMENT_BUCKETS: MyShipmentBucket[] = ['completed', 'transport', 'active']
 
-function generateNextNumber(lastTransactionNumber: string | null | undefined): string {
-  const lastNum = parseClcSequence(lastTransactionNumber)
-  const nextNum = lastNum == null ? TRANSACTION_START : Math.max(lastNum + 1, TRANSACTION_START)
-  return `${TRANSACTION_PREFIX}${nextNum}`
+async function readLatestTransactionNumber(): Promise<string | null> {
+  try {
+    const response = await getShipments(
+      { sort_by: 'id', sort_dir: 'desc', per_page: 1 },
+      { skipGlobalErrorHandler: true }
+    )
+    const last = getPaginatedItems(response)[0]?.transaction_number
+    if (last) return last
+  } catch {
+    // List can fail while other endpoints still return a last CLC number.
+  }
+
+  const fromMyQueue: string[] = []
+  for (const bucket of MY_SHIPMENT_BUCKETS) {
+    try {
+      const response = await shipmentService.getMyShipments(
+        {
+          bucket,
+          sort_by: 'id',
+          sort_dir: 'desc',
+          per_page: 1,
+        },
+        { skipGlobalErrorHandler: true }
+      )
+      const last = getPaginatedItems(response)[0]?.transaction_number
+      if (last) fromMyQueue.push(last)
+    } catch {
+      // Keep looking through other sources.
+    }
+  }
+  const myLatest = latestClcNumber(fromMyQueue)
+  if (myLatest) return myLatest
+
+  try {
+    const payments = await paymentRequestService.list(
+      { per_page: 50 },
+      { skipGlobalErrorHandler: true }
+    )
+    return latestClcNumber(
+      getPaginatedItems(payments).map((item) => item.transaction_number)
+    )
+  } catch {
+    return null
+  }
 }
 
 export function useLatestShipmentNumber(enabled = true) {
   return useQuery({
     queryKey: [...shipmentKeys.lists(), 'latest-number'] as const,
     queryFn: async () => {
-      const response = await getShipments({
-        sort_by: 'id',
-        sort_dir: 'desc',
-        per_page: 1,
-      })
-      const items = getPaginatedItems(response)
-      const lastShipment = items[0]
-      return generateNextNumber(lastShipment?.transaction_number)
+      const lastNumber = await readLatestTransactionNumber()
+      return generateNextTransactionNumber(lastNumber)
     },
     enabled,
     staleTime: 0,
+    placeholderData: generateNextTransactionNumber(null),
+    retry: false,
   })
 }

@@ -131,7 +131,7 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
       )}
       {formError && <p className="text-sm text-red-600">{formError}</p>}
       {canWrite && (
-        <Button type="button" className="btn-primary" disabled={isPending} onClick={submit}>
+        <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isPending} onClick={submit}>
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           حفظ مكان التسليم
         </Button>

@@ -1,10 +1,15 @@
 import { axiosInstance } from '@/lib/axios'
 import {
+  getPaginatedItems,
   normalizePaginatedResponse,
   type LaravelPaginatedPayload,
 } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
 import { API_ROUTES } from '@/lib/apiConfig'
+import {
+  recoverCreatedShipment,
+  shouldAttemptCreateRecovery,
+} from '../utils/recoverCreatedShipment'
 import type {
   CreateShipmentInput,
   MyShipmentListParams,
@@ -13,6 +18,9 @@ import type {
   ShipmentListParams,
   UpdateShipmentInput,
 } from '../types/shipment.type'
+
+/** Shipment writes can exceed the global 15s Axios timeout on a local Laravel stack. */
+const SHIPMENT_WRITE_TIMEOUT_MS = 60_000
 
 function toMyShipmentQuery(params?: MyShipmentListParams): MyShipmentListParams {
   const query: MyShipmentListParams = {}
@@ -50,9 +58,13 @@ function extractMyShipmentExtras(raw: unknown): Pick<MyShipmentsListResponse, 'b
 }
 
 export const shipmentService = {
-  getAll: async (params?: ShipmentListParams): Promise<PaginatedResponse<Shipment>> => {
+  getAll: async (
+    params?: ShipmentListParams,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<PaginatedResponse<Shipment>> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<Shipment>>('/shipments', {
       params,
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
     })
     return normalizePaginatedResponse(res.data)
   },
@@ -80,11 +92,15 @@ export const shipmentService = {
   },
 
   getMyShipments: async (
-    params?: MyShipmentListParams
+    params?: MyShipmentListParams,
+    options?: { skipGlobalErrorHandler?: boolean }
   ): Promise<MyShipmentsListResponse> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<Shipment>>(
       API_ROUTES.shipments.my,
-      { params: toMyShipmentQuery(params) }
+      {
+        params: toMyShipmentQuery(params),
+        skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+      }
     )
     return {
       ...normalizePaginatedResponse(res.data),
@@ -103,13 +119,44 @@ export const shipmentService = {
   },
 
   create: async (data: CreateShipmentInput): Promise<Shipment> => {
-    const res = await axiosInstance.post<Shipment>('/shipments', data)
-    return res.data
+    try {
+      const res = await axiosInstance.post<Shipment>('/shipments', data, {
+        timeout: SHIPMENT_WRITE_TIMEOUT_MS,
+        skipGlobalErrorHandler: true,
+      })
+      return res.data
+    } catch (error) {
+      if (!shouldAttemptCreateRecovery(error)) throw error
+      const recovered = await recoverCreatedShipment(data.transaction_number, async (search) => {
+        const [searched, latest] = await Promise.all([
+          shipmentService
+            .getAll(
+              { search, per_page: 20, sort_by: 'id', sort_dir: 'desc' },
+              { skipGlobalErrorHandler: true }
+            )
+            .catch(() => null),
+          shipmentService
+            .getAll(
+              { per_page: 20, sort_by: 'id', sort_dir: 'desc' },
+              { skipGlobalErrorHandler: true }
+            )
+            .catch(() => null),
+        ])
+        const byId = new Map<number, Shipment>()
+        for (const row of [...getPaginatedItems(searched), ...getPaginatedItems(latest)]) {
+          byId.set(row.id, row)
+        }
+        return [...byId.values()]
+      })
+      if (recovered) return recovered
+      throw error
+    }
   },
 
   update: async (id: number, data: UpdateShipmentInput): Promise<Shipment> => {
     const res = await axiosInstance.put<Shipment>(`/shipments/${id}`, data, {
       skipGlobalErrorHandler: true,
+      timeout: SHIPMENT_WRITE_TIMEOUT_MS,
     })
     return res.data
   },

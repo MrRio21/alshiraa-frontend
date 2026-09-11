@@ -9,6 +9,7 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { useAuthStore } from '@/store/authStore'
 import { MANAGEMENT_ACCESS_CONTROL_VIEW } from '@/features/management/constants/permissions'
 import type { Role } from '../types/role.types'
@@ -70,7 +71,7 @@ export function RolesPage() {
       </div>
 
       <div className="card px-4 py-3">
-        <div className="relative max-w-md">
+        <div className="list-filter-search max-w-md">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
@@ -86,7 +87,7 @@ export function RolesPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg', 4: 'xl' })}`} dir="rtl">
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell w-16">#</th>

@@ -141,6 +141,11 @@ export interface Shipment extends BaseEntity {
   current_assignment_started_at?: string | null
 
   bl_number: string | null
+  secondary_bl_number?: string | null
+  transport_required?: boolean | null
+  transport_skipped_at?: string | null
+  transport_skipped_by?: number | null
+  transport?: ShipmentTransportRequirement | null
   transaction_date: string | null
 
   port_of_loading_id: number | null
@@ -242,6 +247,13 @@ export interface Shipment extends BaseEntity {
   last_updated_by?: number | null
 }
 
+/** Nested `transport` on ShipmentResource — clearance-only vs required. */
+export interface ShipmentTransportRequirement {
+  required: boolean
+  status: 'required' | 'not_required' | string
+  label?: string | null
+}
+
 /** Nested transport tracking on ShipmentResource.transport_summary */
 export interface ShipmentTransportSummary {
   sea_container?: boolean
@@ -339,6 +351,7 @@ export interface CreateShipmentInput {
   shipment_mode: ShipmentMode
   cargo_form: CargoForm
   bl_number: string
+  secondary_bl_number?: string | null
   transaction_date?: string
   port_of_loading_id?: number
   port_of_entry_id?: number

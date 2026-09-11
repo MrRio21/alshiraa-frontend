@@ -232,7 +232,7 @@ export default function TasksPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[200px] flex-1">
+          <div className="relative w-full min-w-0 flex-1 sm:min-w-[200px]">
             <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               className="input pr-10"
@@ -246,7 +246,7 @@ export default function TasksPage() {
           </div>
 
           <select
-            className="input w-[150px]"
+            className="input w-full min-w-0 sm:w-[150px]"
             value={filters.status}
             onChange={(e) => {
               setFilters((current) => ({ ...current, status: e.target.value }))
@@ -271,7 +271,7 @@ export default function TasksPage() {
                 }))
                 setPage(1)
               }}
-              className="input w-[180px]"
+              className="input w-full min-w-0 sm:w-[180px]"
             />
           ) : null}
 

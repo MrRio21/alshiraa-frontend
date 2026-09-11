@@ -89,7 +89,7 @@ export function ClientInvoiceDetailPage() {
 
   return (
     <div className="animate-slide-up space-y-5">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
             <Link to="/finance/invoices" className="hover:text-navy-700">
@@ -99,7 +99,7 @@ export function ClientInvoiceDetailPage() {
             <span>تفاصيل الفاتورة</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-mono text-xl font-bold text-slate-800" dir="ltr">
+            <h1 className="break-all font-mono text-xl font-bold text-slate-800" dir="ltr">
               {invoice.invoice_number}
             </h1>
             <StatusBadge

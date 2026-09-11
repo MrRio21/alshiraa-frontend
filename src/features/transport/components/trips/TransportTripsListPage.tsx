@@ -183,7 +183,7 @@ function TransportTripsListPageSite() {
         </Can>
       </div>
 
-      <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/80 p-1">
+      <div className="inline-flex max-w-full flex-wrap rounded-xl border border-slate-200 bg-slate-100/80 p-1">
         {HISTORY_TABS.map((option) => {
           const active = tab === option.value
           const count = active && !listLoading ? groups.length : undefined
@@ -223,7 +223,7 @@ function TransportTripsListPageSite() {
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
         <select
-          className={cn(FILTER_CONTROL, 'w-[132px]')}
+          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[132px]')}
           value={SORT_PRESETS.some((preset) => preset.value === sortValue) ? sortValue : 'created_at:desc'}
           onChange={(event) => {
             const preset = SORT_PRESETS.find((item) => item.value === event.target.value)
@@ -243,7 +243,7 @@ function TransportTripsListPageSite() {
         <input
           type="date"
           title="من تاريخ"
-          className={cn(FILTER_CONTROL, 'w-[138px]')}
+          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[138px]')}
           value={createdFrom}
           onChange={(event) => {
             setCreatedFrom(event.target.value)
@@ -253,7 +253,7 @@ function TransportTripsListPageSite() {
         <input
           type="date"
           title="إلى تاريخ"
-          className={cn(FILTER_CONTROL, 'w-[138px]')}
+          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[138px]')}
           value={createdTo}
           onChange={(event) => {
             setCreatedTo(event.target.value)
@@ -261,7 +261,7 @@ function TransportTripsListPageSite() {
           }}
         />
 
-        <div className="w-[160px]">
+        <div className="w-full min-w-0 sm:w-[160px]">
           <ClientSelect
             value={clientId}
             onChange={(id) => {
@@ -276,7 +276,7 @@ function TransportTripsListPageSite() {
 
         {tab === 'active' ? (
           <select
-            className={cn(FILTER_CONTROL, 'w-[128px]')}
+            className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[128px]')}
             value={status}
             onChange={(event) => {
               setStatus(event.target.value)
@@ -292,7 +292,7 @@ function TransportTripsListPageSite() {
           </select>
         ) : null}
 
-        <div className="relative min-w-[240px] flex-1 basis-[260px]">
+        <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px] sm:basis-[260px]">
           <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             className={SEARCH_CONTROL}

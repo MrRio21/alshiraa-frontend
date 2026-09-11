@@ -97,7 +97,7 @@ export function YardEntriesListPage() {
           <h1 className="text-xl font-bold text-slate-800">سجلات الدخول والخروج</h1>
           <p className="text-slate-500 text-sm mt-0.5">الحركة التشغيلية للساحات — {total} سجل</p>
         </div>
-        <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Can permission="yard-entries.store">
             <Link to="/yards/inbound">
               <button
@@ -136,7 +136,7 @@ export function YardEntriesListPage() {
 
       <div className="card px-4 py-3">
         <div className="flex flex-wrap gap-3">
-          <div className="relative flex-1 min-w-52">
+          <div className="relative w-full min-w-0 flex-1 sm:min-w-52">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               className="input pr-9 h-9 text-sm"
@@ -157,7 +157,7 @@ export function YardEntriesListPage() {
             allowEmpty
             emptyLabel="كل الساحات"
             activeOnly={false}
-            className={selectClassName}
+            className={`${selectClassName} w-full min-w-0 sm:w-auto`}
           />
           <ClientSelect
             value={clientId}
@@ -168,11 +168,11 @@ export function YardEntriesListPage() {
             allowEmpty
             emptyLabel="كل العملاء"
             activeOnly={false}
-            className={selectClassName}
+            className={`${selectClassName} w-full min-w-0 sm:w-auto`}
           />
           {tab === 'all' && (
             <select
-              className={selectClassName}
+              className={`${selectClassName} w-full min-w-0 sm:w-auto`}
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value)
@@ -190,7 +190,7 @@ export function YardEntriesListPage() {
             </select>
           )}
           <select
-            className={selectClassName}
+            className={`${selectClassName} w-full min-w-0 sm:w-auto`}
             value={typeFilter}
             onChange={(e) => {
               setTypeFilter(e.target.value)

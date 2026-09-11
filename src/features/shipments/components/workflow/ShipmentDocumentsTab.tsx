@@ -89,14 +89,14 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold text-slate-800">مستندات الشحنة</h2>
           <p className="text-sm text-slate-500">اختيارية — لا يُشترط وجود مستند</p>
         </div>
         {!readOnly && (
         <Can permission="documents.store">
-          <Button type="button" className="btn-primary" onClick={() => setOpen(true)}>
+          <Button type="button" className="btn-primary w-full sm:w-auto" onClick={() => setOpen(true)}>
             <Upload className="w-4 h-4" />
             رفع
           </Button>
@@ -209,8 +209,8 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
       </div>
 
       {open && !readOnly && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="card p-6 w-full max-w-md space-y-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
+          <div className="card max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto p-4 sm:p-6">
             <h3 className="font-semibold">رفع مستند</h3>
             <div>
               <Label>نوع المستند</Label>
@@ -220,7 +220,7 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
               <Label>الملف</Label>
               <input
                 type="file"
-                className="input w-full mt-1"
+                className="input mt-1 w-full max-w-full"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
             </div>
@@ -233,11 +233,11 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
               ظاهر للعميل
             </label>
             {localError && <p className="text-sm text-red-500">{localError}</p>}
-            <div className="flex gap-2 justify-end">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
                 إلغاء
               </Button>
-              <Button type="button" className="btn-primary" disabled={isPending} onClick={handleUpload}>
+              <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isPending} onClick={handleUpload}>
                 {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'رفع'}
               </Button>
             </div>

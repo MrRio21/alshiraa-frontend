@@ -64,9 +64,9 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
         ) : (
           <ul className="space-y-2">
             {documents.map((doc) => (
-              <li key={doc.id} className="flex items-center justify-between gap-3 rounded-md border border-slate-200 p-2 text-sm">
-                <div>
-                  <p className="font-medium text-slate-800">{doc.original_name ?? '—'}</p>
+              <li key={doc.id} className="flex min-w-0 items-start justify-between gap-3 rounded-md border border-slate-200 p-2 text-sm">
+                <div className="min-w-0">
+                  <p className="break-words font-medium text-slate-800">{doc.original_name ?? '—'}</p>
                   <p className="text-xs text-slate-500">
                     {doc.document_type?.name_ar ?? `#${doc.document_type_id}`} · ظاهر للعميل:{' '}
                     {doc.is_client_visible ? 'نعم' : 'لا'} · {formatShipmentDate(doc.created_at)}
@@ -88,13 +88,13 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
         <Can permission="documents.store">
           <div className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 md:grid-cols-3">
             <DocumentTypeSelect value={documentTypeId} onChange={setDocumentTypeId} allowEmpty />
-            <input type="file" className="input" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input type="file" className="input w-full max-w-full min-w-0" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={isClientVisible} onChange={(e) => setIsClientVisible(e.target.checked)} />
               ظاهر للعميل
             </label>
             {error && <p className="text-sm text-red-600 md:col-span-3">{error}</p>}
-            <Button type="button" className="btn-primary" disabled={isPending} onClick={submit}>
+            <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isPending} onClick={submit}>
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               رفع / تحديث
             </Button>

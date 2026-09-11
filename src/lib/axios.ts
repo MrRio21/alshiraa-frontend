@@ -154,6 +154,14 @@ export function getValidationErrors(error: unknown): Record<string, string[]> | 
   return Object.keys(fields).length > 0 ? fields : null
 }
 
+/** True when Axios aborted the wait because the request exceeded `timeout`. */
+export function isRequestTimeoutError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') return true
+  const message = error.message ?? ''
+  return /timeout of \d+ms exceeded/i.test(message)
+}
+
 /**
  * Extract a human-readable message from any API error.
  */
@@ -163,6 +171,9 @@ export function getErrorMessage(error: unknown, fallback = 'حدث خطأ غير
       return looksLikeSqlDump(error.message) ? fallback : error.message
     }
     return fallback
+  }
+  if (isRequestTimeoutError(error)) {
+    return 'انتهت مهلة الاتصال بالخادم قبل اكتمال العملية. تحقق مما إذا تم الحفظ قبل إعادة المحاولة.'
   }
   const message = error.response?.data?.message ?? error.message
   if (message === 'Network Error' || error.code === 'ERR_NETWORK') {

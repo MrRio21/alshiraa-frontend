@@ -50,7 +50,7 @@ export function TransportTripStatusHistory({ trip, enabled = true }: Props) {
                 const occurred = statusLogOccurredAt(log)
                 const stamp = occurred ? formatTransportDateTime(occurred) : null
                 return (
-                  <li key={log.id} className="flex items-start justify-between gap-3 py-1.5">
+                  <li key={log.id} className="flex flex-wrap items-start justify-between gap-3 py-1.5">
                     <div className="min-w-0">
                       <p className="text-sm font-medium leading-5 text-slate-800">
                         {log.to_status_label ||

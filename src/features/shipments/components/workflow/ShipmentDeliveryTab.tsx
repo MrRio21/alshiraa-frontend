@@ -187,7 +187,7 @@ export function ShipmentDeliveryTab({
           <div className="mt-4 border-t border-slate-100 pt-4">
             <Button
               type="button"
-              className="btn-primary"
+              className="btn-primary w-full sm:w-auto"
               disabled={creatingDetails || updatingDetails}
               onClick={saveDetails}
             >
@@ -253,7 +253,7 @@ export function ShipmentDeliveryTab({
             </div>
             <Button
               type="button"
-              className="btn-primary"
+              className="btn-primary w-full sm:w-auto"
               disabled={creatingOrder}
               onClick={addOrder}
             >
@@ -346,7 +346,7 @@ export function ShipmentDeliveryTab({
       ) : (
         <DetailPanel title="أوامر التسليم">
           <p className="text-sm text-slate-500">
-            أمر التسليم غير منطبق على الشحنات غير البحرية بالحاويات (جوي / سائب / أخرى).
+            أمر التسليم غير منطبق على الشحنات غير البحرية بالحاويات (جوي / فرط / أخرى).
           </p>
         </DetailPanel>
       )}

@@ -6,9 +6,11 @@ import { usesContainers } from '../../utils/shipmentWorkflow'
 import {
   CARGO_FORM_LABELS,
   CONTAINER_STATUS_LABELS,
+  HOUSE_BL_LABEL,
   OPERATION_TYPE_LABELS,
   SHIPMENT_MODE_LABELS,
   formatQty,
+  showsHouseBl,
 } from '../../utils/shipmentLabels'
 
 interface ReviewRow {
@@ -36,11 +38,11 @@ function Section({ title, rows }: { title: string; rows: ReviewRow[] }) {
   return (
     <div className="card bg-slate-50 border border-slate-200 p-4 space-y-2">
       <h3 className="font-semibold text-slate-800">{title}</h3>
-      <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 text-sm">
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm md:grid-cols-2 md:gap-y-1">
         {rows.map((row) => (
-          <div key={row.label} className="flex justify-between gap-3 md:block">
-            <dt className="text-slate-500">{row.label}</dt>
-            <dd className="font-medium text-slate-800">{row.value || '—'}</dd>
+          <div key={row.label} className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3 md:block">
+            <dt className="shrink-0 text-slate-500">{row.label}</dt>
+            <dd className="min-w-0 break-words font-medium text-slate-800">{row.value || '—'}</dd>
           </div>
         ))}
       </dl>
@@ -70,9 +72,7 @@ export function ShipmentWizardReviewStep({
 }: ShipmentWizardReviewStepProps) {
   const containers = getValidContainers(values.containers)
   const containerApplicable =
-    usesContainers(values.cargo_form) &&
-    values.shipment_mode !== 'air' &&
-    values.cargo_form !== 'bulk'
+    usesContainers(values.cargo_form) && values.shipment_mode !== 'air'
   const showContainers = containerApplicable && containers.length > 0
 
   return (
@@ -104,13 +104,18 @@ export function ShipmentWizardReviewStep({
           { label: 'الوكيل الملاحي المحلي', value: display(agentName) },
           { label: 'شركة / خط الشحن', value: display(shippingLineName) },
           { label: 'وكيل الشحن', value: display(freightForwarderName) },
-          { label: 'المورد', value: display(supplierName) },
+          ...(supplierName
+            ? [{ label: 'المورد', value: display(supplierName) }]
+            : []),
         ]}
       />
       <Section
         title="بيانات الشحن"
         rows={[
           { label: 'رقم البوليصة (B/L)', value: display(values.bl_number) },
+          ...(showsHouseBl(values.cargo_form)
+            ? [{ label: HOUSE_BL_LABEL, value: display(values.secondary_bl_number) }]
+            : []),
           { label: 'رقم البيان', value: formatBayanNumberDisplay(bayanNumber) },
           { label: 'تاريخ الوصول المتوقع', value: display(values.expected_arrival_date) },
           { label: 'تاريخ الشحن', value: display(values.shipping_date) },
@@ -132,7 +137,7 @@ export function ShipmentWizardReviewStep({
           ) : (
             <ul className="text-sm space-y-1">
               {containers.map((container) => (
-                <li key={container.container_number} className="font-mono text-slate-700">
+                <li key={container.container_number} className="break-all font-mono text-slate-700">
                   {container.container_number}
                   {container.container_size ? ` — ${container.container_size}` : ''}
                   {container.container_type ? ` / ${container.container_type}` : ''}
@@ -153,7 +158,7 @@ export function ShipmentWizardReviewStep({
         ) : (
           <ul className="text-sm space-y-1">
             {documents.map((doc) => (
-              <li key={doc.localId} className="text-slate-700">
+              <li key={doc.localId} className="break-words text-slate-700">
                 {doc.typeName}
                 {doc.fileName ? ` — ${doc.fileName}` : ''}
                 {doc.status === 'uploaded' ? ' (مرفوع)' : ''}

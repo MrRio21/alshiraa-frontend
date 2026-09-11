@@ -15,6 +15,7 @@ import {
   shipmentClosureCheckService,
   shipmentDeliveryService,
   shipmentDocumentService,
+  shipmentFinishWithoutTransportService,
   shipmentPaymentRequestService,
   shipmentRequirementService,
   shipmentStageService,
@@ -104,6 +105,27 @@ export function useTransferShipmentStage(
       toast.success(message)
     },
     onError: (error: unknown) => showMutationError(error, 'فشل نقل المرحلة'),
+  })
+}
+
+export function useFinishWithoutTransport(shipmentId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (notes?: string | null) =>
+      shipmentFinishWithoutTransportService.finish(shipmentId, notes),
+    onSuccess: (shipment) => {
+      queryClient.setQueryData(shipmentKeys.detail(shipmentId), shipment)
+      queryClient.refetchQueries({ queryKey: shipmentKeys.detail(shipmentId) })
+      invalidateShipmentLists(queryClient)
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.followUp(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.stageHistory(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.assignmentHistory(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.closureChecks(shipmentId) })
+      queryClient.invalidateQueries({ queryKey: shipmentKeys.activity(shipmentId) })
+      toast.success('تم إنهاء التخليص بدون نقل')
+    },
+    onError: (error: unknown) => showMutationError(error, 'فشل إنهاء التخليص بدون نقل'),
   })
 }
 

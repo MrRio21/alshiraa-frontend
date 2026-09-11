@@ -65,7 +65,7 @@ function SearchPalette({
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="top-[12%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 sm:rounded-2xl">
+      <DialogContent className="top-[12%] max-h-[calc(100dvh-2rem)] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 sm:rounded-2xl">
         <DialogTitle className="sr-only">البحث في النظام</DialogTitle>
         <DialogDescription className="sr-only">
           ابحث في الشحنات والعملاء وأوامر النقل والرحلات والمركبات والفواتير
@@ -87,7 +87,7 @@ function SearchPalette({
           )}
         </div>
 
-        <div className="max-h-[28rem] overflow-y-auto p-2">
+        <div className="max-h-[min(28rem,calc(100dvh-8rem))] overflow-y-auto p-2">
           <ManagementSearchResults
             query={query}
             isSearchable={isSearchable}
@@ -137,10 +137,10 @@ export function ManagementSearch({ variant = 'header' }: ManagementSearchProps) 
           />
         </div>
       ) : (
-        <button type="button" className="btn-ghost btn-sm gap-2" onClick={() => setOpen(true)}>
+        <button type="button" className="btn-ghost btn-sm gap-2 px-2 sm:px-3" aria-label="بحث سريع" onClick={() => setOpen(true)}>
           <Search className="h-4 w-4" />
-          <span className="text-slate-400 text-xs">بحث سريع...</span>
-          <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-400">⌘K</kbd>
+          <span className="hidden text-xs text-slate-400 sm:inline">بحث سريع...</span>
+          <kbd className="hidden rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-400 md:inline">⌘K</kbd>
         </button>
       )}
       {open ? <SearchPalette onOpenChange={setOpen} initialQuery={draft} /> : null}

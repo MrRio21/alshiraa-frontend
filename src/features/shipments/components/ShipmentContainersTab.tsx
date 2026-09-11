@@ -167,7 +167,7 @@ export function ShipmentContainersTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold text-slate-800">حاويات الشحنة</h2>
           <p className="text-sm text-slate-500">
@@ -182,7 +182,7 @@ export function ShipmentContainersTab({
         </div>
         {canMutate && (
           <Can permission="containers.store">
-            <Button type="button" className="btn-primary" onClick={openCreate}>
+            <Button type="button" className="btn-primary w-full sm:w-auto" onClick={openCreate}>
               <Plus className="w-4 h-4" />
               إضافة حاوية
             </Button>
@@ -275,10 +275,10 @@ export function ShipmentContainersTab({
       </div>
 
       {open && canMutate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
           <form
             onSubmit={handleSubmit(onSubmit)}
-            className="card w-full max-w-lg space-y-4 p-6 bg-white"
+            className="card max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto bg-white p-4 sm:p-6"
           >
             <h3 className="font-semibold text-slate-800">
               {editing ? 'تعديل حاوية' : 'إضافة حاوية'}
@@ -334,11 +334,11 @@ export function ShipmentContainersTab({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
                 إلغاء
               </Button>
-              <Button type="submit" disabled={isPending}>
+              <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
                 {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
                 حفظ
               </Button>

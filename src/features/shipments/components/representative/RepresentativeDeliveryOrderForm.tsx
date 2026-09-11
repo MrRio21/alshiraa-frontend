@@ -10,7 +10,6 @@ import {
   followUpMutationError,
   useFollowUpUpdateDeliveryOrder,
 } from '../../hooks/useFollowUpMutations'
-import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
 import type { FollowUpDeliveryOrderStatusCode } from '../../types/followUp.type'
 import type { Shipment } from '../../types/shipment.type'
 import { isHttpStatus } from '../../utils/shipmentDetailPresentation'
@@ -34,12 +33,14 @@ interface RepresentativeDeliveryOrderFormProps {
   shipment: Shipment
   canWrite: boolean
   stepState: RepresentativeStepState
+  hasInvoice?: boolean
 }
 
 export function RepresentativeDeliveryOrderForm({
   shipment,
   canWrite,
   stepState,
+  hasInvoice = false,
 }: RepresentativeDeliveryOrderFormProps) {
   const {
     data: dedicatedDo,
@@ -65,10 +66,9 @@ export function RepresentativeDeliveryOrderForm({
     },
   })
 
-  const invoice = useRepresentativeDoInvoice(shipment)
   const alreadyLinked = isFollowUpDoLinked(doSource.status)
   const canLink = canLinkDeliveryOrder({
-    hasInvoice: invoice.hasInvoice,
+    hasInvoice,
     alreadyLinked,
   })
   const [doStatus, setDoStatus] = useState<FollowUpDeliveryOrderStatusCode>('not_linked')
@@ -160,9 +160,9 @@ export function RepresentativeDeliveryOrderForm({
         </div>
       )}
 
-      {!invoice.hasInvoice && !alreadyLinked && (
+      {!hasInvoice && !alreadyLinked && (
         <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          أرفق الفاتورة في الخطوة 1 قبل ربط إذن التسليم. يمكنك إدخال رقم الإذن الآن.
+          أرفق فاتورة إذن التسليم من قائمة الفواتير قبل ربط إذن التسليم. يمكنك إدخال رقم الإذن الآن.
         </p>
       )}
 
@@ -171,10 +171,10 @@ export function RepresentativeDeliveryOrderForm({
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <Label>حالة إذن التسليم</Label>
               <select
-                className="input mt-1 w-full py-2"
+                className="input mt-1 w-full min-w-0 py-2"
                 value={doStatus}
                 disabled={!canWrite}
                 onChange={(e) => {
@@ -196,10 +196,10 @@ export function RepresentativeDeliveryOrderForm({
                 <p className="mt-1 text-xs text-red-600">{fieldError(fieldErrors, 'status')}</p>
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               <Label>رقم إذن التسليم</Label>
               <input
-                className="input mt-1 w-full py-2"
+                className="input mt-1 w-full min-w-0 py-2"
                 value={doNumber}
                 disabled={!canWrite}
                 onChange={(e) => setDoNumber(e.target.value)}
@@ -216,7 +216,7 @@ export function RepresentativeDeliveryOrderForm({
           <details className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
             <summary className="cursor-pointer text-sm font-medium text-slate-700">تفاصيل إضافية</summary>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <Label>الوكيل</Label>
                 <Can
                   permission="agents.index"
@@ -232,22 +232,22 @@ export function RepresentativeDeliveryOrderForm({
                   />
                 </Can>
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label>تاريخ الإصدار</Label>
                 <input
                   type="datetime-local"
                   dir="ltr"
-                  className="input mt-1 w-full py-2"
+                  className="input mt-1 w-full min-w-0 max-w-full py-2"
                   value={doIssuedAt}
                   disabled={!canWrite}
                   onChange={(e) => setDoIssuedAt(e.target.value)}
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label>تاريخ الانتهاء</Label>
                 <input
                   type="date"
-                  className="input mt-1 w-full py-2"
+                  className="input mt-1 w-full min-w-0 max-w-full py-2"
                   value={doExpiry}
                   disabled={!canWrite}
                   onChange={(e) => setDoExpiry(e.target.value)}
@@ -270,7 +270,7 @@ export function RepresentativeDeliveryOrderForm({
             <p className="text-sm text-slate-500">عرض فقط — التعديل متاح لقسم المندوب والصلاحيات العليا.</p>
           )}
           {canWrite && (
-            <Button type="button" className="btn-primary" disabled={isPending} onClick={submit}>
+            <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isPending} onClick={submit}>
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               حفظ إذن التسليم
             </Button>

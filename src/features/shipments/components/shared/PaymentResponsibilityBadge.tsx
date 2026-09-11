@@ -21,7 +21,7 @@ export function PaymentResponsibilityBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border font-medium ${
+      className={`inline-flex max-w-full items-center rounded-full border font-medium break-words ${
         size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
       } ${tone}`}
     >

@@ -8,15 +8,15 @@ interface FormSectionProps {
 
 export function FormSection({ title, icon: Icon, description }: FormSectionProps) {
   return (
-    <div className="flex items-center gap-3 mb-1">
+    <div className="mb-1 flex min-w-0 items-start gap-3">
       {Icon && (
-        <div className="w-7 h-7 rounded-lg bg-navy-50 flex items-center justify-center flex-shrink-0">
-          <Icon className="w-3.5 h-3.5 text-navy-700" />
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-navy-50">
+          <Icon className="h-3.5 w-3.5 text-navy-700" />
         </div>
       )}
-      <div>
-        <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
-        {description && <p className="text-xs text-slate-400">{description}</p>}
+      <div className="min-w-0">
+        <h3 className="break-words text-sm font-semibold text-slate-700">{title}</h3>
+        {description && <p className="break-words text-xs text-slate-400">{description}</p>}
       </div>
     </div>
   )

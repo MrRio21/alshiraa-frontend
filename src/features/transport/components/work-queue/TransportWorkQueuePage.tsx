@@ -150,8 +150,8 @@ export function TransportWorkQueuePage() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+      <div className="flex max-w-full flex-wrap items-center gap-2">
+        <div className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-1">
           {WORK_QUEUE_TABS.map((option) => {
             const active = tab === option.value
             return (
@@ -169,7 +169,7 @@ export function TransportWorkQueuePage() {
             )
           })}
         </div>
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+        <div className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-1">
           {WORK_QUEUE_MODE_FILTERS.map((option) => {
             const active = shipmentMode === option.value
             return (
@@ -223,7 +223,7 @@ export function TransportWorkQueuePage() {
               />
             ))}
           </div>
-          <div className="hidden md:block">
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full" dir="rtl">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">

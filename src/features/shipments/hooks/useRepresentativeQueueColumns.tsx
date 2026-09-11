@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { Shipment } from '../types/shipment.type'
 import { ColoredBadge } from '../components/ColoredBadge'
-import { DeliveryOrderInvoiceCell } from '../components/representative/DeliveryOrderInvoiceCell'
 import { ContainerReturnEirField } from '../components/representative/ContainerReturnEirField'
 import { SHIPMENT_MODE_COLORS, SHIPMENT_MODE_LABELS, STAGE_COLORS, STAGE_LABELS } from '../utils/shipmentLabels'
 import {
@@ -31,6 +30,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       {
         accessorKey: 'transaction_number',
         header: 'رقم المعاملة',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <Link
             to={`/shipments/representative/${row.original.id}`}
@@ -43,6 +43,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       {
         accessorKey: 'bayan_number',
         header: 'رقم البيان',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">{row.original.bayan_number?.trim() || '—'}</span>
         ),
@@ -55,11 +56,13 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       {
         id: 'arrival_port',
         header: 'ميناء الوصول',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => shipmentArrivalPortName(row.original) || '—',
       },
       {
         accessorKey: 'shipment_mode',
         header: 'وسيلة الشحن',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => {
           const cfg = SHIPMENT_MODE_COLORS[row.original.shipment_mode]
           if (!cfg) {
@@ -71,6 +74,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       {
         accessorKey: 'current_stage',
         header: 'المرحلة',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => {
           const stage = row.original.current_stage
           const label = STAGE_LABELS[stage] ?? stage ?? '—'
@@ -89,6 +93,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       {
         accessorKey: 'delivery_order_number',
         header: 'رقم الإذن',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">
             {row.original.delivery_order_number?.trim() || '—'}
@@ -96,10 +101,16 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
         ),
       },
       {
-        id: 'do_invoice',
-        header: 'فاتورة الإذن',
+        id: 'invoices',
+        header: 'الفواتير',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
-          <DeliveryOrderInvoiceCell shipment={row.original} canAttach={canAttachInvoice} />
+          <Link
+            to={`/shipments/representative/${row.original.id}`}
+            className="text-xs font-medium text-navy-700 hover:underline"
+          >
+            فتح الفواتير
+          </Link>
         ),
       },
       {
@@ -136,6 +147,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
           <Link
             to={`/shipments/representative/${row.original.id}`}
             className="inline-flex items-center rounded-md bg-navy-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-navy-800"
+            title="فتح الشحنة والفواتير"
           >
             فتح
           </Link>

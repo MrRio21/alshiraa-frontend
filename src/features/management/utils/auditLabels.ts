@@ -146,6 +146,7 @@ export const AUDIT_FIELD_LABELS: Record<string, string> = {
   permissions: 'الصلاحيات',
   transaction_number: 'رقم المعاملة',
   bl_number: 'رقم البوليصة',
+  secondary_bl_number: 'H B/L',
   current_stage: 'المرحلة',
   is_active: 'الحالة',
   code: 'الرمز',

@@ -185,29 +185,29 @@ export function BreadcrumbNav() {
     moduleNav?.id === 'admin' && (segments[0] !== 'admin' || segments.length > 1)
 
   return (
-    <nav className="flex items-center gap-2 text-sm">
+    <nav className="flex min-w-0 items-center gap-1 text-sm sm:gap-2">
       <Link
         to="/"
-        className="text-slate-400 hover:text-navy-700 transition-colors"
+        className="shrink-0 text-slate-400 hover:text-navy-700 transition-colors"
       >
         <Home className="w-4 h-4" />
       </Link>
       {showAdminGroup && (
         <>
-          <ChevronLeft className="w-3 h-3 text-slate-300" />
-          <Link to="/admin" className="text-slate-500 hover:text-navy-700 transition-colors">
+          <ChevronLeft className="h-3 w-3 shrink-0 text-slate-300" />
+          <Link to="/admin" className="shrink-0 text-slate-500 hover:text-navy-700 transition-colors">
             الإدارة
           </Link>
         </>
       )}
       {segments.length > 0 && (
         <>
-          <ChevronLeft className="w-3 h-3 text-slate-300" />
-          <span className="font-medium text-slate-700">{currentLabel}</span>
+          <ChevronLeft className="h-3 w-3 shrink-0 text-slate-300" />
+          <span className="truncate font-medium text-slate-700">{currentLabel}</span>
         </>
       )}
       {segments.length === 0 && (
-        <span className="font-medium text-slate-700">{currentLabel}</span>
+        <span className="truncate font-medium text-slate-700">{currentLabel}</span>
       )}
     </nav>
   )

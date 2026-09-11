@@ -59,6 +59,12 @@ export const shipmentSchema = z
       .trim()
       .min(1, 'رقم البوليصة (B/L) مطلوب')
       .max(100, 'رقم البوليصة يجب ألا يتجاوز 100 حرف'),
+    secondary_bl_number: z
+      .string()
+      .trim()
+      .max(100, 'H B/L يجب ألا يتجاوز 100 حرف')
+      .optional()
+      .nullable(),
     transaction_date: z.string().optional().nullable(),
     port_of_loading_id: z.number().int().positive().nullable().optional(),
     port_of_entry_id: z.number().int().positive().nullable().optional(),

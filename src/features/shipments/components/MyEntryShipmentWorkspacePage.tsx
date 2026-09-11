@@ -19,6 +19,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useContainers } from '../hooks/useContainers'
 import { useShipment } from '../hooks/useShipments'
 import { EntryDocumentsCard } from './detail/EntryDocumentsCard'
+import { ShipmentInvoicesSection } from './invoices/ShipmentInvoicesSection'
 import {
   useCreateShipmentClearance,
   useShipmentAssignmentHistory,
@@ -28,7 +29,7 @@ import {
   useUpdateShipmentClearance,
 } from '../hooks/useClearanceWorkflow'
 import type { ShipmentAssignmentLog, ShipmentStageLog } from '../types/clearanceWorkflow.type'
-import { CARGO_FORM_LABELS, CONTAINER_STATUS_LABELS, SHIPMENT_MODE_LABELS, STAGE_COLORS } from '../utils/shipmentLabels'
+import { CARGO_FORM_LABELS, CONTAINER_STATUS_LABELS, HOUSE_BL_LABEL, SHIPMENT_MODE_LABELS, STAGE_COLORS, showsHouseBl } from '../utils/shipmentLabels'
 import { formatShipmentDate, formatShipmentDateTime } from '../utils/shipmentTableConstants'
 import { isHttpStatus } from '../utils/shipmentDetailPresentation'
 import { isCurrentShipmentAssignee } from '../utils/shipmentWorkflow'
@@ -45,9 +46,9 @@ function hasText(value: unknown): boolean {
 
 function row(label: string, value: string) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-2 text-sm last:border-b-0">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value}</span>
+    <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 text-sm last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+      <span className="shrink-0 text-slate-500">{label}</span>
+      <span className="min-w-0 break-words font-medium text-slate-800 sm:text-left">{value}</span>
     </div>
   )
 }
@@ -202,6 +203,9 @@ export function MyEntryShipmentWorkspacePage() {
     ['العميل', shipment.client?.name_ar ?? shipment.client?.name_en ?? ''],
     ['العميل الفرعي', shipment.sub_client?.name_ar ?? shipment.sub_client?.name_en ?? ''],
     ['البوليصة', shipment.bl_number ?? ''],
+    ...(showsHouseBl(shipment.cargo_form)
+      ? [[HOUSE_BL_LABEL, shipment.secondary_bl_number ?? ''] as [string, string]]
+      : []),
     ['وسيلة الشحن', SHIPMENT_MODE_LABELS[shipment.shipment_mode]],
     ['شكل الشحنة', CARGO_FORM_LABELS[shipment.cargo_form]],
     ['منفذ الدخول', shipment.port_of_entry?.name_ar ?? shipment.port_of_entry?.name ?? ''],
@@ -273,7 +277,7 @@ export function MyEntryShipmentWorkspacePage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 animate-slide-up">
+    <div className="mx-auto w-full min-w-0 max-w-6xl space-y-4 animate-slide-up">
       <section className="card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/shipments/my" className="text-sm font-medium text-navy-700 hover:underline">
@@ -284,8 +288,11 @@ export function MyEntryShipmentWorkspacePage() {
           </p>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2 text-sm md:grid-cols-2">
-          <p><span className="text-slate-500">العميل:</span> <span className="font-medium text-slate-800">{shipment.client?.name_ar ?? shipment.client?.name_en ?? '—'}</span></p>
-          <p><span className="text-slate-500">البوليصة:</span> <span className="font-medium text-slate-800 mono">{shipment.bl_number ?? '—'}</span></p>
+          <p className="min-w-0 break-words"><span className="text-slate-500">العميل:</span> <span className="font-medium text-slate-800">{shipment.client?.name_ar ?? shipment.client?.name_en ?? '—'}</span></p>
+          <p className="min-w-0 break-all"><span className="text-slate-500">البوليصة:</span> <span className="mono font-medium text-slate-800">{shipment.bl_number ?? '—'}</span></p>
+          {showsHouseBl(shipment.cargo_form) ? (
+            <p><span className="text-slate-500">{HOUSE_BL_LABEL}:</span> <span className="font-medium text-slate-800 mono">{shipment.secondary_bl_number ?? '—'}</span></p>
+          ) : null}
           <p>
             <span className="text-slate-500">المرحلة:</span>{' '}
             <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stageColor.bg} ${stageColor.text}`}>
@@ -437,6 +444,8 @@ export function MyEntryShipmentWorkspacePage() {
         shipmentId={shipment.id}
         canWrite={isAssignedToCurrentUser && hasPermission('documents.store')}
       />
+
+      <ShipmentInvoicesSection shipmentId={shipment.id} compact />
 
       <section className="card p-4">
         <h3 className="mb-2 font-semibold text-slate-800">ملخص الشحنة</h3>

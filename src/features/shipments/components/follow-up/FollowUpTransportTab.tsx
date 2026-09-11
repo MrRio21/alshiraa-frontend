@@ -16,6 +16,7 @@ import {
   podTransactionNumber,
 } from '@/features/transport/utils/transportPod.helpers'
 import type { Shipment } from '../../types/shipment.type'
+import { isTransportNotRequired, TRANSPORT_NOT_REQUIRED_LABEL_AR } from '../../utils/shipmentTransportRequirement'
 import { useFollowUpTransportTracking } from '../../hooks/useFollowUpTransportTracking'
 import {
   followUpTransportEventContainer,
@@ -456,6 +457,7 @@ function TransportTimeline({
 
 export function FollowUpTransportTab({ shipment }: FollowUpTransportTabProps) {
   const tracking = useFollowUpTransportTracking(shipment)
+  const transportNotRequired = isTransportNotRequired(shipment)
   const containerByTripId = useMemo(() => {
     const map = new Map<number, string>()
     for (const unit of tracking.units) {
@@ -471,6 +473,17 @@ export function FollowUpTransportTab({ shipment }: FollowUpTransportTabProps) {
       <div className="flex h-28 items-center justify-center rounded-xl border border-slate-200 bg-white">
         <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
       </div>
+    )
+  }
+
+  if (transportNotRequired) {
+    return (
+      <section className="rounded-xl border border-sky-200 bg-sky-50/70 p-4" dir="rtl">
+        <h2 className="text-sm font-semibold text-sky-950">{TRANSPORT_NOT_REQUIRED_LABEL_AR}</h2>
+        <p className="mt-1 text-sm text-sky-900">
+          Clearance Only — Transport Not Required. لا يُعرض نقص أمر النقل أو الرحلة أو إثبات التسليم كخطأ لهذه الشحنة.
+        </p>
+      </section>
     )
   }
 
@@ -492,7 +505,7 @@ export function FollowUpTransportTab({ shipment }: FollowUpTransportTabProps) {
         expectedDepartureAt={tracking.summary.expectedDepartureAt}
       />
 
-      <div className="grid gap-2.5 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+      <div className="grid gap-2.5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <UnitsPanel
           sea={tracking.sea}
           units={tracking.units}

@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/shared/ActiveStatusFilter'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 
 export function ShipmentUpdateStatusesListPage() {
   const navigate = useNavigate()
@@ -40,7 +41,7 @@ export function ShipmentUpdateStatusesListPage() {
 
   return (
     <div className="space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between">
+      <div className="list-page-header">
         <div>
           <h1 className="text-xl font-bold text-slate-800">حالات تحديث الشحنة</h1>
           <p className="text-slate-500 text-sm mt-0.5">
@@ -58,7 +59,7 @@ export function ShipmentUpdateStatusesListPage() {
       </div>
 
       <div className="card px-4 py-3 flex flex-wrap gap-3 items-center">
-        <div className="relative max-w-md flex-1 min-w-[200px]">
+        <div className="list-filter-search">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
@@ -81,7 +82,7 @@ export function ShipmentUpdateStatusesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg' })}`} dir="rtl">
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">اللون</th>

@@ -30,7 +30,7 @@ export function ContainerExecutionControl({ trip, pod }: ContainerExecutionContr
 
   if (!canTransition) {
     return gate.reason ? (
-      <p className="max-w-[16rem] text-[11px] leading-4 text-slate-500">{gate.reason}</p>
+      <p className="max-w-full text-[11px] leading-4 text-slate-500 sm:max-w-[16rem]">{gate.reason}</p>
     ) : null
   }
 
@@ -62,7 +62,7 @@ export function ContainerExecutionControl({ trip, pod }: ContainerExecutionContr
       <Can permission={TRANSPORT_TRIP_PERMISSIONS.transition}>
         <button
           type="button"
-          className="btn-primary btn-sm w-full min-w-[9.5rem] lg:w-auto"
+          className="btn-primary btn-sm w-full min-w-0 lg:w-auto lg:min-w-[9.5rem]"
           disabled={isPending || !gate.allowed}
           onClick={submit}
         >
@@ -70,7 +70,7 @@ export function ContainerExecutionControl({ trip, pod }: ContainerExecutionContr
           {actionLabel ?? 'لا إجراء'}
         </button>
       </Can>
-      {gate.reason ? <p className="max-w-[16rem] text-[11px] leading-4 text-amber-800">{gate.reason}</p> : null}
+      {gate.reason ? <p className="max-w-full text-[11px] leading-4 text-amber-800 sm:max-w-[16rem]">{gate.reason}</p> : null}
       {fieldError ? <p className="text-[11px] text-red-600">{fieldError}</p> : null}
     </div>
   )

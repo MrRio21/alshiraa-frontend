@@ -1,8 +1,10 @@
 import {
   CARGO_FORM_LABELS,
+  HOUSE_BL_LABEL,
   OPERATION_TYPE_LABELS,
   SHIPMENT_MODE_LABELS,
   formatQty,
+  showsHouseBl,
 } from '../../utils/shipmentLabels'
 import { entityName } from '../../utils/shipmentDetailPresentation'
 import {
@@ -98,6 +100,13 @@ export function ShipmentMasterDataTab({ shipment }: ShipmentMasterDataTabProps) 
           />
           <DetailField label="المحطة" value={entityName(shipment.terminal, shipment.terminal_id)} />
           <DetailField label="رقم البوليصة" value={shipment.bl_number?.trim() || '—'} mono />
+          {showsHouseBl(shipment.cargo_form) ? (
+            <DetailField
+              label={HOUSE_BL_LABEL}
+              value={shipment.secondary_bl_number?.trim() || '—'}
+              mono
+            />
+          ) : null}
           <DetailField label="تاريخ الشحن" value={shipment.shipping_date || '—'} />
           <DetailField
             label="الوصول المتوقع"

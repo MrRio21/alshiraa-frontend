@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useCanViewShipmentActivity, useShipmentActivity } from '../hooks/useShipmentActivity'
 import type { Shipment } from '../types/shipment.type'
+import { isTransportNotRequired } from '../utils/shipmentTransportRequirement'
 import { useAuthStore } from '@/store/authStore'
 import { useTransportPodsForOrder } from '@/features/transport/hooks/useTransportPod'
 import { TRANSPORT_POD_PERMISSIONS } from '@/features/transport/constants/transportPod.constants'
@@ -95,6 +96,7 @@ export function useFollowUpTransportTracking(
   const backendGaps: string[] = []
   if (
     enabled &&
+    !isTransportNotRequired(shipment) &&
     sea &&
     !shipmentSummary?.order &&
     units.length === 0 &&

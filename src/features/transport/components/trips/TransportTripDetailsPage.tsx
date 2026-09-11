@@ -145,7 +145,7 @@ export function TransportTripDetailsPage() {
 
   return (
     <div className="space-y-3 animate-slide-up">
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <nav className="mb-1.5 flex items-center gap-1.5 text-xs text-slate-500">
             <Link to="/transport/trips" className="hover:text-navy-700">
@@ -164,7 +164,7 @@ export function TransportTripDetailsPage() {
           </nav>
 
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold leading-7 text-slate-900">
+            <h1 className="break-all text-xl font-bold leading-7 text-slate-900">
               <TechId>{trip.trip_number}</TechId>
             </h1>
             <TransportTripStatusBadge status={trip.status} label={statusLabel} />
@@ -197,7 +197,9 @@ export function TransportTripDetailsPage() {
           </div>
         </div>
 
-        <TransportTripActions trip={trip} />
+        <div className="shrink-0 self-start">
+          <TransportTripActions trip={trip} />
+        </div>
       </header>
 
       {cancelled && (trip.cancellation_reason || trip.notes) ? (
@@ -376,7 +378,7 @@ function TripOperationalAside({
       </Can>
 
       <Can permission="transport-expenses.index">
-        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
           <p className="text-[11px] text-slate-400">المصروفات</p>
           <button
             type="button"
@@ -408,10 +410,10 @@ function TripPodLifecycleSummary({
     : generalPodSummary(detailQuery.data)
 
   return (
-    <div className="flex items-start justify-between gap-2">
+    <div className="flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0">
         <p className="text-[11px] text-slate-400">إثبات التسليم</p>
-        <p className={`text-sm font-semibold ${summary.tone}`}>{summary.text}</p>
+        <p className={`break-words text-sm font-semibold ${summary.tone}`}>{summary.text}</p>
       </div>
       <button
         type="button"
@@ -466,7 +468,7 @@ function TripSupportingMeta({ trip }: { trip: TransportTrip }) {
   return (
     <div className="space-y-2">
       {rows.length > 0 ? (
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+        <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-2">
           {rows.map((row) => {
             const stamp = formatTransportDateTime(row.value)
             if (!stamp || stamp === '—') return null

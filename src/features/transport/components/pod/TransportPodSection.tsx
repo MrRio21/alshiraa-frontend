@@ -147,7 +147,7 @@ function PodIdentityHeader({
     <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
       <div className="min-w-0 space-y-0.5">
         {containerLabel ? (
-          <h2 className="text-[15px] font-semibold text-slate-900">
+          <h2 className="break-all text-[15px] font-semibold text-slate-900">
             الحاوية{' '}
             <span className="font-mono tracking-wide" dir="ltr">
               {containerLabel}
@@ -157,7 +157,7 @@ function PodIdentityHeader({
           <h2 className="text-[15px] font-semibold text-slate-900">إثبات التسليم</h2>
         )}
         {(txn || bl || client) && (
-          <p className="truncate text-[13px] text-slate-500">
+          <p className="break-all text-[13px] text-slate-500 sm:truncate">
             {txn ? (
               <span dir="ltr" className="font-mono [unicode-bidi:isolate]">
                 {txn}
@@ -570,7 +570,7 @@ export function TransportPodWorkspace({
                     </Can>
                     <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
                       <div className="flex justify-end">
-                        <Button type="button" disabled={isFinalizing} onClick={handleFinalize}>
+                        <Button type="button" className="w-full sm:w-auto" disabled={isFinalizing} onClick={handleFinalize}>
                           {isFinalizing ? (
                             <Loader2 className="ml-2 h-4 w-4 animate-spin" />
                           ) : null}

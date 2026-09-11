@@ -8,6 +8,8 @@ import type { Shipment } from '../types/shipment.type'
 import { useShipmentColumns } from '../hooks/useShipmentColumns'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { columnMetaClass } from '@/components/shared/listTableVisibility'
+import { cn } from '@/lib/utils'
 import { Ship } from 'lucide-react'
 
 interface ShipmentTableProps {
@@ -55,16 +57,19 @@ export function ShipmentTable({
   })
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="table-container overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1200px] text-right" dir="rtl">
+        <table className="table-sticky-actions w-full text-right" dir="rtl">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50/80">
                 {headerGroup.headers.map((header) => (
                   <th
                     key={header.id}
-                    className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-600"
+                    className={cn(
+                      'whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-600',
+                      columnMetaClass(header.column)
+                    )}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}
                   </th>
@@ -89,7 +94,10 @@ export function ShipmentTable({
                   {row.getVisibleCells().map((cell) => (
                     <td
                       key={cell.id}
-                      className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700 align-middle"
+                      className={cn(
+                        'whitespace-nowrap px-3 py-2.5 text-sm text-slate-700 align-middle',
+                        columnMetaClass(cell.column)
+                      )}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>

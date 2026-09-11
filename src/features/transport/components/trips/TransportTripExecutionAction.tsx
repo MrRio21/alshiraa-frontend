@@ -112,7 +112,7 @@ export function TransportTripExecutionAction({
 
   return (
     <section className="rounded-lg border border-navy-200 bg-navy-50/70 px-3 py-2.5">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-medium text-navy-800">الإجراء التالي</p>
           {terminal ? (
@@ -134,11 +134,11 @@ export function TransportTripExecutionAction({
 
       {!terminal && (
         <div className="mt-2.5 flex flex-wrap items-end gap-2">
-          <label className="space-y-1">
+          <label className="w-full min-w-0 space-y-1 sm:w-auto">
             <span className="block text-[11px] text-slate-500">وقت الحدث</span>
             <input
               type="datetime-local"
-              className="input max-w-[210px] py-1.5 text-sm"
+              className="input w-full max-w-full py-1.5 text-sm sm:max-w-[210px]"
               dir="ltr"
               value={occurredLocal}
               min={minOccurred}
@@ -153,7 +153,7 @@ export function TransportTripExecutionAction({
           <Can permission={TRANSPORT_TRIP_PERMISSIONS.transition}>
             <Button
               type="button"
-              className="min-w-[11rem]"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[11rem]"
               disabled={isPending || !gate.allowed || !gate.next || proofLoading}
               onClick={submit}
             >

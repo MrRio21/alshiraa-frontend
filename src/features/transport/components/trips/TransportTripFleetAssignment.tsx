@@ -138,7 +138,7 @@ export function TransportTripFleetAssignment({
 
   return (
     <section className={dense ? 'space-y-3' : 'card space-y-3 p-4'}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           {dense ? null : <h2 className="text-sm font-semibold text-slate-800">تعيين السائق والمركبة</h2>}
           <p className={dense ? 'text-xs text-slate-500' : 'mt-0.5 text-xs text-slate-500'}>

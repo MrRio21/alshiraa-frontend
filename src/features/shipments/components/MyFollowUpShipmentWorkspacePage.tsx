@@ -8,6 +8,7 @@ import { FollowUpChargesCard } from './follow-up/FollowUpChargesCard'
 import { FollowUpStorageCard } from './follow-up/FollowUpStorageCard'
 import { FollowUpDeliveryCard } from './follow-up/FollowUpDeliveryCard'
 import { FollowUpDocumentsCard } from './follow-up/FollowUpDocumentsCard'
+import { ShipmentInvoicesSection } from './invoices/ShipmentInvoicesSection'
 import { FollowUpReadinessCard, type FollowUpWorkspaceTab } from './follow-up/FollowUpReadinessCard'
 import { FollowUpTransportTab } from './follow-up/FollowUpTransportTab'
 import { ShipmentActivityTimeline } from './activity/ShipmentActivityTimeline'
@@ -18,9 +19,11 @@ import { useAuthStore } from '@/store/authStore'
 import { getErrorMessage } from '@/lib/axios'
 import {
   CARGO_FORM_LABELS,
+  HOUSE_BL_LABEL,
   SHIPMENT_MODE_LABELS,
   STAGE_COLORS,
   STAGE_LABELS,
+  showsHouseBl,
 } from '../utils/shipmentLabels'
 import { formatShipmentDateTime } from '../utils/shipmentTableConstants'
 import { entityName, isHttpStatus } from '../utils/shipmentDetailPresentation'
@@ -34,6 +37,10 @@ import {
   latestFollowUpEta,
 } from '../utils/followUpWorkspace'
 import { isCurrentShipmentAssignee, isSeaContainer } from '../utils/shipmentWorkflow'
+import {
+  isEligibleToFinishWithoutTransport,
+  isTransportNotRequired,
+} from '../utils/shipmentTransportRequirement'
 import type { ShipmentStage } from '../types/shipment.type'
 
 function parseTab(value: string | null): 'active' | 'transport' | 'completed' {
@@ -44,7 +51,11 @@ function parseTab(value: string | null): 'active' | 'transport' | 'completed' {
 function transportReadinessPresentation(options: {
   stage: ShipmentStage | null | undefined
   ready: boolean
+  transportNotRequired: boolean
 }): { label: string; readyTone: 'ready' | 'pending' | 'done' } {
+  if (options.transportNotRequired) {
+    return { label: 'تخليص فقط — النقل غير مطلوب', readyTone: 'done' }
+  }
   const stage = options.stage
   if (stage === 'transport') {
     return { label: 'في النقل', readyTone: 'done' }
@@ -117,9 +128,11 @@ export function MyFollowUpShipmentWorkspacePage() {
   const stageColor = shipment ? STAGE_COLORS[shipment.current_stage] : undefined
   const bayanNumber = followUp?.bayan_number ?? shipment?.bayan_number
   const transportReady = Boolean(readiness?.ready ?? readiness?.is_ready_for_transport)
+  const transportNotRequired = isTransportNotRequired(shipment)
   const readinessView = transportReadinessPresentation({
     stage: shipment?.current_stage,
     ready: transportReady,
+    transportNotRequired,
   })
 
   useEffect(() => {
@@ -141,6 +154,9 @@ export function MyFollowUpShipmentWorkspacePage() {
     return [
       ['رقم المعاملة', shipment.transaction_number],
       ['B/L', shipment.bl_number?.trim() || '—'],
+      ...(showsHouseBl(shipment.cargo_form)
+        ? [[HOUSE_BL_LABEL, shipment.secondary_bl_number?.trim() || '—'] as [string, string]]
+        : []),
       ['العميل', entityName(shipment.client, shipment.client_id)],
       ['البيان', bayanNumber?.trim() || 'لم يُسجّل'],
       ['المرحلة الحالية', STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage],
@@ -199,10 +215,19 @@ export function MyFollowUpShipmentWorkspacePage() {
   const writeDocs = canWrite && hasPermission('documents.store')
   const writeOperational = canWrite && hasPermission(FOLLOW_UP_UPDATE_PERMISSION)
   const canTransfer =
-    canWrite && hasPermission('shipment-stages.transfer') && shipment.current_stage === 'follow_up'
+    canWrite &&
+    hasPermission('shipment-stages.transfer') &&
+    shipment.current_stage === 'follow_up' &&
+    !transportNotRequired
+  const canFinishWithoutTransport = isEligibleToFinishWithoutTransport({
+    shipment,
+    canTransfer: canWrite && hasPermission('shipment-stages.transfer'),
+    followUp,
+    readiness,
+  })
 
   return (
-    <div className={`animate-slide-up ${transportOnlyView ? 'space-y-2.5' : 'space-y-3'}`}>
+    <div className={`min-w-0 animate-slide-up ${transportOnlyView ? 'space-y-2.5' : 'space-y-3'}`}>
       <header
         className={`card ${transportOnlyView ? 'space-y-1.5 px-3.5 py-2.5' : 'space-y-2 p-4'}`}
       >
@@ -272,11 +297,11 @@ export function MyFollowUpShipmentWorkspacePage() {
           </div>
         </div>
         {!transportOnlyView ? (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-sm sm:grid-cols-4 xl:grid-cols-7">
+          <div className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-slate-100 pt-2 text-sm sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {headerBits.map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <p className="text-[11px] text-slate-500">{label}</p>
-                <p className="truncate font-medium text-slate-800">{value}</p>
+                <p className="break-words font-medium text-slate-800">{value}</p>
               </div>
             ))}
           </div>
@@ -288,6 +313,14 @@ export function MyFollowUpShipmentWorkspacePage() {
                 {shipment.bl_number?.trim() || '—'}
               </span>
             </span>
+            {showsHouseBl(shipment.cargo_form) && shipment.secondary_bl_number?.trim() ? (
+              <span>
+                {HOUSE_BL_LABEL}{' '}
+                <span className="font-mono font-medium text-slate-800" dir="ltr">
+                  {shipment.secondary_bl_number.trim()}
+                </span>
+              </span>
+            ) : null}
             <span>
               البيان{' '}
               <span className="font-medium text-slate-800">{bayanNumber?.trim() || '—'}</span>
@@ -314,6 +347,7 @@ export function MyFollowUpShipmentWorkspacePage() {
           <FollowUpReadinessCard
             shipment={shipment}
             canTransfer={canTransfer}
+            canFinishWithoutTransport={canFinishWithoutTransport}
             onNavigateToTab={setWorkspaceTab}
           />
 
@@ -323,10 +357,16 @@ export function MyFollowUpShipmentWorkspacePage() {
             dir="rtl"
             className="space-y-3"
           >
-            <TabsList className="grid h-auto w-full grid-cols-3">
-              <TabsTrigger value="clearance">متابعة التخليص</TabsTrigger>
-              <TabsTrigger value="charges">الرسوم والسداد</TabsTrigger>
-              <TabsTrigger value="delivery">التسليم والمستندات</TabsTrigger>
+            <TabsList className="h-auto w-max min-w-full justify-start gap-1">
+              <TabsTrigger value="clearance" className="flex-1 whitespace-nowrap px-3 py-2">
+                متابعة التخليص
+              </TabsTrigger>
+              <TabsTrigger value="charges" className="flex-1 whitespace-nowrap px-3 py-2">
+                الرسوم والسداد
+              </TabsTrigger>
+              <TabsTrigger value="delivery" className="flex-1 whitespace-nowrap px-3 py-2">
+                التسليم والمستندات
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="clearance" className="mt-0 space-y-3">
@@ -343,6 +383,7 @@ export function MyFollowUpShipmentWorkspacePage() {
             </TabsContent>
 
             <TabsContent value="charges" className="mt-0 space-y-3">
+              <ShipmentInvoicesSection shipmentId={shipment.id} compact />
               <FollowUpStorageCard
                 shipment={shipment}
                 followUp={followUp}

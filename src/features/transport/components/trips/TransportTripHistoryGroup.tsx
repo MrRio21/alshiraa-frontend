@@ -183,7 +183,7 @@ export function TransportTripHistoryGroup({
           <ExpandChevron expanded={expanded} className="lg:order-1 lg:justify-self-start" />
           <div className="min-w-0 lg:order-2">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-bold text-[#1B4F9C]">
+              <p className="break-all text-sm font-bold text-[#1B4F9C] sm:truncate">
                 <LtrValue className="font-mono">{group.transactionNumber}</LtrValue>
               </p>
               {deliveryProofWarning ? (
@@ -312,7 +312,7 @@ function BlFact({ blNumber }: { blNumber: string | null }) {
     return <span className="hidden text-[13px] text-slate-300 lg:inline">—</span>
   }
   return (
-    <p className="truncate text-[12.5px] font-medium text-slate-700">
+    <p className="break-all text-[12.5px] font-medium text-slate-700 sm:truncate">
       <LtrValue className="font-mono">{blNumber}</LtrValue>
     </p>
   )
@@ -324,7 +324,7 @@ function RouteFact({ pickup, delivery }: { pickup: string | null; delivery: stri
   }
   if (pickup && delivery) {
     return (
-      <p className="truncate text-[13px] leading-5 text-slate-700" title={`${pickup} ← ${delivery}`}>
+      <p className="break-words text-[13px] leading-5 text-slate-700 sm:truncate" title={`${pickup} ← ${delivery}`}>
         <span>{pickup}</span>
         <span className="mx-1 text-slate-300">←</span>
         <span>{delivery}</span>
@@ -448,15 +448,15 @@ function SeaChildren({
 
   if (rows.length === 0) {
     return (
-      <p className="border-t border-slate-100 bg-slate-50/70 px-6 py-2.5 text-[12px] text-slate-500 sm:px-10">
+      <p className="border-t border-slate-100 bg-slate-50/70 px-3 py-2.5 text-[12px] text-slate-500 sm:px-6 lg:px-10">
         لا توجد حاويات مرتبطة بهذه المعاملة
       </p>
     )
   }
 
   return (
-    <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-1.5 sm:px-10">
-      <div className="overflow-hidden rounded-md border border-slate-200/80 bg-white/90">
+    <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 sm:px-6 lg:px-10">
+      <div className="overflow-x-auto rounded-md border border-slate-200/80 bg-white/90">
         <div
           className={cn(
             'hidden border-b border-slate-100 bg-slate-50/90 px-2.5 py-1.5 text-[10px] font-semibold tracking-wide text-slate-400',
@@ -503,7 +503,7 @@ function SeaChildren({
                 className={cn('grid grid-cols-1 gap-1.5 px-2.5 py-1.5', SEA_CHILD_GRID)}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-[12.5px] font-semibold text-slate-700">
+                  <p className="break-all text-[12.5px] font-semibold text-slate-700 sm:truncate">
                     <LtrValue className="font-mono">{containerNumberLabel(row)}</LtrValue>
                   </p>
                   {row.trip?.trip_id && row.trip.trip_number ? (
@@ -567,15 +567,15 @@ function TripChildren({
 
   if (trips.length === 0) {
     return (
-      <p className="border-t border-slate-100 bg-slate-50/70 px-6 py-2.5 text-[12px] text-slate-500 sm:px-10">
+      <p className="border-t border-slate-100 bg-slate-50/70 px-3 py-2.5 text-[12px] text-slate-500 sm:px-6 lg:px-10">
         لا توجد رحلات مرتبطة بهذه المعاملة
       </p>
     )
   }
 
   return (
-    <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-1.5 sm:px-10">
-      <div className="overflow-hidden rounded-md border border-slate-200/80 bg-white/90">
+    <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 sm:px-6 lg:px-10">
+      <div className="overflow-x-auto rounded-md border border-slate-200/80 bg-white/90">
         <div
           className={cn(
             'hidden border-b border-slate-100 bg-slate-50/90 px-2.5 py-1.5 text-[10px] font-semibold tracking-wide text-slate-400',
@@ -671,7 +671,7 @@ function PodBadge({
 
 function ChildrenLoading({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-2 text-[12px] text-slate-500 sm:px-10">
+    <div className="flex items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-3 py-2 text-[12px] text-slate-500 sm:px-6 lg:px-10">
       <Loader2 className="h-3 w-3 animate-spin text-navy-700" />
       {label}
     </div>

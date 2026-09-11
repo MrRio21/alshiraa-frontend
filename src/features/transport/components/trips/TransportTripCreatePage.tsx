@@ -144,9 +144,9 @@ export function TransportTripCreatePage() {
   }
 
   const renderActions = () => (
-    <div className="flex items-center gap-2">
-      <Link to={cancelTo}>
-        <Button type="button" variant="outline" className="min-w-[88px]">
+    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <Link to={cancelTo} className="w-full sm:w-auto">
+        <Button type="button" variant="outline" className="w-full min-w-0 sm:w-auto sm:min-w-[88px]">
           إلغاء
         </Button>
       </Link>
@@ -154,7 +154,7 @@ export function TransportTripCreatePage() {
         type="submit"
         disabled={isPending}
         onClick={handleCreateClick}
-        className="min-w-[132px] bg-[#1B4F9C] hover:bg-[#163d7a]"
+        className="w-full min-w-0 bg-[#1B4F9C] hover:bg-[#163d7a] sm:w-auto sm:min-w-[132px]"
       >
         {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
         إنشاء الرحلة
@@ -269,7 +269,7 @@ export function TransportTripCreatePage() {
           </p>
         )}
 
-        <div className="flex justify-end border-t border-slate-200 pt-3">{renderActions()}</div>
+        <div className="flex flex-wrap justify-end border-t border-slate-200 pt-3">{renderActions()}</div>
       </form>
     </div>
   )

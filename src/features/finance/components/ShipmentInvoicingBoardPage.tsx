@@ -6,6 +6,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -339,7 +340,7 @@ export function ShipmentInvoicingBoardPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 2: 'lg' })}`} dir="rtl">
             <thead>
               <tr className="table-header">
                 <th className="table-cell">البند</th>

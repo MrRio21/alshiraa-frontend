@@ -100,8 +100,8 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-[360px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
+        <div className="fixed inset-x-3 top-14 z-50 mt-2 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:w-[360px] sm:max-w-[calc(100vw-1.5rem)]">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
             <p className="text-sm font-semibold text-slate-800">الإشعارات</p>
             <Button
               type="button"
@@ -114,7 +114,7 @@ export function NotificationBell() {
               تعليم الكل كمقروء
             </Button>
           </div>
-          <div className="max-h-[420px] overflow-y-auto">
+          <div className="max-h-[min(420px,calc(100dvh-5rem))] overflow-y-auto">
             {isLoading ? (
               <div className="flex justify-center p-6">
                 <Loader2 className="h-5 w-5 animate-spin text-slate-400" />

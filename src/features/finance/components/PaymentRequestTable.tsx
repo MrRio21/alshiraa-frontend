@@ -14,9 +14,11 @@ import {
   chargeTypeDisplay,
   clientDisplayName,
   groupPaymentRequestsByShipment,
-  invoiceNumberDisplay,
-  issuerDisplay,
-  requestedByDisplay,
+  invoiceTypeDisplay,
+  blNumberDisplay,
+  secondaryBlNumberDisplay,
+  sourceDepartmentDisplay,
+  uploadedByDisplay,
   sumPaymentRequestAmounts,
   transactionNumberDisplay,
 } from '../utils/paymentRequestDisplay'
@@ -51,15 +53,15 @@ export function PaymentRequestTable({
   return (
     <div className="table-container">
       <div className="overflow-x-auto">
-        <table className="w-full" dir="rtl">
+        <table className="table-sticky-actions w-full" dir="rtl">
           <thead className="table-header">
             <tr>
               <th className="table-header-cell w-10" />
               <th className="table-header-cell">رقم المعاملة</th>
               <th className="table-header-cell">العميل</th>
-              <th className="table-header-cell">عدد الطلبات</th>
+              <th className="table-header-cell hidden lg:table-cell">عدد الطلبات</th>
               <th className="table-header-cell">إجمالي المبالغ</th>
-              <th className="table-header-cell">أحدث طلب</th>
+              <th className="table-header-cell hidden xl:table-cell">أحدث طلب</th>
               <th className="table-header-cell">إجراء</th>
             </tr>
           </thead>
@@ -73,11 +75,11 @@ export function PaymentRequestTable({
                 const first = group.requests[0]
                 const isOpen = Boolean(expanded[group.key])
                 const pending = group.requests.filter((r) => r.status === 'pending')
-                const latestAt = group.requests
+                const timestamps = group.requests
                   .map((r) => r.requested_at)
                   .filter(Boolean)
                   .sort()
-                  .at(-1)
+                const latestAt = timestamps[timestamps.length - 1]
 
                 return (
                   <Fragment key={group.key}>
@@ -110,7 +112,7 @@ export function PaymentRequestTable({
                       <td className="table-cell font-medium">
                         {clientDisplayName(first) ?? '—'}
                       </td>
-                      <td className="table-cell">
+                      <td className="table-cell hidden lg:table-cell">
                         <span className="inline-flex items-center rounded-full bg-navy-50 px-2.5 py-0.5 text-sm font-medium text-navy-800">
                           {group.requests.length} طلب
                           {group.pendingCount > 0 && group.pendingCount !== group.requests.length
@@ -121,7 +123,7 @@ export function PaymentRequestTable({
                       <td className="table-cell font-medium">
                         {sumPaymentRequestAmounts(group.requests) ?? '—'}
                       </td>
-                      <td className="table-cell text-sm">
+                      <td className="table-cell hidden xl:table-cell text-sm">
                         {latestAt ? formatShipmentDateTime(latestAt) : '—'}
                       </td>
                       <td className="table-cell">
@@ -159,9 +161,19 @@ export function PaymentRequestTable({
                                     {chargeTypeDisplay(request) ?? `طلب #${request.id}`}
                                   </button>
                                   <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500">
-                                    <span>فاتورة: {invoiceNumberDisplay(request) ?? '—'}</span>
-                                    <span>مصدر: {issuerDisplay(request) ?? '—'}</span>
-                                    <span>طالب: {requestedByDisplay(request) ?? '—'}</span>
+                                    <span>نوع: {invoiceTypeDisplay(request) ?? '—'}</span>
+                                    <span>قسم: {sourceDepartmentDisplay(request) ?? '—'}</span>
+                                    <span>رفع: {uploadedByDisplay(request) ?? '—'}</span>
+                                    {blNumberDisplay(request) ? (
+                                      <span className="font-mono" dir="ltr">
+                                        B/L {blNumberDisplay(request)}
+                                      </span>
+                                    ) : null}
+                                    {secondaryBlNumberDisplay(request) ? (
+                                      <span className="font-mono" dir="ltr">
+                                        H B/L {secondaryBlNumberDisplay(request)}
+                                      </span>
+                                    ) : null}
                                   </div>
                                 </div>
                               </td>

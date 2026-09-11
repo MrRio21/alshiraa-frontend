@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Loader2, Truck } from 'lucide-react'
+import { Loader2, Truck, CircleOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Can } from '@/components/shared/Can'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
-import { useTransferShipmentStage, useTransportReadiness } from '../../hooks/useClearanceWorkflow'
+import { useTransferShipmentStage, useTransportReadiness, useFinishWithoutTransport } from '../../hooks/useClearanceWorkflow'
 import type { Shipment } from '../../types/shipment.type'
 import type { TransportReadiness } from '../../types/clearanceWorkflow.type'
 import { normalizeReadinessItems, REQUIREMENT_CODE_LABELS } from '../../utils/clearanceWorkflowLabels'
@@ -22,12 +22,14 @@ import {
   normalizePaymentResponsibility,
 } from '../../utils/paymentResponsibility'
 import { FOLLOW_UP_STAGE_TRANSFER_PERMISSION } from '../../utils/followUpWorkspace'
+import { isTransportNotRequired, TRANSPORT_NOT_REQUIRED_LABEL_AR } from '../../utils/shipmentTransportRequirement'
 
 export type FollowUpWorkspaceTab = 'clearance' | 'charges' | 'delivery' | 'transport'
 
 interface FollowUpReadinessCardProps {
   shipment: Shipment
   canTransfer: boolean
+  canFinishWithoutTransport?: boolean
   onNavigateToTab?: (tab: FollowUpWorkspaceTab) => void
 }
 
@@ -218,6 +220,7 @@ function buildChecklist(
 export function FollowUpReadinessCard({
   shipment,
   canTransfer,
+  canFinishWithoutTransport = false,
   onNavigateToTab,
 }: FollowUpReadinessCardProps) {
   const navigate = useNavigate()
@@ -225,16 +228,22 @@ export function FollowUpReadinessCard({
   const { mutate: transfer, isPending } = useTransferShipmentStage(shipment.id, {
     getSuccessMessage: () => 'تم إنهاء المتابعة والتحويل إلى النقل',
   })
+  const { mutate: finishWithoutTransport, isPending: finishing } = useFinishWithoutTransport(shipment.id)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [finishOpen, setFinishOpen] = useState(false)
   const [transferError, setTransferError] = useState<string | null>(null)
+  const [finishError, setFinishError] = useState<string | null>(null)
 
+  const transportNotRequired = isTransportNotRequired(shipment)
   const ready = Boolean(data?.ready ?? data?.is_ready_for_transport)
   const shipmentResponsibility = normalizePaymentResponsibility(shipment.payment_responsibility)
   const items = useMemo(
-    () => buildChecklist(data, shipmentResponsibility),
-    [data, shipmentResponsibility]
+    () => (transportNotRequired ? [] : buildChecklist(data, shipmentResponsibility)),
+    [data, shipmentResponsibility, transportNotRequired]
   )
-  const showTransfer = canTransfer && ready && shipment.current_stage === 'follow_up'
+  const showTransfer = canTransfer && ready && shipment.current_stage === 'follow_up' && !transportNotRequired
+  const showFinishWithoutTransport =
+    canFinishWithoutTransport && shipment.current_stage === 'follow_up' && !transportNotRequired
 
   const submitTransfer = () => {
     setTransferError(null)
@@ -260,6 +269,18 @@ export function FollowUpReadinessCard({
     )
   }
 
+  const submitFinishWithoutTransport = () => {
+    setFinishError(null)
+    finishWithoutTransport(undefined, {
+      onSuccess: () => {
+        setFinishOpen(false)
+      },
+      onError: (error) => {
+        setFinishError(getErrorMessage(error, 'فشل إنهاء التخليص بدون نقل'))
+      },
+    })
+  }
+
   return (
     <section className="card px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -267,6 +288,10 @@ export function FollowUpReadinessCard({
           <h2 className="text-sm font-semibold text-slate-800">جاهزية النقل</h2>
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+          ) : transportNotRequired ? (
+            <span className="inline-flex items-center rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800">
+              {TRANSPORT_NOT_REQUIRED_LABEL_AR}
+            </span>
           ) : (
             <span
               className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -277,17 +302,37 @@ export function FollowUpReadinessCard({
             </span>
           )}
         </div>
-        {showTransfer && (
-          <Can permission={FOLLOW_UP_STAGE_TRANSFER_PERMISSION}>
-            <Button type="button" className="btn-primary" onClick={() => setConfirmOpen(true)}>
-              <Truck className="h-4 w-4" />
-              إنهاء المتابعة والتحويل إلى النقل
-            </Button>
-          </Can>
-        )}
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          {showFinishWithoutTransport && (
+            <Can permission={FOLLOW_UP_STAGE_TRANSFER_PERMISSION}>
+              <Button
+                type="button"
+                className="btn-sm w-full border-0 bg-sky-400 text-white hover:bg-sky-500 hover:text-white sm:w-auto"
+                onClick={() => setFinishOpen(true)}
+              >
+                <CircleOff className="h-4 w-4" />
+                إنهاء التخليص بدون نقل
+              </Button>
+            </Can>
+          )}
+          {showTransfer && (
+            <Can permission={FOLLOW_UP_STAGE_TRANSFER_PERMISSION}>
+              <Button type="button" className="btn-primary w-full sm:w-auto" onClick={() => setConfirmOpen(true)}>
+                <Truck className="h-4 w-4" />
+                إنهاء المتابعة والتحويل إلى النقل
+              </Button>
+            </Can>
+          )}
+        </div>
       </div>
 
-      {!isLoading && items.length > 0 && (
+      {transportNotRequired ? (
+        <p className="mt-2 text-sm text-slate-600">
+          Clearance Only — Transport Not Required. لا يُطلب أمر نقل أو رحلة أو إثبات تسليم لهذه الشحنة.
+        </p>
+      ) : null}
+
+      {!isLoading && !transportNotRequired && items.length > 0 && (
         <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
           {items.map((item) => {
             const content = (
@@ -351,6 +396,41 @@ export function FollowUpReadinessCard({
             </Button>
             <Button type="button" className="btn-primary" disabled={isPending} onClick={submitTransfer}>
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد التحويل'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={finishOpen} onOpenChange={(open) => !finishing && setFinishOpen(open)}>
+        <DialogContent dir="rtl">
+          <DialogHeader>
+            <DialogTitle>إنهاء التخليص بدون نقل</DialogTitle>
+            <DialogDescription>
+              إكمال الشحنة كتخليص فقط دون التحويل إلى النقل.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 text-sm text-slate-700">
+            <p>
+              رقم المعاملة: <span className="mono font-medium">{shipment.transaction_number}</span>
+            </p>
+            <p className="rounded-md border border-amber-100 bg-amber-50 p-2 text-amber-900">
+              سيتم إكمال الشحنة كتخليص فقط، ولن تنتقل إلى النقل. لن يُنشأ أمر نقل أو رحلة أو إثبات تسليم.
+            </p>
+          </div>
+          {finishError && (
+            <p className="rounded-md border border-red-200 bg-red-50 p-2 text-sm text-red-700">{finishError}</p>
+          )}
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" disabled={finishing} onClick={() => setFinishOpen(false)}>
+              إلغاء
+            </Button>
+            <Button
+              type="button"
+              className="border-0 bg-sky-400 text-white hover:bg-sky-500 hover:text-white"
+              disabled={finishing}
+              onClick={submitFinishWithoutTransport}
+            >
+              {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد الإنهاء بدون نقل'}
             </Button>
           </DialogFooter>
         </DialogContent>

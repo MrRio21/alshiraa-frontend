@@ -11,6 +11,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EnglishNameCell } from '@/components/shared/EnglishNameCell'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 
 export function ClientBranchesListPage() {
   const navigate = useNavigate()
@@ -57,7 +58,7 @@ export function ClientBranchesListPage() {
 
   return (
     <div className="space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between">
+      <div className="list-page-header">
         <div>
           <h1 className="text-xl font-bold text-slate-800">العميل الفرعي</h1>
           <p className="text-slate-500 text-sm mt-0.5">
@@ -75,7 +76,7 @@ export function ClientBranchesListPage() {
       </div>
 
       <div className="card flex flex-col gap-3 px-4 py-3 sm:flex-row">
-        <div className="relative max-w-md flex-1">
+        <div className="list-filter-search">
           <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             className="input w-full pr-9"
@@ -88,7 +89,7 @@ export function ClientBranchesListPage() {
           />
         </div>
         <select
-          className="input max-w-[240px]"
+          className="input w-full min-w-0 sm:max-w-[240px]"
           value={clientId}
           onChange={(e) => {
             setClientId(e.target.value === '' ? '' : Number(e.target.value))
@@ -107,7 +108,7 @@ export function ClientBranchesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg', 4: 'lg', 5: 'xl' })}`} dir="rtl">
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell w-16">#</th>

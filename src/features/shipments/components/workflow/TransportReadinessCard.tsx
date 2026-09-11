@@ -20,7 +20,7 @@ import {
 } from '../../hooks/useClearanceWorkflow'
 import type { Shipment } from '../../types/shipment.type'
 import { entityName } from '../../utils/shipmentDetailPresentation'
-import { formatShipmentNumber, STAGE_LABELS } from '../../utils/shipmentLabels'
+import { formatShipmentNumber, HOUSE_BL_LABEL, STAGE_LABELS, showsHouseBl } from '../../utils/shipmentLabels'
 import { getPaymentResponsibilityLabel } from '../../utils/paymentResponsibility'
 import {
   buildTransportReadinessChecklist,
@@ -30,6 +30,7 @@ import {
   toneBadgeClass,
   type TransportFixTab,
 } from '../../utils/transportReadinessPresentation'
+import { isTransportNotRequired } from '../../utils/shipmentTransportRequirement'
 import { cn } from '@/lib/utils'
 
 interface TransportReadinessCardProps {
@@ -56,24 +57,28 @@ export function TransportReadinessCard({
   const [transferError, setTransferError] = useState<string | null>(null)
 
   const ready = isShipmentTransportReady(data)
+  const transportNotRequired = isTransportNotRequired(shipment)
   const status = shipmentTransportStatusPresentation({
     stage: shipment.current_stage,
     ready,
+    transportNotRequired,
   })
   const checklist = useMemo(
     () =>
-      buildTransportReadinessChecklist(
-        data,
-        shipment.payment_responsibility != null
-          ? String(shipment.payment_responsibility)
-          : null
-      ),
-    [data, shipment.payment_responsibility]
+      transportNotRequired
+        ? []
+        : buildTransportReadinessChecklist(
+            data,
+            shipment.payment_responsibility != null
+              ? String(shipment.payment_responsibility)
+              : null
+          ),
+    [data, shipment.payment_responsibility, transportNotRequired]
   )
   const unmet = checklist.filter((item) => !item.met)
   const met = checklist.filter((item) => item.met)
-  const canTransfer = ready && shipment.current_stage === 'follow_up'
-  const operational = isTransportOperationalStage(shipment.current_stage)
+  const canTransfer = ready && shipment.current_stage === 'follow_up' && !transportNotRequired
+  const operational = isTransportOperationalStage(shipment.current_stage) && !transportNotRequired
   const summary = shipment.transport_summary
   const order = summary?.order
 
@@ -200,9 +205,16 @@ export function TransportReadinessCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-px border-b border-slate-100 bg-slate-100 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-px border-b border-slate-100 bg-slate-100 sm:grid-cols-5">
           <MetaCell label="العميل" value={entityName(shipment.client, shipment.client_id)} />
           <MetaCell label="البوليصة" value={shipment.bl_number?.trim() || '—'} mono />
+          {showsHouseBl(shipment.cargo_form) ? (
+            <MetaCell
+              label={HOUSE_BL_LABEL}
+              value={shipment.secondary_bl_number?.trim() || '—'}
+              mono
+            />
+          ) : null}
           <MetaCell
             label="أمر النقل"
             value={
@@ -309,11 +321,11 @@ function MetaCell({
   mono?: boolean
 }) {
   return (
-    <div className="bg-white px-3 py-2.5">
+    <div className="min-w-0 bg-white px-3 py-2.5">
       <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">{label}</p>
       <p
         className={cn(
-          'mt-0.5 truncate text-sm font-medium text-slate-800',
+          'mt-0.5 break-words text-sm font-medium text-slate-800',
           mono && 'font-mono text-xs'
         )}
         title={value}

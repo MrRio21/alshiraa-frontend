@@ -50,7 +50,7 @@ export function TransportOrderContainersTab({
 
       <Can permission="transport-order-containers.store">
         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200/70 bg-white p-4">
-          <div className="min-w-[240px] flex-1 space-y-2">
+          <div className="min-w-0 flex-1 space-y-2">
             <Label>حاوية الشحنة</Label>
             {!shipmentId ? (
               <p className="text-sm text-amber-700">لا يمكن اختيار حاوية بدون شحنة مرتبطة بالأمر</p>

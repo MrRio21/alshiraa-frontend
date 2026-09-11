@@ -10,6 +10,8 @@ import {
   normalizePaymentResponsibility,
 } from './paymentResponsibility'
 
+import { TRANSPORT_NOT_REQUIRED_LABEL_AR } from './shipmentTransportRequirement'
+
 export type TransportFixTab = 'clearance' | 'charges' | 'containers-docs'
 
 export interface TransportReadinessCheckItem {
@@ -43,7 +45,15 @@ const CHARGE_CODES = [
 export function shipmentTransportStatusPresentation(options: {
   stage: ShipmentStage | null | undefined
   ready: boolean
+  transportNotRequired?: boolean
 }): { label: string; tone: TransportReadyTone; hint: string } {
+  if (options.transportNotRequired) {
+    return {
+      label: TRANSPORT_NOT_REQUIRED_LABEL_AR,
+      tone: 'done',
+      hint: 'Clearance Only — Transport Not Required',
+    }
+  }
   const stage = options.stage
   if (stage === 'transport') {
     return {

@@ -13,7 +13,7 @@ import { formatYardDateTime } from '@/features/yard-entries/utils/yardStay'
 export function RecentEntriesTable({ entries }: { entries: YardEntry[] }) {
   return (
     <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ClipboardList className="h-5 w-5 text-navy-700" />
           <h2 className="font-semibold text-slate-800">أحدث سجلات الدخول</h2>

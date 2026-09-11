@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { columnMetaClass } from '@/components/shared/listTableVisibility'
+import { cn } from '@/lib/utils'
 import { getPaginatedItems, getPageCount } from '@/lib/normalizePagination'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useMyShipments } from '../hooks/useShipments'
@@ -146,7 +148,7 @@ export function MyShipmentsPage() {
 
       <div className="card px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="list-filter-search">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               className="input pr-10"
@@ -159,7 +161,7 @@ export function MyShipmentsPage() {
           <select
             value={shipmentMode}
             onChange={(e) => updateParam('shipment_mode', e.target.value)}
-            className="input w-[150px]"
+            className="input w-full min-w-0 sm:w-[150px]"
           >
             <option value="">وسيلة الشحن</option>
             {SHIPMENT_MODES.map((mode) => (
@@ -171,16 +173,19 @@ export function MyShipmentsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-right" dir="rtl">
+          <table className="table-sticky-actions w-full text-right" dir="rtl">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50/80">
                   {headerGroup.headers.map((header) => (
                     <th
                       key={header.id}
-                      className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-600"
+                      className={cn(
+                        'whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-600',
+                        columnMetaClass(header.column)
+                      )}
                     >
                       {flexRender(header.column.columnDef.header, header.getContext())}
                     </th>
@@ -204,7 +209,10 @@ export function MyShipmentsPage() {
                     {row.getVisibleCells().map((cell) => (
                       <td
                         key={cell.id}
-                        className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700 align-middle"
+                        className={cn(
+                          'whitespace-nowrap px-3 py-2.5 text-sm text-slate-700 align-middle',
+                          columnMetaClass(cell.column)
+                        )}
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>

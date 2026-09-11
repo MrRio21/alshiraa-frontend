@@ -67,7 +67,7 @@ export function TransportPodSummaryCard({
 
   return (
     <section className="card overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 bg-slate-50">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 bg-slate-50">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 className="font-semibold text-slate-800">إثبات التسليم</h2>
           <StatusBadge
@@ -149,7 +149,7 @@ function SeaPodSummaryCard({
 
   return (
     <section className="card overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 bg-slate-50">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 bg-slate-50">
         <div className="flex items-center gap-2 flex-wrap">
           <h2 className="font-semibold text-slate-800">إثبات التسليم حسب الحاوية</h2>
           <StatusBadge

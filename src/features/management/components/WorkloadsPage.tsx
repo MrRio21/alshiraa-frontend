@@ -9,6 +9,7 @@ import { sortDepartments } from '../utils/departments'
 import { getDepartmentLabel, getStageLabel } from '../utils/managementLabels'
 import { sortEmployees } from '../utils/workloads'
 import { ManagementEmptyState, ManagementErrorState, ManagementSkeleton } from './shared/ManagementState'
+import { hideCols } from '@/components/shared/listTableVisibility'
 
 function StageBreakdown({ employee }: { employee: WorkloadEmployee }) {
   const parts = ACTIVE_SHIPMENT_STAGES
@@ -129,7 +130,7 @@ export function WorkloadsPage() {
       ) : (
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[56rem]">
+            <table className={`w-full ${hideCols({ 2: 'lg', 4: 'xl', 5: 'lg', 6: 'xl' })}`}>
               <thead className="table-header">
                 <tr>
                   <th className="table-header-cell">الموظف</th>

@@ -64,7 +64,7 @@ export function TransportTripCargoSummary({
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 space-y-2">
       <h2 className="text-xs font-medium text-slate-500">البضاعة</h2>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
+      <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-2">
         {cargoFormLabel ? (
           <div>
             <dt className="text-[11px] text-slate-400">شكل البضاعة</dt>

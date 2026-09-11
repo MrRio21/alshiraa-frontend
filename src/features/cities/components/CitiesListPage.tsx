@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/shared/ActiveStatusFilter'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { CountrySelect } from '@/features/countries/components/CountrySelect'
 
 export function CitiesListPage() {
@@ -46,8 +47,8 @@ export function CitiesListPage() {
 
   return (
     <div className="space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="list-page-header">
+        <div className="min-w-0">
           <h1 className="text-xl font-bold text-slate-800">المدن</h1>
           <p className="text-slate-500 text-sm mt-0.5">إدارة المدن — {total} سجل</p>
         </div>
@@ -62,7 +63,7 @@ export function CitiesListPage() {
       </div>
 
       <div className="card flex flex-col gap-3 px-4 py-3 sm:flex-row">
-        <div className="relative max-w-md flex-1">
+        <div className="list-filter-search">
           <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             className="input w-full pr-9"
@@ -74,7 +75,7 @@ export function CitiesListPage() {
             }}
           />
         </div>
-        <div className="max-w-xs flex-1">
+        <div className="max-w-none w-full min-w-0 sm:max-w-xs flex-1">
           <CountrySelect
             value={countryId}
             onChange={(id) => {
@@ -96,7 +97,7 @@ export function CitiesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'xl' })}`} dir="rtl">
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">الكود</th>

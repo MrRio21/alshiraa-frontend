@@ -91,7 +91,7 @@ export function ClearanceReportsPage() {
 
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-slate-700">مراحل التخليص والحالات</h2>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               <StatCard title="غير مدفوع" value={unpaidCount} icon={AlertCircle} color="bg-red-600" />
               <StatCard
                 title="التشغيل"

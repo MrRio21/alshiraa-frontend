@@ -82,6 +82,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'yard-exits': 'إخراجات الساحة',
   'yard-service-rates': 'أسعار خدمات الساحة',
   'payment-requests': 'طلبات السداد',
+  'shipment-invoices': 'فواتير الشحنة',
   'client-invoices': 'فواتير العملاء',
   'accounts-chart': 'دليل الحسابات',
   'client-ledgers': 'كشف حساب العميل',

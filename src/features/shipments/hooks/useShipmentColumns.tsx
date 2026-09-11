@@ -36,6 +36,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       {
         id: 'row_number',
         header: '#',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="text-xs text-slate-400">
             {(page - 1) * pageSize + row.index + 1}
@@ -57,6 +58,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       {
         accessorKey: 'operation_type',
         header: 'نوع المعاملة',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => {
           const cfg = OPERATION_TYPE_COLORS[row.original.operation_type]
           if (!cfg) return row.original.operation_type ?? '—'
@@ -66,6 +68,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       {
         id: 'arrival_port',
         header: 'ميناء الوصول',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => row.original.port_of_entry?.name_ar ?? '—',
       },
       {
@@ -76,11 +79,13 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       {
         id: 'sub_client',
         header: 'العميل الفرعي',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => row.original.sub_client?.name_ar ?? '—',
       },
       {
         accessorKey: 'shipment_mode',
         header: 'وسيلة الشحن',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => {
           const cfg = SHIPMENT_MODE_COLORS[row.original.shipment_mode]
           if (!cfg) return row.original.shipment_mode ?? '—'
@@ -97,6 +102,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       {
         accessorKey: 'bayan_number',
         header: 'رقم البيان',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">{row.original.bayan_number ?? '—'}</span>
         ),
@@ -104,6 +110,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       {
         accessorKey: 'containers_count',
         header: 'عدد الحاويات',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="text-sm font-medium text-slate-700">
             {row.original.containers_count ?? '—'}
@@ -113,6 +120,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       {
         accessorKey: 'gross_weight',
         header: 'الوزن الإجمالي',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) =>
           row.original.gross_weight != null ? (
             <span className="text-sm text-slate-700">

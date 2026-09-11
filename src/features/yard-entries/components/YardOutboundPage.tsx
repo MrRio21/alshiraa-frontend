@@ -109,8 +109,8 @@ export function YardOutboundPage() {
 
   return (
     <div className="space-y-6 animate-slide-up pb-24" dir="rtl">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yard-entries" className="hover:text-navy-700 transition-colors">
               سجلات الدخول
@@ -168,7 +168,7 @@ export function YardOutboundPage() {
 
       {selectedIds.size > 0 && (
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
-          <div className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between gap-4 flex-wrap mr-64">
+          <div className="mx-auto max-w-6xl px-4 py-4 flex items-center justify-between gap-4 flex-wrap sm:px-6 xl:mr-64">
             <div className="flex items-center gap-4 text-sm flex-wrap">
               <span className="font-semibold text-slate-800">{selectedIds.size} سجل محدد</span>
               <span className="text-xs text-slate-500">
@@ -233,7 +233,7 @@ function BatchList({
     <div className="space-y-4">
       {groups.map((group) => (
         <div key={group.key} className="card overflow-hidden">
-          <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4 flex-wrap">
+          <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex items-start justify-between gap-4 flex-wrap">
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-mono font-bold text-slate-800" dir="ltr">

@@ -54,11 +54,11 @@ function FormSectionCard({
 }) {
   return (
     <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
+      <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex items-center gap-2">
         <span className="text-navy-700">{icon}</span>
         <h2 className="font-semibold text-slate-800">{title}</h2>
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
     </div>
   )
 }
@@ -222,8 +222,8 @@ export function YardInboundPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-slide-up" dir="rtl">
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yard-entries" className="hover:text-navy-700 transition-colors">
               سجلات الدخول والخروج
@@ -234,8 +234,8 @@ export function YardInboundPage() {
           <h1 className="text-xl font-bold text-slate-800">تسجيل دخول دفعة</h1>
           <p className="text-slate-500 text-sm mt-0.5">اختر الساحة ثم أضف صفوفاً متعددة في عملية واحدة</p>
         </div>
-        <Link to="/yard-entries">
-          <Button variant="outline">العودة</Button>
+        <Link to="/yard-entries" className="shrink-0">
+          <Button variant="outline" className="w-full sm:w-auto">العودة</Button>
         </Link>
       </div>
 
@@ -390,13 +390,13 @@ export function YardInboundPage() {
           </button>
         </FormSectionCard>
 
-        <div className="flex items-center justify-end gap-3 pb-8">
-          <Link to="/yard-entries">
-            <Button type="button" variant="outline">
+        <div className="flex flex-wrap items-center justify-end gap-3 pb-8">
+          <Link to="/yard-entries" className="w-full sm:w-auto">
+            <Button type="button" variant="outline" className="w-full sm:w-auto">
               إلغاء
             </Button>
           </Link>
-          <Button type="submit" disabled={isPending} className="min-w-[180px]">
+          <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[180px]">
             {isPending ? <Loader2 className="h-4 w-4 animate-spin ml-2" /> : <LogIn className="h-4 w-4 ml-2" />}
             تسجيل دخول الدفعة
           </Button>

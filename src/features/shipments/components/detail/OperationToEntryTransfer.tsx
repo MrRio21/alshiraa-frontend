@@ -117,7 +117,7 @@ export function OperationToEntryTransfer({
 
         <Button
           type="button"
-          className="btn-primary"
+          className="btn-primary w-full sm:w-auto"
           disabled={isPending}
           onClick={openConfirm}
         >

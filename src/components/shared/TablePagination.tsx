@@ -13,7 +13,7 @@ export function TablePagination({
   onPageChange,
 }: TablePaginationProps) {
   return (
-    <div className="flex items-center justify-between p-4 border-t">
+    <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-t">
       <Button
         variant="outline"
         size="sm"

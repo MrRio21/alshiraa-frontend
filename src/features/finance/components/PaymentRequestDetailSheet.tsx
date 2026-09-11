@@ -13,8 +13,13 @@ import {
   chargeTypeDisplay,
   clientDisplayName,
   invoiceNumberDisplay,
+  invoiceTypeDisplay,
   issuerDisplay,
+  blNumberDisplay,
+  secondaryBlNumberDisplay,
   requestedByDisplay,
+  sourceDepartmentDisplay,
+  uploadedByDisplay,
   transactionNumberDisplay,
 } from '../utils/paymentRequestDisplay'
 import type { PaymentRequest } from '../types/paymentRequest.type'
@@ -30,9 +35,9 @@ interface PaymentRequestDetailSheetProps {
 function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-slate-100 py-2.5 last:border-0">
+    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 py-2.5 last:border-0">
       <span className="text-sm text-slate-500">{label}</span>
-      <span className="text-sm font-medium text-slate-800">{value}</span>
+      <span className="min-w-0 break-words text-sm font-medium text-slate-800">{value}</span>
     </div>
   )
 }
@@ -63,6 +68,11 @@ export function PaymentRequestDetailSheet({
         <div className="mt-4">
           <DetailRow label="رقم المعاملة" value={transactionNumberDisplay(request)} />
           <DetailRow label="العميل" value={clientDisplayName(request)} />
+          <DetailRow label="رقم البوليصة" value={blNumberDisplay(request)} />
+          <DetailRow label="H B/L" value={secondaryBlNumberDisplay(request)} />
+          <DetailRow label="نوع الفاتورة" value={invoiceTypeDisplay(request)} />
+          <DetailRow label="القسم المصدر" value={sourceDepartmentDisplay(request)} />
+          <DetailRow label="رفع بواسطة" value={uploadedByDisplay(request)} />
           <DetailRow label="نوع الرسم" value={chargeTypeDisplay(request)} />
           <DetailRow label="المبلغ" value={amountDisplay(request)} />
           <DetailRow label="رقم الفاتورة" value={invoiceNumberDisplay(request)} />

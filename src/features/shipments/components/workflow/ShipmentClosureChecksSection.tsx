@@ -2,6 +2,7 @@ import { Check, Loader2, X } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { useShipmentClosureChecks } from '../../hooks/useClearanceWorkflow'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
+import { isTransportNotRequired, TRANSPORT_NOT_REQUIRED_LABEL_AR } from '../../utils/shipmentTransportRequirement'
 import { formatShipmentNumber } from '../../utils/shipmentLabels'
 import { DetailNotice, DetailPanel } from '../detail/DetailLayout'
 
@@ -28,6 +29,11 @@ export function ShipmentClosureChecksSection({
   const shipmentId = shipment.id
   const currentStage = shipment.current_stage as ShipmentStage
   const { data, isLoading } = useShipmentClosureChecks(shipmentId, enabled)
+  const transportNotRequired =
+    isTransportNotRequired(shipment) || data?.transport_flags_applicable === false || data?.transport_required === false
+  const visibleChecks = transportNotRequired
+    ? CHECK_FIELDS.filter((item) => item.key !== 'transport_completed' && item.key !== 'pod_received')
+    : CHECK_FIELDS
 
   const isEarlyStage = ['operation', 'entry', 'follow_up', 'transport'].includes(currentStage)
   const mismatched =
@@ -47,11 +53,13 @@ export function ShipmentClosureChecksSection({
       <DetailPanel
         title="قائمة إغلاق الشحنة"
         description={`${formatShipmentNumber(shipment)} — ${
-          readOnly
-            ? 'للعرض فقط؛ الإغلاق الكامل بعد مرحلة النقل'
-            : data
-              ? `جاهز للإغلاق: ${data.is_ready_to_close ? 'نعم' : 'لا'}`
-              : 'لم يُنشأ سجل الإغلاق بعد'
+          transportNotRequired
+            ? TRANSPORT_NOT_REQUIRED_LABEL_AR
+            : readOnly
+              ? 'للعرض فقط؛ الإغلاق الكامل بعد مرحلة النقل'
+              : data
+                ? `جاهز للإغلاق: ${data.is_ready_to_close ? 'نعم' : 'لا'}`
+                : 'لم يُنشأ سجل الإغلاق بعد'
         }`}
       >
         {mismatched ? (
@@ -64,7 +72,7 @@ export function ShipmentClosureChecksSection({
           <DetailNotice tone="slate">غير متاح بعد في هذه المرحلة لهذه الشحنة</DetailNotice>
         ) : (
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {CHECK_FIELDS.map(({ key, label }) => {
+            {visibleChecks.map(({ key, label }) => {
               const ok = Boolean(data[key])
               return (
                 <li

@@ -10,7 +10,7 @@ interface ActiveStatusFilterProps {
 export function ActiveStatusFilter({
   value,
   onChange,
-  className = 'input w-40',
+  className = 'input w-full sm:w-40',
 }: ActiveStatusFilterProps) {
   return (
     <select

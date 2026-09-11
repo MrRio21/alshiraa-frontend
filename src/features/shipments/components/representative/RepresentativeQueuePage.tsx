@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { columnMetaClass } from '@/components/shared/listTableVisibility'
+import { cn } from '@/lib/utils'
 import { getPaginatedItems, getPageCount } from '@/lib/normalizePagination'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useAuthStore } from '@/store/authStore'
@@ -133,7 +135,7 @@ export function RepresentativeQueuePage() {
   }
 
   return (
-    <div className="space-y-5 animate-slide-up">
+    <div className="min-w-0 space-y-5 animate-slide-up">
       <div>
         <h1 className="text-xl font-bold text-slate-800">{REPRESENTATIVE_QUEUE_PAGE_LABEL}</h1>
         <p className="mt-0.5 text-sm text-slate-500">{currentTab.description}</p>
@@ -160,7 +162,7 @@ export function RepresentativeQueuePage() {
       </div>
 
       <div className="card px-4 py-3">
-        <div className="relative min-w-[220px] flex-1">
+        <div className="list-filter-search max-w-none">
           <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             className="input pr-10"
@@ -171,16 +173,19 @@ export function RepresentativeQueuePage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1100px] text-right" dir="rtl">
+          <table className="table-sticky-actions w-full text-right" dir="rtl">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50/80">
                   {headerGroup.headers.map((header) => (
                     <th
                       key={header.id}
-                      className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-600"
+                      className={cn(
+                        'whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-600',
+                        columnMetaClass(header.column)
+                      )}
                     >
                       {flexRender(header.column.columnDef.header, header.getContext())}
                     </th>
@@ -204,7 +209,10 @@ export function RepresentativeQueuePage() {
                     {row.getVisibleCells().map((cell) => (
                       <td
                         key={cell.id}
-                        className="whitespace-nowrap px-3 py-2.5 text-sm text-slate-700 align-middle"
+                        className={cn(
+                          'whitespace-nowrap px-3 py-2.5 text-sm text-slate-700 align-middle',
+                          columnMetaClass(cell.column)
+                        )}
                       >
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>

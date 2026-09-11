@@ -27,6 +27,7 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 
 const INVOICE_STYLES: Record<InvoiceType, string> = {
   [InvoiceType.TaxInvoice]: 'bg-blue-100 text-blue-800',
@@ -81,8 +82,8 @@ export function ClientsListPage() {
 
   return (
     <div className="space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="list-page-header">
+        <div className="min-w-0">
           <h1 className="text-xl font-bold text-slate-800">قائمة العملاء</h1>
           <p className="text-slate-500 text-sm mt-0.5">إدارة بيانات العملاء — {total} سجل</p>
         </div>
@@ -142,7 +143,7 @@ export function ClientsListPage() {
       </div>
 
       <div className="card px-4 py-3 flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1 max-w-md">
+        <div className="list-filter-search">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9 w-full"
@@ -155,7 +156,7 @@ export function ClientsListPage() {
           />
         </div>
         <select
-          className="input max-w-[180px]"
+          className="input w-full min-w-0 sm:max-w-[180px]"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value as StatusFilter)
@@ -170,7 +171,7 @@ export function ClientsListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 5: 'xl', 6: 'xl', 7: 'xl' })}`} dir="rtl">
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">كود العميل</th>

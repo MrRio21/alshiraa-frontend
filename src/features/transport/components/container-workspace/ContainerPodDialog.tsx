@@ -34,9 +34,9 @@ export function ContainerPodDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="break-all pe-8">
             إثبات التسليم{' '}
             <span className="font-mono font-semibold tracking-wide" dir="ltr">
               {titleNumber}

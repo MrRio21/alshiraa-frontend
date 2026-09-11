@@ -81,6 +81,9 @@ function buildOperationFields(data: ShipmentFormInput): UpdateShipmentInput {
   assignIfPresent(payload, 'volume_cbm', data.volume_cbm)
   assignIfPresent(payload, 'expected_arrival_date', emptyToNull(data.expected_arrival_date))
   assignIfPresent(payload, 'shipping_date', emptyToNull(data.shipping_date))
+  if (data.cargo_form === 'bulk') {
+    assignIfPresent(payload, 'secondary_bl_number', emptyToNull(data.secondary_bl_number))
+  }
 
   if (data.containers_count != null) {
     payload.containers_count = data.containers_count
@@ -114,5 +117,7 @@ export function toShipmentUpdatePayload(
   if (data.client_id !== originalClientId) {
     payload.client_id = data.client_id
   }
+  payload.secondary_bl_number =
+    data.cargo_form === 'bulk' ? emptyToNull(data.secondary_bl_number) : null
   return payload
 }

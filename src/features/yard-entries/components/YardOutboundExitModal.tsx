@@ -119,8 +119,8 @@ export function YardOutboundExitModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" dir="rtl">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 animate-slide-up max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-3 sm:mx-4 animate-slide-up max-h-[min(90vh,calc(100dvh-1.5rem))] overflow-y-auto">
+        <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100 sticky top-0 bg-white">
           <div className="flex items-center gap-2">
             <LogOut className="h-5 w-5 text-navy-700" />
             <h2 className="font-semibold text-slate-800 text-base">
@@ -154,7 +154,7 @@ export function YardOutboundExitModal({
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 pt-2 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>رسوم الخدمات</Label>
               <Input
@@ -184,7 +184,7 @@ export function YardOutboundExitModal({
             <Input {...register('condition_on_exit')} placeholder="سليم / تالف..." />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>اسم المستلِم</Label>
               <Input {...register('released_to_name')} placeholder="اسم المستلِم" />
@@ -200,11 +200,11 @@ export function YardOutboundExitModal({
             <Input {...register('notes')} placeholder="ملاحظات عند الخروج" />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose}>
               إغلاق
             </Button>
-            <Button type="submit" disabled={isSubmitting} className="min-w-[160px]">
+            <Button type="submit" disabled={isSubmitting} className="w-full min-w-0 sm:w-auto sm:min-w-[160px]">
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
               تنفيذ الخروج ({entries.length})
             </Button>

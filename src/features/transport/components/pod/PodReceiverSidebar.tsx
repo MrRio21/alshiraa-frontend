@@ -10,7 +10,7 @@ function Fact({ label, value, dir }: { label: string; value: string; dir?: 'ltr'
     <div className="min-w-0">
       <p className="text-[11px] font-medium text-slate-400">{label}</p>
       <p
-        className={`mt-0.5 truncate text-sm font-medium text-slate-900 ${dir === 'ltr' ? 'font-mono' : ''}`}
+        className={`mt-0.5 break-all text-sm font-medium text-slate-900 sm:truncate ${dir === 'ltr' ? 'font-mono' : ''}`}
         dir={dir}
         title={value}
       >

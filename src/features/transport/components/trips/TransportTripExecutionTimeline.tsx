@@ -43,7 +43,7 @@ export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionT
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-medium text-slate-500">مسار التنفيذ</h2>
         {historical ? (
           <p className="text-[11px] text-slate-500">

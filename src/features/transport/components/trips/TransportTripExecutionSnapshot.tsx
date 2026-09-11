@@ -226,7 +226,7 @@ export function TransportTripExecutionSnapshot({
               )
             ) : (
               [cargoForm, quantity, weight ? `${weight} كجم` : null].filter(Boolean).join(' · ') ||
-              'بضاعة عامة / جوي / سائب'
+              'بضاعة عامة / جوي / فرط'
             )
           }
         />

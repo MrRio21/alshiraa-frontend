@@ -68,7 +68,9 @@ import { useSuppliers } from '@/features/suppliers/hooks/useSuppliers'
 import {
   CARGO_FORM_LABELS,
   CARGO_FORMS,
+  HOUSE_BL_LABEL,
   OPERATION_TYPE_LABELS,
+  showsHouseBl,
   OPERATION_TYPES,
   SHIPMENT_MODE_LABELS,
   SHIPMENT_MODES,
@@ -119,6 +121,7 @@ const STEP_FIELDS: Record<OperationWizardStepKey, (keyof ShipmentFormInput)[]> =
     'terminal_id',
     'client_id',
     'bl_number',
+    'secondary_bl_number',
   ],
   attachments: [],
   review: [],
@@ -208,7 +211,7 @@ export function ShipmentFormPage() {
   const containers = watch('containers') ?? []
   const containersCount = watch('containers_count')
   const containerCargo =
-    usesContainers(cargoForm) && shipmentMode !== 'air' && cargoForm !== 'bulk'
+    usesContainers(cargoForm) && shipmentMode !== 'air'
   const showContainersSection = containerCargo && containers.length > 0
   const visibleSteps = useMemo(
     () => getVisibleWizardSteps(showContainersSection),
@@ -235,7 +238,7 @@ export function ShipmentFormPage() {
 
   useEffect(() => {
     if (!isRouteEdit && nextNumber) {
-      setValue('transaction_number', nextNumber)
+      setValue('transaction_number', nextNumber, { shouldValidate: true, shouldDirty: false })
     }
   }, [isRouteEdit, nextNumber, setValue])
 
@@ -282,6 +285,11 @@ export function ShipmentFormPage() {
       setValue('containers', next)
     }
   }, [containerCargo, containersCount, setValue, watch])
+
+  useEffect(() => {
+    if (showsHouseBl(cargoForm)) return
+    setValue('secondary_bl_number', '')
+  }, [cargoForm, setValue])
 
   useEffect(() => {
     if (!isRouteEdit || !shipment) return
@@ -385,8 +393,18 @@ export function ShipmentFormPage() {
         await shipmentService.update(nextId, toShipmentUpdatePayload(data, originalClientId))
       }
 
-      if (usesContainers(data.cargo_form) && data.shipment_mode !== 'air' && data.cargo_form !== 'bulk') {
-        await syncContainersForShipment(nextId, data.containers)
+      if (usesContainers(data.cargo_form) && data.shipment_mode !== 'air') {
+        try {
+          await syncContainersForShipment(nextId, data.containers)
+        } catch (error) {
+          const detail = userFacingError(error, getErrorMessage(error, 'تعذر حفظ الحاويات'))
+          const message = `تم حفظ الشحنة رقم ${nextId} لكن تعذر حفظ الحاويات: ${detail}. أعد المحاولة دون إنشاء شحنة جديدة.`
+          setSubmitError(message)
+          toast.error(message)
+          setStepKey('review')
+          setIsSubmitting(false)
+          return
+        }
       }
 
       const uploadResult = await uploadPendingWizardDocuments(nextId, docSlots, setDocSlots)
@@ -402,10 +420,14 @@ export function ShipmentFormPage() {
         return
       }
 
-      await queryClient.fetchQuery({
-        queryKey: shipmentKeys.detail(nextId),
-        queryFn: () => shipmentService.getById(nextId),
-      })
+      try {
+        await queryClient.fetchQuery({
+          queryKey: shipmentKeys.detail(nextId),
+          queryFn: () => shipmentService.getById(nextId),
+        })
+      } catch {
+        // Persistence already succeeded; the detail page will load the shipment.
+      }
       await queryClient.invalidateQueries({ queryKey: shipmentKeys.lists() })
       await queryClient.invalidateQueries({ queryKey: shipmentKeys.myLists() })
       const successMessage = isCorrection
@@ -463,10 +485,10 @@ export function ShipmentFormPage() {
   const currentStepIndex = visibleSteps.findIndex((item) => item.key === stepKey)
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4 animate-slide-up pb-8">
+    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4 animate-slide-up pb-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="mb-1 flex items-center gap-2 text-sm text-slate-500">
+        <div className="min-w-0">
+          <div className="mb-1 flex min-w-0 flex-wrap items-center gap-2 text-sm text-slate-500">
             <Link to="/shipments" className="hover:text-navy-700">
               الشحنات
             </Link>
@@ -475,7 +497,7 @@ export function ShipmentFormPage() {
               {isCorrection ? 'تصحيح بيانات الاستقبال' : isExisting && isRouteEdit ? 'تعديل' : 'إضافة'}
             </span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">
+          <h1 className="break-words text-xl font-bold text-slate-800">
             {isCorrection
               ? 'تصحيح بيانات الاستقبال بعد التحويل'
               : isExisting && shipment
@@ -498,7 +520,7 @@ export function ShipmentFormPage() {
         </p>
       </div>
 
-      <div className="sticky top-0 z-10 card p-1.5">
+      <div className="sticky top-14 z-10 min-w-0 card p-1.5">
         <div className="grid grid-cols-3 gap-1">
           {visibleSteps.map((item, index) => {
             const Icon = item.icon
@@ -510,16 +532,16 @@ export function ShipmentFormPage() {
                 type="button"
                 onClick={() => setStepKey(item.key)}
                 className={cn(
-                  'rounded-xl px-3 py-2.5 text-right transition-colors',
+                  'min-w-0 rounded-xl px-1.5 py-2 text-right transition-colors sm:px-3 sm:py-2.5',
                   active && 'bg-navy-700 text-white',
                   done && !active && 'bg-green-50 text-green-800',
                   !active && !done && 'text-slate-500 hover:bg-slate-50'
                 )}
               >
-                <span className="flex items-center gap-2">
+                <span className="flex min-w-0 items-start gap-1.5 sm:items-center sm:gap-2">
                   <span
                     className={cn(
-                      'flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold flex-shrink-0',
+                      'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                       active && 'bg-white/15 text-white',
                       done && !active && 'bg-green-600 text-white',
                       !active && !done && 'bg-slate-100 text-slate-500'
@@ -528,13 +550,13 @@ export function ShipmentFormPage() {
                     {done ? <Check className="w-3.5 h-3.5" /> : index + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="flex items-center gap-1 text-sm font-semibold leading-5">
-                      <Icon className="h-3.5 w-3.5 flex-shrink-0 hidden sm:block" />
-                      <span className="truncate">{item.label}</span>
+                    <span className="flex items-start gap-1 text-[11px] font-semibold leading-4 sm:items-center sm:text-sm sm:leading-5">
+                      <Icon className="hidden h-3.5 w-3.5 shrink-0 lg:block" />
+                      <span className="break-words">{item.label}</span>
                     </span>
                     <span
                       className={cn(
-                        'hidden md:block text-[11px] leading-4 truncate',
+                        'mt-0.5 hidden text-[11px] leading-4 lg:block',
                         active ? 'text-white/75' : 'text-slate-400'
                       )}
                     >
@@ -546,6 +568,9 @@ export function ShipmentFormPage() {
             )
           })}
         </div>
+        <p className="mt-1 px-1.5 text-[11px] leading-4 text-slate-500 lg:hidden">
+          {visibleSteps[currentStepIndex]?.hint}
+        </p>
       </div>
 
       <form
@@ -558,7 +583,7 @@ export function ShipmentFormPage() {
           })(e)
         }}
       >
-        <div className="card p-4 sm:p-5 animate-slide-up space-y-4">
+        <div className="card min-w-0 space-y-4 p-3 animate-slide-up sm:p-5">
           {submitError && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -576,18 +601,19 @@ export function ShipmentFormPage() {
           {stepKey === 'details' && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
                   <FormSection title="البيانات الأساسية" icon={Package} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label>رقم المعاملة (تلقائي) *</Label>
-                      <Input
-                        {...register('transaction_number')}
+                      <input type="hidden" {...register('transaction_number')} />
+                      <div
                         dir="ltr"
-                        className="font-mono"
-                        disabled
-                        readOnly
-                      />
+                        className="flex h-10 w-full cursor-not-allowed items-center rounded-md border border-input bg-slate-100 px-3 font-mono text-sm text-slate-800 select-all"
+                        aria-readonly="true"
+                      >
+                        {watch('transaction_number') || '—'}
+                      </div>
                       {errors.transaction_number && (
                         <p className="text-sm text-red-500">{errors.transaction_number.message}</p>
                       )}
@@ -629,7 +655,7 @@ export function ShipmentFormPage() {
                   </div>
                 </section>
 
-                <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
                   <FormSection title="الموانئ والمحطات" icon={Anchor} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
@@ -678,7 +704,7 @@ export function ShipmentFormPage() {
                 </section>
               </div>
 
-              <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+              <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
                 <FormSection title="العميل والأطراف" icon={Users} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
@@ -760,6 +786,7 @@ export function ShipmentFormPage() {
                       )}
                     />
                   </div>
+                  {isRouteEdit ? (
                   <div className="space-y-1.5">
                     <Label>المورد</Label>
                     <Controller
@@ -774,10 +801,11 @@ export function ShipmentFormPage() {
                       )}
                     />
                   </div>
+                  ) : null}
                 </div>
               </section>
 
-              <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+              <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
                 <FormSection title="بيانات الشحن" icon={Ship} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <div className="space-y-1.5">
@@ -787,6 +815,15 @@ export function ShipmentFormPage() {
                       <p className="text-sm text-red-500">{errors.bl_number.message}</p>
                     )}
                   </div>
+                  {showsHouseBl(cargoForm) ? (
+                    <div className="space-y-1.5">
+                      <Label>{HOUSE_BL_LABEL}</Label>
+                      <Input {...register('secondary_bl_number')} dir="ltr" />
+                      {errors.secondary_bl_number && (
+                        <p className="text-sm text-red-500">{errors.secondary_bl_number.message}</p>
+                      )}
+                    </div>
+                  ) : null}
                   <div className="space-y-1.5">
                     <Label>رقم البيان</Label>
                     <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800" dir="ltr">
@@ -837,7 +874,7 @@ export function ShipmentFormPage() {
           {stepKey === 'attachments' && (
             <div className="space-y-5">
               {showContainersSection && (
-                <section className="w-full rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                <section className="w-full min-w-0 space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
                   <div className="flex items-center gap-3">
                     <div className="w-7 h-7 rounded-lg bg-navy-50 flex items-center justify-center flex-shrink-0">
                       <Container className="w-3.5 h-3.5 text-navy-700" />
@@ -901,18 +938,22 @@ export function ShipmentFormPage() {
                   getPaginatedItems(freightForwardersData),
                   values.freight_forwarder_id
                 )}
-                supplierName={entityName(getPaginatedItems(suppliersData), values.supplier_id)}
+                supplierName={
+                  isRouteEdit
+                    ? entityName(getPaginatedItems(suppliersData), values.supplier_id)
+                    : undefined
+                }
                 documents={docSlots}
               />
             </>
           )}
         </div>
 
-        <div className="flex items-center justify-between mt-4">
+        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <Button
             type="button"
             variant="outline"
-            className="btn-secondary"
+            className="btn-secondary w-full sm:w-auto"
             disabled={isSubmitting}
             onClick={() => {
               if (stepKey === 'details') {
@@ -925,37 +966,39 @@ export function ShipmentFormPage() {
             <ChevronRight className="w-4 h-4" />
             {stepKey === 'details' ? 'إلغاء' : 'السابق'}
           </Button>
-          <Button
-            type="button"
-            className={cn('btn-primary', stepKey !== 'review' ? '' : 'hidden')}
-            onClick={() => void goNext()}
-            disabled={isSubmitting}
-          >
-            التالي
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <Button
-            type="submit"
-            className={cn('btn-primary', stepKey === 'review' ? '' : 'hidden')}
-            disabled={isSubmitting}
-            onClick={() => {
-              submitIntentRef.current = true
-            }}
-          >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {submitLabel}
-          </Button>
-          {stepKey === 'review' && (
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
             <Button
               type="button"
-              variant="outline"
-              className="btn-secondary"
+              className={cn('btn-primary w-full sm:w-auto', stepKey !== 'review' ? '' : 'hidden')}
+              onClick={() => void goNext()}
               disabled={isSubmitting}
-              onClick={() => navigate(cancelTarget)}
             >
-              إلغاء
+              التالي
+              <ChevronLeft className="w-4 h-4" />
             </Button>
-          )}
+            <Button
+              type="submit"
+              className={cn('btn-primary w-full sm:w-auto', stepKey === 'review' ? '' : 'hidden')}
+              disabled={isSubmitting}
+              onClick={() => {
+                submitIntentRef.current = true
+              }}
+            >
+              {isSubmitting && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+              {submitLabel}
+            </Button>
+            {stepKey === 'review' && (
+              <Button
+                type="button"
+                variant="outline"
+                className="btn-secondary w-full sm:w-auto"
+                disabled={isSubmitting}
+                onClick={() => navigate(cancelTarget)}
+              >
+                إلغاء
+              </Button>
+            )}
+          </div>
         </div>
       </form>
     </div>

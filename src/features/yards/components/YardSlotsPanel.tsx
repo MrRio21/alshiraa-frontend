@@ -49,17 +49,17 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
 
   return (
     <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <LayoutGrid className="h-5 w-5 text-navy-700" />
+      <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex min-w-0 items-center gap-2">
+          <LayoutGrid className="h-5 w-5 shrink-0 text-navy-700" />
           <h2 className="font-semibold text-slate-800">أماكن الساحة</h2>
           <span className="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">
             {data?.meta?.total ?? slots.length}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <select
-            className="border rounded-md px-3 py-2 text-sm bg-background h-9"
+            className="h-9 w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm sm:w-auto"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value)
@@ -76,7 +76,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
           <Can permission="yard-slots.store">
             <button
               type="button"
-              className="btn-primary text-sm"
+              className="btn-primary w-full text-sm sm:w-auto"
               onClick={() => openModal('create')}
             >
               <Plus className="h-4 w-4" />
@@ -96,21 +96,25 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
           <p className="font-medium">لا توجد مواقع بعد</p>
         </div>
       ) : (
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {slots.map((slot) => (
               <div
                 key={slot.id}
                 className="relative group border border-slate-200 rounded-lg p-3 hover:border-navy-300 hover:shadow-sm transition-all"
               >
-                <div className="text-center mb-2">
-                  <p className="font-mono font-semibold text-slate-800 text-sm" dir="ltr">
+                <button
+                  type="button"
+                  onClick={() => openModal('view', slot)}
+                  className="w-full text-center mb-2"
+                >
+                  <p className="break-all font-mono font-semibold text-slate-800 text-sm" dir="ltr">
                     {slot.slot_code}
                   </p>
                   {getSlotLayoutLabel(slot) && (
                     <p className="text-[11px] text-slate-400 mt-0.5">{getSlotLayoutLabel(slot)}</p>
                   )}
-                </div>
+                </button>
                 <div className="flex justify-center">
                   <span
                     className={`text-xs font-medium px-2 py-0.5 rounded-full ${
@@ -120,7 +124,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
                     {YARD_SLOT_STATUS_LABELS[slot.status as YardSlotStatus] ?? slot.status}
                   </span>
                 </div>
-                <div className="absolute inset-0 bg-white/85 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
+                <div className="mt-2 flex items-center justify-center gap-1 md:absolute md:inset-0 md:mt-0 md:rounded-lg md:bg-white/85 md:opacity-0 md:transition-opacity md:group-hover:opacity-100">
                   <Can permission="yard-slots.show">
                     <button
                       type="button"

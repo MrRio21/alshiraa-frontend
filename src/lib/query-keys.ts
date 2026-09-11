@@ -100,6 +100,8 @@ export const shipmentKeys = {
   deliveryOrders: (shipmentId: number) =>
     ['shipments', shipmentId, 'delivery-orders'] as const,
   charges: (shipmentId: number) => ['shipments', shipmentId, 'charges'] as const,
+  chargeInvoices: (shipmentId: number) =>
+    ['shipments', shipmentId, 'charge-invoices'] as const,
   paymentRequests: (shipmentId: number) =>
     ['shipments', shipmentId, 'payment-requests'] as const,
   transportReadiness: (shipmentId: number) =>

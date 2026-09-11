@@ -169,7 +169,7 @@ export function TransportTripManifestSection({
               const other = otherTripByContainer.get(container.id)
               const actionBusy = pendingId === container.id && busy
               return (
-                <div key={container.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div key={container.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <p className="font-mono text-sm font-semibold text-slate-800" dir="ltr">
                       {containerNumber(container)}
@@ -234,7 +234,7 @@ export function TransportTripManifestSection({
               selectedIds.map((id) => {
                 const container = shipmentContainers.find((row) => row.id === id)
                 return (
-                  <div key={id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div key={id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <p className="font-mono text-sm font-semibold" dir="ltr">
                       {container ? containerNumber(container) : `#${id}`}
                     </p>
@@ -264,7 +264,7 @@ export function TransportTripManifestSection({
             <p className="px-4 py-6 text-sm text-slate-500">لا توجد حاويات مربوطة بهذه الرحلة</p>
           ) : (
             assigned.map((row) => (
-              <div key={row.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div>
                   <p className="font-mono text-sm font-semibold text-slate-800" dir="ltr">
                     {tripContainerLabel({

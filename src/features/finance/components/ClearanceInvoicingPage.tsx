@@ -8,6 +8,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -241,7 +242,7 @@ export function ClearanceInvoicingPage() {
       {tab === 'ready' ? (
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className="w-full" dir="rtl">
+            <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'xl', 5: 'xl' })}`} dir="rtl">
               <thead>
                 <tr className="table-header">
                   <th className="table-cell">رقم المعاملة</th>
@@ -337,7 +338,7 @@ export function ClearanceInvoicingPage() {
       ) : (
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className="w-full" dir="rtl">
+            <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 7: 'xl' })}`} dir="rtl">
               <thead>
                 <tr className="table-header">
                   <th className="table-cell">رقم الفاتورة</th>

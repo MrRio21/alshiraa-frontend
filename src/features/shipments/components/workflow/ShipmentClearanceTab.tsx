@@ -309,34 +309,34 @@ export function ShipmentClearanceTab({
                 onChange={(e) => setField('inspection_notes', e.target.value)}
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <Label>تاريخ الإفراج الجمركي</Label>
               <input
                 type="datetime-local"
-                className="input mt-1 w-full"
+                className="input mt-1 w-full min-w-0 max-w-full"
                 value={form.customs_released_at ?? ''}
                 onChange={(e) => setField('customs_released_at', e.target.value)}
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <Label>آخر مراجعة</Label>
               <input
                 type="datetime-local"
-                className="input mt-1 w-full"
+                className="input mt-1 w-full min-w-0 max-w-full"
                 value={form.last_checked_at ?? ''}
                 onChange={(e) => setField('last_checked_at', e.target.value)}
               />
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-400">
               الحفظ يحدّث سجل التخليص وبيانات الشحنة #{shipmentId}
             </p>
             <Can permission={clearance ? 'shipment-clearances.update' : 'shipment-clearances.store'}>
               <Button
                 type="button"
-                className="btn-primary"
+                className="btn-primary w-full sm:w-auto"
                 disabled={creating || updating}
                 onClick={handleSave}
               >

@@ -288,6 +288,28 @@ export interface ShipmentCharge extends BaseEntity {
   is_rebillable: boolean | null
   notes: string | null
   created_by: number | null
+  created_by_user?: { id: number; name: string } | null
+  source_department_id?: number | null
+  source_department?: {
+    id: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+  invoice_type_id?: number | null
+  invoice_type?: ChargeType | {
+    id: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+  uploaded_by?: number | { id: number; name: string } | null
+  payment_request?: {
+    id: number
+    status?: string | null
+    requested_at?: string | null
+    paid_at?: string | null
+  } | null
   invoice_url?: string | null
   invoice_file_url?: string | null
   has_invoice?: boolean
@@ -347,6 +369,8 @@ export interface PaymentRequest extends BaseEntity {
   paid_by: number | null
   notes: string | null
   transaction_number?: string | null
+  bl_number?: string | null
+  secondary_bl_number?: string | null
   client_id?: number | null
   client?: {
     id: number
@@ -359,6 +383,30 @@ export interface PaymentRequest extends BaseEntity {
     id: number
     transaction_number?: string | null
     client_id?: number | null
+    bl_number?: string | null
+    secondary_bl_number?: string | null
+    current_stage?: string | null
+    transport_required?: boolean | null
+    transport?: {
+      required?: boolean
+      status?: string | null
+      label?: string | null
+    } | null
+  } | null
+  source_department_id?: number | null
+  source_department?: {
+    id: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+  uploaded_by?: number | { id: number; name: string } | null
+  uploaded_by_user?: { id: number; name: string } | null
+  invoice_type?: {
+    id: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
   } | null
 }
 
@@ -424,6 +472,8 @@ export interface ShipmentClosureCheck extends BaseEntity {
   containers_completed: boolean
   yard_completed: boolean
   is_ready_to_close: boolean
+  transport_required?: boolean | null
+  transport_flags_applicable?: boolean | null
   evaluated_at: string | null
   evaluated_by: number | null
   notes: string | null

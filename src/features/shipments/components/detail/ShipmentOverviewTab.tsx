@@ -5,6 +5,10 @@ import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
 import {
+  HOUSE_BL_LABEL,
+  showsHouseBl,
+} from '../../utils/shipmentLabels'
+import {
   entityName,
   getResponsibleDepartmentLabel,
 } from '../../utils/shipmentDetailPresentation'
@@ -71,6 +75,13 @@ export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOvervi
         <DetailFieldGrid cols={4}>
           <DetailField label="رقم المعاملة" value={shipment.transaction_number} mono />
           <DetailField label="البوليصة" value={shipment.bl_number?.trim() || '—'} mono />
+          {showsHouseBl(shipment.cargo_form) ? (
+            <DetailField
+              label={HOUSE_BL_LABEL}
+              value={shipment.secondary_bl_number?.trim() || '—'}
+              mono
+            />
+          ) : null}
           <DetailField label="العميل" value={entityName(shipment.client, shipment.client_id)} />
           <DetailField
             label="العقد"

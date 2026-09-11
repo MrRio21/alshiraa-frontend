@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Download, Search, RotateCcw, AlertCircle } from 'lucide-react'
+import { Plus, Download, Search, RotateCcw, AlertCircle, Filter, X } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { useShipments, useDeleteShipment } from '../hooks/useShipments'
 import { ShipmentTable } from './ShipmentTable'
@@ -43,10 +44,13 @@ const EMPTY_FILTERS = {
   client_id: '',
 }
 
+const FILTER_SELECT_CLASS = 'input min-w-0 py-2 lg:w-[150px]'
+
 export function ShipmentsPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const debouncedSearch = useDebouncedValue(filters.search, 400)
 
   const listParams = useMemo(
@@ -74,9 +78,48 @@ export function ShipmentsPage() {
   const pageCount = getPageCount(data)
   const total = getTotalCount(data)
 
-  const activeFiltersCount = Object.entries(filters).filter(
-    ([key, value]) => key !== 'search' && Boolean(value)
-  ).length
+  const activeFilterChips = useMemo(() => {
+    const chips: { key: keyof typeof EMPTY_FILTERS; label: string }[] = []
+    if (filters.operation_type) {
+      chips.push({
+        key: 'operation_type',
+        label: OPERATION_TYPE_LABELS[filters.operation_type as OperationType] ?? filters.operation_type,
+      })
+    }
+    if (filters.shipment_mode) {
+      chips.push({
+        key: 'shipment_mode',
+        label: SHIPMENT_MODE_LABELS[filters.shipment_mode as ShipmentMode] ?? filters.shipment_mode,
+      })
+    }
+    if (filters.current_stage) {
+      chips.push({
+        key: 'current_stage',
+        label: STAGE_LABELS[filters.current_stage as ShipmentStage] ?? filters.current_stage,
+      })
+    }
+    if (filters.cargo_form) {
+      chips.push({
+        key: 'cargo_form',
+        label: CARGO_FORM_LABELS[filters.cargo_form as CargoForm] ?? filters.cargo_form,
+      })
+    }
+    if (filters.client_id) {
+      const client = clients.find((item) => String(item.id) === filters.client_id)
+      chips.push({
+        key: 'client_id',
+        label: client?.name_ar || client?.name || 'عميل محدد',
+      })
+    }
+    return chips
+  }, [clients, filters.cargo_form, filters.client_id, filters.current_stage, filters.operation_type, filters.shipment_mode])
+
+  const activeFiltersCount = activeFilterChips.length
+
+  const patchFilter = (key: keyof typeof EMPTY_FILTERS, value: string) => {
+    setFilters((current) => ({ ...current, [key]: value }))
+    setPage(1)
+  }
 
   const resetFilters = () => {
     setFilters(EMPTY_FILTERS)
@@ -99,12 +142,12 @@ export function ShipmentsPage() {
 
   return (
     <div className="space-y-5 animate-slide-up">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="list-page-header">
+        <div className="min-w-0">
           <h1 className="text-xl font-bold text-slate-800">إدارة الشحنات</h1>
           <p className="text-slate-500 text-sm mt-0.5">عدد النتائج: {total} سجل</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn-secondary btn-sm">
             <Download className="w-4 h-4" />
             تصدير
@@ -124,107 +167,136 @@ export function ShipmentsPage() {
 
       <ShipmentStatsCards shipments={shipments} totalCount={total} />
 
-      <div className="card px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              className="input pr-10"
-              placeholder="بحث..."
-              value={filters.search}
-              onChange={(e) => {
-                setFilters((f) => ({ ...f, search: e.target.value }))
-                setPage(1)
-              }}
-            />
+      <div className="card space-y-2 px-3 py-3">
+        <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-3">
+          <div className="flex w-full items-center gap-2 lg:min-w-[18rem] lg:max-w-md lg:flex-1">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                className="input pr-10"
+                placeholder="بحث..."
+                value={filters.search}
+                onChange={(e) => patchFilter('search', e.target.value)}
+              />
+            </div>
+            <button
+              type="button"
+              className={cn(
+                'btn-secondary btn-sm h-[42px] shrink-0 px-3 lg:hidden',
+                filtersOpen && 'border-navy-200 bg-navy-50 text-navy-800'
+              )}
+              aria-expanded={filtersOpen}
+              aria-controls="shipment-filters-panel"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <Filter className="h-4 w-4" />
+              فلاتر
+              {activeFiltersCount > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1B4F9C] px-1.5 text-[10px] font-semibold text-white">
+                  {activeFiltersCount}
+                </span>
+              )}
+            </button>
           </div>
 
-          <select
-            value={filters.operation_type}
-            onChange={(e) => {
-              setFilters((f) => ({ ...f, operation_type: e.target.value }))
-              setPage(1)
-            }}
-            className="input w-[150px]"
-          >
-            <option value="">نوع المعاملة</option>
-            {OPERATION_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {OPERATION_TYPE_LABELS[t as OperationType]}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.shipment_mode}
-            onChange={(e) => {
-              setFilters((f) => ({ ...f, shipment_mode: e.target.value }))
-              setPage(1)
-            }}
-            className="input w-[150px]"
-          >
-            <option value="">وسيلة الشحن</option>
-            {SHIPMENT_MODES.map((m) => (
-              <option key={m} value={m}>
-                {SHIPMENT_MODE_LABELS[m as ShipmentMode]}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.current_stage}
-            onChange={(e) => {
-              setFilters((f) => ({ ...f, current_stage: e.target.value }))
-              setPage(1)
-            }}
-            className="input w-[150px]"
-          >
-            <option value="">المرحلة</option>
-            {STAGES.map((s) => (
-              <option key={s} value={s}>
-                {STAGE_LABELS[s]}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.cargo_form}
-            onChange={(e) => {
-              setFilters((f) => ({ ...f, cargo_form: e.target.value }))
-              setPage(1)
-            }}
-            className="input w-[150px]"
-          >
-            <option value="">شكل الحمولة</option>
-            {CARGO_FORMS.map((c) => (
-              <option key={c} value={c}>
-                {CARGO_FORM_LABELS[c as CargoForm]}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.client_id}
-            onChange={(e) => {
-              setFilters((f) => ({ ...f, client_id: e.target.value }))
-              setPage(1)
-            }}
-            className="input w-[180px]"
-          >
-            <option value="">العميل</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name_ar || c.name}
-              </option>
-            ))}
-          </select>
-
-          {activeFiltersCount > 0 && (
-            <button type="button" className="btn-ghost btn-sm" onClick={resetFilters}>
-              إعادة ضبط
-              <span className="mr-1 text-xs text-navy-700">{activeFiltersCount} فلتر نشط</span>
-            </button>
+          {!filtersOpen && activeFilterChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 lg:hidden">
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  className="inline-flex max-w-full items-center gap-1 rounded-full bg-navy-50 px-2.5 py-1 text-[11px] font-medium text-navy-800"
+                  onClick={() => patchFilter(chip.key, '')}
+                >
+                  <span className="truncate">{chip.label}</span>
+                  <X className="h-3 w-3 shrink-0" />
+                </button>
+              ))}
+              <button type="button" className="btn-ghost btn-sm px-2 text-xs" onClick={resetFilters}>
+                مسح الكل
+              </button>
+            </div>
           )}
+
+          <div
+            id="shipment-filters-panel"
+            className={cn(
+              'grid w-full grid-cols-2 gap-2 lg:contents',
+              !filtersOpen && 'max-lg:hidden'
+            )}
+          >
+            <select
+              value={filters.operation_type}
+              onChange={(e) => patchFilter('operation_type', e.target.value)}
+              className={FILTER_SELECT_CLASS}
+            >
+              <option value="">نوع المعاملة</option>
+              {OPERATION_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {OPERATION_TYPE_LABELS[t as OperationType]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filters.shipment_mode}
+              onChange={(e) => patchFilter('shipment_mode', e.target.value)}
+              className={FILTER_SELECT_CLASS}
+            >
+              <option value="">وسيلة الشحن</option>
+              {SHIPMENT_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {SHIPMENT_MODE_LABELS[m as ShipmentMode]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filters.current_stage}
+              onChange={(e) => patchFilter('current_stage', e.target.value)}
+              className={FILTER_SELECT_CLASS}
+            >
+              <option value="">المرحلة</option>
+              {STAGES.map((s) => (
+                <option key={s} value={s}>
+                  {STAGE_LABELS[s]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filters.cargo_form}
+              onChange={(e) => patchFilter('cargo_form', e.target.value)}
+              className={FILTER_SELECT_CLASS}
+            >
+              <option value="">شكل الحمولة</option>
+              {CARGO_FORMS.map((c) => (
+                <option key={c} value={c}>
+                  {CARGO_FORM_LABELS[c as CargoForm]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={filters.client_id}
+              onChange={(e) => patchFilter('client_id', e.target.value)}
+              className={cn(FILTER_SELECT_CLASS, 'col-span-2 lg:w-[180px]')}
+            >
+              <option value="">العميل</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name_ar || c.name}
+                </option>
+              ))}
+            </select>
+
+            {activeFiltersCount > 0 && (
+              <button type="button" className="btn-ghost btn-sm col-span-2 justify-self-start lg:col-auto" onClick={resetFilters}>
+                إعادة ضبط
+                <span className="mr-1 text-xs text-navy-700">{activeFiltersCount} فلتر نشط</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

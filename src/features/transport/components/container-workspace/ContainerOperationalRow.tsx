@@ -73,7 +73,7 @@ export function ContainerOperationalRow({
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(10.5rem,1.15fr)_minmax(11rem,1.2fr)_minmax(8.5rem,0.85fr)_minmax(7.5rem,0.8fr)_minmax(12rem,1.2fr)] lg:items-center lg:gap-x-4">
         <div className="order-1 min-w-0 lg:col-start-1 lg:row-start-1">
           <p
-            className="truncate text-[15px] font-bold tracking-wide text-slate-900"
+            className="break-all text-[15px] font-bold tracking-wide text-slate-900 sm:truncate"
             title={containerNumberLabel(row)}
           >
             <LtrValue>{containerNumberLabel(row)}</LtrValue>

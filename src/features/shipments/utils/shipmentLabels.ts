@@ -22,10 +22,16 @@ export const SHIPMENT_MODE_LABELS: Record<ShipmentMode, string> = {
 
 export const CARGO_FORM_LABELS: Record<CargoForm, string> = {
   container: 'حاويات',
-  bulk: 'سائب',
+  bulk: 'فرط',
   general_cargo: 'بضاعة عامة',
   air_cargo: 'شحن جوي',
   land_cargo: 'شحن بري',
+}
+
+export const HOUSE_BL_LABEL = 'H B/L'
+
+export function showsHouseBl(cargoForm: string | null | undefined): boolean {
+  return cargoForm === 'bulk'
 }
 
 export const STAGE_LABELS: Record<ShipmentStage, string> = {

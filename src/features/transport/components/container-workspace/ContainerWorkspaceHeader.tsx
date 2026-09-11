@@ -34,9 +34,9 @@ function MetaItem({
   ltr?: boolean
 }) {
   return (
-    <span className="inline-flex min-w-0 items-baseline gap-1.5">
+    <span className="inline-flex min-w-0 max-w-full items-baseline gap-1.5">
       <span className="shrink-0 text-[11px] text-slate-400">{label}</span>
-      <span className="truncate text-sm font-medium text-slate-800" title={value}>
+      <span className="min-w-0 break-all text-sm font-medium text-slate-800 sm:truncate" title={value}>
         {ltr ? <LtrValue>{value}</LtrValue> : value}
       </span>
     </span>
@@ -67,7 +67,7 @@ export function ContainerWorkspaceHeader({
           </p>
           <h1 className="mt-0.5 text-base font-semibold text-slate-700">تشغيل الشحنة</h1>
           <p className="mt-1 text-[11px] font-medium tracking-wide text-slate-400">رقم المعاملة</p>
-          <p className="text-2xl font-bold leading-tight text-slate-900">
+          <p className="break-all text-2xl font-bold leading-tight text-slate-900">
             <LtrValue>{transactionNumber || '—'}</LtrValue>
           </p>
         </div>
@@ -85,7 +85,7 @@ export function ContainerWorkspaceHeader({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-md border border-slate-200 bg-white px-3 py-2">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 rounded-md border border-slate-200 bg-white px-3 py-2">
         <MetaItem label="B/L" value={blNumber || '—'} ltr />
         <MetaItem label="البيان" value={bayanNumber || '—'} ltr />
         <MetaItem label="العميل" value={orderClientName(order)} />

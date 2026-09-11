@@ -83,7 +83,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
   return (
     <div className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[16rem] flex-1">
+        <div className="relative w-full min-w-0 flex-1">
           <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={filters.search}
@@ -93,7 +93,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           />
         </div>
         <select
-          className="input w-auto min-w-[8rem]"
+          className="input w-full min-w-0 sm:w-auto sm:min-w-[8rem]"
           value={filters.severity}
           onChange={(event) => patch({ severity: event.target.value })}
         >
@@ -105,7 +105,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           ))}
         </select>
         <select
-          className="input w-auto min-w-[8rem]"
+          className="input w-full min-w-0 sm:w-auto sm:min-w-[8rem]"
           value={filters.category}
           onChange={(event) => patch({ category: event.target.value })}
         >
@@ -117,7 +117,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           ))}
         </select>
         <select
-          className="input w-auto min-w-[8rem]"
+          className="input w-full min-w-0 sm:w-auto sm:min-w-[8rem]"
           value={filters.date_preset}
           onChange={(event) => applyDatePreset(event.target.value)}
         >

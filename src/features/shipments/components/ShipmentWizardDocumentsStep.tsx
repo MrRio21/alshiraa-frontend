@@ -131,7 +131,7 @@ export function ShipmentWizardDocumentsStep({
               <Label>الملف *</Label>
               <input
                 type="file"
-                className="input w-full text-sm py-1.5"
+                className="input w-full max-w-full py-1.5 text-sm"
                 onChange={(e) => {
                   const next = e.target.files?.[0] ?? null
                   setFile(next)
@@ -154,7 +154,7 @@ export function ShipmentWizardDocumentsStep({
             ظاهر للعميل
           </label>
           {localError && <p className="text-sm text-red-500">{localError}</p>}
-          <Button type="button" className="btn-secondary" onClick={addSlot}>
+          <Button type="button" className="btn-secondary w-full sm:w-auto" onClick={addSlot}>
             إضافة المستند
           </Button>
         </div>
@@ -167,12 +167,12 @@ export function ShipmentWizardDocumentsStep({
           {slots.map((slot, index) => (
             <div
               key={slot.localId}
-              className="card border border-slate-200 p-3 flex flex-wrap items-center gap-3"
+              className="card flex flex-wrap items-start gap-3 border border-slate-200 p-3 sm:items-center"
             >
-              <Paperclip className="w-4 h-4 text-navy-700" />
-              <div className="flex-1 min-w-[180px] space-y-1">
-                <p className="text-sm font-medium text-slate-700">{slot.typeName}</p>
-                <p className="text-xs text-slate-500" dir="ltr">
+              <Paperclip className="h-4 w-4 shrink-0 text-navy-700" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="break-words text-sm font-medium text-slate-700">{slot.typeName}</p>
+                <p className="break-all text-xs text-slate-500" dir="ltr">
                   {slot.fileName || slot.file?.name || '—'}
                 </p>
                 <p className="text-xs text-slate-400">
@@ -204,7 +204,7 @@ export function ShipmentWizardDocumentsStep({
                 {!disabled && (
                   <input
                     type="file"
-                    className="mt-1 text-xs"
+                    className="mt-1 max-w-full text-xs"
                     onChange={(e) => replaceFile(index, e.target.files?.[0] ?? null)}
                   />
                 )}

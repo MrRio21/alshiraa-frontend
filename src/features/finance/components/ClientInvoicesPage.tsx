@@ -6,6 +6,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -96,7 +97,7 @@ export function ClientInvoicesPage() {
       </div>
 
       <div className="card flex flex-wrap items-end gap-3 px-4 py-3">
-        <div className="min-w-[180px] flex-1">
+        <div className="min-w-0 w-full flex-1 sm:min-w-[180px]">
           <label className="mb-1 block text-xs text-slate-500">رقم المعاملة</label>
           <div className="relative">
             <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -112,7 +113,7 @@ export function ClientInvoicesPage() {
             />
           </div>
         </div>
-        <div className="min-w-[200px] flex-1">
+        <div className="min-w-0 w-full flex-1 sm:min-w-[200px]">
           <label className="mb-1 block text-xs text-slate-500">العميل</label>
           <ClientSelect
             value={clientId}
@@ -161,7 +162,7 @@ export function ClientInvoicesPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 5: 'xl', 7: 'lg' })}`} dir="rtl">
             <thead>
               <tr className="table-header">
                 <th className="table-cell">رقم الفاتورة</th>

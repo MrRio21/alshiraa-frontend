@@ -144,7 +144,7 @@ export function ShipmentDetailPage() {
   const isAssignee = isCurrentShipmentAssignee(shipment, user)
 
   return (
-    <div className="animate-slide-up space-y-5">
+    <div className="min-w-0 animate-slide-up space-y-5">
       <ShipmentDetailHeader
         shipment={shipment}
         onEdit={() => navigate(`/shipments/${shipment.id}/edit`)}

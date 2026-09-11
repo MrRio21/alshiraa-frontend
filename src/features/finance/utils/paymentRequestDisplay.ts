@@ -76,6 +76,48 @@ export function requestedByDisplay(request: PaymentRequest): string | null {
   return request.requested_by_user?.name?.trim() || null
 }
 
+export function invoiceTypeDisplay(request: PaymentRequest): string | null {
+  const fromInvoice =
+    request.invoice_type?.name_ar?.trim() || request.invoice_type?.name_en?.trim()
+  if (fromInvoice) return fromInvoice
+  return chargeTypeDisplay(request)
+}
+
+export function sourceDepartmentDisplay(request: PaymentRequest): string | null {
+  return (
+    request.source_department?.name_ar?.trim() ||
+    request.source_department?.name_en?.trim() ||
+    request.source_department?.code?.trim() ||
+    request.shipment_charge?.source_department?.name_ar?.trim() ||
+    null
+  )
+}
+
+export function uploadedByDisplay(request: PaymentRequest): string | null {
+  if (request.uploaded_by_user?.name?.trim()) return request.uploaded_by_user.name.trim()
+  const uploadedBy = request.uploaded_by
+  if (uploadedBy && typeof uploadedBy === 'object' && uploadedBy.name?.trim()) {
+    return uploadedBy.name.trim()
+  }
+  return request.shipment_charge?.created_by_user?.name?.trim() || null
+}
+
+export function blNumberDisplay(request: PaymentRequest): string | null {
+  return (
+    request.bl_number?.trim() ||
+    request.shipment?.bl_number?.trim() ||
+    null
+  )
+}
+
+export function secondaryBlNumberDisplay(request: PaymentRequest): string | null {
+  return (
+    request.secondary_bl_number?.trim() ||
+    request.shipment?.secondary_bl_number?.trim() ||
+    null
+  )
+}
+
 export function hasInvoiceFile(request: PaymentRequest): boolean {
   return chargeHasInvoice(request.shipment_charge ?? undefined)
 }

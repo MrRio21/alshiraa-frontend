@@ -51,7 +51,7 @@ function Identity({
     <div className="min-w-0">
       <p className="text-[11px] font-medium leading-none text-navy-700">{label}</p>
       <div
-        className={`mt-1 truncate font-bold leading-tight text-slate-900 ${
+        className={`mt-1 break-all font-bold leading-tight text-slate-900 sm:truncate ${
           emphasize ? 'font-mono text-xl tracking-wide' : 'font-mono text-base'
         }`}
       >
@@ -64,7 +64,7 @@ function Identity({
 function Meta({ label, value }: { label: string; value: string | null }) {
   if (!value) return null
   return (
-    <span className="inline-flex items-baseline gap-1 text-sm text-slate-600">
+    <span className="inline-flex min-w-0 max-w-full flex-wrap items-baseline gap-1 text-sm text-slate-600">
       <span>{label}</span>
       <span className="font-semibold text-slate-800">{value}</span>
     </span>

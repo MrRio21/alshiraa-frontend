@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import type { AccessControlUserListItem } from '../../types/accessControl.type'
 import {
   getDepartmentDisplay,
@@ -21,7 +22,7 @@ export function AccessUserTable({ items, isLoading }: AccessUserTableProps) {
   return (
     <div className="table-container">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[72rem]">
+        <table className={`w-full table-sticky-actions ${hideCols({ 2: 'lg', 4: 'lg', 5: 'xl', 6: 'xl', 7: 'xl', 8: 'lg' })}`}>
           <thead className="table-header">
             <tr>
               <th className="table-header-cell">المستخدم</th>

@@ -15,6 +15,7 @@ import { getErrorMessage } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { ShipmentContainersTab } from '../ShipmentContainersTab'
 import { EntryDocumentsCard } from './EntryDocumentsCard'
+import { ShipmentInvoicesSection } from '../invoices/ShipmentInvoicesSection'
 import {
   useCreateShipmentClearance,
   useShipmentAssignmentHistory,
@@ -161,7 +162,7 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
               {formError ? <p className="text-sm text-red-600">{formError}</p> : null}
               {saveSuccess ? <p className="text-sm text-emerald-700">{saveSuccess}</p> : null}
               {canSave ? (
-                <Button type="button" className="btn-primary" disabled={isSaving} onClick={saveBayan}>
+                <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isSaving} onClick={saveBayan}>
                   {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   حفظ رقم البيان
                 </Button>
@@ -183,7 +184,7 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
             {canTransfer ? (
               <Button
                 type="button"
-                className="btn-primary"
+                className="btn-primary w-full sm:w-auto"
                 disabled={!bayanExists || transferring}
                 onClick={() => setConfirmOpen(true)}
               >
@@ -199,6 +200,8 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
         shipmentId={shipment.id}
         canWrite={isAssignedToCurrentUser && hasPermission('documents.store')}
       />
+
+      <ShipmentInvoicesSection shipmentId={shipment.id} compact />
 
       <DetailCollapse
         title="ملخص الشحنة — للقراءة فقط"

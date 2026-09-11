@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Can } from '@/components/shared/Can'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import type { ManagementException } from '../../types/management.type'
 import { formatAgeMinutes } from '../../utils/aging'
 import {
@@ -20,7 +21,7 @@ export function ExceptionTable({ items, isLoading }: ExceptionTableProps) {
   return (
     <div className="table-container">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[64rem]">
+        <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'lg', 8: 'xl' })}`}>
           <thead className="table-header">
             <tr>
               <th className="table-header-cell">الحالة</th>

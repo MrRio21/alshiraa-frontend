@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Ship, LogOut, Home } from 'lucide-react'
 import { SUPER_ROLES, useAuthStore } from '@/store/authStore'
@@ -26,6 +26,11 @@ export function Sidebar() {
   const { mutate: signOut, isPending: isLoggingOut } = useLogout()
   const currentModule = useUIStore((state) => state.currentModule)
   const setCurrentModule = useUIStore((state) => state.setCurrentModule)
+  const sidebarOpen = useUIStore((state) => state.sidebarOpen)
+  const closeSidebar = useUIStore((state) => state.closeSidebar)
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
+  )
 
   useEffect(() => {
     const fromPath = getModuleIdFromPath(location.pathname)
@@ -33,6 +38,14 @@ export function Sidebar() {
       setCurrentModule(fromPath)
     }
   }, [location.pathname, setCurrentModule])
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1280px)')
+    const onChange = () => setIsDesktop(query.matches)
+    onChange()
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
 
   const moduleNav = getModuleNav(currentModule)
   const visibleItems =
@@ -47,8 +60,21 @@ export function Sidebar() {
         })
       : []
 
+  const handleNavigate = () => {
+    closeSidebar()
+  }
+
+  const drawerHidden = !isDesktop && !sidebarOpen
+
   return (
-    <aside className="fixed right-0 top-0 z-30 flex h-screen w-64 flex-col overflow-hidden bg-[#0f2044] transition-all duration-300">
+    <aside
+      className={cn(
+        'fixed right-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-[#0f2044] transition-transform duration-300 xl:z-30 xl:translate-x-0',
+        sidebarOpen ? 'translate-x-0' : 'translate-x-full'
+      )}
+      aria-hidden={drawerHidden || undefined}
+      inert={drawerHidden || undefined}
+    >
       <div className="flex-shrink-0 border-b border-white/10 px-5 py-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
@@ -65,7 +91,10 @@ export function Sidebar() {
         <NavLink
           to="/"
           end
-          onClick={() => setCurrentModule('dashboard')}
+          onClick={() => {
+            setCurrentModule('dashboard')
+            handleNavigate()
+          }}
           className={({ isActive }) =>
             cn(
               'mb-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150',
@@ -89,6 +118,7 @@ export function Sidebar() {
                   key={item.path}
                   to={item.path}
                   end={item.path === moduleNav.homeRoute}
+                  onClick={handleNavigate}
                   className={({ isActive }) =>
                     cn(
                       'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150',
@@ -110,6 +140,7 @@ export function Sidebar() {
       <div className="shrink-0 border-t border-white/10 px-3 py-4">
         <NavLink
           to="/profile"
+          onClick={handleNavigate}
           className="mb-2 flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/5"
         >
           <UserAvatar

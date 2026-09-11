@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { ChargeTypeSelect } from '@/features/charge-types/components/ChargeTypeSelect'
 import { ShipmentClearanceInvoiceCard } from '@/features/finance/components/ShipmentClearanceInvoiceCard'
+import { ShipmentInvoicesSection } from '../invoices/ShipmentInvoicesSection'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { formatQty } from '../../utils/shipmentLabels'
 import {
@@ -94,6 +95,7 @@ export function ShipmentChargesTab({
 
   return (
     <div className="space-y-4">
+      <ShipmentInvoicesSection shipmentId={shipmentId} />
       <ShipmentClearanceInvoiceCard
         shipmentId={shipmentId}
         shipmentLabel={shipmentLabel ?? `#${shipmentId}`}
@@ -104,7 +106,7 @@ export function ShipmentChargesTab({
         <h2 className="text-sm font-semibold text-slate-800">رسوم الشحنة</h2>
 
         <Can permission="shipment-charges.store">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-b border-slate-100 pb-4">
+          <div className="grid grid-cols-1 items-end gap-3 border-b border-slate-100 pb-4 sm:grid-cols-2 xl:grid-cols-4">
             <div>
               <Label>نوع الرسوم</Label>
               <ChargeTypeSelect value={chargeTypeId} onChange={setChargeTypeId} />
@@ -138,7 +140,7 @@ export function ShipmentChargesTab({
             </div>
             <Button
               type="button"
-              className="btn-primary"
+              className="btn-primary w-full sm:w-auto"
               disabled={!chargeTypeId || creatingCharge}
               onClick={handleAddCharge}
             >
@@ -238,7 +240,7 @@ export function ShipmentChargesTab({
 
         <Can permission="payment-requests.store">
           <div className="flex flex-wrap gap-2 items-end border-b border-slate-100 pb-4">
-            <div className="flex-1 min-w-[200px]">
+            <div className="min-w-0 flex-1">
               <Label>الرسوم</Label>
               <select
                 className="input w-full mt-1"
@@ -259,7 +261,7 @@ export function ShipmentChargesTab({
             </div>
             <Button
               type="button"
-              className="btn-primary"
+              className="btn-primary w-full sm:w-auto"
               disabled={!selectedChargeForPayment || creatingPayment}
               onClick={handlePaymentRequest}
             >

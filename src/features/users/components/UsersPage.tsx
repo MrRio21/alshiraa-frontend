@@ -13,6 +13,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { useAuthStore } from '@/store/authStore'
 import type { User } from '../types/user.types'
 
@@ -66,8 +67,8 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6 animate-slide-up">
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
+      <div className="list-page-header">
+        <div className="min-w-0">
           <h1 className="text-xl font-bold text-slate-800">المستخدمون</h1>
           <p className="text-slate-500 text-sm mt-0.5">إدارة حسابات الموظفين — {total} مستخدم</p>
         </div>
@@ -82,7 +83,7 @@ export function UsersPage() {
       </div>
 
       <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
-        <div className="relative max-w-md flex-1 min-w-[200px]">
+        <div className="list-filter-search">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pr-9"
@@ -95,7 +96,7 @@ export function UsersPage() {
           />
         </div>
         <select
-          className="input max-w-[180px]"
+          className="input w-full min-w-0 sm:max-w-[180px]"
           value={status}
           onChange={(e) => {
             setStatus(e.target.value)
@@ -112,7 +113,7 @@ export function UsersPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg', 3: 'lg', 4: 'lg', 6: 'xl', 7: 'xl' })}`} dir="rtl">
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell w-16">#</th>

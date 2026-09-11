@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button'
 import { ColoredBadge } from '../ColoredBadge'
 import {
   formatShipmentNumber,
+  HOUSE_BL_LABEL,
   LIFECYCLE_LABELS,
   STAGE_COLORS,
+  showsHouseBl,
 } from '../../utils/shipmentLabels'
 import {
   entityName,
@@ -21,6 +23,7 @@ import {
 import { PaymentResponsibilityBadge } from '../shared/PaymentResponsibilityBadge'
 import { useAuthStore } from '@/store/authStore'
 import type { Shipment, ShipmentLifecycleStatus, ShipmentStage } from '../../types/shipment.type'
+import { isTransportNotRequired, TRANSPORT_NOT_REQUIRED_LABEL_AR } from '../../utils/shipmentTransportRequirement'
 import { DetailMetaChip } from './DetailLayout'
 
 interface ShipmentDetailHeaderProps {
@@ -51,8 +54,8 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
             <span className="text-blue-50/90">تفاصيل الشحنة</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-mono text-2xl font-bold tracking-tight text-white">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="break-all font-mono text-2xl font-bold tracking-tight text-white">
               {formatShipmentNumber(shipment)}
             </h1>
             <ColoredBadge
@@ -65,6 +68,11 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
               {LIFECYCLE_LABELS[shipment.lifecycle_status as ShipmentLifecycleStatus] ??
                 shipment.lifecycle_status}
             </span>
+            {isTransportNotRequired(shipment) ? (
+              <span className="rounded-full border border-sky-200/40 bg-sky-400/20 px-2.5 py-0.5 text-xs text-sky-50">
+                {TRANSPORT_NOT_REQUIRED_LABEL_AR}
+              </span>
+            ) : null}
           </div>
 
           <div className="pt-1">
@@ -72,7 +80,7 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
           </div>
         </div>
 
-        <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Link
             to="/shipments"
             className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-blue-50 hover:bg-white/15 hover:text-white"
@@ -133,6 +141,13 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
             value={shipment.bl_number?.trim() || '—'}
             mono
           />
+          {showsHouseBl(shipment.cargo_form) ? (
+            <DetailMetaChip
+              label={HOUSE_BL_LABEL}
+              value={shipment.secondary_bl_number?.trim() || '—'}
+              mono
+            />
+          ) : null}
           <DetailMetaChip
             label="القسم المسؤول"
             value={getResponsibleDepartmentLabel(stage)}

@@ -44,7 +44,7 @@ function firstValidationError(error: unknown, fallback: string): string {
 
 function ExistingFile({ doc }: { doc: ShipmentDocument }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md border border-slate-200 p-2 text-sm">
+    <div className="flex min-w-0 items-start justify-between gap-3 rounded-md border border-slate-200 p-2 text-sm">
       <div className="min-w-0">
         <p className="truncate font-medium text-slate-800">{doc.original_name ?? '—'}</p>
         <p className="text-xs text-slate-500">
@@ -160,7 +160,7 @@ function EntryDocumentSlot({
               key={inputKey}
               id={`entry-doc-file-${kind}`}
               type="file"
-              className="input w-full"
+              className="input w-full max-w-full"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
             {error && <p className="text-sm text-red-600">{error}</p>}

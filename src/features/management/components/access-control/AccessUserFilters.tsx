@@ -28,7 +28,7 @@ export function AccessUserFilters({ filters, onChange }: AccessUserFiltersProps)
   return (
     <div className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[16rem] flex-1">
+        <div className="relative w-full min-w-0 flex-1">
           <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={filters.search}
@@ -38,7 +38,7 @@ export function AccessUserFilters({ filters, onChange }: AccessUserFiltersProps)
           />
         </div>
         <select
-          className="input w-auto min-w-[8rem]"
+          className="input w-full min-w-0 sm:w-auto sm:min-w-[8rem]"
           value={filters.status}
           onChange={(event) => patch({ status: event.target.value })}
         >
@@ -47,7 +47,7 @@ export function AccessUserFilters({ filters, onChange }: AccessUserFiltersProps)
           <option value="inactive">غير نشط</option>
         </select>
         <select
-          className="input w-auto min-w-[9rem]"
+          className="input w-full min-w-0 sm:w-auto sm:min-w-[9rem]"
           value={filters.role}
           onChange={(event) => patch({ role: event.target.value })}
         >
@@ -64,7 +64,7 @@ export function AccessUserFilters({ filters, onChange }: AccessUserFiltersProps)
             onChange={(id) => patch({ department_id: id ? String(id) : '' })}
             allowEmpty
             emptyLabel="كل الأقسام"
-            className="input w-auto min-w-[9rem]"
+            className="input w-full min-w-0 sm:w-auto sm:min-w-[9rem]"
           />
         </Can>
         <button

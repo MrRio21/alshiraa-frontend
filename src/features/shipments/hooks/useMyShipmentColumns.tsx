@@ -82,6 +82,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       {
         id: 'arrival_port',
         header: 'ميناء الوصول',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => shipmentArrivalPortName(row.original) || '—',
       },
       {
@@ -94,6 +95,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       {
         id: 'mode_type',
         header: 'نوع/وسيلة الشحنة',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => {
           const mode = row.original.shipment_mode
           const typeLabel = OPERATION_TYPE_LABELS[row.original.operation_type]
@@ -132,11 +134,13 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       {
         id: 'payment_responsibility',
         header: 'مسؤولية السداد',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => <PaymentResponsibilityBadge shipment={row.original} size="sm" />,
       },
       {
         id: 'expected_arrival',
         header: 'تاريخ الوصول المتوقع',
+        meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="text-xs text-slate-600">{followUpEta(row.original)}</span>
         ),
@@ -146,6 +150,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
             {
               id: 'readiness',
               header: 'جاهزية النقل',
+              meta: { className: 'hidden lg:table-cell' },
               cell: ({ row }) => <ReadinessCell shipment={row.original} />,
             } as ColumnDef<Shipment>,
           ]
@@ -153,6 +158,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       {
         accessorKey: 'updated_at',
         header: 'آخر تحديث',
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => (
           <span className="text-xs text-slate-600">
             {formatShipmentDateTime(row.original.updated_at)}

@@ -3,20 +3,19 @@ import { useAuthStore } from '@/store/authStore'
 import { getErrorMessage } from '@/lib/axios'
 import { useShipment } from '../../hooks/useShipments'
 import { useFollowUpDeliveryOrder } from '../../hooks/useFollowUp'
-import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
+import { useShipmentInvoices } from '../../hooks/useShipmentInvoices'
 import { useContainerReturnEir } from '../../hooks/useContainerReturnEir'
 import { ShipmentActivityTimeline } from '../activity/ShipmentActivityTimeline'
 import { FollowUpDocumentsCard } from '../follow-up/FollowUpDocumentsCard'
 import { RepresentativeDeliveryOrderForm } from './RepresentativeDeliveryOrderForm'
-import { RepresentativeDoInvoiceCard } from './RepresentativeDoInvoiceCard'
 import { RepresentativeEirCard } from './RepresentativeEirCard'
 import { RepresentativeWorkflowProgress } from './RepresentativeStepHeader'
-import { CARGO_FORM_LABELS, SHIPMENT_MODE_LABELS, STAGE_COLORS, STAGE_LABELS } from '../../utils/shipmentLabels'
+import { ShipmentInvoicesSection } from '../invoices/ShipmentInvoicesSection'
+import { CARGO_FORM_LABELS, HOUSE_BL_LABEL, SHIPMENT_MODE_LABELS, STAGE_COLORS, STAGE_LABELS, showsHouseBl } from '../../utils/shipmentLabels'
 import { entityName, isHttpStatus } from '../../utils/shipmentDetailPresentation'
 import { isFollowUpDoLinked } from '../../utils/followUpWorkspace'
 import type { Shipment } from '../../types/shipment.type'
 import {
-  canAttachRepresentativeDoInvoice,
   canWriteRepresentativeDeliveryOrder,
   REPRESENTATIVE_DO_UPDATE_PERMISSIONS,
   REPRESENTATIVE_QUEUE_PAGE_LABEL,
@@ -24,9 +23,14 @@ import {
   shipmentArrivalPortName,
   shipmentContainerCount,
 } from '../../utils/representativeQueue'
+import {
+  canViewShipmentInvoices,
+  hasDeliveryOrderInvoice,
+} from '../../utils/shipmentInvoiceAccess'
 
 export function RepresentativeShipmentPage() {
   const { id } = useParams()
+  const user = useAuthStore((state) => state.user)
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const hasAnyPermission = useAuthStore((state) => state.hasAnyPermission)
   const shipmentId = id ? Number.parseInt(id, 10) : 0
@@ -34,7 +38,8 @@ export function RepresentativeShipmentPage() {
   const canWriteDo = canWriteRepresentativeDeliveryOrder({
     hasDoPermission: hasAnyPermission([...REPRESENTATIVE_DO_UPDATE_PERMISSIONS]),
   })
-  const canAttachInvoice = canAttachRepresentativeDoInvoice(hasPermission)
+  const canAttachEir = hasPermission('documents.store')
+  const canSeeInvoices = canViewShipmentInvoices(user, hasPermission)
 
   if (isLoading) {
     return (
@@ -81,7 +86,7 @@ export function RepresentativeShipmentPage() {
   const stageColor = STAGE_COLORS[shipment.current_stage]
 
   return (
-    <div className="space-y-3 animate-slide-up">
+    <div className="min-w-0 space-y-3 animate-slide-up">
       <header className="card space-y-2 p-4">
         <Link to="/shipments/representative" className="text-sm font-medium text-navy-700 hover:underline">
           العودة إلى {REPRESENTATIVE_QUEUE_PAGE_LABEL}
@@ -103,34 +108,42 @@ export function RepresentativeShipmentPage() {
           </span>
         </div>
         <p className="text-xs text-slate-500">
-          ابدأ بإرفاق الفاتورة، ثم اربط إذن التسليم، وبعد الربط أرفق صورة رجوع الحاوية. يمكن لأكثر من مندوب العمل على نفس الشحنة.
+          ارفع الفواتير المطلوبة، ثم اربط إذن التسليم، وبعد الربط أرفق صورة رجوع الحاوية. يمكن لأكثر من مندوب العمل على نفس الشحنة.
         </p>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-sm sm:grid-cols-3 lg:grid-cols-5">
-          <div>
+        <div className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-slate-100 pt-2 text-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="min-w-0">
             <p className="text-[11px] text-slate-500">رقم البوليصة</p>
-            <p className="truncate font-mono font-semibold text-slate-800">
+            <p className="break-all font-mono font-semibold text-slate-800">
               {shipment.bl_number?.trim() || '—'}
             </p>
           </div>
-          <div>
+          {showsHouseBl(shipment.cargo_form) ? (
+            <div className="min-w-0">
+              <p className="text-[11px] text-slate-500">{HOUSE_BL_LABEL}</p>
+              <p className="break-all font-mono font-medium text-slate-800">
+                {shipment.secondary_bl_number?.trim() || '—'}
+              </p>
+            </div>
+          ) : null}
+          <div className="min-w-0">
             <p className="text-[11px] text-slate-500">رقم البيان</p>
-            <p className="truncate font-mono font-medium text-slate-800">
+            <p className="break-all font-mono font-medium text-slate-800">
               {shipment.bayan_number?.trim() || '—'}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] text-slate-500">ميناء الوصول</p>
-            <p className="truncate font-medium text-slate-800">
+            <p className="break-words font-medium text-slate-800">
               {shipmentArrivalPortName(shipment) || '—'}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] text-slate-500">العميل</p>
-            <p className="truncate font-medium text-slate-800">
+            <p className="break-words font-medium text-slate-800">
               {entityName(shipment.client, shipment.client_id)}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[11px] text-slate-500">عدد الحاويات</p>
             <p className="font-medium text-slate-800">{containers == null ? '—' : containers}</p>
           </div>
@@ -140,7 +153,8 @@ export function RepresentativeShipmentPage() {
       <RepresentativeWorkspace
         shipment={shipment}
         canWriteDo={canWriteDo}
-        canAttachInvoice={canAttachInvoice}
+        canAttachEir={canAttachEir}
+        canSeeInvoices={canSeeInvoices}
       />
 
       <FollowUpDocumentsCard shipmentId={shipment.id} canWrite={false} />
@@ -153,18 +167,21 @@ export function RepresentativeShipmentPage() {
 function RepresentativeWorkspace({
   shipment,
   canWriteDo,
-  canAttachInvoice,
+  canAttachEir,
+  canSeeInvoices,
 }: {
   shipment: Shipment
   canWriteDo: boolean
-  canAttachInvoice: boolean
+  canAttachEir: boolean
+  canSeeInvoices: boolean
 }) {
-  const invoice = useRepresentativeDoInvoice(shipment)
+  const { data: invoices = [] } = useShipmentInvoices(shipment.id, canSeeInvoices)
   const eir = useContainerReturnEir(shipment.id)
   const { data: dedicatedDo } = useFollowUpDeliveryOrder(shipment.id)
   const linked = isFollowUpDoLinked(dedicatedDo?.status ?? shipment.delivery_order_status)
+  const hasInvoice = hasDeliveryOrderInvoice(invoices)
   const steps = representativeWorkflowSteps({
-    hasInvoice: invoice.hasInvoice,
+    hasInvoice,
     linked,
     hasEir: eir.hasImage,
   })
@@ -172,19 +189,16 @@ function RepresentativeWorkspace({
   return (
     <>
       <RepresentativeWorkflowProgress steps={steps} />
-      <RepresentativeDoInvoiceCard
-        shipment={shipment}
-        canAttach={canAttachInvoice}
-        stepState={steps[0].state}
-      />
+      <ShipmentInvoicesSection shipmentId={shipment.id} compact />
       <RepresentativeDeliveryOrderForm
         shipment={shipment}
         canWrite={canWriteDo}
         stepState={steps[1].state}
+        hasInvoice={hasInvoice}
       />
       <RepresentativeEirCard
         shipmentId={shipment.id}
-        canAttach={canAttachInvoice}
+        canAttach={canAttachEir}
         linked={linked}
         stepState={steps[2].state}
       />

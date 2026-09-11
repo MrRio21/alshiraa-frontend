@@ -104,8 +104,8 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" dir="rtl">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 animate-slide-up max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-3 sm:mx-4 animate-slide-up max-h-[min(90vh,calc(100dvh-1.5rem))] overflow-y-auto">
+        <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100 sticky top-0 bg-white">
           <h2 className="font-semibold text-slate-800 text-base">{title}</h2>
           <button
             type="button"
@@ -116,9 +116,9 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2 col-span-2">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2 sm:col-span-2">
               <Label>
                 رمز الموقع <span className="text-red-500">*</span>
               </Label>
@@ -160,7 +160,7 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
                 disabled={isView}
               />
             </div>
-            <div className="space-y-2 col-span-2">
+            <div className="space-y-2 sm:col-span-2">
               <Label>الحالة</Label>
               <select
                 {...register('status')}
@@ -174,7 +174,7 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
                 ))}
               </select>
             </div>
-            <div className="space-y-2 col-span-2">
+            <div className="space-y-2 sm:col-span-2">
               <Label>ملاحظات</Label>
               <Input {...register('notes')} disabled={isView} />
             </div>
@@ -189,12 +189,12 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose}>
               {isView ? 'إغلاق' : 'إلغاء'}
             </Button>
             {!isView && (
-              <Button type="submit" disabled={isPending} className="min-w-[120px]">
+              <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[120px]">
                 {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
                 {isEdit ? 'حفظ التعديلات' : 'إضافة موقع'}
               </Button>

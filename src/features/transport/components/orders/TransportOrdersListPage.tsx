@@ -69,8 +69,8 @@ export function TransportOrdersListPage() {
 
   return (
     <TransportListPageLayout>
-      <div className="flex items-end justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-[17px] font-semibold leading-tight text-slate-900">أوامر النقل</h1>
           <p className="mt-0.5 text-[12px] text-slate-500">سجل أوامر النقل حسب المعاملة</p>
         </div>
@@ -83,7 +83,7 @@ export function TransportOrdersListPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-2">
-        <div className="relative min-w-[240px] flex-1 basis-[280px]">
+        <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px] sm:basis-[280px]">
           <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             className={SEARCH_CONTROL}
@@ -96,7 +96,7 @@ export function TransportOrdersListPage() {
           />
         </div>
         <select
-          className={cn(FILTER_CONTROL, 'w-[118px]')}
+          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[118px]')}
           value={status}
           onChange={(e) => {
             setStatus(e.target.value)
@@ -110,7 +110,7 @@ export function TransportOrdersListPage() {
             </option>
           ))}
         </select>
-        <div className="w-[156px]">
+        <div className="w-full min-w-0 sm:w-[156px]">
           <ClientSelect
             value={clientId}
             onChange={(id) => {
@@ -123,7 +123,7 @@ export function TransportOrdersListPage() {
           />
         </div>
         <select
-          className={cn(FILTER_CONTROL, 'w-[128px]')}
+          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[128px]')}
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
           aria-label="تاريخ الإنشاء / الترتيب"
@@ -135,7 +135,7 @@ export function TransportOrdersListPage() {
           ))}
         </select>
         <select
-          className={cn(FILTER_CONTROL, 'w-[84px]')}
+          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[84px]')}
           value={sortDir}
           onChange={(e) => setSortDir(e.target.value as 'asc' | 'desc')}
           aria-label="اتجاه الترتيب"
