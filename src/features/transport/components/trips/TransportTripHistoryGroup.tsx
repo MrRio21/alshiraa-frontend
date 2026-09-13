@@ -42,6 +42,7 @@ import {
 import { TRIP_MISSING_DELIVERY_PROOF_WARNING } from '../../constants/transportTrip.constants'
 import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface TransportTripHistoryGroupProps {
   group: TripHistoryGroup
@@ -84,7 +85,8 @@ function HistoryDetailsLink({ to }: { to: string }) {
       className={DETAILS_LINK_CLASS}
       onClick={(event) => event.stopPropagation()}
     >
-      تفاصيل
+      
+      {t('تفاصيل')}
     </Link>
   )
 }
@@ -101,7 +103,7 @@ function HistoryTripNumberLink({
       to={`/transport/trips/${tripId}`}
       className="truncate font-mono text-[12.5px] font-semibold text-[#1B4F9C] hover:underline"
       onClick={(event) => event.stopPropagation()}
-      title="فتح تفاصيل الرحلة"
+      title={t('فتح تفاصيل الرحلة')}
     >
       <LtrValue>{tripNumber}</LtrValue>
     </Link>
@@ -168,7 +170,7 @@ export function TransportTripHistoryGroup({
         role="button"
         tabIndex={0}
         aria-expanded={expanded}
-        aria-label={`${expanded ? 'طي' : 'عرض'} معاملة ${group.transactionNumber}`}
+        aria-label={`${expanded ? t('طي') : t('عرض')} معاملة ${group.transactionNumber}`}
         className={cn(
           'flex cursor-pointer flex-col gap-2 px-3 py-3 transition-colors lg:min-h-[3.5rem] lg:py-2.5',
           'hover:bg-slate-50/90',
@@ -344,7 +346,7 @@ function UnitsCell({
   seaPlaceholder?: boolean
 }) {
   if (loading) return <div className="h-3.5 w-14 animate-pulse rounded bg-slate-100" />
-  if (seaPlaceholder) return <p className="text-[13px] text-slate-400">حاويات</p>
+  if (seaPlaceholder) return <p className="text-[13px] text-slate-400">{t('حاويات')}</p>
   if (!summary) return <span className="text-[13px] text-slate-300">—</span>
   return <p className="whitespace-nowrap text-[13px] font-medium tabular-nums text-slate-700">{summary.unitLabel}</p>
 }
@@ -410,17 +412,17 @@ function parentStatusVariant(
   label: string
 ): 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy' {
   switch (label) {
-    case 'مكتملة':
+    case t('مكتملة'):
       return 'success'
-    case 'تم التسليم':
+    case t('تم التسليم'):
       return 'info'
-    case 'قيد التشغيل':
+    case t('قيد التشغيل'):
       return 'navy'
-    case 'في الطريق':
+    case t('في الطريق'):
       return 'warning'
-    case 'ملغاة':
+    case t('ملغاة'):
       return 'danger'
-    case 'مضافة':
+    case t('مضافة'):
     default:
       return 'neutral'
   }
@@ -444,12 +446,13 @@ function SeaChildren({
   )
   const { podsByTripId, isLoading: podsLoading } = useTransportPodsForTrips(tripIds, canViewPod)
 
-  if (loading) return <ChildrenLoading label="جاري تحميل الحاويات" />
+  if (loading) return <ChildrenLoading label={t('جاري تحميل الحاويات')} />
 
   if (rows.length === 0) {
     return (
       <p className="border-t border-slate-100 bg-slate-50/70 px-3 py-2.5 text-[12px] text-slate-500 sm:px-6 lg:px-10">
-        لا توجد حاويات مرتبطة بهذه المعاملة
+        
+        {t('لا توجد حاويات مرتبطة بهذه المعاملة')}
       </p>
     )
   }
@@ -463,12 +466,12 @@ function SeaChildren({
             SEA_CHILD_GRID
           )}
         >
-          <span>رقم الحاوية</span>
-          <span>السائق</span>
-          <span>المركبة</span>
-          <span>الحالة</span>
+          <span>{t('رقم الحاوية')}</span>
+          <span>{t('السائق')}</span>
+          <span>{t('المركبة')}</span>
+          <span>{t('الحالة')}</span>
           <span>POD</span>
-          <span>تفاصيل</span>
+          <span>{t('تفاصيل')}</span>
         </div>
         <div className="divide-y divide-slate-100">
           {rows.map((row) => {
@@ -476,14 +479,14 @@ function SeaChildren({
             const driver = unplanned ? '—' : historyDriverName(null, row.trip?.driver?.name)
             const vehicle = unplanned ? '—' : historyVehicleLine(null, row.trip?.vehicle)
             const status = unplanned
-              ? 'لم يتم التخطيط'
+              ? t('لم يتم التخطيط')
               : historyContainerStatusLabel(row.progressStatus, row.trip?.trip_status)
             const tone = getContainerOperationalTone(
               row.progressStatus,
               unplanned ? null : row.trip?.trip_status
             )
             const pod = findWorkspacePod(podsByTripId, row.trip?.trip_id, row.shipment_container_id)
-            const podLabel = unplanned ? 'لا يوجد' : historyPodLabel(pod, true)
+            const podLabel = unplanned ? t('لا يوجد') : historyPodLabel(pod, true)
             const needsProofWarning =
               !unplanned &&
               !podsLoading &&
@@ -508,7 +511,7 @@ function SeaChildren({
                   </p>
                   {row.trip?.trip_id && row.trip.trip_number ? (
                     <p className="mt-0.5 truncate text-[11px]">
-                      <span className="ml-1 text-[9px] text-slate-400">الرحلة</span>
+                      <span className="ms-1 text-[9px] text-slate-400">{t('الرحلة')}</span>
                       <HistoryTripNumberLink
                         tripId={row.trip.trip_id}
                         tripNumber={row.trip.trip_number}
@@ -523,12 +526,12 @@ function SeaChildren({
                 </div>
 
                 <p className="truncate text-[12px] text-slate-600">
-                  <span className="ml-1 text-[9px] text-slate-400 lg:hidden">السائق</span>
+                  <span className="ms-1 text-[9px] text-slate-400 lg:hidden">{t('السائق')}</span>
                   {driver}
                 </p>
 
                 <p className="truncate text-[11.5px] text-slate-500">
-                  <span className="ml-1 text-[9px] text-slate-400 lg:hidden">المركبة</span>
+                  <span className="ms-1 text-[9px] text-slate-400 lg:hidden">{t('المركبة')}</span>
                   <LtrValue>{vehicle}</LtrValue>
                 </p>
 
@@ -563,12 +566,13 @@ function TripChildren({
   trips: TransportTrip[]
   loading: boolean
 }) {
-  if (loading) return <ChildrenLoading label="جاري تحميل الرحلات" />
+  if (loading) return <ChildrenLoading label={t('جاري تحميل الرحلات')} />
 
   if (trips.length === 0) {
     return (
       <p className="border-t border-slate-100 bg-slate-50/70 px-3 py-2.5 text-[12px] text-slate-500 sm:px-6 lg:px-10">
-        لا توجد رحلات مرتبطة بهذه المعاملة
+        
+        {t('لا توجد رحلات مرتبطة بهذه المعاملة')}
       </p>
     )
   }
@@ -582,11 +586,11 @@ function TripChildren({
             TRIP_CHILD_GRID
           )}
         >
-          <span>الرحلة</span>
-          <span>السائق</span>
-          <span>المركبة</span>
-          <span>الحالة</span>
-          <span>تفاصيل</span>
+          <span>{t('الرحلة')}</span>
+          <span>{t('السائق')}</span>
+          <span>{t('المركبة')}</span>
+          <span>{t('الحالة')}</span>
+          <span>{t('تفاصيل')}</span>
         </div>
         <div className="divide-y divide-slate-100">
           {trips.map((trip) => {
@@ -603,11 +607,11 @@ function TripChildren({
                   {cargo ? <p className="mt-0.5 text-[10px] text-slate-500">{cargo}</p> : null}
                 </div>
                 <p className="truncate text-[12px] text-slate-600">
-                  <span className="ml-1 text-[9px] text-slate-400 lg:hidden">السائق</span>
+                  <span className="ms-1 text-[9px] text-slate-400 lg:hidden">{t('السائق')}</span>
                   {driver}
                 </p>
                 <p className="truncate text-[11.5px] text-slate-500">
-                  <span className="ml-1 text-[9px] text-slate-400 lg:hidden">المركبة</span>
+                  <span className="ms-1 text-[9px] text-slate-400 lg:hidden">{t('المركبة')}</span>
                   <LtrValue>{vehicle}</LtrValue>
                 </p>
                 <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">

@@ -1,9 +1,10 @@
 import { InvoiceType, PaymentResponsibility } from '@/features/master-data/types'
+import { t } from '@/i18n/t'
 
 /** Display helpers for Client V5 `is_active` boolean. */
 
 export function getClientActiveLabel(isActive: boolean): string {
-  return isActive ? 'نشط' : 'غير نشط'
+  return isActive ? t('نشط') : t('غير نشط')
 }
 
 export function getClientActiveStyle(isActive: boolean): string {
@@ -28,15 +29,15 @@ export const PAYMENT_RESPONSIBILITY_LABELS: Record<PaymentResponsibility, string
 }
 
 export function getInvoiceTypeLabel(value: number): string {
-  return INVOICE_TYPE_LABELS[value as InvoiceType] ?? String(value)
+  return t(INVOICE_TYPE_LABELS[value as InvoiceType]) ?? String(value)
 }
 
 export function getInvoiceTypeShortLabel(value: number): string {
-  return INVOICE_TYPE_SHORT_LABELS[value as InvoiceType] ?? String(value)
+  return t(INVOICE_TYPE_SHORT_LABELS[value as InvoiceType]) ?? String(value)
 }
 
 export function getPaymentResponsibilityLabel(value: number): string {
-  return PAYMENT_RESPONSIBILITY_LABELS[value as PaymentResponsibility] ?? String(value)
+  return t(PAYMENT_RESPONSIBILITY_LABELS[value as PaymentResponsibility]) ?? String(value)
 }
 
 export function parseCreditLimit(value: number | string | null | undefined): number | null {

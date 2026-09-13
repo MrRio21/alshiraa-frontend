@@ -26,6 +26,8 @@ import type { DeliveryOrderStatus } from '../../types/clearanceWorkflow.type'
 import { canAttachRepresentativeDoInvoice } from '../../utils/representativeQueue'
 import { DetailPanel } from '../detail/DetailLayout'
 import { ContainerReturnEirField } from '../representative/ContainerReturnEirField'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface ShipmentDeliveryTabProps {
   shipmentId: number
@@ -125,12 +127,12 @@ export function ShipmentDeliveryTab({
   return (
     <div className="space-y-4" key={`delivery-${shipmentId}`}>
       <DetailPanel
-        title="بيانات التسليم"
-        description="أدخل مدينة التسليم أو رابط موقع التسليم — يكفي أحدهما"
+        title={t('بيانات التسليم')}
+        description={t('أدخل مدينة التسليم أو رابط موقع التسليم — يكفي أحدهما')}
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <Label>مدينة التسليم</Label>
+            <Label>{t('مدينة التسليم')}</Label>
             <CitySelect
               value={form.delivery_city_id}
               onChange={(id) => setForm((f) => ({ ...f, delivery_city_id: id }))}
@@ -138,7 +140,7 @@ export function ShipmentDeliveryTab({
             />
           </div>
           <div>
-            <Label>مدينة الاستلام</Label>
+            <Label>{t('مدينة الاستلام')}</Label>
             <CitySelect
               value={form.pickup_city_id}
               onChange={(id) => setForm((f) => ({ ...f, pickup_city_id: id }))}
@@ -146,7 +148,7 @@ export function ShipmentDeliveryTab({
             />
           </div>
           <div>
-            <Label>اسم المستلم</Label>
+            <Label>{t('اسم المستلم')}</Label>
             <input
               className="input mt-1 w-full"
               value={form.recipient_name}
@@ -154,7 +156,7 @@ export function ShipmentDeliveryTab({
             />
           </div>
           <div>
-            <Label>هاتف المستلم *</Label>
+            <Label>{t('هاتف المستلم *')}</Label>
             <input
               className="input mt-1 w-full"
               value={form.recipient_phone}
@@ -162,7 +164,7 @@ export function ShipmentDeliveryTab({
             />
           </div>
           <div className="md:col-span-2">
-            <Label>رابط موقع التسليم</Label>
+            <Label>{t('رابط موقع التسليم')}</Label>
             <input
               className="input mt-1 w-full"
               value={form.location_url}
@@ -171,7 +173,7 @@ export function ShipmentDeliveryTab({
             />
           </div>
           <div className="md:col-span-2">
-            <Label>ملاحظات</Label>
+            <Label>{t('ملاحظات')}</Label>
             <textarea
               className="input mt-1 min-h-[60px] w-full"
               value={form.delivery_notes}
@@ -196,7 +198,8 @@ export function ShipmentDeliveryTab({
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              حفظ بيانات التسليم
+              
+              {t('حفظ بيانات التسليم')}
             </Button>
           </div>
         </Can>
@@ -204,8 +207,8 @@ export function ShipmentDeliveryTab({
 
       {seaContainer ? (
       <DetailPanel
-        title="أوامر التسليم"
-        description="مطلوب للشحنات البحرية بالحاويات — الحالة Linked مهمة لجاهزية النقل"
+        title={t('أوامر التسليم')}
+        description={t('مطلوب للشحنات البحرية بالحاويات — الحالة Linked مهمة لجاهزية النقل')}
       >
 
         <div className="border-b border-slate-100 pb-4">
@@ -215,7 +218,7 @@ export function ShipmentDeliveryTab({
         <Can permission="shipment-delivery-orders.store">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 items-end border-b border-slate-100 pb-4">
             <div>
-              <Label>رقم الأمر</Label>
+              <Label>{t('رقم الأمر')}</Label>
               <input
                 className="input w-full mt-1"
                 value={orderForm.delivery_order_number}
@@ -225,7 +228,7 @@ export function ShipmentDeliveryTab({
               />
             </div>
             <div>
-              <Label>الوكيل</Label>
+              <Label>{t('الوكيل')}</Label>
               <AgentSelect
                 value={orderForm.agent_id}
                 onChange={(id) => setOrderForm((f) => ({ ...f, agent_id: id }))}
@@ -233,7 +236,7 @@ export function ShipmentDeliveryTab({
               />
             </div>
             <div>
-              <Label>الحالة</Label>
+              <Label>{t('الحالة')}</Label>
               <select
                 className="input w-full mt-1"
                 value={orderForm.status}
@@ -246,7 +249,7 @@ export function ShipmentDeliveryTab({
               >
                 {DELIVERY_ORDER_STATUSES.map((s) => (
                   <option key={s} value={s}>
-                    {DELIVERY_ORDER_STATUS_LABELS[s]}
+                    {t(DELIVERY_ORDER_STATUS_LABELS[s])}
                   </option>
                 ))}
               </select>
@@ -262,28 +265,29 @@ export function ShipmentDeliveryTab({
               ) : (
                 <Plus className="w-4 h-4" />
               )}
-              إضافة
+              
+              {t('إضافة')}
             </Button>
           </div>
         </Can>
 
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className="w-full" dir="rtl">
+            <table className="w-full">
               <thead className="table-header">
                 <tr>
-                  <th className="table-header-cell">الرقم</th>
-                  <th className="table-header-cell">الوكيل</th>
-                  <th className="table-header-cell">الحالة</th>
-                  <th className="table-header-cell">تاريخ الربط</th>
-                  <th className="table-header-cell w-28">إجراءات</th>
+                  <th className="table-header-cell">{t('الرقم')}</th>
+                  <th className="table-header-cell">{t('الوكيل')}</th>
+                  <th className="table-header-cell">{t('الحالة')}</th>
+                  <th className="table-header-cell">{t('تاريخ الربط')}</th>
+                  <th className="table-header-cell w-28">{t('إجراءات')}</th>
                 </tr>
               </thead>
               <tbody>
                 {ordersLoading ? (
                   <TableSkeleton rows={2} cols={5} />
                 ) : orders.length === 0 ? (
-                  <EmptyState title="لا أوامر تسليم" />
+                  <EmptyState title={t('لا أوامر تسليم')} />
                 ) : (
                   orders.map((order) => (
                     <tr key={order.id} className="table-row">
@@ -296,7 +300,7 @@ export function ShipmentDeliveryTab({
                           permission="shipment-delivery-orders.update"
                           fallback={
                             <span className="badge badge-secondary">
-                              {DELIVERY_ORDER_STATUS_LABELS[order.status] ?? order.status}
+                              {t(DELIVERY_ORDER_STATUS_LABELS[order.status]) ?? order.status}
                             </span>
                           }
                         >
@@ -312,7 +316,7 @@ export function ShipmentDeliveryTab({
                           >
                             {DELIVERY_ORDER_STATUSES.map((s) => (
                               <option key={s} value={s}>
-                                {DELIVERY_ORDER_STATUS_LABELS[s]}
+                                {t(DELIVERY_ORDER_STATUS_LABELS[s])}
                               </option>
                             ))}
                           </select>
@@ -320,7 +324,7 @@ export function ShipmentDeliveryTab({
                       </td>
                       <td className="table-cell text-sm">
                         {order.linked_at
-                          ? new Date(order.linked_at).toLocaleDateString('ar-SA')
+                          ? new Date(order.linked_at).toLocaleDateString(getDateLocale())
                           : '—'}
                       </td>
                       <td className="table-cell">
@@ -344,9 +348,10 @@ export function ShipmentDeliveryTab({
         </div>
       </DetailPanel>
       ) : (
-        <DetailPanel title="أوامر التسليم">
+        <DetailPanel title={t('أوامر التسليم')}>
           <p className="text-sm text-slate-500">
-            أمر التسليم غير منطبق على الشحنات غير البحرية بالحاويات (جوي / فرط / أخرى).
+            
+            {t('أمر التسليم غير منطبق على الشحنات غير البحرية بالحاويات (جوي / فرط / أخرى).')}
           </p>
         </DetailPanel>
       )}

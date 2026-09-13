@@ -30,6 +30,8 @@ import type {
   FollowUpTransportUnitRow,
 } from '../../utils/followUpTransportTracking'
 import type { ShipmentActivityLog } from '../../types/activity.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface FollowUpTransportTabProps {
   shipment: Shipment
@@ -148,7 +150,8 @@ function TransportHero({ summary }: { summary: FollowUpTransportSummaryView }) {
             <p className="mt-1 truncate text-[11px] text-slate-500">{summary.countsLine}</p>
           ) : null}
           <p className="mt-0.5 text-[11px] text-slate-400">
-            آخر تحديث {formatFollowUpRelativeTime(summary.lastUpdateAt)}
+            
+            {t('آخر تحديث')} {formatFollowUpRelativeTime(summary.lastUpdateAt)}
           </p>
         </div>
       </div>
@@ -177,11 +180,11 @@ function MilestoneStrip({
       .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
 
   const steps = [
-    { key: 'expected', label: 'خروج متوقع', value: expectedDepartureAt },
-    { key: 'start', label: 'بدء النقل', value: actualStart },
-    { key: 'transit', label: 'انطلاق', value: inTransit },
-    { key: 'delivered', label: 'تسليم', value: delivered },
-    { key: 'done', label: 'اكتمال', value: completed },
+    { key: 'expected', label: t('خروج متوقع'), value: expectedDepartureAt },
+    { key: 'start', label: t('بدء النقل'), value: actualStart },
+    { key: 'transit', label: t('انطلاق'), value: inTransit },
+    { key: 'delivered', label: t('تسليم'), value: delivered },
+    { key: 'done', label: t('اكتمال'), value: completed },
   ]
 
   const lastFilled = steps.reduce((acc, step, index) => (step.value ? index : acc), -1)
@@ -211,7 +214,7 @@ function MilestoneStrip({
                 />
                 <div className="min-w-0">
                   <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                    {step.label}
+                    {t(step.label)}
                   </p>
                   <p
                     className={`truncate font-mono text-[11px] ${
@@ -247,14 +250,14 @@ function UnitsPanel({
     <section className="overflow-hidden rounded-xl border border-slate-200/80 bg-white">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
         <h3 className="text-sm font-semibold text-slate-800">
-          {sea ? 'الحاويات' : 'الرحلات'}
+          {sea ? t('الحاويات') : t('الرحلات')}
         </h3>
-        <span className="text-xs text-slate-500">{units.length.toLocaleString('ar-SA')}</span>
+        <span className="text-xs text-slate-500">{units.length.toLocaleString(getDateLocale())}</span>
       </div>
 
       {units.length === 0 ? (
         <p className="px-3 py-6 text-center text-sm text-slate-500">
-          {sea ? 'لا تظهر حاويات النقل بعد.' : 'لا توجد رحلات مسجّلة بعد.'}
+          {sea ? t('لا تظهر حاويات النقل بعد.') : t('لا توجد رحلات مسجّلة بعد.')}
         </p>
       ) : (
         <ul className="divide-y divide-slate-100">
@@ -296,7 +299,7 @@ function UnitsPanel({
                     <FileCheck2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                     <span className="font-medium">{unit.podLabel}</span>
                     {unit.hasSignedEvidence ? (
-                      <span className="text-[10px] text-emerald-700">موقّع</span>
+                      <span className="text-[10px] text-emerald-700">{t('موقّع')}</span>
                     ) : null}
                   </div>
                   {canDownloadPod && unit.pod ? (
@@ -320,7 +323,8 @@ function UnitsPanel({
                           })
                         }
                       >
-                        عرض
+                        
+                        {t('عرض')}
                       </button>
                       <button
                         type="button"
@@ -341,7 +345,8 @@ function UnitsPanel({
                           })
                         }
                       >
-                        تنزيل
+                        
+                        {t('تنزيل')}
                       </button>
                     </div>
                   ) : null}
@@ -381,21 +386,21 @@ function TransportTimeline({
     <section className="rounded-xl border border-slate-200/80 bg-white">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
         <div>
-          <h3 className="text-sm font-semibold text-slate-800">سجل الحركة</h3>
-          <p className="text-[11px] text-slate-500">الأحدث أولاً</p>
+          <h3 className="text-sm font-semibold text-slate-800">{t('سجل الحركة')}</h3>
+          <p className="text-[11px] text-slate-500">{t('الأحدث أولاً')}</p>
         </div>
         {!denied && events.length > 0 ? (
           <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
-            {events.length.toLocaleString('ar-SA')}
+            {events.length.toLocaleString(getDateLocale())}
           </span>
         ) : null}
       </div>
 
       <div className="px-3 py-2">
         {denied ? (
-          <p className="py-3 text-sm text-slate-500">ليست لديك صلاحية عرض السجل.</p>
+          <p className="py-3 text-sm text-slate-500">{t('ليست لديك صلاحية عرض السجل.')}</p>
         ) : events.length === 0 ? (
-          <p className="py-3 text-sm text-slate-500">لا توجد أحداث نقل بعد.</p>
+          <p className="py-3 text-sm text-slate-500">{t('لا توجد أحداث نقل بعد.')}</p>
         ) : (
           <ol className="relative space-y-0 border-s border-slate-200 ms-1.5">
             {visible.map((item) => {
@@ -403,8 +408,8 @@ function TransportTimeline({
               const actor =
                 item.actor?.name?.trim() ||
                 (item.metadata?.actor_type === 'system' || item.actor_id == null
-                  ? 'النظام'
-                  : 'مستخدم غير معروف')
+                  ? t('النظام')
+                  : t('مستخدم غير معروف'))
               return (
                 <li key={item.id} className="relative pb-3 ps-3 last:pb-1">
                   <span className="absolute start-[-3.5px] top-1.5 h-1.5 w-1.5 rounded-full bg-sky-500 ring-2 ring-white" />
@@ -440,11 +445,13 @@ function TransportTimeline({
           >
             {expanded ? (
               <>
-                عرض أقل <ChevronUp className="h-3.5 w-3.5" />
+                
+                {t('عرض أقل')} <ChevronUp className="h-3.5 w-3.5" />
               </>
             ) : (
               <>
-                عرض المزيد ({(events.length - INITIAL_TIMELINE).toLocaleString('ar-SA')}){' '}
+                
+                {t('عرض المزيد (')}{(events.length - INITIAL_TIMELINE).toLocaleString(getDateLocale())}){' '}
                 <ChevronDown className="h-3.5 w-3.5" />
               </>
             )}
@@ -478,17 +485,18 @@ export function FollowUpTransportTab({ shipment }: FollowUpTransportTabProps) {
 
   if (transportNotRequired) {
     return (
-      <section className="rounded-xl border border-sky-200 bg-sky-50/70 p-4" dir="rtl">
+      <section className="rounded-xl border border-sky-200 bg-sky-50/70 p-4">
         <h2 className="text-sm font-semibold text-sky-950">{TRANSPORT_NOT_REQUIRED_LABEL_AR}</h2>
         <p className="mt-1 text-sm text-sky-900">
-          Clearance Only — Transport Not Required. لا يُعرض نقص أمر النقل أو الرحلة أو إثبات التسليم كخطأ لهذه الشحنة.
+          
+          {t('Clearance Only — Transport Not Required. لا يُعرض نقص أمر النقل أو الرحلة أو إثبات التسليم كخطأ لهذه الشحنة.')}
         </p>
       </section>
     )
   }
 
   return (
-    <div className="space-y-2.5 animate-slide-up" dir="rtl">
+    <div className="space-y-2.5 animate-slide-up">
       <TransportHero summary={tracking.summary} />
 
       {tracking.backendGaps.map((gap) => (

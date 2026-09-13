@@ -11,6 +11,7 @@ import { isSearchableQuery } from '../../utils/searchQuery'
 import { getSearchResultPath } from '../../utils/searchRoutes'
 import { flattenSearchResults } from '../../utils/searchRoutes'
 import { ManagementSearchResults } from './ManagementSearchResults'
+import { t } from '@/i18n/t'
 
 interface ManagementSearchProps {
   variant?: 'header' | 'hero'
@@ -66,9 +67,10 @@ function SearchPalette({
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="top-[12%] max-h-[calc(100dvh-2rem)] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 sm:rounded-2xl">
-        <DialogTitle className="sr-only">البحث في النظام</DialogTitle>
+        <DialogTitle className="sr-only">{t('البحث في النظام')}</DialogTitle>
         <DialogDescription className="sr-only">
-          ابحث في الشحنات والعملاء وأوامر النقل والرحلات والمركبات والفواتير
+          
+          {t('ابحث في الشحنات والعملاء وأوامر النقل والرحلات والمركبات والفواتير')}
         </DialogDescription>
         <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-slate-400" />
@@ -77,7 +79,7 @@ function SearchPalette({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="ابحث برقم المعاملة أو البوليصة أو العميل..."
+            placeholder={t('ابحث برقم المعاملة أو البوليصة أو العميل...')}
             className="w-full border-0 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
           />
           {query && (
@@ -125,21 +127,21 @@ export function ManagementSearch({ variant = 'header' }: ManagementSearchProps) 
     <Can permission={MANAGEMENT_SEARCH_USE}>
       {variant === 'hero' ? (
         <div className="relative">
-          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onFocus={() => setOpen(true)}
             onClick={() => setOpen(true)}
-            placeholder="ابحث في الشحنات والعملاء وأوامر النقل والفواتير..."
-            className="input pr-10"
+            placeholder={t('ابحث في الشحنات والعملاء وأوامر النقل والفواتير...')}
+            className="input pe-10"
             readOnly
           />
         </div>
       ) : (
-        <button type="button" className="btn-ghost btn-sm gap-2 px-2 sm:px-3" aria-label="بحث سريع" onClick={() => setOpen(true)}>
+        <button type="button" className="btn-ghost btn-sm gap-2 px-2 sm:px-3" aria-label={t('بحث سريع')} onClick={() => setOpen(true)}>
           <Search className="h-4 w-4" />
-          <span className="hidden text-xs text-slate-400 sm:inline">بحث سريع...</span>
+          <span className="hidden text-xs text-slate-400 sm:inline">{t('بحث سريع...')}</span>
           <kbd className="hidden rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-400 md:inline">⌘K</kbd>
         </button>
       )}

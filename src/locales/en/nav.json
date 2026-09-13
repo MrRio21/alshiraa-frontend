@@ -1,0 +1,83 @@
+{
+  "management": {
+    "title": "Command center",
+    "home": "Command center",
+    "exceptions": "Operational alerts",
+    "workloads": "Workloads",
+    "audit": "Activity log",
+    "accessControl": "Access control"
+  },
+  "customs": {
+    "title": "Customs clearance",
+    "allShipments": "All shipments",
+    "myWork": "My work",
+    "representative": "Delivery orders",
+    "dailyUpdates": "Daily updates",
+    "reports": "Reports"
+  },
+  "clients": {
+    "title": "Master data",
+    "clients": "Clients",
+    "branches": "Client branches",
+    "contracts": "Contracts",
+    "countries": "Countries",
+    "cities": "Cities",
+    "ports": "Ports",
+    "terminals": "Terminals",
+    "shippingLines": "Shipping lines",
+    "freightForwarders": "Freight forwarders",
+    "agents": "Agents",
+    "suppliers": "Suppliers",
+    "documentTypes": "Document types",
+    "chargeTypes": "Charge types",
+    "shipmentUpdateStatuses": "Shipment update statuses"
+  },
+  "transport": {
+    "title": "Transport",
+    "overview": "Overview",
+    "workQueue": "Work queue",
+    "orders": "Transport orders",
+    "trips": "Trips",
+    "carriers": "Carriers",
+    "drivers": "Drivers",
+    "vehicles": "Vehicles"
+  },
+  "yards": {
+    "title": "Yards",
+    "overview": "Overview",
+    "yards": "Yards",
+    "entries": "In/out records",
+    "rates": "Yard service rates"
+  },
+  "finance": {
+    "title": "Accounts",
+    "home": "Accounts",
+    "paymentRequests": "Payment requests",
+    "invoices": "Invoice register",
+    "invoicing": "Shipment invoicing",
+    "advances": "Client advances",
+    "employeeAdvances": "Employee advances",
+    "expenses": "General expenses",
+    "accounts": "Chart of accounts",
+    "ledgers": "Client statement",
+    "reports": "Financial reports",
+    "settings": "Accounts settings"
+  },
+  "admin": {
+    "title": "Administration",
+    "overview": "Overview",
+    "users": "Users",
+    "roles": "Roles and permissions",
+    "permissions": "Permissions",
+    "departments": "Departments",
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "company": "Company profile"
+  },
+  "tasks": {
+    "title": "Tasks",
+    "general": "General tasks"
+  }
+}

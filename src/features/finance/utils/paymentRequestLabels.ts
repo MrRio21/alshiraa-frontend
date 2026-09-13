@@ -1,4 +1,5 @@
 import type { PaidFrom, PaymentRequestStatus } from '../types/paymentRequest.type'
+import { t } from '@/i18n/t'
 
 export const PAYMENT_REQUEST_STATUS_LABELS: Record<PaymentRequestStatus, string> = {
   pending: 'بانتظار السداد',
@@ -14,9 +15,9 @@ export const PAID_FROM_LABELS: Record<PaidFrom, string> = {
 export function paymentRequestStatusLabel(status: string | null | undefined): string {
   if (!status) return '—'
   if (status in PAYMENT_REQUEST_STATUS_LABELS) {
-    return PAYMENT_REQUEST_STATUS_LABELS[status as PaymentRequestStatus]
+    return t(PAYMENT_REQUEST_STATUS_LABELS[status as PaymentRequestStatus])
   }
-  return 'غير معروف'
+  return t('غير معروف')
 }
 
 export const PAYMENT_REQUEST_ERROR_MESSAGES: Record<string, string> = {

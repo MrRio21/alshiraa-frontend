@@ -20,6 +20,7 @@ import {
   isContainerReturnEirDocument,
   isDeliveryOrderInvoiceDocument,
 } from '../utils/representativeQueue'
+import { t } from '@/i18n/t'
 
 const DOCUMENT_TYPE_LIST_PARAMS = { per_page: 200, status: 'active' } as const
 
@@ -98,7 +99,7 @@ export function useContainerReturnEir(shipmentId: number) {
       } catch {
         // The image is the source of truth in the UI even if the queue marker is rejected.
       }
-      toast.success('تم إرفاق صورة رجوع الحاوية')
+      toast.success(t('تم إرفاق صورة رجوع الحاوية'))
     },
   })
 
@@ -113,7 +114,7 @@ export function useContainerReturnEir(shipmentId: number) {
     }
 
     if (!canStoreDocuments) {
-      setActionError('ليست لديك صلاحية رفع المستندات.')
+      setActionError(t('ليست لديك صلاحية رفع المستندات.'))
       return
     }
 
@@ -149,14 +150,14 @@ export function useContainerReturnEir(shipmentId: number) {
     }
 
     if (!documentTypeId) {
-      setActionError('تعذر تحديد نوع المستند.')
+      setActionError(t('تعذر تحديد نوع المستند.'))
       return
     }
 
     try {
       await uploadDocument.mutateAsync({ document_type_id: documentTypeId, file })
     } catch (error) {
-      setActionError(followUpMutationError(error, 'فشل إرفاق صورة رجوع الحاوية'))
+      setActionError(followUpMutationError(error, t('فشل إرفاق صورة رجوع الحاوية')))
     }
   }
 

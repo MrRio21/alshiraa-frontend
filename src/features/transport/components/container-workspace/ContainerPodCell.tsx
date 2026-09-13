@@ -12,6 +12,7 @@ import {
 import { workspacePodState, workspacePodStateLabel } from '../../utils/containerWorkspace.helpers'
 import type { TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface ContainerPodCellProps {
   orderId: number
@@ -39,9 +40,9 @@ export function ContainerPodCell({ orderId, trip, pod, onOpen }: ContainerPodCel
       <p className="text-[11px] leading-4 text-slate-400">POD</p>
       <p className="text-sm font-medium text-slate-800">{workspacePodStateLabel(state)}</p>
       {hasSignedPod(pod) ? (
-        <p className="text-[11px] text-slate-500">نسخة موقعة مرفوعة</p>
+        <p className="text-[11px] text-slate-500">{t('نسخة موقعة مرفوعة')}</p>
       ) : pod && state !== 'none' ? (
-        <p className="text-[11px] text-slate-400">النسخة الموقعة غير مرفوعة</p>
+        <p className="text-[11px] text-slate-400">{t('النسخة الموقعة غير مرفوعة')}</p>
       ) : null}
       <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
         {canDownload && pod && (
@@ -66,7 +67,8 @@ export function ContainerPodCell({ orderId, trip, pod, onOpen }: ContainerPodCel
               }
             >
               {isPending && <Loader2 className="h-3 w-3 animate-spin" />}
-              تنزيل POD
+              
+              {t('تنزيل POD')}
             </button>
           </Can>
         )}
@@ -76,7 +78,7 @@ export function ContainerPodCell({ orderId, trip, pod, onOpen }: ContainerPodCel
             className="font-medium text-slate-500 hover:text-navy-700 hover:underline"
             onClick={onOpen}
           >
-            {state === 'confirmed' ? 'عرض' : 'إثبات التسليم'}
+            {state === 'confirmed' ? t('عرض') : t('إثبات التسليم')}
           </button>
         )}
       </div>

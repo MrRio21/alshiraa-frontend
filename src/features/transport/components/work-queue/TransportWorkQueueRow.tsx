@@ -20,6 +20,7 @@ import {
   resolveWorkQueueStage,
   type WorkQueueStage,
 } from './workQueuePresentation'
+import { t } from '@/i18n/t'
 
 interface TransportWorkQueueRowProps {
   item: TransportWorkQueueItem
@@ -39,16 +40,16 @@ function LtrValue({ children, className }: { children: ReactNode; className?: st
 
 function collectWarning(item: TransportWorkQueueItem): string | null {
   if (item.transport_status === 'working' && !item.expected_departure_at) {
-    return 'موعد الخروج غير محدد'
+    return t('موعد الخروج غير محدد')
   }
   if (item.was_transferred_with_override) {
     const codes = item.override_missing_requirements ?? []
     return codes.length > 0
       ? `تجاوز الجاهزية — ${codes.map((code) => readinessCodeLabel(code)).join('، ')}`
-      : 'تجاوز الجاهزية'
+      : t('تجاوز الجاهزية')
   }
   if (item.readiness.has_storage_fees) {
-    return 'أرضيات'
+    return t('أرضيات')
   }
   return null
 }
@@ -61,7 +62,7 @@ function StageChip({ stage }: { stage: Exclude<WorkQueueStage, 'completed'> }) {
         WORK_QUEUE_STAGE_STYLES[stage]
       )}
     >
-      {WORK_QUEUE_STAGE_LABELS[stage]}
+      {t(WORK_QUEUE_STAGE_LABELS[stage])}
     </span>
   )
 }

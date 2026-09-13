@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { Can } from '@/components/shared/Can'
+import { t } from '@/i18n/t'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -139,7 +140,7 @@ export function ClientBranchFormPage() {
   }
 
   if (isEdit && !isLoadingBranch && !branch) {
-    return <div className="p-8 text-center text-slate-500">الفرع غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('الفرع غير موجود')}</div>
   }
 
   return (
@@ -148,29 +149,31 @@ export function ClientBranchFormPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/client-branches" className="hover:text-navy-700 transition-colors">
-              العميل الفرعي
+              
+              {t('العميل الفرعي')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل فرع' : 'إضافة عميل فرعي'}</span>
+            <span>{isEdit ? t('تعديل فرع') : t('إضافة عميل فرعي')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${branch?.name || branch?.name_ar}` : 'إضافة عميل فرعي جديد'}
+            {isEdit ? `تعديل: ${branch?.name || branch?.name_ar}` : t('إضافة عميل فرعي جديد')}
           </h1>
         </div>
         <Link to="/client-branches">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<GitBranch className="h-5 w-5" />} title="بيانات العميل الفرعي">
+        <FormSectionCard icon={<GitBranch className="h-5 w-5" />} title={t('بيانات العميل الفرعي')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2 md:col-span-2">
               <Label>
-                العميل الرئيسي <span className="text-red-500">*</span>
+                
+                {t('العميل الرئيسي')} <span className="text-red-500">*</span>
               </Label>
               <select {...register('client_id', clientIdField)} className={selectClassName}>
-                <option value="">— اختر العميل —</option>
+                <option value="">{t('— اختر العميل —')}</option>
                 {clients.map((client) => (
                   <option key={client.id} value={client.id}>
                     {client.name || client.name_ar}
@@ -184,15 +187,16 @@ export function ClientBranchFormPage() {
             </div>
             <div className="space-y-2">
               <Label>
-                الاسم بالعربية <span className="text-red-500">*</span>
+                
+                {t('الاسم بالعربية')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('name_ar')} placeholder="عميل فرعي" />
+              <Input {...register('name_ar')} placeholder={t('عميل فرعي')} />
               {errors.name_ar && (
                 <p className="text-sm text-red-500">{errors.name_ar.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>الاسم بالإنجليزية</Label>
+              <Label>{t('الاسم بالإنجليزية')}</Label>
               <Input {...register('name_en')} placeholder="Sub Client" dir="ltr" />
             </div>
           </div>
@@ -201,13 +205,14 @@ export function ClientBranchFormPage() {
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/client-branches">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Can permission={isEdit ? 'sub-clients.update' : 'sub-clients.store'}>
             <Button type="submit" disabled={isPending} className="min-w-[150px]">
-              {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-              {isEdit ? 'حفظ التعديلات' : 'إنشاء عميل فرعي'}
+              {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+              {isEdit ? t('حفظ التعديلات') : t('إنشاء عميل فرعي')}
             </Button>
           </Can>
         </div>

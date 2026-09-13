@@ -9,6 +9,7 @@ import type {
   CreateFreightForwarderInput,
   UpdateFreightForwarderInput,
 } from '../types/freightForwarder.type'
+import { t } from '@/i18n/t'
 
 export function useFreightForwarders(params?: FreightForwarderListParams) {
   return useQuery({
@@ -32,15 +33,15 @@ export function useCreateFreightForwarder() {
     mutationFn: (data: CreateFreightForwarderInput) => freightForwarderService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: freightForwarderKeys.lists() })
-      toast.success('تم إضافة وكيل الشحن بنجاح')
+      toast.success(t('تم إضافة وكيل الشحن بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة وكيل الشحن'))
+      toast.error(getErrorMessage(error, t('فشل إضافة وكيل الشحن')))
     },
   })
 }
@@ -53,15 +54,15 @@ export function useUpdateFreightForwarder() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: freightForwarderKeys.lists() })
       queryClient.setQueryData(freightForwarderKeys.detail(record.id), record)
-      toast.success('تم تحديث وكيل الشحن بنجاح')
+      toast.success(t('تم تحديث وكيل الشحن بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث وكيل الشحن'))
+      toast.error(getErrorMessage(error, t('فشل تحديث وكيل الشحن')))
     },
   })
 }
@@ -72,10 +73,10 @@ export function useDeleteFreightForwarder() {
     mutationFn: (id: number) => freightForwarderService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: freightForwarderKeys.lists() })
-      toast.success('تم حذف وكيل الشحن بنجاح')
+      toast.success(t('تم حذف وكيل الشحن بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف وكيل الشحن'))
+      toast.error(getErrorMessage(error, t('فشل حذف وكيل الشحن')))
     },
   })
 }

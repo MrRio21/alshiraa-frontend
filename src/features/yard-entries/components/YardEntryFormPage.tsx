@@ -35,6 +35,7 @@ import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { ShipmentSelect } from '@/features/transport/components/shared/ShipmentSelect'
 import { TransportOrderSelect } from '@/features/transport/components/shared/TransportOrderSelect'
 import { ShipmentContainerSelect } from './ShipmentContainerSelect'
+import { t } from '@/i18n/t'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -224,29 +225,32 @@ export function YardEntryFormPage() {
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yard-entries" className="hover:text-navy-700 transition-colors">
-              سجلات الدخول والخروج
+              
+              {t('سجلات الدخول والخروج')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل سجل الدخول' : 'تسجيل دخول'}</span>
+            <span>{isEdit ? t('تعديل سجل الدخول') : t('تسجيل دخول')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${entry?.entry_number}` : 'تسجيل دخول للساحة'}
+            {isEdit ? `تعديل: ${entry?.entry_number}` : t('تسجيل دخول للساحة')}
           </h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            الروابط الاختيارية معلوماتية فقط ولن تغيّر الشحنة أو النقل.
+            
+            {t('الروابط الاختيارية معلوماتية فقط ولن تغيّر الشحنة أو النقل.')}
           </p>
         </div>
         <Link to="/yard-entries">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<ClipboardList className="h-5 w-5" />} title="البيانات الأساسية">
+        <FormSectionCard icon={<ClipboardList className="h-5 w-5" />} title={t('البيانات الأساسية')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                رقم الدخول <span className="text-red-500">*</span>
+                
+                {t('رقم الدخول')} <span className="text-red-500">*</span>
               </Label>
               <Input
                 {...register('entry_number')}
@@ -259,22 +263,23 @@ export function YardEntryFormPage() {
               )}
             </div>
             <div className="space-y-2">
-              <Label>الرقم المرجعي للدخول</Label>
-              <Input {...register('entry_reference_number')} placeholder="اختياري" dir="ltr" />
+              <Label>{t('الرقم المرجعي للدخول')}</Label>
+              <Input {...register('entry_reference_number')} placeholder={t('اختياري')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>نوع الدخول</Label>
+              <Label>{t('نوع الدخول')}</Label>
               <select {...register('entry_type')} className={selectClassName}>
                 {ENTRY_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {ENTRY_TYPE_LABELS[type]}
+                    {t(ENTRY_TYPE_LABELS[type])}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
               <Label>
-                الساحة <span className="text-red-500">*</span>
+                
+                {t('الساحة')} <span className="text-red-500">*</span>
               </Label>
               <YardSelect
                 value={selectedYardId}
@@ -289,7 +294,7 @@ export function YardEntryFormPage() {
             </div>
             {!isEdit && (
               <div className="space-y-2">
-                <Label>موقع التخزين</Label>
+                <Label>{t('موقع التخزين')}</Label>
                 <select
                   {...register('yard_slot_id', {
                     setValueAs: (v) => (v === '' ? null : Number(v)),
@@ -297,7 +302,7 @@ export function YardEntryFormPage() {
                   className={selectClassName}
                   disabled={!selectedYardId}
                 >
-                  <option value="">— بدون موقع —</option>
+                  <option value="">{t('— بدون موقع —')}</option>
                   {availableSlots.map((slot) => (
                     <option key={slot.id} value={slot.id}>
                       {slot.slot_code}
@@ -305,25 +310,25 @@ export function YardEntryFormPage() {
                   ))}
                 </select>
                 {selectedYardId != null && availableSlots.length === 0 && (
-                  <p className="text-sm text-amber-600">لا توجد مواقع متاحة في هذه الساحة</p>
+                  <p className="text-sm text-amber-600">{t('لا توجد مواقع متاحة في هذه الساحة')}</p>
                 )}
               </div>
             )}
             <div className="space-y-2">
-              <Label>وقت الدخول</Label>
+              <Label>{t('وقت الدخول')}</Label>
               <Input type="datetime-local" {...register('entered_at')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>الخروج المتوقع</Label>
+              <Label>{t('الخروج المتوقع')}</Label>
               <Input type="datetime-local" {...register('expected_exit_at')} dir="ltr" />
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<Link2 className="h-5 w-5" />} title="الربط الاختياري">
+        <FormSectionCard icon={<Link2 className="h-5 w-5" />} title={t('الربط الاختياري')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>العميل</Label>
+              <Label>{t('العميل')}</Label>
               <Controller
                 name="client_id"
                 control={control}
@@ -332,18 +337,18 @@ export function YardEntryFormPage() {
                     value={field.value ?? null}
                     onChange={field.onChange}
                     allowEmpty
-                    emptyLabel="— بدون عميل —"
+                    emptyLabel={t('— بدون عميل —')}
                     className={selectClassName}
                   />
                 )}
               />
             </div>
             <div className="space-y-2">
-              <Label>المرجع الخارجي</Label>
+              <Label>{t('المرجع الخارجي')}</Label>
               <Input {...register('external_reference')} dir="ltr" />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>الشحنة</Label>
+              <Label>{t('الشحنة')}</Label>
               <Controller
                 name="shipment_id"
                 control={control}
@@ -365,7 +370,7 @@ export function YardEntryFormPage() {
             </div>
             {shipmentId != null && (
               <div className="space-y-2 md:col-span-2">
-                <Label>حاوية الشحنة</Label>
+                <Label>{t('حاوية الشحنة')}</Label>
                 <Controller
                   name="shipment_container_id"
                   control={control}
@@ -381,7 +386,7 @@ export function YardEntryFormPage() {
               </div>
             )}
             <div className="space-y-2 md:col-span-2">
-              <Label>أمر النقل</Label>
+              <Label>{t('أمر النقل')}</Label>
               <Controller
                 name="transport_order_id"
                 control={control}
@@ -394,16 +399,16 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>اسم العميل الخارجي</Label>
+              <Label>{t('اسم العميل الخارجي')}</Label>
               <Input {...register('external_customer_name')} />
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<Package className="h-5 w-5" />} title="الحاوية / الحمولة">
+        <FormSectionCard icon={<Package className="h-5 w-5" />} title={t('الحاوية / الحمولة')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2 md:col-span-2">
-              <Label>وصف الحمولة</Label>
+              <Label>{t('وصف الحمولة')}</Label>
               <textarea
                 {...register('item_description')}
                 rows={2}
@@ -411,7 +416,7 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>وصف البضاعة</Label>
+              <Label>{t('وصف البضاعة')}</Label>
               <textarea
                 {...register('goods_description')}
                 rows={2}
@@ -419,7 +424,7 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>الوزن (كجم)</Label>
+              <Label>{t('الوزن (كجم)')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -430,7 +435,7 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>الحجم (م³)</Label>
+              <Label>{t('الحجم (م³)')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -441,7 +446,7 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>عدد الطرود</Label>
+              <Label>{t('عدد الطرود')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -451,57 +456,57 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>رقم الختم</Label>
+              <Label>{t('رقم الختم')}</Label>
               <Input {...register('seal_number')} dir="ltr" />
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<Truck className="h-5 w-5" />} title="السائق والمركبة">
+        <FormSectionCard icon={<Truck className="h-5 w-5" />} title={t('السائق والمركبة')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>اسم السائق</Label>
+              <Label>{t('اسم السائق')}</Label>
               <Input {...register('driver_name')} />
             </div>
             <div className="space-y-2">
-              <Label>هاتف السائق</Label>
+              <Label>{t('هاتف السائق')}</Label>
               <Input {...register('driver_phone')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>لوحة المركبة</Label>
+              <Label>{t('لوحة المركبة')}</Label>
               <Input {...register('vehicle_plate')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>رقم إشعار النقل</Label>
+              <Label>{t('رقم إشعار النقل')}</Label>
               <Input {...register('transport_notice_number')} dir="ltr" />
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<ClipboardCheck className="h-5 w-5" />} title="المعاينة والاستلام">
+        <FormSectionCard icon={<ClipboardCheck className="h-5 w-5" />} title={t('المعاينة والاستلام')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>حالة المعاينة</Label>
+              <Label>{t('حالة المعاينة')}</Label>
               <select
                 {...register('condition_status', {
                   setValueAs: (v) => (v === '' ? null : Number(v)),
                 })}
                 className={selectClassName}
               >
-                <option value="">— غير محدد —</option>
+                <option value="">{t('— غير محدد —')}</option>
                 {CONDITION_STATUS_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
-              <Label>حالة الحمولة عند الاستلام</Label>
-              <Input {...register('condition_on_entry')} placeholder="سليم / تالف..." />
+              <Label>{t('حالة الحمولة عند الاستلام')}</Label>
+              <Input {...register('condition_on_entry')} placeholder={t('سليم / تالف...')} />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>ملاحظات المعاينة</Label>
+              <Label>{t('ملاحظات المعاينة')}</Label>
               <textarea
                 {...register('inspection_notes')}
                 rows={2}
@@ -509,16 +514,16 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>جهاز المسح</Label>
+              <Label>{t('جهاز المسح')}</Label>
               <Input {...register('scanned_by_device')} dir="ltr" />
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<Wallet className="h-5 w-5" />} title="التخزين والتسعير">
+        <FormSectionCard icon={<Wallet className="h-5 w-5" />} title={t('التخزين والتسعير')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>أيام مجانية</Label>
+              <Label>{t('أيام مجانية')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -526,39 +531,39 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>نوع التخزين</Label>
+              <Label>{t('نوع التخزين')}</Label>
               <select
                 {...register('storage_type', {
                   setValueAs: (v) => (v === '' ? null : Number(v)),
                 })}
                 className={selectClassName}
               >
-                <option value="">— غير محدد —</option>
+                <option value="">{t('— غير محدد —')}</option>
                 {STORAGE_TYPE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
-              <Label>أساس التسعير</Label>
+              <Label>{t('أساس التسعير')}</Label>
               <select
                 {...register('pricing_basis', {
                   setValueAs: (v) => (v === '' ? null : Number(v)),
                 })}
                 className={selectClassName}
               >
-                <option value="">— غير محدد —</option>
+                <option value="">{t('— غير محدد —')}</option>
                 {PRICING_BASIS_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
-              <Label>السعر</Label>
+              <Label>{t('السعر')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -569,7 +574,7 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>فترة السماح (ساعات)</Label>
+              <Label>{t('فترة السماح (ساعات)')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -581,27 +586,30 @@ export function YardEntryFormPage() {
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<ShieldAlert className="h-5 w-5" />} title="معالجة خاصة">
+        <FormSectionCard icon={<ShieldAlert className="h-5 w-5" />} title={t('معالجة خاصة')}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <label className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border border-slate-200 px-3 py-2">
               <input type="checkbox" {...register('is_hazardous')} className="rounded" />
-              مواد خطرة
+              
+              {t('مواد خطرة')}
             </label>
             <label className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border border-slate-200 px-3 py-2">
               <input type="checkbox" {...register('is_refrigerated')} className="rounded" />
-              مبرّد
+              
+              {t('مبرّد')}
             </label>
             <label className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border border-slate-200 px-3 py-2">
               <input type="checkbox" {...register('needs_special_handling')} className="rounded" />
-              يحتاج معالجة خاصة
+              
+              {t('يحتاج معالجة خاصة')}
             </label>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<StickyNote className="h-5 w-5" />} title="الملاحظات">
+        <FormSectionCard icon={<StickyNote className="h-5 w-5" />} title={t('الملاحظات')}>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>ملاحظات عامة</Label>
+              <Label>{t('ملاحظات عامة')}</Label>
               <textarea
                 {...register('notes')}
                 rows={2}
@@ -609,7 +617,7 @@ export function YardEntryFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>تعليمات خاصة</Label>
+              <Label>{t('تعليمات خاصة')}</Label>
               <textarea
                 {...register('special_instructions')}
                 rows={2}
@@ -622,12 +630,13 @@ export function YardEntryFormPage() {
         <div className="flex flex-wrap items-center justify-end gap-3 pb-8">
           <Link to="/yard-entries" className="w-full sm:w-auto">
             <Button type="button" variant="outline" className="w-full sm:w-auto">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending || (!isEdit && !selectedYardId)} className="w-full min-w-0 sm:w-auto sm:min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'تسجيل الدخول'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('تسجيل الدخول')}
           </Button>
         </div>
       </form>

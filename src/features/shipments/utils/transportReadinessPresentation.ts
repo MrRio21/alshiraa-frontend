@@ -11,6 +11,7 @@ import {
 } from './paymentResponsibility'
 
 import { TRANSPORT_NOT_REQUIRED_LABEL_AR } from './shipmentTransportRequirement'
+import { t } from '@/i18n/t'
 
 export type TransportFixTab = 'clearance' | 'charges' | 'containers-docs'
 
@@ -57,36 +58,36 @@ export function shipmentTransportStatusPresentation(options: {
   const stage = options.stage
   if (stage === 'transport') {
     return {
-      label: 'في النقل',
+      label: t('في النقل'),
       tone: 'active',
-      hint: 'الشحنة محوّلة للنقل — تابع حالة الأمر والرحلات أدناه',
+      hint: t('الشحنة محوّلة للنقل — تابع حالة الأمر والرحلات أدناه'),
     }
   }
   if (stage === 'yard' || stage === 'closure' || stage === 'closed') {
     return {
-      label: 'انتهى النقل',
+      label: t('انتهى النقل'),
       tone: 'done',
-      hint: 'مرحلة النقل اكتملت لهذه الشحنة',
+      hint: t('مرحلة النقل اكتملت لهذه الشحنة'),
     }
   }
   if (stage === 'cancelled') {
     return {
-      label: 'ملغاة',
+      label: t('ملغاة'),
       tone: 'pending',
-      hint: 'الشحنة ملغاة — جاهزية النقل للمرجع فقط',
+      hint: t('الشحنة ملغاة — جاهزية النقل للمرجع فقط'),
     }
   }
   if (options.ready) {
     return {
-      label: 'جاهزة للتحويل',
+      label: t('جاهزة للتحويل'),
       tone: 'ready',
-      hint: 'تقييم Backend اكتمل — يمكن التحويل إلى النقل يدوياً',
+      hint: t('تقييم Backend اكتمل — يمكن التحويل إلى النقل يدوياً'),
     }
   }
   return {
-    label: 'غير جاهزة',
+    label: t('غير جاهزة'),
     tone: 'pending',
-    hint: 'أكمل المتطلبات الناقصة المرتبطة بهذه الشحنة',
+    hint: t('أكمل المتطلبات الناقصة المرتبطة بهذه الشحنة'),
   }
 }
 
@@ -115,7 +116,7 @@ function fixTabForCode(code: string, message = ''): TransportFixTab {
   }
   if (
     key.includes('document') ||
-    key.includes('مستند') ||
+    key.includes(t('مستند')) ||
     key.includes('container')
   ) {
     return 'containers-docs'
@@ -124,7 +125,7 @@ function fixTabForCode(code: string, message = ''): TransportFixTab {
 }
 
 function employeeLabel(code: string, message: string, met: boolean): string {
-  const mapped = REQUIREMENT_CODE_LABELS[code] ?? readinessCodeLabel(code, message)
+  const mapped = t(REQUIREMENT_CODE_LABELS[code]) ?? readinessCodeLabel(code, message)
   if (mapped && mapped !== code) return mapped
   if (message && !/[A-Za-z_]{4,}/.test(message)) return message
   return met ? getRequirementLabel(code) : getRequirementLabel(code)
@@ -183,7 +184,7 @@ export function buildTransportReadinessChecklist(
     for (const [key, value] of Object.entries(details)) {
       if (SKIP_DETAIL_KEYS.has(key) || typeof value !== 'boolean') continue
       if (key === 'stage_follow_up' && value) continue
-      push(key, REQUIREMENT_CODE_LABELS[key] ?? key, value)
+      push(key, t(REQUIREMENT_CODE_LABELS[key]) ?? key, value)
     }
   }
 

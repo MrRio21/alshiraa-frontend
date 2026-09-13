@@ -9,6 +9,7 @@ import type {
   PaymentRequestStatus,
   PaymentResponsibility,
 } from '../types/clearanceWorkflow.type'
+import { t } from '@/i18n/t'
 
 export const ASSIGNMENT_TYPE_LABELS: Record<AssignmentType, string> = {
   automatic: 'تلقائي',
@@ -96,7 +97,7 @@ export const REQUIREMENT_CODE_LABELS: Record<string, string> = {
 }
 
 export function getRequirementLabel(code: string): string {
-  return REQUIREMENT_CODE_LABELS[code] ?? code
+  return t(REQUIREMENT_CODE_LABELS[code]) ?? code
 }
 
 /** Display-only rename for master-data clearance status labels. */
@@ -106,8 +107,8 @@ export function formatClearanceStatusDisplayLabel(
 ): string {
   const ar = nameAr?.trim() ?? ''
   const en = nameEn?.trim() ?? ''
-  if (ar === 'جاهزة للتخليص' || /ready\s*for\s*clearance/i.test(en) || /ready\s*for\s*clearance/i.test(ar)) {
-    return 'جاهزة للفسح'
+  if (ar === t('جاهزة للتخليص') || /ready\s*for\s*clearance/i.test(en) || /ready\s*for\s*clearance/i.test(ar)) {
+    return t('جاهزة للفسح')
   }
   return ar || en || '—'
 }
@@ -128,7 +129,7 @@ export function normalizeReadinessItems(
 }
 
 export function getReadinessDetailLabel(key: string, value: boolean): string {
-  const label = REQUIREMENT_CODE_LABELS[key] ?? key
+  const label = t(REQUIREMENT_CODE_LABELS[key]) ?? key
   return value ? `✓ ${label}` : `✗ ${label}`
 }
 

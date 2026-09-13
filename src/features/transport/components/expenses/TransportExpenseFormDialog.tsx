@@ -23,6 +23,7 @@ import {
 } from '../../hooks/useTransportExpenses'
 import { TRANSPORT_EXPENSE_TYPE_SUGGESTIONS } from '../../constants/transportExpense.constants'
 import type { TransportExpense } from '../../types/transportExpense.type'
+import { t } from '@/i18n/t'
 
 interface TransportExpenseFormDialogProps {
   mode: 'create' | 'edit'
@@ -97,7 +98,7 @@ export function TransportExpenseFormDialog({
     const onError = (error: unknown) => {
       const ve = getValidationErrors(error)
       if (ve) applyServerValidationErrors(ve, setError)
-      else setFormError('فشل حفظ المصروف')
+      else setFormError(t('فشل حفظ المصروف'))
     }
 
     if (mode === 'create') {
@@ -115,30 +116,31 @@ export function TransportExpenseFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent dir="rtl" className="max-w-lg">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{mode === 'create' ? 'إضافة مصروف' : 'تعديل مصروف قيد المراجعة'}</DialogTitle>
+          <DialogTitle>{mode === 'create' ? t('إضافة مصروف') : t('تعديل مصروف قيد المراجعة')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {mode === 'create' && (
             <p className="text-xs text-slate-500">
-              يُحفظ المصروف الجديد بحالة قيد المراجعة تلقائياً. الإيصال اختياري ويمكن إرفاقه بعد الحفظ.
+              
+              {t('يُحفظ المصروف الجديد بحالة قيد المراجعة تلقائياً. الإيصال اختياري ويمكن إرفاقه بعد الحفظ.')}
             </p>
           )}
           <div className="space-y-2">
-            <Label htmlFor={`${datalistId}-input`}>نوع المصروف</Label>
+            <Label htmlFor={`${datalistId}-input`}>{t('نوع المصروف')}</Label>
             <input
               id={`${datalistId}-input`}
               className="input"
               list={datalistId}
-              placeholder="مثال: وقود، رسوم طريق..."
+              placeholder={t('مثال: وقود، رسوم طريق...')}
               autoComplete="off"
               {...register('expense_type')}
             />
             <datalist id={datalistId}>
               {TRANSPORT_EXPENSE_TYPE_SUGGESTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </datalist>
@@ -148,7 +150,7 @@ export function TransportExpenseFormDialog({
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>المبلغ</Label>
+              <Label>{t('المبلغ')}</Label>
               <input
                 type="number"
                 step="0.01"
@@ -160,7 +162,7 @@ export function TransportExpenseFormDialog({
               {errors.amount && <p className="text-sm text-red-500">{errors.amount.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label>العملة</Label>
+              <Label>{t('العملة')}</Label>
               <input className="input" dir="ltr" maxLength={3} {...register('currency_code')} />
               {errors.currency_code && (
                 <p className="text-sm text-red-500">{errors.currency_code.message}</p>
@@ -168,24 +170,26 @@ export function TransportExpenseFormDialog({
             </div>
           </div>
           <div className="space-y-2">
-            <Label>تاريخ المصروف</Label>
+            <Label>{t('تاريخ المصروف')}</Label>
             <input type="date" className="input" {...register('expense_date')} />
             {errors.expense_date && (
               <p className="text-sm text-red-500">{errors.expense_date.message}</p>
             )}
           </div>
           <div className="space-y-2">
-            <Label>ملاحظات</Label>
+            <Label>{t('ملاحظات')}</Label>
             <textarea className="input min-h-[80px]" {...register('notes')} />
           </div>
           {formError && <p className="text-sm text-red-500">{formError}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-              إغلاق
+              
+              {t('إغلاق')}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-              حفظ
+              {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+              
+              {t('حفظ')}
             </Button>
           </DialogFooter>
         </form>

@@ -12,6 +12,7 @@ import {
   type AccessWarningCode,
   type AccessWarningSeverity,
 } from '../types/accessControl.type'
+import { t } from '@/i18n/t'
 
 export const ROLE_LABELS: Record<AccessKnownRole, string> = {
   developer: 'مطور النظام',
@@ -122,7 +123,8 @@ export const ASSIGNEE_CAPABILITY_LABELS: Record<string, string> = {
 
 function labelFromRecord(record: Record<string, string>, value: string | null | undefined, fallback?: string) {
   if (!value) return fallback ?? '—'
-  return record[value] ?? fallback ?? value
+  const mapped = record[value]
+  return mapped ? t(mapped) : fallback ?? value
 }
 
 export function getRoleLabel(name: string | null | undefined): string {
@@ -134,13 +136,13 @@ export function getUserTypeLabel(type: string | null | undefined): string {
 }
 
 export function getUserStatusLabel(status: number | string | null | undefined): string {
-  if (status === 1 || status === '1' || status === 'active') return 'نشط'
-  if (status === 0 || status === '0' || status === 'inactive') return 'غير نشط'
+  if (status === 1 || status === '1' || status === 'active') return t('نشط')
+  if (status === 0 || status === '0' || status === 'inactive') return t('غير نشط')
   return '—'
 }
 
 export function getAccessWarningLabel(code: string | null | undefined): string {
-  return labelFromRecord(ACCESS_WARNING_LABELS, code, 'ملاحظة على إعدادات الوصول')
+  return labelFromRecord(ACCESS_WARNING_LABELS, code, t('ملاحظة على إعدادات الوصول'))
 }
 
 export function getAccessWarningSeverityLabel(severity: string | null | undefined): string {
@@ -149,8 +151,8 @@ export function getAccessWarningSeverityLabel(severity: string | null | undefine
 
 export function getPermissionResourceLabel(resource: string | null | undefined, fallbackAr?: string | null): string {
   if (fallbackAr) return fallbackAr
-  if (!resource) return 'أخرى'
-  return PERMISSION_RESOURCE_LABELS[resource] ?? resource.replace(/-/g, ' ')
+  if (!resource) return t('أخرى')
+  return t(PERMISSION_RESOURCE_LABELS[resource]) ?? resource.replace(/-/g, ' ')
 }
 
 export function getPermissionSlugParts(slug: string): { resource: string; action: string } {
@@ -163,7 +165,7 @@ export function getPermissionLabel(slug: string, labelAr?: string | null): strin
   if (labelAr) return labelAr
   const { resource, action } = getPermissionSlugParts(slug)
   const resourceLabel = getPermissionResourceLabel(resource)
-  const actionLabel = action ? (PERMISSION_ACTION_LABELS[action] ?? action) : ''
+  const actionLabel = action ? (t(PERMISSION_ACTION_LABELS[action]) ?? action) : ''
   return actionLabel ? `${resourceLabel} — ${actionLabel}` : resourceLabel
 }
 
@@ -199,7 +201,7 @@ export function isKnownRoleName(name: string): name is AccessKnownRole {
 export function formatPermissionSources(sources: AccessPermissionSource[]): string {
   if (!sources.length) return '—'
   const parts = sources.map((source) => {
-    if (source.type === 'direct') return 'صلاحية مباشرة'
+    if (source.type === 'direct') return t('صلاحية مباشرة')
     if (source.type === 'role') return getRoleLabel(source.name)
     return source.name || source.type
   })
@@ -207,7 +209,7 @@ export function formatPermissionSources(sources: AccessPermissionSource[]): stri
 }
 
 export function getAssigneeCapabilityLabel(code: string): string {
-  return ASSIGNEE_CAPABILITY_LABELS[code] ?? code
+  return t(ASSIGNEE_CAPABILITY_LABELS[code]) ?? code
 }
 
 export function getDepartmentDisplay(
@@ -217,7 +219,7 @@ export function getDepartmentDisplay(
   if (department?.name_ar) return department.name_ar
   if (department?.name_en) return department.name_en
   if (department?.code) return department.code
-  if (options?.isSystemAccount && !options.hasMissingDepartmentWarning) return 'حساب نظام'
+  if (options?.isSystemAccount && !options.hasMissingDepartmentWarning) return t('حساب نظام')
   return '—'
 }
 

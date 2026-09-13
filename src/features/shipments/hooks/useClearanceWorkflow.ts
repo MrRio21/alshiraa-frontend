@@ -45,6 +45,7 @@ import type {
 } from '../types/clearanceWorkflow.type'
 import type { Shipment, ShipmentStage } from '../types/shipment.type'
 import { getRequirementLabel } from '../utils/clearanceWorkflowLabels'
+import { t } from '@/i18n/t'
 
 export interface UseTransferShipmentStageOptions {
   getSuccessMessage?: (shipment: Shipment) => string | undefined
@@ -58,7 +59,7 @@ function showMutationError(error: unknown, fallback: string) {
     const isGenericForbidden = !apiMessage || /^forbidden\.?$/i.test(apiMessage.trim())
     toast.error(
       isGenericForbidden
-        ? 'ليس لديك صلاحية لتنفيذ هذا الإجراء'
+        ? t('ليس لديك صلاحية لتنفيذ هذا الإجراء')
         : apiMessage
     )
     return
@@ -101,10 +102,10 @@ export function useTransferShipmentStage(
       queryClient.invalidateQueries({ queryKey: shipmentKeys.assignmentHistory(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       const message =
-        options?.getSuccessMessage?.(shipment) ?? 'تم نقل المرحلة بنجاح'
+        options?.getSuccessMessage?.(shipment) ?? t('تم نقل المرحلة بنجاح')
       toast.success(message)
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل نقل المرحلة'),
+    onError: (error: unknown) => showMutationError(error, t('فشل نقل المرحلة')),
   })
 }
 
@@ -123,9 +124,9 @@ export function useFinishWithoutTransport(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.closureChecks(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.activity(shipmentId) })
-      toast.success('تم إنهاء التخليص بدون نقل')
+      toast.success(t('تم إنهاء التخليص بدون نقل'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل إنهاء التخليص بدون نقل'),
+    onError: (error: unknown) => showMutationError(error, t('فشل إنهاء التخليص بدون نقل')),
   })
 }
 
@@ -153,9 +154,9 @@ export function useAssignShipment(shipmentId: number) {
         queryKey: shipmentKeys.assignmentHistory(shipmentId),
       })
       invalidateShipmentLists(queryClient)
-      toast.success('تم تعيين الشحنة بنجاح')
+      toast.success(t('تم تعيين الشحنة بنجاح'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل التعيين'),
+    onError: (error: unknown) => showMutationError(error, t('فشل التعيين')),
   })
 }
 
@@ -179,9 +180,9 @@ export function useCreateShipmentClearance(shipmentId: number) {
       queryClient.refetchQueries({ queryKey: shipmentKeys.detail(shipmentId) })
       invalidateShipmentLists(queryClient)
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم إنشاء سجل التخليص')
+      toast.success(t('تم إنشاء سجل التخليص'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل إنشاء التخليص'),
+    onError: (error: unknown) => showMutationError(error, t('فشل إنشاء التخليص')),
   })
 }
 
@@ -195,9 +196,9 @@ export function useUpdateShipmentClearance(shipmentId: number) {
       queryClient.refetchQueries({ queryKey: shipmentKeys.detail(shipmentId) })
       invalidateShipmentLists(queryClient)
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم تحديث التخليص')
+      toast.success(t('تم تحديث التخليص'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل تحديث التخليص'),
+    onError: (error: unknown) => showMutationError(error, t('فشل تحديث التخليص')),
   })
 }
 
@@ -224,9 +225,9 @@ export function useCreateDocumentRequirement(shipmentId: number) {
         queryKey: shipmentKeys.documentRequirements(shipmentId),
       })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تمت إضافة المتطلب')
+      toast.success(t('تمت إضافة المتطلب'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل إضافة المتطلب'),
+    onError: (error: unknown) => showMutationError(error, t('فشل إضافة المتطلب')),
   })
 }
 
@@ -245,9 +246,9 @@ export function useUpdateDocumentRequirement(shipmentId: number) {
         queryKey: shipmentKeys.documentRequirements(shipmentId),
       })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم تحديث المتطلب')
+      toast.success(t('تم تحديث المتطلب'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل تحديث المتطلب'),
+    onError: (error: unknown) => showMutationError(error, t('فشل تحديث المتطلب')),
   })
 }
 
@@ -261,9 +262,9 @@ export function useDeleteDocumentRequirement(shipmentId: number) {
         queryKey: shipmentKeys.documentRequirements(shipmentId),
       })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم حذف المتطلب')
+      toast.success(t('تم حذف المتطلب'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل حذف المتطلب'),
+    onError: (error: unknown) => showMutationError(error, t('فشل حذف المتطلب')),
   })
 }
 
@@ -296,9 +297,9 @@ export function useUploadShipmentDocument(shipmentId: number) {
       shipmentDocumentService.upload(shipmentId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.documents(shipmentId) })
-      toast.success('تم رفع المستند')
+      toast.success(t('تم رفع المستند'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل رفع المستند'),
+    onError: (error: unknown) => showMutationError(error, t('فشل رفع المستند')),
   })
 }
 
@@ -324,16 +325,16 @@ export function useReplaceShipmentDocument(shipmentId: number) {
           skipGlobalErrorHandler: true,
         })
       } catch {
-        toast.error('تم رفع الملف الجديد وتعذر حذف القديم. راجع المستندات.')
+        toast.error(t('تم رفع الملف الجديد وتعذر حذف القديم. راجع المستندات.'))
       }
       return uploaded
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.documents(shipmentId) })
-      toast.success('تم استبدال المستند')
+      toast.success(t('تم استبدال المستند'))
     },
     onError: (error: unknown) =>
-      showMutationError(error, 'فشل استبدال المستند — الملف السابق ما زال محفوظاً'),
+      showMutationError(error, t('فشل استبدال المستند — الملف السابق ما زال محفوظاً')),
   })
 }
 
@@ -349,9 +350,9 @@ export function useUpdateShipmentDocument(shipmentId: number) {
     }) => shipmentDocumentService.update(shipmentId, documentId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.documents(shipmentId) })
-      toast.success('تم تحديث المستند')
+      toast.success(t('تم تحديث المستند'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل تحديث المستند'),
+    onError: (error: unknown) => showMutationError(error, t('فشل تحديث المستند')),
   })
 }
 
@@ -362,9 +363,9 @@ export function useDeleteShipmentDocument(shipmentId: number) {
       shipmentDocumentService.remove(shipmentId, documentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.documents(shipmentId) })
-      toast.success('تم حذف المستند')
+      toast.success(t('تم حذف المستند'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل حذف المستند'),
+    onError: (error: unknown) => showMutationError(error, t('فشل حذف المستند')),
   })
 }
 
@@ -385,9 +386,9 @@ export function useCreateShipmentUpdate(shipmentId: number) {
       shipmentUpdateService.create(shipmentId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.updates(shipmentId) })
-      toast.success('تم إضافة التحديث')
+      toast.success(t('تم إضافة التحديث'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل إضافة التحديث'),
+    onError: (error: unknown) => showMutationError(error, t('فشل إضافة التحديث')),
   })
 }
 
@@ -403,9 +404,9 @@ export function useUpdateShipmentUpdateRecord(shipmentId: number) {
     }) => shipmentUpdateService.update(updateId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.updates(shipmentId) })
-      toast.success('تم تحديث السجل')
+      toast.success(t('تم تحديث السجل'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل تحديث السجل'),
+    onError: (error: unknown) => showMutationError(error, t('فشل تحديث السجل')),
   })
 }
 
@@ -430,9 +431,9 @@ export function useCreateDeliveryDetails(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.deliveryDetails(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم حفظ بيانات التسليم')
+      toast.success(t('تم حفظ بيانات التسليم'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل حفظ بيانات التسليم'),
+    onError: (error: unknown) => showMutationError(error, t('فشل حفظ بيانات التسليم')),
   })
 }
 
@@ -444,9 +445,9 @@ export function useUpdateDeliveryDetails(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.deliveryDetails(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم تحديث بيانات التسليم')
+      toast.success(t('تم تحديث بيانات التسليم'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل تحديث بيانات التسليم'),
+    onError: (error: unknown) => showMutationError(error, t('فشل تحديث بيانات التسليم')),
   })
 }
 
@@ -469,9 +470,9 @@ export function useCreateDeliveryOrder(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.deliveryOrders(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم إنشاء أمر التسليم')
+      toast.success(t('تم إنشاء أمر التسليم'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل إنشاء أمر التسليم'),
+    onError: (error: unknown) => showMutationError(error, t('فشل إنشاء أمر التسليم')),
   })
 }
 
@@ -488,9 +489,9 @@ export function useUpdateDeliveryOrder(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.deliveryOrders(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم تحديث أمر التسليم')
+      toast.success(t('تم تحديث أمر التسليم'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل تحديث أمر التسليم'),
+    onError: (error: unknown) => showMutationError(error, t('فشل تحديث أمر التسليم')),
   })
 }
 
@@ -502,9 +503,9 @@ export function useDeleteDeliveryOrder(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.deliveryOrders(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم حذف أمر التسليم')
+      toast.success(t('تم حذف أمر التسليم'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل حذف أمر التسليم'),
+    onError: (error: unknown) => showMutationError(error, t('فشل حذف أمر التسليم')),
   })
 }
 
@@ -526,9 +527,9 @@ export function useCreateShipmentCharge(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم إضافة الرسوم')
+      toast.success(t('تم إضافة الرسوم'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل إضافة الرسوم'),
+    onError: (error: unknown) => showMutationError(error, t('فشل إضافة الرسوم')),
   })
 }
 
@@ -546,9 +547,9 @@ export function useUpdateShipmentCharge(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم تحديث الرسوم')
+      toast.success(t('تم تحديث الرسوم'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل تحديث الرسوم'),
+    onError: (error: unknown) => showMutationError(error, t('فشل تحديث الرسوم')),
   })
 }
 
@@ -559,9 +560,9 @@ export function useDeleteShipmentCharge(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم حذف الرسوم')
+      toast.success(t('تم حذف الرسوم'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل حذف الرسوم'),
+    onError: (error: unknown) => showMutationError(error, t('فشل حذف الرسوم')),
   })
 }
 
@@ -585,9 +586,9 @@ export function useCreatePaymentRequest(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
-      toast.success('تم إنشاء طلب الدفع')
+      toast.success(t('تم إنشاء طلب الدفع'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل إنشاء طلب الدفع'),
+    onError: (error: unknown) => showMutationError(error, t('فشل إنشاء طلب الدفع')),
   })
 }
 
@@ -606,9 +607,9 @@ export function useUpdatePaymentRequest(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
-      toast.success('تم تحديث طلب الدفع')
+      toast.success(t('تم تحديث طلب الدفع'))
     },
-    onError: (error: unknown) => showMutationError(error, 'فشل تحديث طلب الدفع'),
+    onError: (error: unknown) => showMutationError(error, t('فشل تحديث طلب الدفع')),
   })
 }
 
@@ -642,14 +643,14 @@ export function useUpdateClosureChecks(shipmentId: number) {
       shipmentClosureCheckService.update(shipmentId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.closureChecks(shipmentId) })
-      toast.success('تم تحديث قائمة الإغلاق')
+      toast.success(t('تم تحديث قائمة الإغلاق'))
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 404) {
-        toast.error('سجل الإغلاق غير موجود بعد — متاح بعد مرحلة النقل')
+        toast.error(t('سجل الإغلاق غير موجود بعد — متاح بعد مرحلة النقل'))
         return
       }
-      showMutationError(error, 'فشل تحديث قائمة الإغلاق')
+      showMutationError(error, t('فشل تحديث قائمة الإغلاق'))
     },
   })
 }

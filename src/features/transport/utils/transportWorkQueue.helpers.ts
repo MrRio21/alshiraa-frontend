@@ -4,6 +4,7 @@ import type {
   TransportWorkQueueItem,
   TransportWorkQueueParty,
 } from '../types/transportWorkQueue.type'
+import { getDateLocale } from '@/i18n/locale'
 
 export function normalizePlaceName(value: string): string {
   return value
@@ -74,7 +75,7 @@ export function formatCargoQuantity(item: TransportWorkQueueItem): string | null
   if (cargo.is_container_cargo) {
     const count = cargo.containers_count
     if (!count) return null
-    return `${count.toLocaleString('ar-SA')} حاوية`
+    return `${count.toLocaleString(getDateLocale())} حاوية`
   }
 
   const parts: string[] = []
@@ -107,7 +108,7 @@ export function formatExpectedDepartureDisplay(iso: string | null | undefined): 
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
 
-  const time = date.toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })
+  const time = date.toLocaleTimeString(getDateLocale(), { hour: 'numeric', minute: '2-digit' })
   const today = new Date()
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()
   const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
@@ -117,7 +118,7 @@ export function formatExpectedDepartureDisplay(iso: string | null | undefined): 
   if (dayDiff === 1) return `غداً ${time}`
   if (dayDiff === -1) return `أمس ${time}`
 
-  const datePart = date.toLocaleDateString('ar-SA', {
+  const datePart = date.toLocaleDateString(getDateLocale(), {
     day: 'numeric',
     month: 'short',
     ...(date.getFullYear() !== today.getFullYear() ? { year: 'numeric' as const } : {}),

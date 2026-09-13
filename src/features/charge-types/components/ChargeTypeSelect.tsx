@@ -1,5 +1,6 @@
 import { useChargeTypes } from '../hooks/useChargeTypes'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface ChargeTypeSelectProps {
   value: number | null
@@ -15,7 +16,7 @@ export function ChargeTypeSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر نوع الرسوم —',
+  emptyLabel = t('— اختر نوع الرسوم —'),
   className = 'input w-full',
 }: ChargeTypeSelectProps) {
   const { data, isLoading } = useChargeTypes({ per_page: 100, status: 'active' })

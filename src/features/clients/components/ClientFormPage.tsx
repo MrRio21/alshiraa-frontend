@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -225,7 +226,7 @@ export function ClientFormPage() {
   }
 
   if (isEdit && !isLoadingClient && !client) {
-    return <div className="p-8 text-center text-slate-500">العميل غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('العميل غير موجود')}</div>
   }
 
   return (
@@ -234,51 +235,54 @@ export function ClientFormPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/clients" className="hover:text-navy-700 transition-colors">
-              العملاء
+              
+              {t('العملاء')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل عميل' : 'عميل جديد'}</span>
+            <span>{isEdit ? t('تعديل عميل') : t('عميل جديد')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${client?.name || client?.name_ar}` : 'إضافة عميل جديد'}
+            {isEdit ? `تعديل: ${client?.name || client?.name_ar}` : t('إضافة عميل جديد')}
           </h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            {isEdit ? 'تحديث بيانات العميل في النظام' : 'إدخال بيانات عميل جديد'}
+            {isEdit ? t('تحديث بيانات العميل في النظام') : t('إدخال بيانات عميل جديد')}
           </p>
         </div>
         <Link to="/clients">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<User className="h-5 w-5" />} title="المعلومات الأساسية">
+        <FormSectionCard icon={<User className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label>كود العميل</Label>
+              <Label>{t('كود العميل')}</Label>
               <Input {...register('code')} placeholder="CLT001" className="font-mono" dir="ltr" />
               {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
             </div>
             <div className="space-y-2">
               <Label>
-                الاسم بالعربية <span className="text-red-500">*</span>
+                
+                {t('الاسم بالعربية')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('name_ar')} placeholder="شركة العميل" />
+              <Input {...register('name_ar')} placeholder={t('شركة العميل')} />
               {errors.name_ar && (
                 <p className="text-sm text-red-500">{errors.name_ar.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>الاسم بالإنجليزية</Label>
+              <Label>{t('الاسم بالإنجليزية')}</Label>
               <Input {...register('name_en')} placeholder="Client Company" dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>نوع المجموعة</Label>
-              <Input {...register('group_type')} placeholder="شركة / فرد" />
+              <Label>{t('نوع المجموعة')}</Label>
+              <Input {...register('group_type')} placeholder={t('شركة / فرد')} />
             </div>
             <div className="space-y-2">
               <Label>
-                الحالة <span className="text-red-500">*</span>
+                
+                {t('الحالة')} <span className="text-red-500">*</span>
               </Label>
               <select
                 className={selectClassName}
@@ -286,67 +290,67 @@ export function ClientFormPage() {
                   setValueAs: (v: string) => v === 'true',
                 })}
               >
-                <option value="true">نشط</option>
-                <option value="false">غير نشط</option>
+                <option value="true">{t('نشط')}</option>
+                <option value="false">{t('غير نشط')}</option>
               </select>
               {errors.is_active && (
                 <p className="text-sm text-red-500">{errors.is_active.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>نوع الفاتورة</Label>
+              <Label>{t('نوع الفاتورة')}</Label>
               <select
                 {...register('invoice_type', { valueAsNumber: true })}
                 className={selectClassName}
               >
-                <option value={InvoiceType.TaxInvoice}>فاتورة ضريبية</option>
-                <option value={InvoiceType.Simplified}>مبسطة</option>
-                <option value={InvoiceType.Proforma}>بروفورما</option>
+                <option value={InvoiceType.TaxInvoice}>{t('فاتورة ضريبية')}</option>
+                <option value={InvoiceType.Simplified}>{t('مبسطة')}</option>
+                <option value={InvoiceType.Proforma}>{t('بروفورما')}</option>
               </select>
               {errors.invoice_type && (
                 <p className="text-sm text-red-500">{errors.invoice_type.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>مسؤولية الدفع</Label>
+              <Label>{t('مسؤولية الدفع')}</Label>
               <select
                 {...register('default_payment_responsibility', { valueAsNumber: true })}
                 className={selectClassName}
               >
-                <option value={PaymentResponsibility.Client}>العميل</option>
-                <option value={PaymentResponsibility.Agency}>شركتنا</option>
+                <option value={PaymentResponsibility.Client}>{t('العميل')}</option>
+                <option value={PaymentResponsibility.Agency}>{t('شركتنا')}</option>
               </select>
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<Building2 className="h-5 w-5" />} title="معلومات التواصل">
+        <FormSectionCard icon={<Building2 className="h-5 w-5" />} title={t('معلومات التواصل')}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label>رقم الهاتف</Label>
+              <Label>{t('رقم الهاتف')}</Label>
               <Input {...register('phone')} placeholder="0501234567" dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>البريد الإلكتروني</Label>
+              <Label>{t('البريد الإلكتروني')}</Label>
               <Input {...register('email')} placeholder="client@example.com" dir="ltr" />
               {errors.email && (
                 <p className="text-sm text-red-500">{errors.email.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>طريقة الاستلام</Label>
+              <Label>{t('طريقة الاستلام')}</Label>
               <Input
                 {...register('received_via')}
-                placeholder="البريد / الفاكس / البريد الإلكتروني"
+                placeholder={t('البريد / الفاكس / البريد الإلكتروني')}
               />
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<CreditCard className="h-5 w-5" />} title="المعلومات المالية">
+        <FormSectionCard icon={<CreditCard className="h-5 w-5" />} title={t('المعلومات المالية')}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label>الرقم الضريبي (VAT)</Label>
+              <Label>{t('الرقم الضريبي (VAT)')}</Label>
               <Input
                 {...register('tax_number')}
                 placeholder="300000000000003"
@@ -355,7 +359,7 @@ export function ClientFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>السجل التجاري (CR)</Label>
+              <Label>{t('السجل التجاري (CR)')}</Label>
               <Input
                 {...register('commercial_registration')}
                 placeholder="1234567890"
@@ -363,11 +367,11 @@ export function ClientFormPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>تاريخ انتهاء السجل</Label>
+              <Label>{t('تاريخ انتهاء السجل')}</Label>
               <Input type="date" {...register('cr_expiry_date')} />
             </div>
             <div className="space-y-2">
-              <Label>حد الائتمان (ر.س)</Label>
+              <Label>{t('حد الائتمان (ر.س)')}</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -379,7 +383,7 @@ export function ClientFormPage() {
               )}
             </div>
             <div className="space-y-2">
-              <Label>أيام الائتمان</Label>
+              <Label>{t('أيام الائتمان')}</Label>
               <Input
                 type="number"
                 {...register('credit_days', nullableNumber)}
@@ -392,10 +396,10 @@ export function ClientFormPage() {
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<MapPin className="h-5 w-5" />} title="الموقع">
+        <FormSectionCard icon={<MapPin className="h-5 w-5" />} title={t('الموقع')}>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label>الدولة</Label>
+              <Label>{t('الدولة')}</Label>
               <Controller
                 name="country_id"
                 control={control}
@@ -404,7 +408,7 @@ export function ClientFormPage() {
                     value={field.value ?? null}
                     onChange={field.onChange}
                     allowEmpty
-                    emptyLabel="— اختر الدولة —"
+                    emptyLabel={t('— اختر الدولة —')}
                     className={selectClassName}
                   />
                 )}
@@ -416,10 +420,10 @@ export function ClientFormPage() {
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<Settings className="h-5 w-5" />} title="إعدادات إضافية">
+        <FormSectionCard icon={<Settings className="h-5 w-5" />} title={t('إعدادات إضافية')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>الوكيل الافتراضي</Label>
+              <Label>{t('الوكيل الافتراضي')}</Label>
               <Controller
                 name="default_agent_id"
                 control={control}
@@ -428,14 +432,15 @@ export function ClientFormPage() {
                     value={field.value ?? null}
                     onChange={field.onChange}
                     allowEmpty
-                    emptyLabel="— بدون وكيل —"
+                    emptyLabel={t('— بدون وكيل —')}
                     className={selectClassName}
                   />
                 )}
               />
               {isEdit && client?.default_agent && (
                 <p className="text-xs text-slate-500 mt-1">
-                  الوكيل الحالي: {client.default_agent.name_ar}
+                  
+                  {t('الوكيل الحالي:')} {client.default_agent.name_ar}
                   {client.default_agent.name_en ? ` (${client.default_agent.name_en})` : ''}
                 </p>
               )}
@@ -445,13 +450,14 @@ export function ClientFormPage() {
             </div>
             <div className="space-y-2">
               <Label>
-                مسؤول المتابعة <span className="text-red-500">*</span>
+                
+                {t('مسؤول المتابعة')} <span className="text-red-500">*</span>
               </Label>
               <select
                 {...register('default_follow_up_user_id', requiredIdField)}
                 className={selectClassName}
               >
-                <option value="">— اختر موظفاً —</option>
+                <option value="">{t('— اختر موظفاً —')}</option>
                 {isEdit &&
                   client?.default_follow_up_user &&
                   !officers.some((u) => u.id === client.default_follow_up_user_id) && (
@@ -472,9 +478,9 @@ export function ClientFormPage() {
               )}
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>المستخدم المرتبط (بوابة العميل)</Label>
+              <Label>{t('المستخدم المرتبط (بوابة العميل)')}</Label>
               <select {...register('user_id', nullableIdField)} className={selectClassName}>
-                <option value="">— بدون —</option>
+                <option value="">{t('— بدون —')}</option>
                 {portalUsers.map((user) => (
                   <option key={user.id} value={user.id}>
                     {user.name} — {user.email}
@@ -489,30 +495,31 @@ export function ClientFormPage() {
                 className="h-5 w-5 rounded border-slate-300"
               />
               <div>
-                <Label>إظهار في جميع الفروع</Label>
-                <p className="text-xs text-slate-500">سيظهر هذا العميل في جميع فروع الشركة</p>
+                <Label>{t('إظهار في جميع الفروع')}</Label>
+                <p className="text-xs text-slate-500">{t('سيظهر هذا العميل في جميع فروع الشركة')}</p>
               </div>
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<FileText className="h-5 w-5" />} title="ملاحظات">
+        <FormSectionCard icon={<FileText className="h-5 w-5" />} title={t('ملاحظات')}>
           <textarea
             {...register('notes')}
             className="w-full border rounded-md px-3 py-2 min-h-[100px] resize-none text-sm"
-            placeholder="أي ملاحظات إضافية عن العميل..."
+            placeholder={t('أي ملاحظات إضافية عن العميل...')}
           />
         </FormSectionCard>
 
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/clients">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء العميل'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('إنشاء العميل')}
           </Button>
         </div>
       </form>

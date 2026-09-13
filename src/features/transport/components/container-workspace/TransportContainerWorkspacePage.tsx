@@ -28,6 +28,7 @@ import { ContainerProgressSummaryBar } from './ContainerProgressSummaryBar'
 import { ContainerOperationalRow } from './ContainerOperationalRow'
 import { ContainerAssignDialog } from './ContainerAssignDialog'
 import { ContainerPodDialog } from './ContainerPodDialog'
+import { t } from '@/i18n/t'
 
 type AssignTarget = {
   shipmentContainerId: number
@@ -122,18 +123,20 @@ export function TransportContainerWorkspacePage() {
   }
 
   if (orderQuery.isError || !order) {
-    return <div className="p-8 text-center text-slate-500">أمر النقل غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('أمر النقل غير موجود')}</div>
   }
 
   if (!seaContainer && cargoKnown) {
     return (
       <div className="mx-auto max-w-3xl space-y-3 p-6">
-        <h1 className="text-lg font-bold text-slate-800">تشغيل الشحنة</h1>
+        <h1 className="text-lg font-bold text-slate-800">{t('تشغيل الشحنة')}</h1>
         <p className="text-sm text-slate-600">
-          تشغيل الحاويات مخصص لشحنات البحر بالحاويات فقط.
+          
+          {t('تشغيل الحاويات مخصص لشحنات البحر بالحاويات فقط.')}
         </p>
         <Link to={`/transport/orders/${order.id}`} className="text-sm font-medium text-navy-700 hover:underline">
-          العودة إلى تفاصيل أمر النقل
+          
+          {t('العودة إلى تفاصيل أمر النقل')}
         </Link>
       </div>
     )
@@ -142,7 +145,8 @@ export function TransportContainerWorkspacePage() {
   if (!canViewContainers) {
     return (
       <div className="p-8 text-center text-sm text-slate-500">
-        ليست لديك صلاحية عرض حاويات أمر النقل.
+        
+        {t('ليست لديك صلاحية عرض حاويات أمر النقل.')}
       </div>
     )
   }
@@ -166,12 +170,13 @@ export function TransportContainerWorkspacePage() {
         </div>
       ) : containersQuery.isError ? (
         <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          تعذر تحميل حاويات أمر النقل — {getErrorMessage(containersQuery.error)}
+          
+          {t('تعذر تحميل حاويات أمر النقل —')} {getErrorMessage(containersQuery.error)}
         </div>
       ) : integrityEmpty ? (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <p className="font-semibold">لا توجد حاويات فعلية مرتبطة بأمر النقل</p>
-          <p className="mt-1 text-amber-900">راجع بيانات حاويات الشحنة قبل بدء التشغيل</p>
+          <p className="font-semibold">{t('لا توجد حاويات فعلية مرتبطة بأمر النقل')}</p>
+          <p className="mt-1 text-amber-900">{t('راجع بيانات حاويات الشحنة قبل بدء التشغيل')}</p>
         </div>
       ) : (
         <section className="overflow-hidden rounded-md border border-slate-200 bg-white">
@@ -181,7 +186,7 @@ export function TransportContainerWorkspacePage() {
               summary={progressQuery.data?.summary}
             />
             {progressQuery.isError && (
-              <p className="text-xs text-amber-700">تعذر تحميل تقدم الحاويات</p>
+              <p className="text-xs text-amber-700">{t('تعذر تحميل تقدم الحاويات')}</p>
             )}
           </div>
           {rows.map((row: ContainerWorkspaceRow) => (
@@ -212,7 +217,8 @@ export function TransportContainerWorkspacePage() {
 
       {canViewBilling && billingQuery.data && (
         <p className="text-[11px] text-slate-400">
-          جاهزية الفوترة: {billingQuery.data.ready ? 'جاهز' : 'غير جاهز'}
+          
+          {t('جاهزية الفوترة:')} {billingQuery.data.ready ? t('جاهز') : t('غير جاهز')}
         </p>
       )}
 

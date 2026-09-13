@@ -16,6 +16,7 @@ import { applyServerValidationErrors } from '../../utils/applyServerValidationEr
 import { TRANSPORT_POD_DELIVERY_STATUS_OPTIONS } from '../../constants/transportPod.constants'
 import type { CreateTransportPodPayload, TransportPod } from '../../types/transportPod.type'
 import { nullableNumber, selectClassName } from '../shared/formUtils'
+import { t } from '@/i18n/t'
 
 export interface TransportPodFormHandle {
   getPayload: () => CreateTransportPodPayload | null
@@ -95,7 +96,8 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <div className="space-y-1">
             <Label htmlFor={fieldId('delivered_at')} className="text-xs text-slate-600">
-              وقت التسليم
+              
+              {t('وقت التسليم')}
             </Label>
             <input
               id={fieldId('delivered_at')}
@@ -109,7 +111,8 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
           </div>
           <div className="space-y-1">
             <Label htmlFor={fieldId('delivery_status')} className="text-xs text-slate-600">
-              حالة التسليم
+              
+              {t('حالة التسليم')}
             </Label>
             <select
               id={fieldId('delivery_status')}
@@ -118,7 +121,7 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
             >
               {TRANSPORT_POD_DELIVERY_STATUS_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {t(o.label)}
                 </option>
               ))}
             </select>
@@ -133,7 +136,8 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
             {showShortage && (
               <div className="space-y-1">
                 <Label htmlFor={fieldId('shortage_quantity')} className="text-xs text-slate-600">
-                  كمية النقص
+                  
+                  {t('كمية النقص')}
                 </Label>
                 <input
                   id={fieldId('shortage_quantity')}
@@ -151,7 +155,8 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
             {showDamaged && (
               <div className="space-y-1">
                 <Label htmlFor={fieldId('damaged_quantity')} className="text-xs text-slate-600">
-                  الكمية التالفة
+                  
+                  {t('الكمية التالفة')}
                 </Label>
                 <input
                   id={fieldId('damaged_quantity')}
@@ -169,7 +174,8 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
             {deliveryStatus === 'partial' && (
               <div className="space-y-1">
                 <Label htmlFor={fieldId('delivered_quantity')} className="text-xs text-slate-600">
-                  الكمية المسلّمة
+                  
+                  {t('الكمية المسلّمة')}
                 </Label>
                 <input
                   id={fieldId('delivered_quantity')}
@@ -186,20 +192,21 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
 
         <div className="space-y-1">
           <Label htmlFor={fieldId('notes')} className="text-xs text-slate-600">
-            ملاحظات التسليم
+            
+            {t('ملاحظات التسليم')}
           </Label>
           <textarea
             id={fieldId('notes')}
             className="input min-h-[56px] py-2"
-            placeholder="اختياري"
+            placeholder={t('اختياري')}
             rows={2}
             {...register('notes')}
           />
           {showNotesHint && (
             <p className="text-[11px] text-slate-500">
               {deliveryStatus === 'rejected'
-                ? 'ملاحظات سبب الرفض مطلوبة عند إثبات التسليم.'
-                : 'التسليم الجزئي يتطلب كمية نقص أو ملاحظات.'}
+                ? t('ملاحظات سبب الرفض مطلوبة عند إثبات التسليم.')
+                : t('التسليم الجزئي يتطلب كمية نقص أو ملاحظات.')}
             </p>
           )}
           {errors.notes && <p className="text-xs text-red-500">{errors.notes.message}</p>}

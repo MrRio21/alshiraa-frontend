@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 interface YardSlotModalProps {
   yardId: number
@@ -100,10 +101,10 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
     }
   }
 
-  const title = isView ? 'تفاصيل الموقع' : isEdit ? 'تعديل موقع تخزين' : 'إضافة موقع تخزين'
+  const title = isView ? t('تفاصيل الموقع') : isEdit ? t('تعديل موقع تخزين') : t('إضافة موقع تخزين')
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-3 sm:mx-4 animate-slide-up max-h-[min(90vh,calc(100dvh-1.5rem))] overflow-y-auto">
         <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100 sticky top-0 bg-white">
           <h2 className="font-semibold text-slate-800 text-base">{title}</h2>
@@ -120,7 +121,8 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
               <Label>
-                رمز الموقع <span className="text-red-500">*</span>
+                
+                {t('رمز الموقع')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('slot_code')} placeholder="A-01" dir="ltr" disabled={isView} />
               {errors.slot_code && (
@@ -129,27 +131,27 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
             </div>
 
             <div className="space-y-2">
-              <Label>نوع الموقع</Label>
-              <Input {...register('slot_type')} placeholder="حاوية / بضاعة" disabled={isView} />
+              <Label>{t('نوع الموقع')}</Label>
+              <Input {...register('slot_type')} placeholder={t('حاوية / بضاعة')} disabled={isView} />
             </div>
             <div className="space-y-2">
-              <Label>المنطقة</Label>
+              <Label>{t('المنطقة')}</Label>
               <Input {...register('zone')} placeholder="A" dir="ltr" disabled={isView} />
             </div>
             <div className="space-y-2">
-              <Label>الصف</Label>
+              <Label>{t('الصف')}</Label>
               <Input {...register('row')} placeholder="1" dir="ltr" disabled={isView} />
             </div>
             <div className="space-y-2">
-              <Label>العمود</Label>
+              <Label>{t('العمود')}</Label>
               <Input {...register('column')} placeholder="1" dir="ltr" disabled={isView} />
             </div>
             <div className="space-y-2">
-              <Label>رقم الموقع</Label>
+              <Label>{t('رقم الموقع')}</Label>
               <Input {...register('slot_number')} placeholder="A-1-1" dir="ltr" disabled={isView} />
             </div>
             <div className="space-y-2">
-              <Label>سعة الوحدات</Label>
+              <Label>{t('سعة الوحدات')}</Label>
               <Input
                 type="number"
                 min={1}
@@ -161,7 +163,7 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
               />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label>الحالة</Label>
+              <Label>{t('الحالة')}</Label>
               <select
                 {...register('status')}
                 className="w-full border rounded-md px-3 py-2 text-sm bg-background"
@@ -169,34 +171,34 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
               >
                 {YARD_SLOT_STATUSES.map((status) => (
                   <option key={status} value={status}>
-                    {YARD_SLOT_STATUS_LABELS[status]}
+                    {t(YARD_SLOT_STATUS_LABELS[status])}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label>ملاحظات</Label>
+              <Label>{t('ملاحظات')}</Label>
               <Input {...register('notes')} disabled={isView} />
             </div>
           </div>
 
           {isView && slot && (
             <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500 space-y-1">
-              {getSlotLayoutLabel(slot) && <p>التخطيط: {getSlotLayoutLabel(slot)}</p>}
+              {getSlotLayoutLabel(slot) && <p>{t('التخطيط:')} {getSlotLayoutLabel(slot)}</p>}
               {slot.active_entry_id != null && (
-                <p>مرتبط حالياً بسجل دخول نشط (مرجع داخلي للعرض فقط)</p>
+                <p>{t('مرتبط حالياً بسجل دخول نشط (مرجع داخلي للعرض فقط)')}</p>
               )}
             </div>
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose}>
-              {isView ? 'إغلاق' : 'إلغاء'}
+              {isView ? t('إغلاق') : t('إلغاء')}
             </Button>
             {!isView && (
               <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[120px]">
-                {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-                {isEdit ? 'حفظ التعديلات' : 'إضافة موقع'}
+                {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+                {isEdit ? t('حفظ التعديلات') : t('إضافة موقع')}
               </Button>
             )}
           </div>

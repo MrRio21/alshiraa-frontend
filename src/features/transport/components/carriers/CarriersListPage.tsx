@@ -18,6 +18,7 @@ import { TransportRowActions } from '../shared/TransportRowActions'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
 import { TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS } from '../../utils/transportEnums'
+import { t } from '@/i18n/t'
 
 export function CarriersListPage() {
   const navigate = useNavigate()
@@ -40,7 +41,7 @@ export function CarriersListPage() {
 
   const handleToggleActive = (id: number, name: string, isActive: boolean) => {
     const next = !isActive
-    const verb = next ? 'تفعيل' : 'إيقاف'
+    const verb = next ? t('تفعيل') : t('إيقاف')
     if (confirm(`هل تريد ${verb} شركة النقل "${name}"؟`)) {
       updateCarrier({ id, data: { is_active: next } })
     }
@@ -55,7 +56,7 @@ export function CarriersListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -65,14 +66,15 @@ export function CarriersListPage() {
     <TransportListPageLayout contentClassName="space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">شركات النقل</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة شركات النقل — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('شركات النقل')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة شركات النقل —')} {total}  {t('سجل')}</p>
         </div>
         <Can permission="transport-carriers.store">
           <Link to="/transport/carriers/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              شركة جديدة
+              
+              {t('شركة جديدة')}
             </button>
           </Link>
         </Can>
@@ -80,10 +82,10 @@ export function CarriersListPage() {
 
       <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث..."
+            className="input pe-9"
+            placeholder={t('البحث...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -101,7 +103,7 @@ export function CarriersListPage() {
         >
           {TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.map((f) => (
             <option key={f.value} value={f.value}>
-              {f.label}
+              {t(f.label)}
             </option>
           ))}
         </select>
@@ -109,17 +111,17 @@ export function CarriersListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'xl' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'xl' })}`}>
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">الرمز</th>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">التواصل</th>
-                <th className="table-header-cell">المدينة</th>
-                <th className="table-header-cell">السائقون</th>
-                <th className="table-header-cell">المركبات</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-32">الإجراءات</th>
+                <th className="table-header-cell">{t('الرمز')}</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('التواصل')}</th>
+                <th className="table-header-cell">{t('المدينة')}</th>
+                <th className="table-header-cell">{t('السائقون')}</th>
+                <th className="table-header-cell">{t('المركبات')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-32">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -127,14 +129,14 @@ export function CarriersListPage() {
                 <TableSkeleton rows={8} cols={8} />
               ) : carriers.length === 0 ? (
                 <EmptyState
-                  title="لا توجد شركات نقل"
-                  description="أضف شركة نقل جديدة للبدء"
+                  title={t('لا توجد شركات نقل')}
+                  description={t('أضف شركة نقل جديدة للبدء')}
                   icon={Building2}
                   colSpan={8}
                   action={
                     hasPermission('transport-carriers.store')
                       ? {
-                          label: 'إضافة شركة',
+                          label: t('إضافة شركة'),
                           onClick: () => navigate('/transport/carriers/create'),
                         }
                       : undefined

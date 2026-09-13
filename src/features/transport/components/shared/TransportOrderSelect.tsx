@@ -5,6 +5,7 @@ import { getErrorMessage } from '@/lib/axios'
 import { SearchableSelect } from './SearchableSelect'
 import { TransportOrderStatusBadge } from '../orders/TransportOrderStatusBadge'
 import type { TransportOrder } from '../../types/transportOrder.type'
+import { t } from '@/i18n/t'
 
 interface TransportOrderSelectProps {
   value: number | null | undefined
@@ -77,8 +78,8 @@ export function TransportOrderSelect({
         onSearchChange={setSearch}
         isLoading={isLoading}
         disabled={disabled}
-        placeholder="اختر أمر النقل"
-        emptyLabel="لا توجد أوامر نقل"
+        placeholder={t('اختر أمر النقل')}
+        emptyLabel={t('لا توجد أوامر نقل')}
         selectedFallback={selectedFallback}
         errorMessage={
           error ? `تعذر تحميل أوامر النقل — ${getErrorMessage(error)}` : undefined
@@ -87,19 +88,21 @@ export function TransportOrderSelect({
       {selectedOrder && (
         <div className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-md p-3 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span>حالة الأمر:</span>
+            <span>{t('حالة الأمر:')}</span>
             <TransportOrderStatusBadge
               status={selectedOrder.status}
               label={selectedOrder.status_label}
             />
           </div>
           <p>
-            الشحنة:{' '}
+            
+            {t('الشحنة:')}{' '}
             <span dir="ltr">{selectedOrder.shipment?.transaction_number ?? '—'}</span>
           </p>
-          <p>العميل: {selectedOrder.client?.name_ar ?? selectedOrder.client?.name ?? '—'}</p>
+          <p>{t('العميل:')} {selectedOrder.client?.name_ar ?? selectedOrder.client?.name ?? '—'}</p>
           <p>
-            نوع التنفيذ: {selectedOrder.execution_type_label ?? '—'}
+            
+            {t('نوع التنفيذ:')} {selectedOrder.execution_type_label ?? '—'}
           </p>
         </div>
       )}

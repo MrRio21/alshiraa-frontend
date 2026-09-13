@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { getValidationErrors } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 export function ProfilePage() {
   const { user } = useAuth()
@@ -66,8 +67,8 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 animate-slide-up">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">الملف الشخصي</h1>
-        <p className="mt-0.5 text-sm text-slate-500">إدارة بيانات حسابك وكلمة المرور</p>
+        <h1 className="text-xl font-bold text-slate-800">{t('الملف الشخصي')}</h1>
+        <p className="mt-0.5 text-sm text-slate-500">{t('إدارة بيانات حسابك وكلمة المرور')}</p>
       </div>
 
       <div className="card p-6">
@@ -119,8 +120,9 @@ export function ProfilePage() {
                 )
               }}
             >
-              {isSavingProfile && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-              حفظ الصورة
+              {isSavingProfile && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
+              
+              {t('حفظ الصورة')}
             </Button>
           </div>
         )}
@@ -131,12 +133,13 @@ export function ProfilePage() {
               {user.email}
             </p>
             <p className="mt-1 text-sm text-slate-500">
-              القسم: {getDepartmentDisplayName(user.department)}
+              
+              {t('القسم:')} {getDepartmentDisplayName(user.department)}
             </p>
           </div>
           <StatusBadge
             variant={user.status === 1 ? 'success' : 'danger'}
-            label={user.status_label || (user.status === 1 ? 'نشط' : 'غير نشط')}
+            label={user.status_label || (user.status === 1 ? t('نشط') : t('غير نشط'))}
           />
         </div>
         {user.roles.length > 0 && (
@@ -156,21 +159,21 @@ export function ProfilePage() {
       <div className="card overflow-hidden">
         <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-6 py-4">
           <User className="h-5 w-5 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">تحديث البيانات</h2>
+          <h2 className="font-semibold text-slate-800">{t('تحديث البيانات')}</h2>
         </div>
         <form
           className="space-y-4 p-6"
           onSubmit={profileForm.handleSubmit((data) => saveProfile(data))}
         >
           <div className="space-y-2">
-            <Label htmlFor="profile-name">الاسم</Label>
+            <Label htmlFor="profile-name">{t('الاسم')}</Label>
             <Input id="profile-name" {...profileForm.register('name')} />
             {profileForm.formState.errors.name && (
               <p className="text-sm text-red-500">{profileForm.formState.errors.name.message}</p>
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="profile-email">البريد الإلكتروني</Label>
+            <Label htmlFor="profile-email">{t('البريد الإلكتروني')}</Label>
             <Input id="profile-email" type="email" dir="ltr" {...profileForm.register('email')} />
             {profileForm.formState.errors.email && (
               <p className="text-sm text-red-500">{profileForm.formState.errors.email.message}</p>
@@ -178,8 +181,9 @@ export function ProfilePage() {
           </div>
           <div className="flex justify-end">
             <Button type="submit" disabled={isSavingProfile} className="min-w-[140px]">
-              {isSavingProfile && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-              حفظ التغييرات
+              {isSavingProfile && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
+              
+              {t('حفظ التغييرات')}
             </Button>
           </div>
         </form>
@@ -188,7 +192,7 @@ export function ProfilePage() {
       <div className="card overflow-hidden">
         <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-6 py-4">
           <Lock className="h-5 w-5 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">تغيير كلمة المرور</h2>
+          <h2 className="font-semibold text-slate-800">{t('تغيير كلمة المرور')}</h2>
         </div>
         <form
           className="space-y-4 p-6"
@@ -199,7 +203,7 @@ export function ProfilePage() {
           )}
         >
           <div className="space-y-2">
-            <Label htmlFor="current-password">كلمة المرور الحالية</Label>
+            <Label htmlFor="current-password">{t('كلمة المرور الحالية')}</Label>
             <Input
               id="current-password"
               type="password"
@@ -213,7 +217,7 @@ export function ProfilePage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="new-password">كلمة المرور الجديدة</Label>
+            <Label htmlFor="new-password">{t('كلمة المرور الجديدة')}</Label>
             <Input
               id="new-password"
               type="password"
@@ -227,7 +231,7 @@ export function ProfilePage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirm-password">تأكيد كلمة المرور</Label>
+            <Label htmlFor="confirm-password">{t('تأكيد كلمة المرور')}</Label>
             <Input
               id="confirm-password"
               type="password"
@@ -242,8 +246,9 @@ export function ProfilePage() {
           </div>
           <div className="flex justify-end">
             <Button type="submit" disabled={isSavingPassword} className="min-w-[140px]">
-              {isSavingPassword && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-              تغيير كلمة المرور
+              {isSavingPassword && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
+              
+              {t('تغيير كلمة المرور')}
             </Button>
           </div>
         </form>

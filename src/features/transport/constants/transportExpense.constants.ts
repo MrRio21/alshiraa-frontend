@@ -1,4 +1,5 @@
 import type { TransportExpenseStatus } from '../types/transportExpense.type'
+import { t } from '@/i18n/t'
 
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 
@@ -65,7 +66,7 @@ export const EXPENSE_RECEIPT_ALLOWED_MIMES = [
 export const EXPENSE_RECEIPT_LIMITS_LABEL = 'PDF / JPG / JPEG / PNG — حتى 5 ميجابايت'
 
 export function getTransportExpenseStatusLabel(status: TransportExpenseStatus | string): string {
-  return TRANSPORT_EXPENSE_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? '—'
+  return t(TRANSPORT_EXPENSE_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? '—')
 }
 
 export function getTransportExpenseStatusVariant(
@@ -86,5 +87,5 @@ export function getTransportExpenseStatusVariant(
 export function getTransportExpenseTypeLabel(expenseType: string | null | undefined): string {
   const raw = expenseType?.trim() ?? ''
   if (!raw) return '—'
-  return EXPENSE_TYPE_DISPLAY_ALIASES[raw] ?? EXPENSE_TYPE_DISPLAY_ALIASES[raw.toLowerCase()] ?? raw
+  return t(EXPENSE_TYPE_DISPLAY_ALIASES[raw] ?? EXPENSE_TYPE_DISPLAY_ALIASES[raw.toLowerCase()] ?? raw)
 }

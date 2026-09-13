@@ -11,6 +11,7 @@ import {
   getShipmentPath,
   getWarningSampleShipmentIds,
 } from '../../utils/accessControlWarnings'
+import { t } from '@/i18n/t'
 
 function cardClass(severity: string): string {
   if (severity === 'high') return 'border-red-200 bg-red-50/70'
@@ -28,7 +29,8 @@ export function AccessWarningCards({ warnings }: { warnings: AccessWarning[] }) 
   if (!warnings.length) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
-        لا توجد ملاحظات على إعدادات الوصول الحالية
+        
+        {t('لا توجد ملاحظات على إعدادات الوصول الحالية')}
       </div>
     )
   }
@@ -49,10 +51,10 @@ export function AccessWarningCards({ warnings }: { warnings: AccessWarning[] }) 
               <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium ${badgeClass(warning.severity)}`}>
                 {isInterventionSeverity(warning.severity)
                   ? warning.severity === 'high'
-                    ? 'يحتاج تدخل'
-                    : 'يحتاج إلى مراجعة'
+                    ? t('يحتاج تدخل')
+                    : t('يحتاج إلى مراجعة')
                   : isInformationalSeverity(warning.severity)
-                    ? 'معلومة وصول'
+                    ? t('معلومة وصول')
                     : getAccessWarningSeverityLabel(warning.severity)}
               </span>
             </div>
@@ -60,7 +62,8 @@ export function AccessWarningCards({ warnings }: { warnings: AccessWarning[] }) 
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 {shipmentIds.map((id) => (
                   <Link key={id} to={getShipmentPath(id)} className="text-navy-700 hover:underline">
-                    شحنة #{id}
+                    
+                    {t('شحنة #')}{id}
                   </Link>
                 ))}
               </div>

@@ -38,6 +38,7 @@ import type {
   ShipmentInvoiceBoardStatusFilter,
 } from '../types/clientInvoice.type'
 import type { TransportOrder } from '@/features/transport/types/transportOrder.type'
+import { t } from '@/i18n/t'
 
 type StatusFilter = '' | ShipmentInvoiceBoardStatusFilter
 
@@ -75,7 +76,7 @@ const KIND_LABELS: Record<LineKind, string> = {
 
 function sourceLabel(source: string | null | undefined): string {
   if (!source) return '—'
-  return CLIENT_INVOICE_SOURCE_LABELS[source as ClientInvoiceSource] ?? source
+  return t(CLIENT_INVOICE_SOURCE_LABELS[source as ClientInvoiceSource]) ?? source
 }
 
 function flattenInvoices(card: ShipmentInvoiceBoardCard): ClientInvoice[] {
@@ -94,10 +95,10 @@ function flattenInvoices(card: ShipmentInvoiceBoardCard): ClientInvoice[] {
 
 function phaseBadge(phase: LinePhase, invoiceStatus?: string | null) {
   if (phase === 'ready') {
-    return { variant: 'success' as const, label: 'جاهز للإصدار' }
+    return { variant: 'success' as const, label: t('جاهز للإصدار') }
   }
   if (phase === 'not_ready') {
-    return { variant: 'warning' as const, label: 'غير جاهز' }
+    return { variant: 'warning' as const, label: t('غير جاهز') }
   }
   return {
     variant: getClientInvoiceStatusVariant(invoiceStatus),
@@ -123,8 +124,8 @@ function buildBoardLines(card: ShipmentInvoiceBoardCard): BoardLine[] {
     lines.push({
       key: `clearance-${card.shipment_id}`,
       kind: 'clearance',
-      label: KIND_LABELS.clearance,
-      detail: clearanceInvoices.some((i) => i.source === 'combined') ? 'مجمّعة' : null,
+      label: t(KIND_LABELS.clearance),
+      detail: clearanceInvoices.some((i) => i.source === 'combined') ? t('مجمّعة') : null,
       phase: clearanceInvoices.length > 0 ? 'invoiced' : clearanceReady ? 'ready' : 'not_ready',
       total: clearanceInvoices[0]?.total ?? opp?.total,
       reasons: clearanceBlocked?.reasons,
@@ -159,7 +160,7 @@ function buildBoardLines(card: ShipmentInvoiceBoardCard): BoardLine[] {
     lines.push({
       key: `transport-${orderId}`,
       kind: 'transport',
-      label: KIND_LABELS.transport,
+      label: t(KIND_LABELS.transport),
       detail: opp?.order_number ?? orderInvoices[0]?.invoice_number ?? `#${orderId}`,
       phase: orderInvoices.length > 0 ? 'invoiced' : readyOpp ? 'ready' : 'not_ready',
       total: orderInvoices[0]?.total ?? opp?.total,
@@ -191,7 +192,7 @@ function buildBoardLines(card: ShipmentInvoiceBoardCard): BoardLine[] {
     lines.push({
       key: `yard-${yardId}`,
       kind: 'yard',
-      label: KIND_LABELS.yard,
+      label: t(KIND_LABELS.yard),
       detail: `#${yardId}`,
       phase: yardInvoices.length > 0 ? 'invoiced' : readyOpp ? 'ready' : 'not_ready',
       total: yardInvoices[0]?.total ?? opp?.total,
@@ -255,8 +256,8 @@ export function ShipmentInvoicingBoardPage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لعرض لوحة فوترة الشحنات"
-        errorMessage="حدث خطأ في تحميل لوحة الفوترة"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض لوحة فوترة الشحنات')}
+        errorMessage={t('حدث خطأ في تحميل لوحة الفوترة')}
         onRetry={() => refetch()}
       />
     )
@@ -270,15 +271,17 @@ export function ShipmentInvoicingBoardPage() {
             <FileText className="h-5 w-5 text-navy-700" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">فوترة الشحنات</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('فوترة الشحنات')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              كل شحنة كصف رئيسي، وداخلها التخليص والنقل والساحة بحالتها
+              
+              {t('كل شحنة كصف رئيسي، وداخلها التخليص والنقل والساحة بحالتها')}
             </p>
           </div>
         </div>
         <Can permission={CLIENT_INVOICE_PERMISSIONS.index}>
           <Link to="/finance/invoices" className="btn-secondary btn-sm">
-            سجل الفواتير
+            
+            {t('سجل الفواتير')}
           </Link>
         </Can>
       </div>
@@ -286,11 +289,11 @@ export function ShipmentInvoicingBoardPage() {
       <div className="card space-y-3 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs text-slate-500">رقم المعاملة</label>
+            <label className="mb-1 block text-xs text-slate-500">{t('رقم المعاملة')}</label>
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
-                className="input w-full pr-9"
+                className="input w-full pe-9"
                 dir="ltr"
                 placeholder="TXN-..."
                 value={transactionNumber}
@@ -302,18 +305,18 @@ export function ShipmentInvoicingBoardPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-500">العميل</label>
+            <label className="mb-1 block text-xs text-slate-500">{t('العميل')}</label>
             <ClientSelect
               value={clientId}
               onChange={(id) => {
                 setClientId(id)
                 setPage(1)
               }}
-              emptyLabel="كل العملاء"
+              emptyLabel={t('كل العملاء')}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-500">الحالة</label>
+            <label className="mb-1 block text-xs text-slate-500">{t('الحالة')}</label>
             <select
               className="input w-full"
               value={status}
@@ -324,7 +327,7 @@ export function ShipmentInvoicingBoardPage() {
             >
               {STATUS_OPTIONS.map((option) => (
                 <option key={option.value || 'all'} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
             </select>
@@ -333,21 +336,22 @@ export function ShipmentInvoicingBoardPage() {
         {hasFilters ? (
           <button type="button" className="btn-secondary btn-sm" onClick={resetFilters}>
             <X className="h-4 w-4" />
-            إعادة ضبط الفلاتر
+            
+            {t('إعادة ضبط الفلاتر')}
           </button>
         ) : null}
       </div>
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 2: 'lg' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 2: 'lg' })}`}>
             <thead>
               <tr className="table-header">
-                <th className="table-cell">البند</th>
-                <th className="table-cell">التفاصيل</th>
-                <th className="table-cell">الحالة</th>
-                <th className="table-cell">المبلغ</th>
-                <th className="table-cell">إجراءات</th>
+                <th className="table-cell">{t('البند')}</th>
+                <th className="table-cell">{t('التفاصيل')}</th>
+                <th className="table-cell">{t('الحالة')}</th>
+                <th className="table-cell">{t('المبلغ')}</th>
+                <th className="table-cell">{t('إجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -355,11 +359,11 @@ export function ShipmentInvoicingBoardPage() {
                 <TableSkeleton rows={8} cols={5} />
               ) : cards.length === 0 ? (
                 <EmptyState
-                  title="لا توجد شحنات"
+                  title={t('لا توجد شحنات')}
                   description={
                     hasFilters
-                      ? 'لا توجد نتائج تطابق عوامل التصفية'
-                      : 'لا توجد شحنات بفرص فوترة أو فواتير حالياً'
+                      ? t('لا توجد نتائج تطابق عوامل التصفية')
+                      : t('لا توجد شحنات بفرص فوترة أو فواتير حالياً')
                   }
                 />
               ) : (
@@ -476,7 +480,7 @@ function ShipmentGroup({
             </span>
             <span className="text-sm text-slate-600">{clientLabel}</span>
             <span className="text-xs text-slate-400">
-              {lines.length} بند{lines.length !== 1 ? 'ات' : ''}
+              {lines.length}  {t('بند')}{lines.length !== 1 ? t('ات') : ''}
             </span>
           </div>
         </td>
@@ -500,7 +504,8 @@ function ShipmentGroup({
                   })
                 }
               >
-                فاتورة مجمّعة
+                
+                {t('فاتورة مجمّعة')}
               </button>
             ) : null}
           </Can>
@@ -510,7 +515,7 @@ function ShipmentGroup({
       {lines.length === 0 ? (
         <tr className="table-row">
           <td className="table-cell text-slate-400" colSpan={5}>
-            <span className="pr-6 text-sm">لا توجد بنود فوترة لهذه الشحنة</span>
+            <span className="pe-6 text-sm">{t('لا توجد بنود فوترة لهذه الشحنة')}</span>
           </td>
         </tr>
       ) : (
@@ -558,8 +563,8 @@ function LineRow({
   return (
     <tr className="table-row">
       <td className="table-cell">
-        <div className="pr-4 sm:pr-8">
-          <span className="text-sm font-medium text-slate-800">{line.label}</span>
+        <div className="pe-4 sm:pe-8">
+          <span className="text-sm font-medium text-slate-800">{t(line.label)}</span>
           {line.detail ? (
             <span className="mt-0.5 block font-mono text-xs text-slate-500" dir="ltr">
               {line.detail}
@@ -584,7 +589,7 @@ function LineRow({
         )}
       </td>
       <td className="table-cell">
-        <StatusBadge variant={badge.variant} label={badge.label} />
+        <StatusBadge variant={badge.variant} label={t(badge.label)} />
       </td>
       <td className="table-cell" dir="ltr">
         {formatInvoiceMoney(line.total, primaryInvoice?.currency_code)}
@@ -597,7 +602,8 @@ function LineRow({
                 to={`/finance/clearance-invoices/issue/${shipmentId}`}
                 className="btn-primary btn-sm"
               >
-                إصدار
+                
+                {t('إصدار')}
               </Link>
             </Can>
           ) : null}
@@ -617,13 +623,15 @@ function LineRow({
                   })
                 }
               >
-                إصدار
+                
+                {t('إصدار')}
               </button>
               <Link
                 to={`/finance/transport-invoices/${opp.transport_order_id}`}
                 className="btn-secondary btn-sm"
               >
-                تفاصيل
+                
+                {t('تفاصيل')}
               </Link>
             </Can>
           ) : null}
@@ -641,7 +649,8 @@ function LineRow({
                   })
                 }
               >
-                إصدار
+                
+                {t('إصدار')}
               </button>
             </Can>
           ) : null}
@@ -655,7 +664,8 @@ function LineRow({
                       className="btn-secondary btn-sm"
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      عرض
+                      
+                      {t('عرض')}
                     </Link>
                   </Can>
                   <ViewClientInvoiceButton invoice={invoice} className="btn-sm" />
@@ -666,7 +676,8 @@ function LineRow({
                         className="btn-primary btn-sm"
                         onClick={() => onCollect(invoice)}
                       >
-                        تحصيل
+                        
+                        {t('تحصيل')}
                       </button>
                     ) : null}
                   </Can>
@@ -675,7 +686,7 @@ function LineRow({
             : null}
 
           {line.phase === 'not_ready' ? (
-            <span className="text-xs text-slate-400">بانتظار الاستعداد</span>
+            <span className="text-xs text-slate-400">{t('بانتظار الاستعداد')}</span>
           ) : null}
         </div>
       </td>

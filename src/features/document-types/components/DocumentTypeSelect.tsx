@@ -1,5 +1,6 @@
 import { useDocumentTypes } from '../hooks/useDocumentTypes'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface DocumentTypeSelectProps {
   value: number | null
@@ -15,7 +16,7 @@ export function DocumentTypeSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر نوع المستند —',
+  emptyLabel = t('— اختر نوع المستند —'),
   className = 'input w-full',
 }: DocumentTypeSelectProps) {
   const { data, isLoading } = useDocumentTypes({ per_page: 100, status: 'active' })

@@ -12,6 +12,7 @@ import type {
   EmployeeAdvanceListParams,
   SettleEmployeeAdvancePayload,
 } from '../types/employeeAdvance.type'
+import { t } from '@/i18n/t'
 
 export function useEmployeeAdvances(params?: EmployeeAdvanceListParams, enabled = true) {
   const canIndex = useAuthStore((state) =>
@@ -39,17 +40,17 @@ export function useCreateEmployeeAdvance() {
       toast.success(
         advance.advance_number
           ? `تم صرف العهدة ${advance.advance_number}`
-          : 'تم صرف عهدة الموظف'
+          : t('تم صرف عهدة الموظف')
       )
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لصرف عهدة موظف')
+        toast.error(t('ليس لديك صلاحية لصرف عهدة موظف'))
         return
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر صرف العهدة'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر صرف العهدة')))
     },
   })
 }
@@ -70,17 +71,17 @@ export function useSettleEmployeeAdvance() {
       toast.success(
         advance.advance_number
           ? `تم تسوية العهدة ${advance.advance_number}`
-          : 'تم تسوية عهدة الموظف'
+          : t('تم تسوية عهدة الموظف')
       )
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لتسوية عهدة موظف')
+        toast.error(t('ليس لديك صلاحية لتسوية عهدة موظف'))
         return
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر تسوية العهدة'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر تسوية العهدة')))
     },
   })
 }

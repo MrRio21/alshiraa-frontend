@@ -4,6 +4,7 @@ import { clientService } from '../api/clientService'
 import { clientKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CreateClientInput } from '../types/client.type'
+import { t } from '@/i18n/t'
 
 export function useCreateClient() {
   const queryClient = useQueryClient()
@@ -13,15 +14,15 @@ export function useCreateClient() {
     onSuccess: (newClient) => {
       queryClient.invalidateQueries({ queryKey: clientKeys.lists() })
       queryClient.setQueryData(clientKeys.detail(newClient.id), newClient)
-      toast.success('تم إضافة العميل بنجاح')
+      toast.success(t('تم إضافة العميل بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة العميل'))
+      toast.error(getErrorMessage(error, t('فشل إضافة العميل')))
     },
   })
 }

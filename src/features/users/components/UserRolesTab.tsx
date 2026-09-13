@@ -14,6 +14,7 @@ import {
   hasNewlyAssignedSelfPromotionRoles,
 } from '../utils/privilegedUserProtection'
 import type { UserAccess } from '../types/user.types'
+import { t } from '@/i18n/t'
 
 interface UserRolesTabProps {
   userId: number
@@ -49,8 +50,8 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
     }
     const message =
       selected.length === 0
-        ? 'لم يتم تحديد أي دور — سيتم إزالة جميع الأدوار الحالية من هذا المستخدم. هل تريد الاستمرار؟'
-        : 'حفظ هذه التعديلات سيستبدل الأدوار الحالية للمستخدم بالأدوار المحددة أعلاه. هل تريد الاستمرار؟'
+        ? t('لم يتم تحديد أي دور — سيتم إزالة جميع الأدوار الحالية من هذا المستخدم. هل تريد الاستمرار؟')
+        : t('حفظ هذه التعديلات سيستبدل الأدوار الحالية للمستخدم بالأدوار المحددة أعلاه. هل تريد الاستمرار؟')
     if (confirm(message)) {
       syncRoles(
         { id: userId, data: { roles: selected } },
@@ -70,18 +71,18 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
   }
 
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="space-y-4">
       <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
         <ShieldAlert className="h-4 w-4 mt-0.5 flex-shrink-0" />
-        <p className="text-right">
-          حفظ هذه التعديلات <strong>سيستبدل</strong> الأدوار الحالية للمستخدم بالكامل — وليس إضافة
-          إليها.
+        <p className="text-start">
+          
+          {t('حفظ هذه التعديلات')} <strong>{t('سيستبدل')}</strong>  {t('الأدوار الحالية للمستخدم بالكامل — وليس إضافة إليها.')}
         </p>
       </div>
 
       {access.roles.length > 0 && (
         <div className="card p-4">
-          <p className="text-sm font-medium text-slate-700 text-right mb-2">الأدوار المعينة حالياً</p>
+          <p className="text-sm font-medium text-slate-700 text-start mb-2">{t('الأدوار المعينة حالياً')}</p>
           <div className="flex flex-wrap gap-2">
             {access.roles.map((role) => (
               <span
@@ -98,7 +99,7 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
 
       <div className="card p-4 space-y-1.5 max-h-[26rem] overflow-y-auto">
         {allRoles.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-8">لا توجد أدوار متاحة</p>
+          <p className="text-sm text-slate-400 text-center py-8">{t('لا توجد أدوار متاحة')}</p>
         ) : (
           allRoles.map((role) => {
             const assignment = getRoleSelfAssignmentState(
@@ -124,16 +125,17 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
                     {role.name}
                   </span>
                   {isSystemRole(role.name) && (
-                    <span className="text-[10px] bg-navy-700/10 text-navy-700 px-1.5 py-0.5 rounded font-medium text-right">
-                      دور نظام
+                    <span className="text-[10px] bg-navy-700/10 text-navy-700 px-1.5 py-0.5 rounded font-medium text-start">
+                      
+                      {t('دور نظام')}
                     </span>
                   )}
-                  <span className="text-xs text-slate-400 mr-auto text-right" dir="rtl">
-                    {role.permissions.length} صلاحية
+                  <span className="text-xs text-slate-400 mr-auto text-start">
+                    {role.permissions.length}  {t('صلاحية')}
                   </span>
                 </label>
                 {assignment.blockedMessage ? (
-                  <p className="pr-10 pb-1 text-xs text-slate-500 text-right">
+                  <p className="pe-10 pb-1 text-xs text-slate-500 text-start">
                     {assignment.blockedMessage}
                   </p>
                 ) : null}
@@ -146,20 +148,22 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
       <Can
         permission="user-roles.sync-roles"
         fallback={
-          <div className="flex items-center gap-2 text-sm text-slate-400" dir="rtl">
+          <div className="flex items-center gap-2 text-sm text-slate-400">
             <Info className="h-4 w-4" />
-            <span className="text-right">ليس لديك صلاحية لتعديل أدوار المستخدمين</span>
+            <span className="text-start">{t('ليس لديك صلاحية لتعديل أدوار المستخدمين')}</span>
           </div>
         }
       >
         <div className="flex items-center justify-between">
-          <p className="text-sm text-slate-500 text-right">
-            الأدوار المحددة: <span className="font-semibold text-navy-700">{selected.length}</span>
+          <p className="text-sm text-slate-500 text-start">
+            
+            {t('الأدوار المحددة:')} <span className="font-semibold text-navy-700">{selected.length}</span>
           </p>
           <Button onClick={handleSave} disabled={isPending}>
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            <ShieldCheck className="h-4 w-4 ml-2" />
-            حفظ الأدوار
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            <ShieldCheck className="h-4 w-4 ms-2" />
+            
+            {t('حفظ الأدوار')}
           </Button>
         </div>
       </Can>

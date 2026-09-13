@@ -1,4 +1,5 @@
 import { useContainers } from '@/features/shipments/hooks/useContainers'
+import { t } from '@/i18n/t'
 
 interface ShipmentContainerSelectProps {
   shipmentId: number | null
@@ -17,7 +18,7 @@ export function ShipmentContainerSelect({
   onChange,
   disabled,
   allowEmpty = true,
-  emptyLabel = '— اختر الحاوية —',
+  emptyLabel = t('— اختر الحاوية —'),
   className = 'input w-full',
 }: ShipmentContainerSelectProps) {
   const { data: containers = [], isLoading } = useContainers(shipmentId ?? undefined)

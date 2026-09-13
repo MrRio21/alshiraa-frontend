@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { dailyUpdateService } from '../api/dailyUpdateService'
 import { getErrorMessage } from '@/lib/axios'
 import type { DailyUpdateSharePayload } from '../types/dailyUpdate.type'
+import { t } from '@/i18n/t'
 
 export function useShareDailyUpdate() {
   return useMutation({
@@ -11,19 +12,19 @@ export function useShareDailyUpdate() {
     onSuccess: (result, variables) => {
       if (variables.data.channel === 'whatsapp' && result.whatsapp_url) {
         window.open(result.whatsapp_url, '_blank', 'noopener,noreferrer')
-        toast.success('تم تجهيز رسالة واتساب')
+        toast.success(t('تم تجهيز رسالة واتساب'))
         return
       }
       if (variables.data.channel === 'email') {
         if (result.status === 'sent') {
-          toast.success('تم إرسال البريد الإلكتروني')
+          toast.success(t('تم إرسال البريد الإلكتروني'))
         } else {
-          toast.info('تم تجهيز البريد الإلكتروني')
+          toast.info(t('تم تجهيز البريد الإلكتروني'))
         }
       }
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل مشاركة التحديث'))
+      toast.error(getErrorMessage(error, t('فشل مشاركة التحديث')))
     },
   })
 }

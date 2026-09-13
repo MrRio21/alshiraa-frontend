@@ -27,6 +27,7 @@ import {
 } from '../utils/shipmentLabels'
 import { canMutateShipmentContainers } from '../utils/shipmentWorkflow'
 import { useAuthStore } from '@/store/authStore'
+import { t } from '@/i18n/t'
 
 interface ShipmentContainersTabProps {
   shipmentId: number
@@ -91,8 +92,8 @@ export function ShipmentContainersTab({
   if (!applicable) {
     return (
       <div className="card p-6">
-        <h2 className="font-semibold text-slate-800">الحاويات</h2>
-        <p className="text-sm text-slate-500 mt-2">غير منطبق — هذه الشحنة ليست بنظام الحاويات.</p>
+        <h2 className="font-semibold text-slate-800">{t('الحاويات')}</h2>
+        <p className="text-sm text-slate-500 mt-2">{t('غير منطبق — هذه الشحنة ليست بنظام الحاويات.')}</p>
       </div>
     )
   }
@@ -136,7 +137,7 @@ export function ShipmentContainersTab({
 
   const onSubmit = (form: ShipmentContainerFormInput) => {
     if (!form.container_number.trim()) {
-      setError('container_number', { type: 'manual', message: 'رقم الحاوية مطلوب' })
+      setError('container_number', { type: 'manual', message: t('رقم الحاوية مطلوب') })
       return
     }
     const payload = {
@@ -169,41 +170,42 @@ export function ShipmentContainersTab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-slate-800">حاويات الشحنة</h2>
+          <h2 className="font-semibold text-slate-800">{t('حاويات الشحنة')}</h2>
           <p className="text-sm text-slate-500">
             {readOnly
-              ? 'الحاويات مقفلة بعد مغادرة مرحلة التشغيل'
+              ? t('الحاويات مقفلة بعد مغادرة مرحلة التشغيل')
               : operationLocked && !canMutate
-                ? 'الحاويات مقفلة بعد مغادرة مرحلة التشغيل'
+                ? t('الحاويات مقفلة بعد مغادرة مرحلة التشغيل')
                 : operationLocked
-                  ? 'تصحيح الحاويات يتطلب صلاحية تجاوز قفل العمليات'
-                  : 'إدارة حاويات الشحنة'}
+                  ? t('تصحيح الحاويات يتطلب صلاحية تجاوز قفل العمليات')
+                  : t('إدارة حاويات الشحنة')}
           </p>
         </div>
         {canMutate && (
           <Can permission="containers.store">
             <Button type="button" className="btn-primary w-full sm:w-auto" onClick={openCreate}>
               <Plus className="w-4 h-4" />
-              إضافة حاوية
+              
+              {t('إضافة حاوية')}
             </Button>
           </Can>
         )}
       </div>
 
-      {error && <p className="text-sm text-red-500">تعذر تحميل الحاويات</p>}
+      {error && <p className="text-sm text-red-500">{t('تعذر تحميل الحاويات')}</p>}
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">رقم الحاوية</th>
-                <th className="table-header-cell">الحجم</th>
-                <th className="table-header-cell">النوع</th>
-                <th className="table-header-cell">الختم</th>
-                <th className="table-header-cell">الوزن</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-28">إجراءات</th>
+                <th className="table-header-cell">{t('رقم الحاوية')}</th>
+                <th className="table-header-cell">{t('الحجم')}</th>
+                <th className="table-header-cell">{t('النوع')}</th>
+                <th className="table-header-cell">{t('الختم')}</th>
+                <th className="table-header-cell">{t('الوزن')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('إجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -211,11 +213,11 @@ export function ShipmentContainersTab({
                 <TableSkeleton rows={3} cols={7} />
               ) : list.length === 0 ? (
                 <EmptyState
-                  title="لا توجد حاويات"
+                  title={t('لا توجد حاويات')}
                   description={
                     canMutate
-                      ? 'أضف حاوية لهذه الشحنة'
-                      : 'لا توجد حاويات مسجّلة لهذه الشحنة'
+                      ? t('أضف حاوية لهذه الشحنة')
+                      : t('لا توجد حاويات مسجّلة لهذه الشحنة')
                   }
                   icon={Container}
                 />
@@ -228,13 +230,13 @@ export function ShipmentContainersTab({
                     <td className="table-cell">{container.seal_number || '—'}</td>
                     <td className="table-cell">{formatQty(container.gross_weight)}</td>
                     <td className="table-cell">
-                      {CONTAINER_STATUS_LABELS[
+                      {t(CONTAINER_STATUS_LABELS[
                         container.current_status as keyof typeof CONTAINER_STATUS_LABELS
-                      ] ?? container.current_status}
+                      ]) ?? container.current_status}
                     </td>
                     <td className="table-cell">
                       {!canMutate ? (
-                        <span className="text-xs text-slate-400">للقراءة فقط</span>
+                        <span className="text-xs text-slate-400">{t('للقراءة فقط')}</span>
                       ) : (
                         <div className="flex gap-1">
                           <Can permission="containers.update">
@@ -281,13 +283,14 @@ export function ShipmentContainersTab({
             className="card max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto bg-white p-4 sm:p-6"
           >
             <h3 className="font-semibold text-slate-800">
-              {editing ? 'تعديل حاوية' : 'إضافة حاوية'}
+              {editing ? t('تعديل حاوية') : t('إضافة حاوية')}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-2 md:col-span-2">
                 <Label>
-                  رقم الحاوية <span className="text-red-500">*</span>
+                  
+                  {t('رقم الحاوية')} <span className="text-red-500">*</span>
                 </Label>
                 <Input {...register('container_number')} dir="ltr" className="font-mono" />
                 {errors.container_number && (
@@ -295,19 +298,19 @@ export function ShipmentContainersTab({
                 )}
               </div>
               <div className="space-y-2">
-                <Label>الحجم</Label>
+                <Label>{t('الحجم')}</Label>
                 <Input {...register('container_size')} dir="ltr" placeholder="40" />
               </div>
               <div className="space-y-2">
-                <Label>النوع</Label>
+                <Label>{t('النوع')}</Label>
                 <Input {...register('container_type')} dir="ltr" placeholder="HC" />
               </div>
               <div className="space-y-2">
-                <Label>رقم الختم</Label>
+                <Label>{t('رقم الختم')}</Label>
                 <Input {...register('seal_number')} dir="ltr" />
               </div>
               <div className="space-y-2">
-                <Label>الوزن الإجمالي</Label>
+                <Label>{t('الوزن الإجمالي')}</Label>
                 <Input
                   type="number"
                   min={0}
@@ -319,28 +322,30 @@ export function ShipmentContainersTab({
                 />
               </div>
               <div className="space-y-2">
-                <Label>الحالة</Label>
+                <Label>{t('الحالة')}</Label>
                 <select className="input w-full" {...register('current_status')}>
                   {CONTAINER_STATUSES.map((s) => (
                     <option key={s} value={s}>
-                      {CONTAINER_STATUS_LABELS[s]}
+                      {t(CONTAINER_STATUS_LABELS[s])}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="space-y-2 md:col-span-2">
-                <Label>ملاحظات</Label>
+                <Label>{t('ملاحظات')}</Label>
                 <textarea className="input w-full min-h-[60px]" {...register('notes')} />
               </div>
             </div>
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
-                إلغاء
+                
+                {t('إلغاء')}
               </Button>
               <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-                حفظ
+                {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+                
+                {t('حفظ')}
               </Button>
             </div>
           </form>

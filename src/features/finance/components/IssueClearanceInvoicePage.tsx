@@ -28,6 +28,7 @@ import {
 } from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
 import type { ClearanceReadyToIssueLine } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 function LineRows({
   title,
@@ -43,12 +44,12 @@ function LineRows({
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
       <div className="overflow-hidden rounded-lg border border-slate-200">
-        <table className="w-full text-sm" dir="rtl">
+        <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-500">
             <tr>
-              <th className="px-3 py-2 text-right font-medium">البند</th>
-              <th className="px-3 py-2 text-left font-medium">المبلغ</th>
-              <th className="px-3 py-2 text-left font-medium">الضريبة</th>
+              <th className="px-3 py-2 text-start font-medium">{t('البند')}</th>
+              <th className="px-3 py-2 text-end font-medium">{t('المبلغ')}</th>
+              <th className="px-3 py-2 text-end font-medium">{t('الضريبة')}</th>
             </tr>
           </thead>
           <tbody>
@@ -142,7 +143,7 @@ export function IssueClearanceInvoicePage() {
     if (draft.needs_clearance_service_amount) {
       const amountNum = Number(clearanceServiceAmount)
       if (!Number.isFinite(amountNum) || amountNum < 0) {
-        toast.error('أدخل مبلغ رسوم التخليص قبل التأكيد')
+        toast.error(t('أدخل مبلغ رسوم التخليص قبل التأكيد'))
         return
       }
     }
@@ -174,7 +175,7 @@ export function IssueClearanceInvoicePage() {
               const blob = await clientInvoiceService.print(invoice.id)
               openBlobInNewTab(blob)
             } catch (err) {
-              toast.error(authorizedDownloadError(err, 'تم الإصدار لكن تعذر فتح ملف الفاتورة'))
+              toast.error(authorizedDownloadError(err, t('تم الإصدار لكن تعذر فتح ملف الفاتورة')))
             } finally {
               setPrinting(false)
             }
@@ -188,9 +189,10 @@ export function IssueClearanceInvoicePage() {
   if (!Number.isFinite(shipmentId) || shipmentId <= 0) {
     return (
       <div className="animate-slide-up space-y-4">
-        <p className="text-red-600">رقم الشحنة غير صالح</p>
+        <p className="text-red-600">{t('رقم الشحنة غير صالح')}</p>
         <Link to="/finance/invoicing" className="btn-secondary btn-sm">
-          العودة
+          
+          {t('العودة')}
         </Link>
       </div>
     )
@@ -200,8 +202,8 @@ export function IssueClearanceInvoicePage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لمعاينة فاتورة التخليص"
-        errorMessage="حدث خطأ في تحميل معاينة الفاتورة"
+        forbiddenMessage={t('ليس لديك صلاحية لمعاينة فاتورة التخليص')}
+        errorMessage={t('حدث خطأ في تحميل معاينة الفاتورة')}
         onRetry={() => refetch()}
       />
     )
@@ -215,15 +217,17 @@ export function IssueClearanceInvoicePage() {
             <FileText className="h-5 w-5 text-navy-700" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">معاينة فاتورة التخليص</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('معاينة فاتورة التخليص')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              عدّل مبلغ رسوم الخدمة لتتحدّث المعاينة فوراً قبل الإصدار
+              
+              {t('عدّل مبلغ رسوم الخدمة لتتحدّث المعاينة فوراً قبل الإصدار')}
             </p>
           </div>
         </div>
         <Link to="/finance/invoicing" className="btn-secondary btn-sm">
           <ArrowRight className="h-4 w-4" />
-          العودة للقائمة
+          
+          {t('العودة للقائمة')}
         </Link>
       </div>
 
@@ -233,12 +237,14 @@ export function IssueClearanceInvoicePage() {
         </div>
       ) : !draft || !preview ? (
         <div className="card space-y-3 p-6">
-          <p className="font-medium text-slate-800">هذه الشحنة غير جاهزة لإصدار فاتورة تخليص</p>
+          <p className="font-medium text-slate-800">{t('هذه الشحنة غير جاهزة لإصدار فاتورة تخليص')}</p>
           <p className="text-sm text-slate-500">
-            قد تكون الفاتورة صادرة مسبقاً، أو لا توجد بنود قابلة للفوترة.
+            
+            {t('قد تكون الفاتورة صادرة مسبقاً، أو لا توجد بنود قابلة للفوترة.')}
           </p>
           <Link to="/finance/invoicing" className="btn-secondary btn-sm w-fit">
-            العودة
+            
+            {t('العودة')}
           </Link>
         </div>
       ) : (
@@ -246,7 +252,7 @@ export function IssueClearanceInvoicePage() {
           <div className="card space-y-5 p-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
-                <p className="text-xs text-slate-500">فاتورة تخليص — مسودة</p>
+                <p className="text-xs text-slate-500">{t('فاتورة تخليص — مسودة')}</p>
                 <p className="mt-1 text-lg font-bold text-slate-900">
                   {formatFinancePartyName(preview.client)}
                 </p>
@@ -269,7 +275,7 @@ export function IssueClearanceInvoicePage() {
             <div className="space-y-2 rounded-lg border border-navy-100 bg-navy-50/40 p-3">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="min-w-[200px] flex-1">
-                  <Label htmlFor="clearance-service-amount">مبلغ رسوم التخليص (خدمة)</Label>
+                  <Label htmlFor="clearance-service-amount">{t('مبلغ رسوم التخليص (خدمة)')}</Label>
                   <input
                     id="clearance-service-amount"
                     type="number"
@@ -283,60 +289,63 @@ export function IssueClearanceInvoicePage() {
                   />
                 </div>
                 <div className="text-sm text-slate-600">
-                  المصدر:{' '}
+                  
+                  {t('المصدر:')}{' '}
                   <span className="font-medium">
                     {clearancePricingSourceLabel(preview.pricing?.resolved_source)}
                   </span>
                   {amountChanged ? (
-                    <span className="mr-2 text-xs text-amber-700">· معدَّل يدوياً</span>
+                    <span className="me-2 text-xs text-amber-700">{t('· معدَّل يدوياً')}</span>
                   ) : null}
                 </div>
               </div>
               {draft.needs_clearance_service_amount ? (
-                <p className="text-xs text-amber-700">مطلوب إدخال مبلغ الخدمة لإكمال الإصدار</p>
+                <p className="text-xs text-amber-700">{t('مطلوب إدخال مبلغ الخدمة لإكمال الإصدار')}</p>
               ) : (
                 <p className="text-xs text-slate-500">
-                  تغيير المبلغ يحدّث بنود الخدمة والضريبة والإجمالي في المعاينة أدناه
+                  
+                  {t('تغيير المبلغ يحدّث بنود الخدمة والضريبة والإجمالي في المعاينة أدناه')}
                 </p>
               )}
             </div>
 
-            <LineRows title="بنود الخدمة" lines={serviceLines} currency={currency} />
-            <LineRows title="بنود مستردة" lines={reimbursementLines} currency={currency} />
+            <LineRows title={t('بنود الخدمة')} lines={serviceLines} currency={currency} />
+            <LineRows title={t('بنود مستردة')} lines={reimbursementLines} currency={currency} />
 
             <div className="ml-auto w-full max-w-xs space-y-1.5 border-t border-slate-100 pt-3 text-sm">
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">خدمات</span>
+                <span className="text-slate-500">{t('خدمات')}</span>
                 <span dir="ltr">{formatInvoiceMoney(preview.subtotal_service, currency)}</span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">مستردات</span>
+                <span className="text-slate-500">{t('مستردات')}</span>
                 <span dir="ltr">
                   {formatInvoiceMoney(preview.subtotal_reimbursement, currency)}
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">قبل الضريبة</span>
+                <span className="text-slate-500">{t('قبل الضريبة')}</span>
                 <span dir="ltr">{formatInvoiceMoney(preview.subtotal, currency)}</span>
               </div>
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500">
-                  الضريبة{preview.tax_rate ? ` (${preview.tax_rate}%)` : ''}
+                  
+                  {t('الضريبة')}{preview.tax_rate ? ` (${preview.tax_rate}%)` : ''}
                 </span>
                 <span dir="ltr">{formatInvoiceMoney(preview.tax_amount, currency)}</span>
               </div>
               <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 text-base font-bold">
-                <span>الإجمالي</span>
+                <span>{t('الإجمالي')}</span>
                 <span dir="ltr">{formatInvoiceMoney(preview.total, currency)}</span>
               </div>
             </div>
           </div>
 
           <div className="card space-y-4 p-6">
-            <h2 className="font-semibold text-slate-800">خيارات الإصدار</h2>
+            <h2 className="font-semibold text-slate-800">{t('خيارات الإصدار')}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="clearance-issue-date">تاريخ الإصدار</Label>
+                <Label htmlFor="clearance-issue-date">{t('تاريخ الإصدار')}</Label>
                 <input
                   id="clearance-issue-date"
                   type="date"
@@ -346,7 +355,7 @@ export function IssueClearanceInvoicePage() {
                 />
               </div>
               <div>
-                <Label htmlFor="clearance-due-date">تاريخ الاستحقاق</Label>
+                <Label htmlFor="clearance-due-date">{t('تاريخ الاستحقاق')}</Label>
                 <input
                   id="clearance-due-date"
                   type="date"
@@ -363,7 +372,8 @@ export function IssueClearanceInvoicePage() {
                 checked={applyAdvances}
                 onChange={(e) => setApplyAdvances(e.target.checked)}
               />
-              تطبيق الدفعات المقدمة المتاحة
+              
+              {t('تطبيق الدفعات المقدمة المتاحة')}
             </label>
 
             {canPrint ? (
@@ -373,18 +383,19 @@ export function IssueClearanceInvoicePage() {
                   checked={printAfter}
                   onChange={(e) => setPrintAfter(e.target.checked)}
                 />
-                فتح PDF بعد الإصدار (بدون تصدير — تبقى في قائمة الطباعة)
+                
+                {t('فتح PDF بعد الإصدار (بدون تصدير — تبقى في قائمة الطباعة)')}
               </label>
             ) : null}
 
             <div>
-              <Label htmlFor="clearance-notes">ملاحظات</Label>
+              <Label htmlFor="clearance-notes">{t('ملاحظات')}</Label>
               <textarea
                 id="clearance-notes"
                 className="input mt-1 min-h-[80px] w-full"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="اختياري"
+                placeholder={t('اختياري')}
               />
             </div>
 
@@ -395,7 +406,8 @@ export function IssueClearanceInvoicePage() {
                 disabled={busy || !canStore}
                 onClick={openConfirm}
               >
-                متابعة للإصدار
+                
+                {t('متابعة للإصدار')}
               </Button>
               <Button
                 type="button"
@@ -403,7 +415,8 @@ export function IssueClearanceInvoicePage() {
                 disabled={busy}
                 onClick={() => navigate('/finance/invoicing')}
               >
-                إلغاء
+                
+                {t('إلغاء')}
               </Button>
             </div>
           </div>
@@ -411,30 +424,30 @@ export function IssueClearanceInvoicePage() {
       )}
 
       <Dialog open={confirmOpen} onOpenChange={(open) => !busy && setConfirmOpen(open)}>
-        <DialogContent className="max-w-md" dir="rtl">
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>تأكيد إصدار فاتورة التخليص؟</DialogTitle>
+            <DialogTitle>{t('تأكيد إصدار فاتورة التخليص؟')}</DialogTitle>
             <DialogDescription>
-              هذا إجراء مالي. بنود الفاتورة والضريبة يحددها النظام عند الإصدار، وليست محسوبة من
-              الواجهة.
+              
+              {t('هذا إجراء مالي. بنود الفاتورة والضريبة يحددها النظام عند الإصدار، وليست محسوبة من الواجهة.')}
             </DialogDescription>
           </DialogHeader>
           {preview ? (
             <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm">
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">الشحنة</span>
+                <span className="text-slate-500">{t('الشحنة')}</span>
                 <span className="font-medium" dir="ltr">
                   {preview.transaction_number?.trim() || preview.shipment_id}
                 </span>
               </div>
               <div className="mt-1 flex justify-between gap-3">
-                <span className="text-slate-500">رسوم الخدمة</span>
+                <span className="text-slate-500">{t('رسوم الخدمة')}</span>
                 <span className="font-medium" dir="ltr">
                   {formatInvoiceMoney(preview.subtotal_service, currency)}
                 </span>
               </div>
               <div className="mt-1 flex justify-between gap-3">
-                <span className="text-slate-500">الإجمالي المتوقع</span>
+                <span className="text-slate-500">{t('الإجمالي المتوقع')}</span>
                 <span className="font-semibold" dir="ltr">
                   {formatInvoiceMoney(preview.total, currency)}
                 </span>
@@ -448,11 +461,13 @@ export function IssueClearanceInvoicePage() {
               disabled={busy}
               onClick={() => setConfirmOpen(false)}
             >
-              رجوع
+              
+              {t('رجوع')}
             </Button>
             <Button type="button" className="btn-primary" disabled={busy} onClick={issue}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              تأكيد الإصدار
+              
+              {t('تأكيد الإصدار')}
             </Button>
           </DialogFooter>
         </DialogContent>

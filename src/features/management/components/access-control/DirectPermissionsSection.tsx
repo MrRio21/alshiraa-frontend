@@ -5,6 +5,7 @@ import {
   getPermissionResourceLabel,
   getPermissionSlugParts,
 } from '../../utils/accessControlLabels'
+import { t } from '@/i18n/t'
 
 interface DirectPermissionsSectionProps {
   analysis: AccessDirectAnalysis[]
@@ -14,7 +15,7 @@ interface DirectPermissionsSectionProps {
 export function DirectPermissionsSection({ analysis, groups }: DirectPermissionsSectionProps) {
   if (!analysis.length) {
     return (
-      <p className="text-sm text-slate-500">لا توجد صلاحيات مباشرة لهذا المستخدم</p>
+      <p className="text-sm text-slate-500">{t('لا توجد صلاحيات مباشرة لهذا المستخدم')}</p>
     )
   }
 
@@ -42,20 +43,23 @@ export function DirectPermissionsSection({ analysis, groups }: DirectPermissions
               </div>
               {item.redundant && (
                 <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
-                  زائدة عن الحاجة
+                  
+                  {t('زائدة عن الحاجة')}
                 </span>
               )}
             </div>
             <p className="mt-2 text-xs text-slate-500">
-              المصدر: {formatPermissionSources(grouped?.sources ?? [{ type: 'direct' }])}
+              
+              {t('المصدر:')} {formatPermissionSources(grouped?.sources ?? [{ type: 'direct' }])}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              المجموعة: {getPermissionResourceLabel(grouped?.resource ?? resource, grouped ? undefined : null)}
+              
+              {t('المجموعة:')} {getPermissionResourceLabel(grouped?.resource ?? resource, grouped ? undefined : null)}
             </p>
             <p className="mt-2 text-sm text-slate-600">
               {item.redundant
-                ? 'هذه الصلاحية مضافة مباشرة لكنها موجودة بالفعل من خلال الدور'
-                : 'هذه الصلاحية أضيفت مباشرة ولا تأتي من أي دور'}
+                ? t('هذه الصلاحية مضافة مباشرة لكنها موجودة بالفعل من خلال الدور')
+                : t('هذه الصلاحية أضيفت مباشرة ولا تأتي من أي دور')}
             </p>
           </article>
         )

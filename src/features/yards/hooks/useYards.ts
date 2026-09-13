@@ -4,6 +4,7 @@ import { yardService } from '../api/yardService'
 import { yardKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CreateYardInput, UpdateYardInput, YardListParams } from '../types/yard.type'
+import { t } from '@/i18n/t'
 
 export function useYards(params?: YardListParams) {
   return useQuery({
@@ -28,15 +29,15 @@ export function useCreateYard() {
     onSuccess: (newYard) => {
       queryClient.invalidateQueries({ queryKey: yardKeys.lists() })
       queryClient.setQueryData(yardKeys.detail(newYard.id), newYard)
-      toast.success('تم إضافة الساحة بنجاح')
+      toast.success(t('تم إضافة الساحة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'حدث خطأ أثناء حفظ الساحة'))
+      toast.error(getErrorMessage(error, t('حدث خطأ أثناء حفظ الساحة')))
     },
   })
 }
@@ -49,15 +50,15 @@ export function useUpdateYard() {
     onSuccess: (yard) => {
       queryClient.invalidateQueries({ queryKey: yardKeys.lists() })
       queryClient.setQueryData(yardKeys.detail(yard.id), yard)
-      toast.success('تم تحديث الساحة بنجاح')
+      toast.success(t('تم تحديث الساحة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث الساحة'))
+      toast.error(getErrorMessage(error, t('فشل تحديث الساحة')))
     },
   })
 }
@@ -68,10 +69,10 @@ export function useDeleteYard() {
     mutationFn: (id: number) => yardService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: yardKeys.lists() })
-      toast.success('تم حذف الساحة بنجاح')
+      toast.success(t('تم حذف الساحة بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف الساحة'))
+      toast.error(getErrorMessage(error, t('فشل حذف الساحة')))
     },
   })
 }

@@ -15,6 +15,8 @@ import {
   useUploadShipmentDocument,
 } from '../../hooks/useClearanceWorkflow'
 import { SHIPMENT_DOCUMENT_MAX_BYTES } from '../../utils/clearanceWorkflowLabels'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface ShipmentDocumentsTabProps {
   shipmentId: number
@@ -46,11 +48,11 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
   const handleUpload = () => {
     setLocalError(null)
     if (!documentTypeId || !file) {
-      setLocalError('اختر نوع المستند والملف')
+      setLocalError(t('اختر نوع المستند والملف'))
       return
     }
     if (file.size > SHIPMENT_DOCUMENT_MAX_BYTES) {
-      setLocalError('حجم الملف يتجاوز 20 ميجابايت')
+      setLocalError(t('حجم الملف يتجاوز 20 ميجابايت'))
       return
     }
     upload(
@@ -69,7 +71,7 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
   const handleReplace = (doc: (typeof documents)[number], file: File | undefined) => {
     if (!file) return
     if (file.size > SHIPMENT_DOCUMENT_MAX_BYTES) {
-      setLocalError('حجم الملف يتجاوز 20 ميجابايت')
+      setLocalError(t('حجم الملف يتجاوز 20 ميجابايت'))
       return
     }
     setLocalError(null)
@@ -91,14 +93,15 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-slate-800">مستندات الشحنة</h2>
-          <p className="text-sm text-slate-500">اختيارية — لا يُشترط وجود مستند</p>
+          <h2 className="font-semibold text-slate-800">{t('مستندات الشحنة')}</h2>
+          <p className="text-sm text-slate-500">{t('اختيارية — لا يُشترط وجود مستند')}</p>
         </div>
         {!readOnly && (
         <Can permission="documents.store">
           <Button type="button" className="btn-primary w-full sm:w-auto" onClick={() => setOpen(true)}>
             <Upload className="w-4 h-4" />
-            رفع
+            
+            {t('رفع')}
           </Button>
         </Can>
         )}
@@ -107,22 +110,22 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">النوع</th>
-                <th className="table-header-cell">الملف</th>
-                <th className="table-header-cell">الحجم</th>
-                <th className="table-header-cell">ظاهر للعميل</th>
-                <th className="table-header-cell">التاريخ</th>
-                <th className="table-header-cell w-28">إجراءات</th>
+                <th className="table-header-cell">{t('النوع')}</th>
+                <th className="table-header-cell">{t('الملف')}</th>
+                <th className="table-header-cell">{t('الحجم')}</th>
+                <th className="table-header-cell">{t('ظاهر للعميل')}</th>
+                <th className="table-header-cell">{t('التاريخ')}</th>
+                <th className="table-header-cell w-28">{t('إجراءات')}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <TableSkeleton rows={3} cols={6} />
               ) : documents.length === 0 ? (
-                <EmptyState title="لا مستندات" description="المستندات اختيارية لهذه الشحنة" />
+                <EmptyState title={t('لا مستندات')} description={t('المستندات اختيارية لهذه الشحنة')} />
               ) : (
                 documents.map((doc) => (
                   <tr key={doc.id} className="table-row">
@@ -135,7 +138,7 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
                       {!readOnly && <Can
                         permission="documents.update"
                         fallback={
-                          <span>{doc.is_client_visible ? 'نعم' : 'لا'}</span>
+                          <span>{doc.is_client_visible ? t('نعم') : t('لا')}</span>
                         }
                       >
                         <input
@@ -149,11 +152,11 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
                           }
                         />
                       </Can>}
-                      {readOnly && <span>{doc.is_client_visible ? 'نعم' : 'لا'}</span>}
+                      {readOnly && <span>{doc.is_client_visible ? t('نعم') : t('لا')}</span>}
                     </td>
                     <td className="table-cell text-sm">
                       {doc.created_at
-                        ? new Date(doc.created_at).toLocaleDateString('ar-SA')
+                        ? new Date(doc.created_at).toLocaleDateString(getDateLocale())
                         : '—'}
                     </td>
                     <td className="table-cell">
@@ -171,7 +174,7 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
                           )}
                         </Can>
                         {!readOnly && <Can permission="documents.store">
-                          <label className="btn btn-ghost btn-sm cursor-pointer" title="استبدال الملف">
+                          <label className="btn btn-ghost btn-sm cursor-pointer" title={t('استبدال الملف')}>
                             {replacing && replacingId === doc.id ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
                             ) : (
@@ -211,13 +214,13 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
       {open && !readOnly && (
         <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
           <div className="card max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto p-4 sm:p-6">
-            <h3 className="font-semibold">رفع مستند</h3>
+            <h3 className="font-semibold">{t('رفع مستند')}</h3>
             <div>
-              <Label>نوع المستند</Label>
+              <Label>{t('نوع المستند')}</Label>
               <DocumentTypeSelect value={documentTypeId} onChange={setDocumentTypeId} />
             </div>
             <div>
-              <Label>الملف</Label>
+              <Label>{t('الملف')}</Label>
               <input
                 type="file"
                 className="input mt-1 w-full max-w-full"
@@ -230,15 +233,17 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
                 checked={isClientVisible}
                 onChange={(e) => setIsClientVisible(e.target.checked)}
               />
-              ظاهر للعميل
+              
+              {t('ظاهر للعميل')}
             </label>
             {localError && <p className="text-sm text-red-500">{localError}</p>}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setOpen(false)}>
-                إلغاء
+                
+                {t('إلغاء')}
               </Button>
               <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isPending} onClick={handleUpload}>
-                {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'رفع'}
+                {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : t('رفع')}
               </Button>
             </div>
           </div>

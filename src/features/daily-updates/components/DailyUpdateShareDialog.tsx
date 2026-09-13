@@ -15,6 +15,7 @@ import {
   type DailyUpdateShareFormData,
 } from '../schemas/dailyUpdate.schema'
 import type { DailyUpdateDashboardItem } from '../types/dailyUpdate.type'
+import { t } from '@/i18n/t'
 
 interface DailyUpdateShareDialogProps {
   open: boolean
@@ -63,7 +64,7 @@ export function DailyUpdateShareDialog({
   })
 
   const title =
-    channel === 'whatsapp' ? 'مشاركة عبر واتساب' : 'مشاركة عبر البريد الإلكتروني'
+    channel === 'whatsapp' ? t('مشاركة عبر واتساب') : t('مشاركة عبر البريد الإلكتروني')
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -75,7 +76,7 @@ export function DailyUpdateShareDialog({
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
-              {channel === 'whatsapp' ? 'رقم الجوال' : 'البريد الإلكتروني'}
+              {channel === 'whatsapp' ? t('رقم الجوال') : t('البريد الإلكتروني')}
             </label>
             <input
               className="input w-full"
@@ -88,16 +89,17 @@ export function DailyUpdateShareDialog({
               <p className="mt-1 text-sm text-red-500">{errors.recipient.message}</p>
             )}
             <p className="mt-1 text-xs text-slate-400">
-              اختياري — يُستخدم بريد/جوال العميل إن تُرك فارغًا
+              
+              {t('اختياري — يُستخدم بريد/جوال العميل إن تُرك فارغًا')}
             </p>
           </div>
 
           {channel === 'email' && (
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">الموضوع</label>
+              <label className="mb-1 block text-sm font-medium text-slate-700">{t('الموضوع')}</label>
               <input
                 className="input w-full"
-                placeholder="تحديث يومي للشحنة"
+                placeholder={t('تحديث يومي للشحنة')}
                 {...register('subject')}
               />
             </div>
@@ -105,24 +107,27 @@ export function DailyUpdateShareDialog({
 
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
-              رسالة إضافية
+              
+              {t('رسالة إضافية')}
             </label>
             <textarea
               className="input min-h-[80px] w-full"
-              placeholder="نص اختياري يُضاف للرسالة..."
+              placeholder={t('نص اختياري يُضاف للرسالة...')}
               {...register('additional_message')}
             />
           </div>
 
           {channel === 'whatsapp' && (
             <p className="text-xs text-slate-500">
-              سيتم فتح واتساب مع رسالة جاهزة — لا تُرسل الرسالة تلقائيًا.
+              
+              {t('سيتم فتح واتساب مع رسالة جاهزة — لا تُرسل الرسالة تلقائيًا.')}
             </p>
           )}
 
           <DialogFooter className="gap-2">
             <button type="button" className="btn-secondary" onClick={onClose}>
-              إلغاء
+              
+              {t('إلغاء')}
             </button>
             <button
               type="submit"
@@ -130,9 +135,9 @@ export function DailyUpdateShareDialog({
               disabled={shareMutation.isPending}
             >
               {shareMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="me-2 h-4 w-4 animate-spin" />
               )}
-              {channel === 'whatsapp' ? 'تجهيز واتساب' : 'إرسال البريد'}
+              {channel === 'whatsapp' ? t('تجهيز واتساب') : t('إرسال البريد')}
             </button>
           </DialogFooter>
         </form>

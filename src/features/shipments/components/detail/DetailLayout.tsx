@@ -130,7 +130,7 @@ export function DetailCollapse({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 bg-slate-50/70 px-4 py-3 text-right transition-colors hover:bg-slate-50"
+        className="flex w-full items-center justify-between gap-3 bg-slate-50/70 px-4 py-3 text-start transition-colors hover:bg-slate-50"
         aria-expanded={open}
       >
         <div className="min-w-0">

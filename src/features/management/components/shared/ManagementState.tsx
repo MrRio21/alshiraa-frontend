@@ -1,8 +1,9 @@
 import { AlertCircle, CheckCircle2, Inbox, RefreshCw } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 export function ManagementSkeleton({ rows = 4, className = '' }: { rows?: number; className?: string }) {
   return (
-    <div className={`space-y-3 ${className}`} aria-busy="true" aria-label="جارٍ التحميل">
+    <div className={`space-y-3 ${className}`} aria-busy="true" aria-label={t('جارٍ التحميل')}>
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
@@ -15,7 +16,7 @@ export function ManagementSkeleton({ rows = 4, className = '' }: { rows?: number
 }
 
 export function ManagementErrorState({
-  message = 'تعذر تحميل بيانات الإدارة',
+  message = t('تعذر تحميل بيانات الإدارة'),
   onRetry,
 }: {
   message?: string
@@ -28,7 +29,8 @@ export function ManagementErrorState({
       {onRetry && (
         <button type="button" className="btn-secondary btn-sm" onClick={onRetry}>
           <RefreshCw className="h-3.5 w-3.5" />
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </button>
       )}
     </div>

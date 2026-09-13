@@ -12,6 +12,7 @@ import type {
   ShipmentListParams,
   UpdateShipmentInput,
 } from '../types/shipment.type'
+import { t } from '@/i18n/t'
 
 export function invalidateShipmentLists(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: shipmentKeys.lists() })
@@ -55,15 +56,15 @@ export function useCreateShipment() {
     mutationFn: (data: CreateShipmentInput) => shipmentService.create(data),
     onSuccess: () => {
       invalidateShipmentLists(queryClient)
-      toast.success('تم إنشاء الشحنة بنجاح')
+      toast.success(t('تم إنشاء الشحنة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إنشاء الشحنة'))
+      toast.error(getErrorMessage(error, t('فشل إنشاء الشحنة')))
     },
   })
 }
@@ -76,15 +77,15 @@ export function useUpdateShipment() {
     onSuccess: (shipment) => {
       invalidateShipmentLists(queryClient)
       queryClient.setQueryData(shipmentKeys.detail(shipment.id), shipment)
-      toast.success('تم تحديث الشحنة بنجاح')
+      toast.success(t('تم تحديث الشحنة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث الشحنة'))
+      toast.error(getErrorMessage(error, t('فشل تحديث الشحنة')))
     },
   })
 }
@@ -95,10 +96,10 @@ export function useDeleteShipment() {
     mutationFn: (id: number) => shipmentService.remove(id),
     onSuccess: () => {
       invalidateShipmentLists(queryClient)
-      toast.success('تم حذف الشحنة بنجاح')
+      toast.success(t('تم حذف الشحنة بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف الشحنة'))
+      toast.error(getErrorMessage(error, t('فشل حذف الشحنة')))
     },
   })
 }

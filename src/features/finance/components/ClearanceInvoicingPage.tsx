@@ -37,6 +37,7 @@ import type {
   ClientInvoiceStatus,
   UnexportedClearanceInvoiceParams,
 } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 type Tab = 'ready' | 'unexported'
 type StatusFilter = '' | ClientInvoiceStatus
@@ -131,10 +132,10 @@ export function ClearanceInvoicingPage() {
       toast.success(
         invoice.invoice_number
           ? `تم تصدير وطباعة الفاتورة ${invoice.invoice_number}`
-          : 'تم تصدير وطباعة الفاتورة'
+          : t('تم تصدير وطباعة الفاتورة')
       )
     } catch (err) {
-      toast.error(authorizedDownloadError(err, 'تعذر طباعة فاتورة التخليص'))
+      toast.error(authorizedDownloadError(err, t('تعذر طباعة فاتورة التخليص')))
     } finally {
       setPrintingId(null)
     }
@@ -144,8 +145,8 @@ export function ClearanceInvoicingPage() {
     return (
       <FinanceQueryError
         error={activeQuery.error}
-        forbiddenMessage="ليس لديك صلاحية لعرض فوترة التخليص"
-        errorMessage="حدث خطأ في تحميل بيانات فوترة التخليص"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض فوترة التخليص')}
+        errorMessage={t('حدث خطأ في تحميل بيانات فوترة التخليص')}
         onRetry={() => activeQuery.refetch()}
       />
     )
@@ -158,9 +159,10 @@ export function ClearanceInvoicingPage() {
           <FileText className="h-5 w-5 text-navy-700" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">فوترة التخليص</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('فوترة التخليص')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            إصدار فاتورة التخليص ثم طباعة PDF واحد لكل فاتورة وتصديرها
+            
+            {t('إصدار فاتورة التخليص ثم طباعة PDF واحد لكل فاتورة وتصديرها')}
           </p>
         </div>
       </div>
@@ -171,25 +173,27 @@ export function ClearanceInvoicingPage() {
           className={tab === 'ready' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
           onClick={() => switchTab('ready')}
         >
-          جاهز للإصدار
+          
+          {t('جاهز للإصدار')}
         </button>
         <button
           type="button"
           className={tab === 'unexported' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}
           onClick={() => switchTab('unexported')}
         >
-          بانتظار الطباعة
+          
+          {t('بانتظار الطباعة')}
         </button>
       </div>
 
       <div className="card space-y-3 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs text-slate-500">رقم المعاملة</label>
+            <label className="mb-1 block text-xs text-slate-500">{t('رقم المعاملة')}</label>
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
-                className="input w-full pr-9"
+                className="input w-full pe-9"
                 dir="ltr"
                 placeholder="TXN-..."
                 value={transactionNumber}
@@ -201,19 +205,19 @@ export function ClearanceInvoicingPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-500">العميل</label>
+            <label className="mb-1 block text-xs text-slate-500">{t('العميل')}</label>
             <ClientSelect
               value={clientId}
               onChange={(id) => {
                 setClientId(id)
                 setPage(1)
               }}
-              emptyLabel="كل العملاء"
+              emptyLabel={t('كل العملاء')}
             />
           </div>
           {tab === 'unexported' ? (
             <div>
-              <label className="mb-1 block text-xs text-slate-500">الحالة</label>
+              <label className="mb-1 block text-xs text-slate-500">{t('الحالة')}</label>
               <select
                 className="input w-full"
                 value={status}
@@ -224,7 +228,7 @@ export function ClearanceInvoicingPage() {
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value || 'all'} value={opt.value}>
-                    {opt.label}
+                    {t(opt.label)}
                   </option>
                 ))}
               </select>
@@ -234,7 +238,8 @@ export function ClearanceInvoicingPage() {
         {hasFilters ? (
           <button type="button" className="btn-secondary btn-sm" onClick={resetFilters}>
             <X className="h-4 w-4" />
-            إعادة ضبط الفلاتر
+            
+            {t('إعادة ضبط الفلاتر')}
           </button>
         ) : null}
       </div>
@@ -242,16 +247,16 @@ export function ClearanceInvoicingPage() {
       {tab === 'ready' ? (
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'xl', 5: 'xl' })}`} dir="rtl">
+            <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'xl', 5: 'xl' })}`}>
               <thead>
                 <tr className="table-header">
-                  <th className="table-cell">رقم المعاملة</th>
-                  <th className="table-cell">العميل</th>
-                  <th className="table-cell">رسوم الخدمة</th>
-                  <th className="table-cell">مستردات</th>
-                  <th className="table-cell">ضريبة</th>
-                  <th className="table-cell">الإجمالي المتوقع</th>
-                  <th className="table-cell">الإجراء</th>
+                  <th className="table-cell">{t('رقم المعاملة')}</th>
+                  <th className="table-cell">{t('العميل')}</th>
+                  <th className="table-cell">{t('رسوم الخدمة')}</th>
+                  <th className="table-cell">{t('مستردات')}</th>
+                  <th className="table-cell">{t('ضريبة')}</th>
+                  <th className="table-cell">{t('الإجمالي المتوقع')}</th>
+                  <th className="table-cell">{t('الإجراء')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -261,13 +266,13 @@ export function ClearanceInvoicingPage() {
                   <EmptyState
                     title={
                       hasFilters
-                        ? 'لا توجد شحنات تطابق عوامل التصفية'
-                        : 'لا توجد شحنات جاهزة لإصدار فاتورة التخليص'
+                        ? t('لا توجد شحنات تطابق عوامل التصفية')
+                        : t('لا توجد شحنات جاهزة لإصدار فاتورة التخليص')
                     }
                     description={
                       hasFilters
-                        ? 'جرّب تعديل البحث'
-                        : 'تظهر الشحنات هنا عندما تكون هناك بنود قابلة للفوترة ولم تُصدر فاتورة تخليص بعد'
+                        ? t('جرّب تعديل البحث')
+                        : t('تظهر الشحنات هنا عندما تكون هناك بنود قابلة للفوترة ولم تُصدر فاتورة تخليص بعد')
                     }
                     icon={FileText}
                     colSpan={7}
@@ -296,7 +301,7 @@ export function ClearanceInvoicingPage() {
                             {serviceCount > 0 ? ` · ${serviceCount} بند` : null}
                           </div>
                           {row.needs_clearance_service_amount ? (
-                            <div className="mt-0.5 text-xs text-amber-700">يحتاج إدخال مبلغ الخدمة</div>
+                            <div className="mt-0.5 text-xs text-amber-700">{t('يحتاج إدخال مبلغ الخدمة')}</div>
                           ) : null}
                         </td>
                         <td className="table-cell">
@@ -304,7 +309,7 @@ export function ClearanceInvoicingPage() {
                             {formatInvoiceMoney(row.subtotal_reimbursement, row.currency_code)}
                           </div>
                           {reimbCount > 0 ? (
-                            <div className="mt-0.5 text-xs text-slate-500">{reimbCount} بند</div>
+                            <div className="mt-0.5 text-xs text-slate-500">{reimbCount}  {t('بند')}</div>
                           ) : null}
                         </td>
                         <td className="table-cell text-sm">
@@ -323,7 +328,8 @@ export function ClearanceInvoicingPage() {
                                 navigate(`/finance/clearance-invoices/issue/${row.shipment_id}`)
                               }
                             >
-                              معاينة وإصدار
+                              
+                              {t('معاينة وإصدار')}
                             </button>
                           </Can>
                         </td>
@@ -338,17 +344,17 @@ export function ClearanceInvoicingPage() {
       ) : (
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 7: 'xl' })}`} dir="rtl">
+            <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 7: 'xl' })}`}>
               <thead>
                 <tr className="table-header">
-                  <th className="table-cell">رقم الفاتورة</th>
-                  <th className="table-cell">رقم المعاملة</th>
-                  <th className="table-cell">العميل</th>
-                  <th className="table-cell">تاريخ الإصدار</th>
-                  <th className="table-cell">الإجمالي</th>
-                  <th className="table-cell">الحالة</th>
-                  <th className="table-cell">البنود</th>
-                  <th className="table-cell">الإجراء</th>
+                  <th className="table-cell">{t('رقم الفاتورة')}</th>
+                  <th className="table-cell">{t('رقم المعاملة')}</th>
+                  <th className="table-cell">{t('العميل')}</th>
+                  <th className="table-cell">{t('تاريخ الإصدار')}</th>
+                  <th className="table-cell">{t('الإجمالي')}</th>
+                  <th className="table-cell">{t('الحالة')}</th>
+                  <th className="table-cell">{t('البنود')}</th>
+                  <th className="table-cell">{t('الإجراء')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -358,13 +364,13 @@ export function ClearanceInvoicingPage() {
                   <EmptyState
                     title={
                       hasFilters
-                        ? 'لا توجد فواتير تطابق عوامل التصفية'
-                        : 'لا توجد فواتير تخليص بانتظار الطباعة'
+                        ? t('لا توجد فواتير تطابق عوامل التصفية')
+                        : t('لا توجد فواتير تخليص بانتظار الطباعة')
                     }
                     description={
                       hasFilters
-                        ? 'جرّب تعديل البحث'
-                        : 'بعد الإصدار تظهر الفاتورة هنا حتى تتم طباعتها وتصديرها'
+                        ? t('جرّب تعديل البحث')
+                        : t('بعد الإصدار تظهر الفاتورة هنا حتى تتم طباعتها وتصديرها')
                     }
                     icon={FileText}
                     colSpan={8}
@@ -412,7 +418,8 @@ export function ClearanceInvoicingPage() {
                               ) : (
                                 <Printer className="h-4 w-4" />
                               )}
-                              طباعة وتصدير
+                              
+                              {t('طباعة وتصدير')}
                             </button>
                           </Can>
                         </td>

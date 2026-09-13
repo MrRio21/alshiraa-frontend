@@ -5,6 +5,8 @@ import { isSystemRole } from '../types/role.types'
 import { groupPermissionsByResource, getPermissionAction, getPermissionActionLabel } from '@/features/permissions/utils/permissionGrouping'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export function RoleDetailPage() {
   const navigate = useNavigate()
@@ -32,7 +34,7 @@ export function RoleDetailPage() {
   }
 
   if (!role) {
-    return <div className="p-8 text-center text-slate-500">الدور غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('الدور غير موجود')}</div>
   }
 
   const groups = groupPermissionsByResource(role.permissions)
@@ -43,16 +45,18 @@ export function RoleDetailPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/roles" className="hover:text-navy-700 transition-colors">
-              الأدوار والصلاحيات
+              
+              {t('الأدوار والصلاحيات')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تفاصيل الدور</span>
+            <span>{t('تفاصيل الدور')}</span>
           </div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-800">{role.name}</h1>
             {isSystemRole(role.name) && (
               <span className="text-xs bg-navy-700/10 text-navy-700 px-2 py-0.5 rounded font-medium">
-                دور نظام
+                
+                {t('دور نظام')}
               </span>
             )}
           </div>
@@ -60,24 +64,26 @@ export function RoleDetailPage() {
         </div>
         <div className="flex items-center gap-2">
           <Link to="/roles">
-            <Button variant="outline">العودة للقائمة</Button>
+            <Button variant="outline">{t('العودة للقائمة')}</Button>
           </Link>
           <Can permission="roles.update">
             <Link to={`/roles/${role.id}/edit`}>
               <Button>
-                <Pencil className="h-4 w-4 ml-2" />
-                تعديل
+                <Pencil className="h-4 w-4 ms-2" />
+                
+                {t('تعديل')}
               </Button>
             </Link>
           </Can>
           <Can permission="roles.destroy">
             <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
               {isDeleting ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                <Loader2 className="h-4 w-4 animate-spin ms-2" />
               ) : (
-                <Trash2 className="h-4 w-4 ml-2" />
+                <Trash2 className="h-4 w-4 ms-2" />
               )}
-              حذف
+              
+              {t('حذف')}
             </Button>
           </Can>
         </div>
@@ -87,12 +93,13 @@ export function RoleDetailPage() {
         <div className="flex items-center gap-2 mb-4 text-navy-700">
           <ShieldCheck className="h-5 w-5" />
           <h2 className="font-semibold text-slate-800">
-            الصلاحيات ({role.permissions.length})
+            
+            {t('الصلاحيات (')}{role.permissions.length})
           </h2>
         </div>
 
         {groups.length === 0 ? (
-          <p className="text-sm text-slate-400 py-6 text-center">لا توجد صلاحيات مرتبطة بهذا الدور</p>
+          <p className="text-sm text-slate-400 py-6 text-center">{t('لا توجد صلاحيات مرتبطة بهذا الدور')}</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {groups.map((group) => (
@@ -120,9 +127,9 @@ export function RoleDetailPage() {
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />
-        <span>تم الإنشاء: {new Date(role.created_at).toLocaleDateString('ar-SA')}</span>
+        <span>{t('تم الإنشاء:')} {new Date(role.created_at).toLocaleDateString(getDateLocale())}</span>
         <span>•</span>
-        <span>آخر تحديث: {new Date(role.updated_at).toLocaleDateString('ar-SA')}</span>
+        <span>{t('آخر تحديث:')} {new Date(role.updated_at).toLocaleDateString(getDateLocale())}</span>
       </div>
     </div>
   )

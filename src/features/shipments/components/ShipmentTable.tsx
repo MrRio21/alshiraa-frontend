@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { columnMetaClass } from '@/components/shared/listTableVisibility'
 import { cn } from '@/lib/utils'
 import { Ship } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 interface ShipmentTableProps {
   data: Shipment[]
@@ -59,7 +60,7 @@ export function ShipmentTable({
   return (
     <div className="table-container overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="table-sticky-actions w-full text-right" dir="rtl">
+        <table className="table-sticky-actions w-full text-start">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50/80">
@@ -82,10 +83,10 @@ export function ShipmentTable({
               <TableSkeleton rows={8} cols={columns.length - 1} />
             ) : table.getRowModel().rows.length === 0 ? (
               <EmptyState
-                title="لا توجد شحنات"
-                description="ابدأ بإضافة شحنة جديدة لتتبع عمليات التخليص"
+                title={t('لا توجد شحنات')}
+                description={t('ابدأ بإضافة شحنة جديدة لتتبع عمليات التخليص')}
                 icon={Ship}
-                action={onAdd ? { label: 'إضافة شحنة', onClick: onAdd } : undefined}
+                action={onAdd ? { label: t('إضافة شحنة'), onClick: onAdd } : undefined}
                 colSpan={columns.length}
               />
             ) : (

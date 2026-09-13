@@ -14,6 +14,7 @@ import { useTransportOrderContainerProgress } from '../../hooks/useTransportOrde
 import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
 import { tripContainerLabel } from '../../utils/transportTrip.helpers'
 import type { ShipmentContainer } from '@/features/shipments/types/shipment.type'
+import { t } from '@/i18n/t'
 
 interface TransportTripManifestSectionProps {
   orderId: number
@@ -34,7 +35,7 @@ export function TransportTripManifestSection({
   shipmentId,
   tripId,
   locked = false,
-  lockMessage = 'الرحلة قيد التنفيذ — بيان الحاويات للقراءة فقط',
+  lockMessage = t('الرحلة قيد التنفيذ — بيان الحاويات للقراءة فقط'),
   selectedIds = [],
   onSelectedIdsChange,
 }: TransportTripManifestSectionProps) {
@@ -130,7 +131,8 @@ export function TransportTripManifestSection({
   if (!shipmentId) {
     return (
       <div className="card p-5 text-sm text-amber-800">
-        لا يمكن اختيار الحاويات بدون شحنة مرتبطة بالأمر.
+        
+        {t('لا يمكن اختيار الحاويات بدون شحنة مرتبطة بالأمر.')}
       </div>
     )
   }
@@ -138,7 +140,8 @@ export function TransportTripManifestSection({
   if (!canListContainers) {
     return (
       <div className="card p-5 text-sm text-slate-500">
-        ليست لديك صلاحية عرض حاويات الشحنة.
+        
+        {t('ليست لديك صلاحية عرض حاويات الشحنة.')}
       </div>
     )
   }
@@ -150,8 +153,8 @@ export function TransportTripManifestSection({
       {locked ? null : (
       <section className="card overflow-hidden">
         <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
-          <h3 className="font-semibold text-slate-800">الحاويات المتاحة</h3>
-          <p className="text-xs text-slate-500">رقم الحاوية هو المعرّف الأساسي</p>
+          <h3 className="font-semibold text-slate-800">{t('الحاويات المتاحة')}</h3>
+          <p className="text-xs text-slate-500">{t('رقم الحاوية هو المعرّف الأساسي')}</p>
         </div>
         <div className="divide-y divide-slate-100">
           {isLoadingShipment ? (
@@ -160,10 +163,11 @@ export function TransportTripManifestSection({
             </div>
           ) : shipmentError ? (
             <p className="px-4 py-6 text-sm text-amber-700">
-              تعذر تحميل حاويات الشحنة — {getErrorMessage(shipmentError)}
+              
+              {t('تعذر تحميل حاويات الشحنة —')} {getErrorMessage(shipmentError)}
             </p>
           ) : available.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-slate-500">لا توجد حاويات متاحة لهذه الرحلة</p>
+            <p className="px-4 py-6 text-sm text-slate-500">{t('لا توجد حاويات متاحة لهذه الرحلة')}</p>
           ) : (
             available.map((container) => {
               const other = otherTripByContainer.get(container.id)
@@ -176,11 +180,12 @@ export function TransportTripManifestSection({
                     </p>
                     <p className="text-xs text-slate-500">
                       {[container.container_size, container.container_type].filter(Boolean).join(' · ') ||
-                        'حاوية شحنة'}
+                        t('حاوية شحنة')}
                     </p>
                     {other && (
                       <p className="mt-1 text-xs text-amber-700">
-                        على رحلة أخرى:{' '}
+                        
+                        {t('على رحلة أخرى:')}{' '}
                         <span className="font-mono" dir="ltr">
                           {other.tripNumber}
                         </span>
@@ -207,7 +212,8 @@ export function TransportTripManifestSection({
                         ) : (
                           <Plus className="h-4 w-4" />
                         )}
-                        إضافة
+                        
+                        {t('إضافة')}
                       </Button>
                     </Can>
                   )}
@@ -221,7 +227,7 @@ export function TransportTripManifestSection({
 
       <section className="card overflow-hidden">
         <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
-          <h3 className="font-semibold text-slate-800">الحاويات المعيّنة لهذه الرحلة</h3>
+          <h3 className="font-semibold text-slate-800">{t('الحاويات المعيّنة لهذه الرحلة')}</h3>
           {locked && (
             <p className="mt-1 text-xs font-medium text-navy-800">{lockMessage}</p>
           )}
@@ -229,7 +235,7 @@ export function TransportTripManifestSection({
         <div className="divide-y divide-slate-100">
           {isCreateMode ? (
             selectedIds.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-slate-500">لم تُختر حاويات بعد</p>
+              <p className="px-4 py-6 text-sm text-slate-500">{t('لم تُختر حاويات بعد')}</p>
             ) : (
               selectedIds.map((id) => {
                 const container = shipmentContainers.find((row) => row.id === id)
@@ -243,7 +249,7 @@ export function TransportTripManifestSection({
                         type="button"
                         className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
                         onClick={() => handleDetach(id)}
-                        title="إزالة"
+                        title={t('إزالة')}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -258,10 +264,11 @@ export function TransportTripManifestSection({
             </div>
           ) : assignedError ? (
             <p className="px-4 py-6 text-sm text-amber-700">
-              تعذر تحميل حاويات الرحلة — {getErrorMessage(assignedError)}
+              
+              {t('تعذر تحميل حاويات الرحلة —')} {getErrorMessage(assignedError)}
             </p>
           ) : assigned.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-slate-500">لا توجد حاويات مربوطة بهذه الرحلة</p>
+            <p className="px-4 py-6 text-sm text-slate-500">{t('لا توجد حاويات مربوطة بهذه الرحلة')}</p>
           ) : (
             assigned.map((row) => (
               <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -285,7 +292,7 @@ export function TransportTripManifestSection({
                       className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
                       disabled={pendingId === row.shipment_container_id && busy}
                       onClick={() => handleDetach(row.shipment_container_id, row.id)}
-                      title="فصل"
+                      title={t('فصل')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

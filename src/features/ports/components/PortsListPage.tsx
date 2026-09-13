@@ -18,6 +18,7 @@ import {
   getPortFacilityLabel,
 } from '../utils/portFacilityType'
 import type { PortType } from '../types/port.type'
+import { t } from '@/i18n/t'
 
 function countryLabel(port: {
   country?: { name_ar?: string } | null
@@ -52,7 +53,7 @@ export function PortsListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -62,14 +63,15 @@ export function PortsListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-slate-800">الموانئ</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة الموانئ — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('الموانئ')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة الموانئ —')} {total}  {t('سجل')}</p>
         </div>
         <Can permission="ports.store">
           <Link to="/ports/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              إضافة ميناء
+              
+              {t('إضافة ميناء')}
             </button>
           </Link>
         </Can>
@@ -77,10 +79,10 @@ export function PortsListPage() {
 
       <div className="card px-4 py-3 flex flex-wrap gap-3 items-center">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث بالكود أو الاسم..."
+            className="input pe-9"
+            placeholder={t('البحث بالكود أو الاسم...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -96,10 +98,10 @@ export function PortsListPage() {
             setPage(1)
           }}
         >
-          <option value="">كل الأنواع</option>
-          <option value="sea">بحري</option>
-          <option value="air">جوي</option>
-          <option value="land">بري</option>
+          <option value="">{t('كل الأنواع')}</option>
+          <option value="sea">{t('بحري')}</option>
+          <option value="air">{t('جوي')}</option>
+          <option value="land">{t('بري')}</option>
         </select>
         <ActiveStatusFilter
           value={status}
@@ -112,15 +114,15 @@ export function PortsListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'xl' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'xl' })}`}>
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">النوع</th>
-                <th className="table-header-cell">الكود</th>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">الدولة</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('النوع')}</th>
+                <th className="table-header-cell">{t('الكود')}</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('الدولة')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -128,12 +130,12 @@ export function PortsListPage() {
                 <TableSkeleton rows={8} cols={6} />
               ) : ports.length === 0 ? (
                 <EmptyState
-                  title="لا توجد موانئ"
-                  description="أضف ميناءً جديداً للبدء"
+                  title={t('لا توجد موانئ')}
+                  description={t('أضف ميناءً جديداً للبدء')}
                   icon={Anchor}
                   colSpan={6}
                   action={{
-                    label: 'إضافة ميناء',
+                    label: t('إضافة ميناء'),
                     onClick: () => navigate('/ports/create'),
                   }}
                 />
@@ -165,7 +167,7 @@ export function PortsListPage() {
                       <td className="table-cell">
                         <StatusBadge
                           variant={active ? 'success' : 'danger'}
-                          label={active ? 'نشط' : 'غير نشط'}
+                          label={active ? t('نشط') : t('غير نشط')}
                         />
                       </td>
                       <td className="table-cell">
@@ -175,7 +177,7 @@ export function PortsListPage() {
                               <button
                                 type="button"
                                 className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                                title="تعديل"
+                                title={t('تعديل')}
                               >
                                 <Pencil className="h-4 w-4" />
                               </button>
@@ -185,7 +187,7 @@ export function PortsListPage() {
                             <button
                               type="button"
                               className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                              title="حذف"
+                              title={t('حذف')}
                               onClick={() => {
                                 if (confirm(`حذف الميناء "${port.name_ar}"؟`)) {
                                   deletePort(port.id)

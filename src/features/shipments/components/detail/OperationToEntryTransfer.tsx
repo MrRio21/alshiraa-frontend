@@ -17,6 +17,7 @@ import { hasBlNumber } from '../../utils/shipmentDetailPresentation'
 import { usesContainers, isCurrentShipmentAssignee } from '../../utils/shipmentWorkflow'
 import type { Shipment } from '../../types/shipment.type'
 import { useAuthStore } from '@/store/authStore'
+import { t } from '@/i18n/t'
 
 interface OperationToEntryTransferProps {
   shipment: Shipment
@@ -65,7 +66,7 @@ export function OperationToEntryTransfer({
       if (name) {
         return `تم إنهاء مرحلة العمليات وتحويل الشحنة إلى قسم الإدخال وتعيينها إلى ${name}`
       }
-      return 'تم إنهاء مرحلة العمليات وتحويل الشحنة إلى قسم الإدخال بنجاح'
+      return t('تم إنهاء مرحلة العمليات وتحويل الشحنة إلى قسم الإدخال بنجاح')
     },
   })
 
@@ -90,29 +91,32 @@ export function OperationToEntryTransfer({
     <Can permission="shipment-stages.transfer">
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-slate-600">
-          بعد التأكد من اكتمال بيانات الشحنة، سيقوم النظام بتحويلها إلى قسم الإدخال
-          وتعيينها تلقائيًا إلى الموظف الأقل في عدد المعاملات الحالية.
+          
+          {t('بعد التأكد من اكتمال بيانات الشحنة، سيقوم النظام بتحويلها إلى قسم الإدخال وتعيينها تلقائيًا إلى الموظف الأقل في عدد المعاملات الحالية.')}
         </p>
 
         <ul className="space-y-2">
-          <ChecklistItem complete>تم حفظ بيانات الشحنة</ChecklistItem>
+          <ChecklistItem complete>{t('تم حفظ بيانات الشحنة')}</ChecklistItem>
           <ChecklistItem complete={hasBl}>
-            تمت مراجعة بيانات البوليصة
+            
+            {t('تمت مراجعة بيانات البوليصة')}
             {!hasBl && (
-              <span className="block text-amber-800 mt-1">رقم البوليصة غير موجود.</span>
+              <span className="block text-amber-800 mt-1">{t('رقم البوليصة غير موجود.')}</span>
             )}
           </ChecklistItem>
           {containerShipment && (
             <ChecklistItem complete={hasContainers}>
-              تمت مراجعة الحاويات عند الانطباق
+              
+              {t('تمت مراجعة الحاويات عند الانطباق')}
               {!hasContainers && (
                 <span className="block text-slate-600 mt-1">
-                  لا توجد حاويات مسجّلة حالياً — راجع الحاويات قبل التحويل.
+                  
+                  {t('لا توجد حاويات مسجّلة حالياً — راجع الحاويات قبل التحويل.')}
                 </span>
               )}
             </ChecklistItem>
           )}
-          <ChecklistItem>المستندات الاختيارية لا تمنع التحويل</ChecklistItem>
+          <ChecklistItem>{t('المستندات الاختيارية لا تمنع التحويل')}</ChecklistItem>
         </ul>
 
         <Button
@@ -121,38 +125,40 @@ export function OperationToEntryTransfer({
           disabled={isPending}
           onClick={openConfirm}
         >
-          إنهاء العمليات وتحويل إلى الإدخال
+          
+          {t('إنهاء العمليات وتحويل إلى الإدخال')}
         </Button>
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={(open) => !isPending && setConfirmOpen(open)}>
-        <DialogContent dir="rtl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>تأكيد إنهاء العمليات والتحويل إلى الإدخال</DialogTitle>
+            <DialogTitle>{t('تأكيد إنهاء العمليات والتحويل إلى الإدخال')}</DialogTitle>
             <DialogDescription>
-              سيتم تحويل الشحنة إلى قسم الإدخال، وسيقوم النظام تلقائيًا بتعيين الموظف
-              الأقل في عدد المعاملات الحالية.
+              
+              {t('سيتم تحويل الشحنة إلى قسم الإدخال، وسيقوم النظام تلقائيًا بتعيين الموظف الأقل في عدد المعاملات الحالية.')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm">
             <p>
-              <span className="text-slate-500">رقم المعاملة: </span>
+              <span className="text-slate-500">{t('رقم المعاملة:')} </span>
               <span className="font-mono font-medium">{formatShipmentNumber(shipment)}</span>
             </p>
             <p>
-              <span className="text-slate-500">المرحلة الحالية: </span>
-              <span className="font-medium">العمليات</span>
+              <span className="text-slate-500">{t('المرحلة الحالية:')} </span>
+              <span className="font-medium">{t('العمليات')}</span>
             </p>
             <p>
-              <span className="text-slate-500">الوجهة: </span>
-              <span className="font-medium">الإدخال</span>
+              <span className="text-slate-500">{t('الوجهة:')} </span>
+              <span className="font-medium">{t('الإدخال')}</span>
             </p>
             <p>
-              <span className="text-slate-500">التعيين: </span>
-              <span className="font-medium">تلقائي</span>
+              <span className="text-slate-500">{t('التعيين:')} </span>
+              <span className="font-medium">{t('تلقائي')}</span>
             </p>
             <p className="text-amber-800 bg-amber-50 border border-amber-100 rounded-md p-2">
-              بعد التحويل تصبح بيانات التشغيل الأساسية والحاويات للقراءة فقط.
+              
+              {t('بعد التحويل تصبح بيانات التشغيل الأساسية والحاويات للقراءة فقط.')}
             </p>
           </div>
           <DialogFooter className="gap-2">
@@ -162,7 +168,8 @@ export function OperationToEntryTransfer({
               disabled={isPending}
               onClick={() => setConfirmOpen(false)}
             >
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
             <Button
               type="button"
@@ -173,10 +180,11 @@ export function OperationToEntryTransfer({
               {isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  جارٍ التحويل والتعيين...
+                  
+                  {t('جارٍ التحويل والتعيين...')}
                 </>
               ) : (
-                'تأكيد الإنهاء والتحويل'
+                t('تأكيد الإنهاء والتحويل')
               )}
             </Button>
           </DialogFooter>

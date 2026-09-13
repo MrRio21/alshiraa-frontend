@@ -12,6 +12,7 @@ import {
   type WizardDocumentSlot,
 } from '../utils/wizardDocuments'
 import { SHIPMENT_DOCUMENT_MAX_BYTES } from '../utils/clearanceWorkflowLabels'
+import { t } from '@/i18n/t'
 
 interface ShipmentWizardDocumentsStepProps {
   slots: WizardDocumentSlot[]
@@ -44,11 +45,11 @@ export function ShipmentWizardDocumentsStep({
   const addSlot = () => {
     setLocalError(null)
     if (!typeId) {
-      setLocalError('نوع المستند مطلوب لكل ملف')
+      setLocalError(t('نوع المستند مطلوب لكل ملف'))
       return
     }
     if (!file) {
-      setLocalError('اختر ملفاً قبل الإضافة')
+      setLocalError(t('اختر ملفاً قبل الإضافة'))
       return
     }
     const sizeError = validateWizardDocumentFile(file)
@@ -117,18 +118,19 @@ export function ShipmentWizardDocumentsStep({
       <p className="text-sm text-slate-600">
       </p>
       <p className="text-xs text-slate-400">
-        الحد الأقصى لحجم الملف 20 ميجابايت  
+        
+        {t('الحد الأقصى لحجم الملف 20 ميجابايت')}  
       </p>
 
       {!disabled && (
         <div className="card border border-slate-200 p-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>نوع المستند *</Label>
+              <Label>{t('نوع المستند *')}</Label>
               <DocumentTypeSelect value={typeId} onChange={setTypeId} allowEmpty />
             </div>
             <div className="space-y-1">
-              <Label>الملف *</Label>
+              <Label>{t('الملف *')}</Label>
               <input
                 type="file"
                 className="input w-full max-w-full py-1.5 text-sm"
@@ -151,17 +153,19 @@ export function ShipmentWizardDocumentsStep({
               checked={isClientVisible}
               onChange={(e) => setIsClientVisible(e.target.checked)}
             />
-            ظاهر للعميل
+            
+            {t('ظاهر للعميل')}
           </label>
           {localError && <p className="text-sm text-red-500">{localError}</p>}
           <Button type="button" className="btn-secondary w-full sm:w-auto" onClick={addSlot}>
-            إضافة المستند
+            
+            {t('إضافة المستند')}
           </Button>
         </div>
       )}
 
       {slots.length === 0 ? (
-        <p className="text-sm text-slate-500">لا توجد مستندات مرفقة</p>
+        <p className="text-sm text-slate-500">{t('لا توجد مستندات مرفقة')}</p>
       ) : (
         <div className="space-y-3">
           {slots.map((slot, index) => (
@@ -176,29 +180,33 @@ export function ShipmentWizardDocumentsStep({
                   {slot.fileName || slot.file?.name || '—'}
                 </p>
                 <p className="text-xs text-slate-400">
-                  ظاهر للعميل: {slot.is_client_visible ? 'نعم' : 'لا'}
+                  
+                  {t('ظاهر للعميل:')} {slot.is_client_visible ? t('نعم') : t('لا')}
                 </p>
                 {slot.replacesUploadedId && slot.status !== 'uploaded' && (
                   <p className="text-xs text-amber-700">
-                    سيتم حذف المستند السابق فقط بعد نجاح رفع الملف الجديد.
+                    
+                    {t('سيتم حذف المستند السابق فقط بعد نجاح رفع الملف الجديد.')}
                   </p>
                 )}
                 {slot.status === 'uploading' && (
                   <p className="text-xs text-navy-700 flex items-center gap-1">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    جارٍ الرفع…
+                    
+                    {t('جارٍ الرفع…')}
                   </p>
                 )}
                 {slot.status === 'uploaded' && (
                   <p className="text-xs text-green-700 flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" />
-                    تم الرفع
+                    
+                    {t('تم الرفع')}
                   </p>
                 )}
                 {slot.status === 'failed' && (
                   <p className="text-xs text-red-600 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" />
-                    {slot.error || 'فشل الرفع'}
+                    {slot.error || t('فشل الرفع')}
                   </p>
                 )}
                 {!disabled && (

@@ -9,6 +9,7 @@ import {
   getExitStorageAmount,
   type YardExit,
 } from '@/features/yard-entries/types/yardExit.type'
+import { t } from '@/i18n/t'
 
 export function RecentExitsTable({ exits }: { exits: YardExit[] }) {
   return (
@@ -16,28 +17,30 @@ export function RecentExitsTable({ exits }: { exits: YardExit[] }) {
       <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <LogOut className="h-5 w-5 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">أحدث سجلات الخروج</h2>
+          <h2 className="font-semibold text-slate-800">{t('أحدث سجلات الخروج')}</h2>
         </div>
         <Link to="/yard-entries?tab=exited" className="text-sm text-navy-700 hover:underline">
-          عرض الكل
+          
+          {t('عرض الكل')}
         </Link>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm" dir="rtl">
+        <table className="w-full text-sm">
           <thead className="table-header">
             <tr>
-              <th className="table-header-cell">سجل الدخول</th>
-              <th className="table-header-cell">المستلم</th>
-              <th className="table-header-cell">رسوم التخزين</th>
-              <th className="table-header-cell">الإجمالي</th>
-              <th className="table-header-cell">وقت الخروج</th>
+              <th className="table-header-cell">{t('سجل الدخول')}</th>
+              <th className="table-header-cell">{t('المستلم')}</th>
+              <th className="table-header-cell">{t('رسوم التخزين')}</th>
+              <th className="table-header-cell">{t('الإجمالي')}</th>
+              <th className="table-header-cell">{t('وقت الخروج')}</th>
             </tr>
           </thead>
           <tbody>
             {exits.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-10 text-center text-slate-400">
-                  لا توجد عمليات خروج حتى الآن
+                  
+                  {t('لا توجد عمليات خروج حتى الآن')}
                 </td>
               </tr>
             ) : (
@@ -48,7 +51,8 @@ export function RecentExitsTable({ exits }: { exits: YardExit[] }) {
                       to={`/yard-entries/${exit.yard_entry_id}`}
                       className="font-medium text-navy-700 hover:underline"
                     >
-                      عرض سجل الدخول
+                      
+                      {t('عرض سجل الدخول')}
                     </Link>
                   </td>
                   <td className="table-cell text-slate-600">{getExitReceiverName(exit)}</td>

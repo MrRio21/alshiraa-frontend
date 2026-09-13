@@ -1,5 +1,6 @@
 import { useYards } from '../hooks/useYards'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface YardSelectProps {
   value: number | null
@@ -17,7 +18,7 @@ export function YardSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر الساحة —',
+  emptyLabel = t('— اختر الساحة —'),
   className = 'input w-full',
   activeOnly = true,
 }: YardSelectProps) {

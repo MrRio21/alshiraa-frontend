@@ -5,6 +5,7 @@ import { queryClient } from '@/lib/queryClient'
 import { dailyUpdateKeys, shipmentKeys } from '@/lib/query-keys'
 import { getErrorMessage } from '@/lib/axios'
 import type { UpdateDailyUpdatePayload } from '../types/dailyUpdate.type'
+import { t } from '@/i18n/t'
 
 export function useUpdateDailyUpdate() {
   return useMutation({
@@ -16,10 +17,10 @@ export function useUpdateDailyUpdate() {
       queryClient.invalidateQueries({ queryKey: dailyUpdateKeys.history(updated.shipment_id) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(updated.shipment_id) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.lists() })
-      toast.success('تم تحديث التحديث اليومي بنجاح')
+      toast.success(t('تم تحديث التحديث اليومي بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل تحديث التحديث اليومي'))
+      toast.error(getErrorMessage(error, t('فشل تحديث التحديث اليومي')))
     },
   })
 }

@@ -7,6 +7,7 @@ import {
   CONTAINER_STATUSES,
   CONTAINER_STATUS_LABELS,
 } from '../../utils/shipmentLabels'
+import { t } from '@/i18n/t'
 
 interface ShipmentWizardContainersStepProps {
   containers: ShipmentContainerFormInput[]
@@ -61,12 +62,12 @@ export function ShipmentWizardContainersStep({
           )}
           value={container.container_number}
           disabled={disabled}
-          title={isDuplicate ? 'رقم مكرر' : undefined}
+          title={isDuplicate ? t('رقم مكرر') : undefined}
           onChange={(e) => patch(index, { container_number: e.target.value })}
         />
       ),
       duplicate: isDuplicate ? (
-        <p className="mt-0.5 text-[10px] leading-none text-red-500">رقم مكرر</p>
+        <p className="mt-0.5 text-[10px] leading-none text-red-500">{t('رقم مكرر')}</p>
       ) : null,
       size: (
         <Input
@@ -130,7 +131,7 @@ export function ShipmentWizardContainersStep({
         >
           {CONTAINER_STATUSES.map((status) => (
             <option key={status} value={status}>
-              {CONTAINER_STATUS_LABELS[status]}
+              {t(CONTAINER_STATUS_LABELS[status])}
             </option>
           ))}
         </select>
@@ -163,8 +164,8 @@ export function ShipmentWizardContainersStep({
     <div className="w-full min-w-0 space-y-2">
       <p className="text-xs text-slate-500">
         {disabled
-          ? 'الحاويات مقفلة بعد مغادرة مرحلة التشغيل'
-          : 'كل حاوية في سطر واحد. رقم الحاوية مطلوب ولا يُسمح بالتكرار.'}
+          ? t('الحاويات مقفلة بعد مغادرة مرحلة التشغيل')
+          : t('كل حاوية في سطر واحد. رقم الحاوية مطلوب ولا يُسمح بالتكرار.')}
       </p>
 
       <div className="space-y-3 md:hidden">
@@ -182,34 +183,34 @@ export function ShipmentWizardContainersStep({
                 {row.remove}
               </div>
               <div className="min-w-0 space-y-1">
-                <Label className="text-[11px] text-slate-500">رقم الحاوية *</Label>
+                <Label className="text-[11px] text-slate-500">{t('رقم الحاوية *')}</Label>
                 {row.number}
                 {row.duplicate}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="min-w-0 space-y-1">
-                  <Label className="text-[11px] text-slate-500">الحجم</Label>
+                  <Label className="text-[11px] text-slate-500">{t('الحجم')}</Label>
                   {row.size}
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label className="text-[11px] text-slate-500">النوع</Label>
+                  <Label className="text-[11px] text-slate-500">{t('النوع')}</Label>
                   {row.type}
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label className="text-[11px] text-slate-500">الختم</Label>
+                  <Label className="text-[11px] text-slate-500">{t('الختم')}</Label>
                   {row.seal}
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label className="text-[11px] text-slate-500">الوزن (kg)</Label>
+                  <Label className="text-[11px] text-slate-500">{t('الوزن (kg)')}</Label>
                   {row.weight}
                 </div>
               </div>
               <div className="min-w-0 space-y-1">
-                <Label className="text-[11px] text-slate-500">الحالة</Label>
+                <Label className="text-[11px] text-slate-500">{t('الحالة')}</Label>
                 {row.status}
               </div>
               <div className="min-w-0 space-y-1">
-                <Label className="text-[11px] text-slate-500">ملاحظات</Label>
+                <Label className="text-[11px] text-slate-500">{t('ملاحظات')}</Label>
                 {row.notes}
               </div>
             </div>
@@ -221,13 +222,13 @@ export function ShipmentWizardContainersStep({
         <div className="space-y-2">
           <div className={cn(rowGrid, 'px-3 text-[11px] font-medium text-slate-500')}>
             <span />
-            <span>رقم الحاوية *</span>
-            <span>الحجم</span>
-            <span>النوع</span>
-            <span>الختم</span>
-            <span>الوزن (kg)</span>
-            <span>الحالة</span>
-            <span>ملاحظات</span>
+            <span>{t('رقم الحاوية *')}</span>
+            <span>{t('الحجم')}</span>
+            <span>{t('النوع')}</span>
+            <span>{t('الختم')}</span>
+            <span>{t('الوزن (kg)')}</span>
+            <span>{t('الحالة')}</span>
+            <span>{t('ملاحظات')}</span>
             <span />
           </div>
 

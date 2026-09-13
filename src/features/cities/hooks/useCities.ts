@@ -5,6 +5,7 @@ import { cityService } from '../api/cityService'
 import { cityKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CityListParams, CreateCityInput, UpdateCityInput } from '../types/city.type'
+import { t } from '@/i18n/t'
 
 export function useCities(params?: CityListParams, enabled = true) {
   return useQuery({
@@ -29,15 +30,15 @@ export function useCreateCity() {
     mutationFn: (data: CreateCityInput) => cityService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: cityKeys.lists() })
-      toast.success('تم إضافة المدينة بنجاح')
+      toast.success(t('تم إضافة المدينة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة المدينة'))
+      toast.error(getErrorMessage(error, t('فشل إضافة المدينة')))
     },
   })
 }
@@ -50,15 +51,15 @@ export function useUpdateCity() {
     onSuccess: (city) => {
       queryClient.invalidateQueries({ queryKey: cityKeys.lists() })
       queryClient.setQueryData(cityKeys.detail(city.id), city)
-      toast.success('تم تحديث المدينة بنجاح')
+      toast.success(t('تم تحديث المدينة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث المدينة'))
+      toast.error(getErrorMessage(error, t('فشل تحديث المدينة')))
     },
   })
 }
@@ -69,10 +70,10 @@ export function useDeleteCity() {
     mutationFn: (id: number) => cityService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: cityKeys.lists() })
-      toast.success('تم حذف المدينة بنجاح')
+      toast.success(t('تم حذف المدينة بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف المدينة'))
+      toast.error(getErrorMessage(error, t('فشل حذف المدينة')))
     },
   })
 }

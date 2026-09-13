@@ -34,6 +34,7 @@ import {
   isCompanyPaymentResponsibility,
   normalizePaymentResponsibility,
 } from '../../utils/paymentResponsibility'
+import { t } from '@/i18n/t'
 
 interface FollowUpStorageCardProps {
   shipment: Shipment
@@ -95,7 +96,7 @@ export function FollowUpStorageCard({
     setError(null)
     setFieldErrors(null)
     if (nextEnabled && !nextDate.trim()) {
-      setError('تاريخ بداية الأرضيات مطلوب.')
+      setError(t('تاريخ بداية الأرضيات مطلوب.'))
       return
     }
     saveFollowUp(
@@ -105,7 +106,7 @@ export function FollowUpStorageCard({
       {
         onError: (err) => {
           setFieldErrors(getValidationErrors(err))
-          setError(followUpMutationError(err, 'فشل تحديث الأرضيات'))
+          setError(followUpMutationError(err, t('فشل تحديث الأرضيات')))
         },
       }
     )
@@ -119,7 +120,7 @@ export function FollowUpStorageCard({
     const chargeTypeId = resolveChargeTypeId(chargeTypes, 'storage_fee')
     if (!chargeTypeId) {
       if (!chargeTypesFetched) return
-      setError('نوع رسم الأرضيات غير موجود في البيانات الأساسية')
+      setError(t('نوع رسم الأرضيات غير موجود في البيانات الأساسية'))
       return
     }
     const responsibility = normalizePaymentResponsibility(shipment.payment_responsibility)
@@ -130,7 +131,7 @@ export function FollowUpStorageCard({
       },
       {
         onSuccess: (created) => onReady(created),
-        onError: (err) => setError(followUpMutationError(err, 'فشل تسجيل رسم الأرضيات')),
+        onError: (err) => setError(followUpMutationError(err, t('فشل تسجيل رسم الأرضيات'))),
       }
     )
   }
@@ -138,13 +139,13 @@ export function FollowUpStorageCard({
   const onPickInvoice = (file: File | undefined) => {
     if (!file) return
     if (client && !storageCharge) {
-      setError('سجّل رسم الأرضيات أولاً، ثم يمكن إرفاق الفاتورة اختياريًا')
+      setError(t('سجّل رسم الأرضيات أولاً، ثم يمكن إرفاق الفاتورة اختياريًا'))
       return
     }
     ensureStorageCharge((charge) =>
       uploadInvoice(
         { chargeId: charge.id, file },
-        { onError: (err) => setError(followUpMutationError(err, 'فشل إرفاق فاتورة الأرضيات')) }
+        { onError: (err) => setError(followUpMutationError(err, t('فشل إرفاق فاتورة الأرضيات'))) }
       )
     )
   }
@@ -155,9 +156,9 @@ export function FollowUpStorageCard({
 
   return (
     <section className="card space-y-3 p-4">
-      <h2 className="text-sm font-semibold text-slate-800">الأرضيات</h2>
+      <h2 className="text-sm font-semibold text-slate-800">{t('الأرضيات')}</h2>
       <div>
-        <Label>هل على الشحنة أرضيات؟</Label>
+        <Label>{t('هل على الشحنة أرضيات؟')}</Label>
         <div className="mt-1 flex gap-2">
           <Button
             type="button"
@@ -166,7 +167,8 @@ export function FollowUpStorageCard({
             disabled={!canWriteOperational || saving}
             onClick={() => setEnabled(true)}
           >
-            نعم
+            
+            {t('نعم')}
           </Button>
           <Button
             type="button"
@@ -179,7 +181,8 @@ export function FollowUpStorageCard({
               persistStorage(false, '')
             }}
           >
-            لا
+            
+            {t('لا')}
           </Button>
         </div>
       </div>
@@ -187,7 +190,7 @@ export function FollowUpStorageCard({
       {enabled && (
         <div className="space-y-3">
           <div>
-            <Label>تاريخ بداية الأرضيات *</Label>
+            <Label>{t('تاريخ بداية الأرضيات *')}</Label>
             <input
               type="date"
               className="input mt-1 w-full py-2"
@@ -199,7 +202,7 @@ export function FollowUpStorageCard({
               }}
             />
             {fieldError(fieldErrors, 'storage_start_date') && (
-              <p className="mt-1 text-xs text-red-600">تاريخ بداية الأرضيات مطلوب.</p>
+              <p className="mt-1 text-xs text-red-600">{t('تاريخ بداية الأرضيات مطلوب.')}</p>
             )}
           </div>
 
@@ -207,15 +210,15 @@ export function FollowUpStorageCard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-sm font-medium text-slate-800">
-                  {client ? 'رسم الأرضيات' : 'فاتورة الأرضيات'}
+                  {client ? t('رسم الأرضيات') : t('فاتورة الأرضيات')}
                 </p>
                 {storageCharge && (
                   <p className="text-xs text-slate-500">
                     {invoiceReady
-                      ? 'تم إرفاق الفاتورة'
+                      ? t('تم إرفاق الفاتورة')
                       : client
-                        ? 'فاتورة اختيارية — لم تُرفق'
-                        : 'لا توجد فاتورة'}
+                        ? t('فاتورة اختيارية — لم تُرفق')
+                        : t('لا توجد فاتورة')}
                   </p>
                 )}
               </div>
@@ -246,7 +249,8 @@ export function FollowUpStorageCard({
                   onClick={() => ensureStorageCharge(() => undefined)}
                 >
                   {creatingCharge ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  إضافة الرسم
+                  
+                  {t('إضافة الرسم')}
                 </Button>
               )}
               {canWriteOperational && hasManageAttachment && (company || storageCharge) && (
@@ -258,7 +262,8 @@ export function FollowUpStorageCard({
                   onClick={() => fileRef.current?.click()}
                 >
                   {uploading || creatingCharge ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
-                  إرفاق فاتورة
+                  
+                  {t('إرفاق فاتورة')}
                 </Button>
               )}
               {invoiceReady && storageCharge && (
@@ -272,10 +277,11 @@ export function FollowUpStorageCard({
                         const url = URL.createObjectURL(blob)
                         window.open(url, '_blank', 'noopener')
                       })
-                      .catch((err) => setError(followUpMutationError(err, 'تعذر عرض الفاتورة')))
+                      .catch((err) => setError(followUpMutationError(err, t('تعذر عرض الفاتورة'))))
                   }
                 >
-                  عرض الفاتورة
+                  
+                  {t('عرض الفاتورة')}
                 </Button>
               )}
               {canWriteOperational &&
@@ -292,11 +298,12 @@ export function FollowUpStorageCard({
                     onClick={() =>
                       createPayment(
                         { shipment_charge_id: storageCharge.id },
-                        { onError: (err) => setError(followUpMutationError(err, 'فشل إرسال طلب السداد')) }
+                        { onError: (err) => setError(followUpMutationError(err, t('فشل إرسال طلب السداد'))) }
                       )
                     }
                   >
-                    إرسال للحسابات
+                    
+                    {t('إرسال للحسابات')}
                   </Button>
                 )}
               {canWriteOperational &&
@@ -312,11 +319,12 @@ export function FollowUpStorageCard({
                   onClick={() =>
                     updateCharge(
                       { chargeId: storageCharge.id, data: { payment_status: 'paid' } },
-                      { onError: (err) => setError(followUpMutationError(err, 'فشل تأكيد السداد')) }
+                      { onError: (err) => setError(followUpMutationError(err, t('فشل تأكيد السداد'))) }
                     )
                   }
                 >
-                  تعليم كمسدد
+                  
+                  {t('تعليم كمسدد')}
                 </Button>
               )}
             </div>

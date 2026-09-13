@@ -1,3 +1,4 @@
+import { t } from '@/i18n/t'
 export type YardSlotStatus = 'available' | 'occupied' | 'reserved' | 'maintenance' | 'inactive'
 
 export const YARD_SLOT_STATUSES: YardSlotStatus[] = [
@@ -58,7 +59,7 @@ export type UpdateYardSlotInput = Partial<CreateYardSlotInput>
 
 export function getSlotStatusLabel(status: string | null | undefined): string {
   if (!status) return '—'
-  return YARD_SLOT_STATUS_LABELS[status as YardSlotStatus] ?? status
+  return t(YARD_SLOT_STATUS_LABELS[status as YardSlotStatus]) ?? status
 }
 
 export function getSlotLayoutLabel(slot: Pick<YardSlot, 'zone' | 'row' | 'column' | 'slot_number'>): string | null {

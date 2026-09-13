@@ -26,6 +26,7 @@ import {
   busyAvailabilityMessage,
   isResourceBusyElsewhere,
 } from '../utils/transportTrip.helpers'
+import { t } from '@/i18n/t'
 
 function shouldSkipMutationToast(error: unknown): boolean {
   return (
@@ -130,12 +131,12 @@ export function useCreateTransportTrip() {
         tripShipmentId(created)
       )
       queryClient.setQueryData(transportTripKeys.detail(created.id), created)
-      toast.success('تم إنشاء الرحلة بنجاح')
+      toast.success(t('تم إنشاء الرحلة بنجاح'))
       toastAssignmentWarnings(created.driver_availability, created.vehicle_availability, created.id)
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إنشاء الرحلة'))
+      toast.error(getErrorMessage(error, t('فشل إنشاء الرحلة')))
     },
   })
 }
@@ -153,11 +154,11 @@ export function useUpdateTransportTrip() {
         tripShipmentId(updated)
       )
       queryClient.setQueryData(transportTripKeys.detail(updated.id), updated)
-      toast.success('تم تحديث الرحلة')
+      toast.success(t('تم تحديث الرحلة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث الرحلة'))
+      toast.error(getErrorMessage(error, t('فشل تحديث الرحلة')))
     },
   })
 }
@@ -169,11 +170,11 @@ export function useDeleteTransportTrip() {
     onSuccess: (_void, id) => {
       queryClient.invalidateQueries({ queryKey: transportTripKeys.lists() })
       queryClient.removeQueries({ queryKey: transportTripKeys.detail(id) })
-      toast.success('تم حذف الرحلة')
+      toast.success(t('تم حذف الرحلة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف الرحلة'))
+      toast.error(getErrorMessage(error, t('فشل حذف الرحلة')))
     },
   })
 }
@@ -191,12 +192,12 @@ export function useAssignTransportTrip() {
         tripShipmentId(updated)
       )
       queryClient.setQueryData(transportTripKeys.detail(updated.id), updated)
-      toast.success('تم حفظ تعيين السائق والمركبة')
+      toast.success(t('تم حفظ تعيين السائق والمركبة'))
       toastAssignmentWarnings(updated.driver_availability, updated.vehicle_availability, updated.id)
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تعيين الرحلة'))
+      toast.error(getErrorMessage(error, t('فشل تعيين الرحلة')))
     },
   })
 }
@@ -214,11 +215,11 @@ export function useTransitionTransportTrip() {
         tripShipmentId(updated)
       )
       queryClient.setQueryData(transportTripKeys.detail(updated.id), updated)
-      toast.success('تم تحديث حالة الرحلة')
+      toast.success(t('تم تحديث حالة الرحلة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث حالة الرحلة'))
+      toast.error(getErrorMessage(error, t('فشل تحديث حالة الرحلة')))
     },
   })
 }
@@ -236,11 +237,11 @@ export function useCancelTransportTrip() {
         tripShipmentId(updated)
       )
       queryClient.setQueryData(transportTripKeys.detail(updated.id), updated)
-      toast.success('تم إلغاء الرحلة')
+      toast.success(t('تم إلغاء الرحلة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إلغاء الرحلة'))
+      toast.error(getErrorMessage(error, t('فشل إلغاء الرحلة')))
     },
   })
 }
@@ -258,11 +259,11 @@ export function useAttachTransportTripContainers() {
     }) => transportTripContainerService.attach(tripId, data),
     onSuccess: (_attached, { tripId, orderId }) => {
       invalidateTripQueries(queryClient, tripId, orderId)
-      toast.success('تم ربط الحاوية بالرحلة')
+      toast.success(t('تم ربط الحاوية بالرحلة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل ربط الحاوية'))
+      toast.error(getErrorMessage(error, t('فشل ربط الحاوية')))
     },
   })
 }
@@ -280,11 +281,11 @@ export function useDetachTransportTripContainer() {
     }) => transportTripContainerService.detach(tripId, tripContainerId),
     onSuccess: (_void, { tripId, orderId }) => {
       invalidateTripQueries(queryClient, tripId, orderId)
-      toast.success('تم فصل الحاوية عن الرحلة')
+      toast.success(t('تم فصل الحاوية عن الرحلة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل فصل الحاوية'))
+      toast.error(getErrorMessage(error, t('فشل فصل الحاوية')))
     },
   })
 }

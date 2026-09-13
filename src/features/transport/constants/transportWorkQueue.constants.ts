@@ -1,4 +1,5 @@
 import type { TransportWorkItemStatus } from '../types/transportWorkQueue.type'
+import { t } from '@/i18n/t'
 
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 
@@ -27,8 +28,8 @@ export function getTransportWorkItemStatusLabel(
 ): string {
   if (!status) return '—'
   return (
-    TRANSPORT_WORK_ITEM_STATUS_OPTIONS.find((option) => option.value === status)?.label ??
-    String(status)
+    t(TRANSPORT_WORK_ITEM_STATUS_OPTIONS.find((option) => option.value === status)?.label ??
+    String(status))
   )
 }
 

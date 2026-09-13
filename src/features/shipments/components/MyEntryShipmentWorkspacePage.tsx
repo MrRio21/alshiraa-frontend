@@ -33,6 +33,7 @@ import { CARGO_FORM_LABELS, CONTAINER_STATUS_LABELS, HOUSE_BL_LABEL, SHIPMENT_MO
 import { formatShipmentDate, formatShipmentDateTime } from '../utils/shipmentTableConstants'
 import { isHttpStatus } from '../utils/shipmentDetailPresentation'
 import { isCurrentShipmentAssignee } from '../utils/shipmentWorkflow'
+import { t } from '@/i18n/t'
 
 const ENTRY_CLEARANCE_STATUS_OPTIONS = [
   { id: 1, label: 'تفتيش ومعاينة' },
@@ -48,7 +49,7 @@ function row(label: string, value: string) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-slate-100 py-2 text-sm last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
       <span className="shrink-0 text-slate-500">{label}</span>
-      <span className="min-w-0 break-words font-medium text-slate-800 sm:text-left">{value}</span>
+      <span className="min-w-0 break-words font-medium text-slate-800 sm:text-end">{value}</span>
     </div>
   )
 }
@@ -64,14 +65,14 @@ function assignmentByStage(history: ShipmentAssignmentLog[] | undefined) {
 
 function historyStageLabel(stage: string | null) {
   if (!stage) return '—'
-  if (stage === 'entry') return 'الإدخال'
-  if (stage === 'follow_up') return 'خدمة العملاء'
-  if (stage === 'operation') return 'التشغيل'
-  if (stage === 'transport') return 'النقل'
-  if (stage === 'yard') return 'الساحة'
-  if (stage === 'closure') return 'الإغلاق'
-  if (stage === 'closed') return 'مغلقة'
-  if (stage === 'cancelled') return 'ملغاة'
+  if (stage === 'entry') return t('الإدخال')
+  if (stage === 'follow_up') return t('خدمة العملاء')
+  if (stage === 'operation') return t('التشغيل')
+  if (stage === 'transport') return t('النقل')
+  if (stage === 'yard') return t('الساحة')
+  if (stage === 'closure') return t('الإغلاق')
+  if (stage === 'closed') return t('مغلقة')
+  if (stage === 'cancelled') return t('ملغاة')
   return stage
 }
 
@@ -103,7 +104,7 @@ export function MyEntryShipmentWorkspacePage() {
   const { mutate: createClearance, isPending: creating } = useCreateShipmentClearance(shipmentId)
   const { mutate: updateClearance, isPending: updating } = useUpdateShipmentClearance(shipmentId)
   const { mutate: transferStage, isPending: transferring } = useTransferShipmentStage(shipmentId, {
-    getSuccessMessage: () => 'تم تحويل المعاملة إلى خدمة العملاء بنجاح',
+    getSuccessMessage: () => t('تم تحويل المعاملة إلى خدمة العملاء بنجاح'),
   })
 
   const savedBayan = clearance?.bayan_number ?? shipment?.bayan_number ?? ''
@@ -174,14 +175,14 @@ export function MyEntryShipmentWorkspacePage() {
   }
 
   if (error && isHttpStatus(error, 404)) {
-    return <div className="card p-6 text-center text-slate-600">الشحنة غير موجودة</div>
+    return <div className="card p-6 text-center text-slate-600">{t('الشحنة غير موجودة')}</div>
   }
 
   if (error && isHttpStatus(error, 403)) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-medium text-red-600">ليست لديك صلاحية لعرض هذه الشحنة</p>
-        <p className="text-sm text-slate-500 mt-2">صلاحية `shipments.show` مطلوبة</p>
+        <p className="font-medium text-red-600">{t('ليست لديك صلاحية لعرض هذه الشحنة')}</p>
+        <p className="text-sm text-slate-500 mt-2">{t('صلاحية `shipments.show` مطلوبة')}</p>
       </div>
     )
   }
@@ -189,9 +190,9 @@ export function MyEntryShipmentWorkspacePage() {
   if (error) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-medium text-red-600">تعذر تحميل بيانات المعاملة</p>
+        <p className="font-medium text-red-600">{t('تعذر تحميل بيانات المعاملة')}</p>
         <p className="text-sm text-slate-500 mt-2">
-          {getErrorMessage(error, 'تحقق من الشبكة ثم أعد المحاولة')}
+          {getErrorMessage(error, t('تحقق من الشبكة ثم أعد المحاولة'))}
         </p>
       </div>
     )
@@ -200,51 +201,51 @@ export function MyEntryShipmentWorkspacePage() {
   if (!shipment || shouldRedirectToGeneral) return null
 
   const summaryRows = [
-    ['العميل', shipment.client?.name_ar ?? shipment.client?.name_en ?? ''],
-    ['العميل الفرعي', shipment.sub_client?.name_ar ?? shipment.sub_client?.name_en ?? ''],
-    ['البوليصة', shipment.bl_number ?? ''],
+    [t('العميل'), shipment.client?.name_ar ?? shipment.client?.name_en ?? ''],
+    [t('العميل الفرعي'), shipment.sub_client?.name_ar ?? shipment.sub_client?.name_en ?? ''],
+    [t('البوليصة'), shipment.bl_number ?? ''],
     ...(showsHouseBl(shipment.cargo_form)
       ? [[HOUSE_BL_LABEL, shipment.secondary_bl_number ?? ''] as [string, string]]
       : []),
-    ['وسيلة الشحن', SHIPMENT_MODE_LABELS[shipment.shipment_mode]],
-    ['شكل الشحنة', CARGO_FORM_LABELS[shipment.cargo_form]],
-    ['منفذ الدخول', shipment.port_of_entry?.name_ar ?? shipment.port_of_entry?.name ?? ''],
-    ['الترمنل', shipment.terminal?.name_ar ?? shipment.terminal?.name ?? ''],
-    ['عدد الحاويات/الطرود', String(shipment.containers_count ?? shipment.packages_count ?? '')],
-    ['الوزن الإجمالي', shipment.gross_weight != null ? String(shipment.gross_weight) : ''],
-    ['تاريخ الوصول المتوقع', formatShipmentDate(shipment.expected_arrival_date ?? shipment.expected_arrival_at)],
+    [t('وسيلة الشحن'), t(SHIPMENT_MODE_LABELS[shipment.shipment_mode])],
+    [t('شكل الشحنة'), t(CARGO_FORM_LABELS[shipment.cargo_form])],
+    [t('منفذ الدخول'), shipment.port_of_entry?.name_ar ?? shipment.port_of_entry?.name ?? ''],
+    [t('الترمنل'), shipment.terminal?.name_ar ?? shipment.terminal?.name ?? ''],
+    [t('عدد الحاويات/الطرود'), String(shipment.containers_count ?? shipment.packages_count ?? '')],
+    [t('الوزن الإجمالي'), shipment.gross_weight != null ? String(shipment.gross_weight) : ''],
+    [t('تاريخ الوصول المتوقع'), formatShipmentDate(shipment.expected_arrival_date ?? shipment.expected_arrival_at)],
   ].filter((item) => hasText(item[1]) && item[1] !== '—')
 
   const extraRows = [
-    ['ميناء الشحن', shipment.port_of_loading?.name_ar ?? shipment.port_of_loading?.name ?? ''],
-    ['المورد', shipment.supplier?.name_ar ?? shipment.supplier?.name ?? ''],
-    ['الوكيل', shipment.agent?.name_ar ?? shipment.agent?.name ?? ''],
-    ['الخط الملاحي', shipment.shipping_line?.name_ar ?? shipment.shipping_line?.name ?? ''],
+    [t('ميناء الشحن'), shipment.port_of_loading?.name_ar ?? shipment.port_of_loading?.name ?? ''],
+    [t('المورد'), shipment.supplier?.name_ar ?? shipment.supplier?.name ?? ''],
+    [t('الوكيل'), shipment.agent?.name_ar ?? shipment.agent?.name ?? ''],
+    [t('الخط الملاحي'), shipment.shipping_line?.name_ar ?? shipment.shipping_line?.name ?? ''],
   ].filter((item) => hasText(item[1]))
 
   const saveBayan = () => {
     if (isSaving) return
     if (!bayanNumber.trim()) {
-      setFormError('رقم البيان مطلوب')
+      setFormError(t('رقم البيان مطلوب'))
       return
     }
     const selectedStatusId = Number.parseInt(selectedClearanceStatusId, 10)
     if (!Number.isFinite(selectedStatusId)) {
-      setFormError('حالة الشحنة مطلوبة')
+      setFormError(t('حالة الشحنة مطلوبة'))
       return
     }
     const selectedAllowedOption = statusOptions.find((option) => option.id === selectedStatusId && option.exists)
     if (!selectedAllowedOption) {
-      setFormError('حالة الشحنة المحددة غير متاحة في البيانات المرجعية')
+      setFormError(t('حالة الشحنة المحددة غير متاحة في البيانات المرجعية'))
       return
     }
     setFormError(null)
     setSaveSuccess(null)
     const onSuccess = () => {
-      setSaveSuccess('تم حفظ بيانات الإدخال وتحديث البيانات من الخادم')
+      setSaveSuccess(t('تم حفظ بيانات الإدخال وتحديث البيانات من الخادم'))
     }
     const onError = (mutationError: unknown) => {
-      setFormError(getErrorMessage(mutationError, 'تعذر حفظ رقم البيان'))
+      setFormError(getErrorMessage(mutationError, t('تعذر حفظ رقم البيان')))
     }
     if (clearance) {
       updateClearance(
@@ -270,7 +271,7 @@ export function MyEntryShipmentWorkspacePage() {
           navigate('/shipments/my', { replace: true })
         },
         onError: (mutationError: unknown) => {
-          setTransferError(getErrorMessage(mutationError, 'تعذر التحويل إلى خدمة العملاء'))
+          setTransferError(getErrorMessage(mutationError, t('تعذر التحويل إلى خدمة العملاء')))
         },
       }
     )
@@ -281,47 +282,50 @@ export function MyEntryShipmentWorkspacePage() {
       <section className="card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/shipments/my" className="text-sm font-medium text-navy-700 hover:underline">
-            معاملاتي ←
+            
+            {t('معاملاتي ←')}
           </Link>
           <p className="mono text-xs font-semibold text-slate-700">
             {shipment.transaction_number ?? `#${shipment.id}`}
           </p>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2 text-sm md:grid-cols-2">
-          <p className="min-w-0 break-words"><span className="text-slate-500">العميل:</span> <span className="font-medium text-slate-800">{shipment.client?.name_ar ?? shipment.client?.name_en ?? '—'}</span></p>
-          <p className="min-w-0 break-all"><span className="text-slate-500">البوليصة:</span> <span className="mono font-medium text-slate-800">{shipment.bl_number ?? '—'}</span></p>
+          <p className="min-w-0 break-words"><span className="text-slate-500">{t('العميل:')}</span> <span className="font-medium text-slate-800">{shipment.client?.name_ar ?? shipment.client?.name_en ?? '—'}</span></p>
+          <p className="min-w-0 break-all"><span className="text-slate-500">{t('البوليصة:')}</span> <span className="mono font-medium text-slate-800">{shipment.bl_number ?? '—'}</span></p>
           {showsHouseBl(shipment.cargo_form) ? (
             <p><span className="text-slate-500">{HOUSE_BL_LABEL}:</span> <span className="font-medium text-slate-800 mono">{shipment.secondary_bl_number ?? '—'}</span></p>
           ) : null}
           <p>
-            <span className="text-slate-500">المرحلة:</span>{' '}
+            <span className="text-slate-500">{t('المرحلة:')}</span>{' '}
             <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${stageColor.bg} ${stageColor.text}`}>
-              الإدخال
+              
+              {t('الإدخال')}
             </span>
           </p>
-          <p><span className="text-slate-500">المسؤول:</span> <span className="font-medium text-slate-800">{shipment.current_assignee?.name ?? '—'}</span></p>
-          <p className="md:col-span-2"><span className="text-slate-500">تاريخ التعيين:</span> <span className="font-medium text-slate-800">{formatShipmentDateTime(shipment.current_assignment_started_at)}</span></p>
+          <p><span className="text-slate-500">{t('المسؤول:')}</span> <span className="font-medium text-slate-800">{shipment.current_assignee?.name ?? '—'}</span></p>
+          <p className="md:col-span-2"><span className="text-slate-500">{t('تاريخ التعيين:')}</span> <span className="font-medium text-slate-800">{formatShipmentDateTime(shipment.current_assignment_started_at)}</span></p>
         </div>
       </section>
 
       <section className="card p-4">
         <div className="mb-3">
-          <h2 className="text-base font-bold text-slate-800">مهمة الإدخال</h2>
-          <p className="text-xs text-slate-500">حفظ البيان ثم التحويل إلى خدمة العملاء</p>
+          <h2 className="text-base font-bold text-slate-800">{t('مهمة الإدخال')}</h2>
+          <p className="text-xs text-slate-500">{t('حفظ البيان ثم التحويل إلى خدمة العملاء')}</p>
         </div>
 
         {!isAssignedToCurrentUser && (
           <p className="mb-3 rounded-md border border-amber-100 bg-amber-50 p-3 text-sm text-amber-800">
-            المعاملة ليست مخصصة لك حالياً، العرض للقراءة فقط.
+            
+            {t('المعاملة ليست مخصصة لك حالياً، العرض للقراءة فقط.')}
           </p>
         )}
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="space-y-3 rounded-md border border-slate-200 p-3">
             <div>
-              <h3 className="font-semibold text-slate-800">رقم البيان</h3>
+              <h3 className="font-semibold text-slate-800">{t('رقم البيان')}</h3>
               <p className="text-xs text-slate-500">
-                {savedBayan ? `القيمة المحفوظة: ${savedBayan}` : 'لا يوجد بيان محفوظ بعد'}
+                {savedBayan ? `القيمة المحفوظة: ${savedBayan}` : t('لا يوجد بيان محفوظ بعد')}
               </p>
             </div>
             {clearanceLoading ? (
@@ -329,7 +333,7 @@ export function MyEntryShipmentWorkspacePage() {
             ) : canSaveBayan ? (
               <>
                 <div>
-                  <Label htmlFor="pilot-bayan-number">رقم البيان</Label>
+                  <Label htmlFor="pilot-bayan-number">{t('رقم البيان')}</Label>
                   <input
                     id="pilot-bayan-number"
                     className="input mt-1 w-full"
@@ -340,7 +344,7 @@ export function MyEntryShipmentWorkspacePage() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="pilot-clearance-status">حالة الشحنة</Label>
+                  <Label htmlFor="pilot-clearance-status">{t('حالة الشحنة')}</Label>
                   <select
                     id="pilot-clearance-status"
                     className="input mt-1 w-full"
@@ -348,22 +352,23 @@ export function MyEntryShipmentWorkspacePage() {
                     onChange={(event) => setSelectedClearanceStatusId(event.target.value)}
                     disabled={isSaving || clearanceStatusesLoading}
                   >
-                    <option value="">اختر حالة الشحنة</option>
+                    <option value="">{t('اختر حالة الشحنة')}</option>
                     {statusOptions.map((option) => (
                       <option key={option.id} value={option.value} disabled={!option.exists}>
-                        {option.label}
-                        {!option.exists ? ' (غير متاحة في البيانات المرجعية)' : ''}
+                        {t(option.label)}
+                        {!option.exists ? t(' (غير متاحة في البيانات المرجعية)') : ''}
                       </option>
                     ))}
                   </select>
                   <p className="mt-1 text-xs text-slate-500">
                     {savedStatusOption
-                      ? `الحالة المحفوظة: ${savedStatusOption.label}`
-                      : 'لا توجد حالة شحنة محفوظة بعد'}
+                      ? `الحالة المحفوظة: ${t(savedStatusOption.label)}`
+                      : t('لا توجد حالة شحنة محفوظة بعد')}
                   </p>
                   {missingRequiredStatuses.length > 0 && (
                     <p className="mt-1 text-xs text-amber-700">
-                      تنبيه تطويري: بعض حالات الشحنة غير متاحة من API (IDs: {missingRequiredStatuses.join(', ')})
+                      
+                      {t('تنبيه تطويري: بعض حالات الشحنة غير متاحة من API (IDs:')} {missingRequiredStatuses.join(', ')})
                     </p>
                   )}
                 </div>
@@ -376,15 +381,16 @@ export function MyEntryShipmentWorkspacePage() {
                   onClick={saveBayan}
                 >
                   {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  حفظ بيانات الإدخال
+                  
+                  {t('حفظ بيانات الإدخال')}
                 </Button>
               </>
             ) : (
               <div className="space-y-2">
-                <p className="mono text-sm text-slate-700">{savedBayan || 'لا يوجد رقم بيان محفوظ'}</p>
+                <p className="mono text-sm text-slate-700">{savedBayan || t('لا يوجد رقم بيان محفوظ')}</p>
                 <div>
-                  <p className="text-xs text-slate-500">حالة الشحنة</p>
-                  <p className="text-sm text-slate-700">{savedStatusOption?.label ?? 'لا توجد حالة شحنة محفوظة بعد'}</p>
+                  <p className="text-xs text-slate-500">{t('حالة الشحنة')}</p>
+                  <p className="text-sm text-slate-700">{savedStatusOption?.label ?? t('لا توجد حالة شحنة محفوظة بعد')}</p>
                 </div>
               </div>
             )}
@@ -392,12 +398,12 @@ export function MyEntryShipmentWorkspacePage() {
 
           <div className="space-y-3 rounded-md border border-slate-200 p-3">
             <div>
-              <h3 className="font-semibold text-slate-800">إكمال مرحلة الإدخال</h3>
-              <p className="text-xs text-slate-500">الوجهة: خدمة العملاء</p>
+              <h3 className="font-semibold text-slate-800">{t('إكمال مرحلة الإدخال')}</h3>
+              <p className="text-xs text-slate-500">{t('الوجهة: خدمة العملاء')}</p>
             </div>
             {shipment.client_follow_up_user?.name ? (
               <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3">
-                <p className="text-xs font-semibold text-emerald-700">الموظف التالي</p>
+                <p className="text-xs font-semibold text-emerald-700">{t('الموظف التالي')}</p>
                 <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-emerald-900">
                   <CircleUserRound className="h-4 w-4" />
                   {shipment.client_follow_up_user.name}
@@ -405,21 +411,24 @@ export function MyEntryShipmentWorkspacePage() {
               </div>
             ) : (
               <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
-                <p className="text-xs font-semibold text-amber-700">الموظف التالي</p>
+                <p className="text-xs font-semibold text-amber-700">{t('الموظف التالي')}</p>
                 <p className="mt-1 flex items-center gap-2 text-sm font-medium text-amber-900">
                   <TriangleAlert className="h-4 w-4" />
-                  لا يوجد موظف خدمة عملاء محدد من إعدادات العميل
+                  
+                  {t('لا يوجد موظف خدمة عملاء محدد من إعدادات العميل')}
                 </p>
               </div>
             )}
             {!bayanExists && (
               <p className="rounded-md border border-amber-100 bg-amber-50 p-2 text-sm text-amber-800">
-                يجب حفظ رقم البيان قبل التحويل.
+                
+                {t('يجب حفظ رقم البيان قبل التحويل.')}
               </p>
             )}
             {!clearanceStatusExists && (
               <p className="rounded-md border border-amber-100 bg-amber-50 p-2 text-sm text-amber-800">
-                يجب توفر حالة شحنة محفوظة قبل التحويل.
+                
+                {t('يجب توفر حالة شحنة محفوظة قبل التحويل.')}
               </p>
             )}
             {transferError && <p className="text-sm text-red-600">{transferError}</p>}
@@ -431,10 +440,11 @@ export function MyEntryShipmentWorkspacePage() {
                 onClick={() => setConfirmOpen(true)}
               >
                 {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                تحويل إلى خدمة العملاء
+                
+                {t('تحويل إلى خدمة العملاء')}
               </Button>
             ) : (
-              <p className="text-sm text-slate-500">إجراء التحويل غير متاح حسب الصلاحيات الحالية.</p>
+              <p className="text-sm text-slate-500">{t('إجراء التحويل غير متاح حسب الصلاحيات الحالية.')}</p>
             )}
           </div>
         </div>
@@ -448,9 +458,9 @@ export function MyEntryShipmentWorkspacePage() {
       <ShipmentInvoicesSection shipmentId={shipment.id} compact />
 
       <section className="card p-4">
-        <h3 className="mb-2 font-semibold text-slate-800">ملخص الشحنة</h3>
+        <h3 className="mb-2 font-semibold text-slate-800">{t('ملخص الشحنة')}</h3>
         {summaryRows.length === 0 ? (
-          <p className="text-sm text-slate-500">لا توجد بيانات ملخص متاحة.</p>
+          <p className="text-sm text-slate-500">{t('لا توجد بيانات ملخص متاحة.')}</p>
         ) : (
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             {summaryRows.map((item) => (
@@ -460,7 +470,7 @@ export function MyEntryShipmentWorkspacePage() {
         )}
         {extraRows.length > 0 && (
           <details className="mt-3 rounded-md border border-slate-200 p-2">
-            <summary className="cursor-pointer text-sm font-medium text-slate-700">تفاصيل إضافية</summary>
+            <summary className="cursor-pointer text-sm font-medium text-slate-700">{t('تفاصيل إضافية')}</summary>
             <div className="mt-2">{extraRows.map((item) => <div key={item[0]}>{row(item[0], item[1])}</div>)}</div>
           </details>
         )}
@@ -468,14 +478,14 @@ export function MyEntryShipmentWorkspacePage() {
 
       <section className="card p-4">
         <details open>
-          <summary className="cursor-pointer font-semibold text-slate-800">الحاويات</summary>
+          <summary className="cursor-pointer font-semibold text-slate-800">{t('الحاويات')}</summary>
           <div className="mt-3">
             {shipment.cargo_form !== 'container' ? (
-              <p className="text-sm text-slate-500">غير منطبق على هذه الشحنة.</p>
+              <p className="text-sm text-slate-500">{t('غير منطبق على هذه الشحنة.')}</p>
             ) : containersLoading ? (
               <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
             ) : (containers ?? []).length === 0 ? (
-              <p className="text-sm text-slate-500">لا توجد حاويات مسجلة</p>
+              <p className="text-sm text-slate-500">{t('لا توجد حاويات مسجلة')}</p>
             ) : (
               <div className="space-y-2">
                 {(containers ?? []).map((container) => (
@@ -486,7 +496,7 @@ export function MyEntryShipmentWorkspacePage() {
                       {container.seal_number ? ` · ختم: ${container.seal_number}` : ''}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {CONTAINER_STATUS_LABELS[container.current_status as keyof typeof CONTAINER_STATUS_LABELS] ?? container.current_status}
+                      {t(CONTAINER_STATUS_LABELS[container.current_status as keyof typeof CONTAINER_STATUS_LABELS]) ?? container.current_status}
                     </p>
                   </div>
                 ))}
@@ -498,13 +508,13 @@ export function MyEntryShipmentWorkspacePage() {
 
       <section className="card p-4">
         <details>
-          <summary className="cursor-pointer font-semibold text-slate-800">سجل المعاملة</summary>
+          <summary className="cursor-pointer font-semibold text-slate-800">{t('سجل المعاملة')}</summary>
           <div className="mt-3">
-            <Can permission="shipment-stages.index" fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض السجل.</p>}>
+            <Can permission="shipment-stages.index" fallback={<p className="text-sm text-slate-500">{t('لا تملك صلاحية عرض السجل.')}</p>}>
               {stageHistoryLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
               ) : !stageHistory?.length ? (
-                <p className="text-sm text-slate-500">لا يوجد سجل مراحل بعد</p>
+                <p className="text-sm text-slate-500">{t('لا يوجد سجل مراحل بعد')}</p>
               ) : (
                 <div className="space-y-2">
                   {stageHistory.map((item: ShipmentStageLog) => {
@@ -515,7 +525,8 @@ export function MyEntryShipmentWorkspacePage() {
                           {historyStageLabel(item.from_stage)} ← {historyStageLabel(item.to_stage)}
                         </p>
                         <p className="text-xs text-slate-500">
-                          المنفذ: {item.changed_by_user?.name ?? '—'} · المسؤول: {assigned?.to_user?.name ?? '—'}
+                          
+                          {t('المنفذ:')} {item.changed_by_user?.name ?? '—'}  {t('· المسؤول:')} {assigned?.to_user?.name ?? '—'}
                         </p>
                         <p className="text-xs text-slate-500">{formatShipmentDateTime(item.created_at)}</p>
                       </div>
@@ -529,26 +540,28 @@ export function MyEntryShipmentWorkspacePage() {
       </section>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent dir="rtl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>تأكيد التحويل إلى خدمة العملاء</DialogTitle>
-            <DialogDescription>سيتم إغلاق تعديل قسم الإدخال بعد نجاح التحويل.</DialogDescription>
+            <DialogTitle>{t('تأكيد التحويل إلى خدمة العملاء')}</DialogTitle>
+            <DialogDescription>{t('سيتم إغلاق تعديل قسم الإدخال بعد نجاح التحويل.')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm text-slate-700">
-            <p>رقم المعاملة: <span className="mono">{shipment.transaction_number ?? `#${shipment.id}`}</span></p>
-            <p>رقم البيان: <span className="mono font-medium">{savedBayan || '—'}</span></p>
-            <p>الوجهة: <span className="font-medium">خدمة العملاء</span></p>
-            <p>الموظف التالي: <span className="font-medium">{shipment.client_follow_up_user?.name ?? 'غير محدد'}</span></p>
+            <p>{t('رقم المعاملة:')} <span className="mono">{shipment.transaction_number ?? `#${shipment.id}`}</span></p>
+            <p>{t('رقم البيان:')} <span className="mono font-medium">{savedBayan || '—'}</span></p>
+            <p>{t('الوجهة:')} <span className="font-medium">{t('خدمة العملاء')}</span></p>
+            <p>{t('الموظف التالي:')} <span className="font-medium">{shipment.client_follow_up_user?.name ?? t('غير محدد')}</span></p>
             <p className="rounded-md border border-amber-100 bg-amber-50 p-2 text-amber-800">
-              بعد التحويل لن تتمكن من تعديل بيانات الإدخال لهذه المعاملة.
+              
+              {t('بعد التحويل لن تتمكن من تعديل بيانات الإدخال لهذه المعاملة.')}
             </p>
           </div>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" disabled={transferring} onClick={() => setConfirmOpen(false)}>
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
             <Button type="button" className="btn-primary" disabled={transferring} onClick={submitTransfer}>
-              {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد التحويل'}
+              {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : t('تأكيد التحويل')}
             </Button>
           </DialogFooter>
         </DialogContent>

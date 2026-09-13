@@ -9,6 +9,7 @@ import type {
   CreateShipmentUpdateStatusInput,
   UpdateShipmentUpdateStatusInput,
 } from '../types/shipmentUpdateStatus.type'
+import { t } from '@/i18n/t'
 
 export function useShipmentUpdateStatuses(params?: ShipmentUpdateStatusListParams) {
   return useQuery({
@@ -33,15 +34,15 @@ export function useCreateShipmentUpdateStatus() {
       shipmentUpdateStatusService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentUpdateStatusKeys.lists() })
-      toast.success('تم إضافة حالة التحديث بنجاح')
+      toast.success(t('تم إضافة حالة التحديث بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة حالة التحديث'))
+      toast.error(getErrorMessage(error, t('فشل إضافة حالة التحديث')))
     },
   })
 }
@@ -54,15 +55,15 @@ export function useUpdateShipmentUpdateStatus() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: shipmentUpdateStatusKeys.lists() })
       queryClient.setQueryData(shipmentUpdateStatusKeys.detail(record.id), record)
-      toast.success('تم تحديث حالة التحديث بنجاح')
+      toast.success(t('تم تحديث حالة التحديث بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث حالة التحديث'))
+      toast.error(getErrorMessage(error, t('فشل تحديث حالة التحديث')))
     },
   })
 }
@@ -73,10 +74,10 @@ export function useDeleteShipmentUpdateStatus() {
     mutationFn: (id: number) => shipmentUpdateStatusService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentUpdateStatusKeys.lists() })
-      toast.success('تم حذف حالة التحديث بنجاح')
+      toast.success(t('تم حذف حالة التحديث بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف حالة التحديث'))
+      toast.error(getErrorMessage(error, t('فشل حذف حالة التحديث')))
     },
   })
 }

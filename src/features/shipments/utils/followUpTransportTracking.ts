@@ -37,6 +37,8 @@ import {
   toneToFollowUpStatus,
   type FollowUpTransportStatus,
 } from './followUpTransportLabels'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export interface FollowUpTransportUnitRow {
   key: string
@@ -327,8 +329,8 @@ export function buildFollowUpUnitsFromShipmentSummary(
       driverName: '—',
       vehicleLabel: '—',
       statusLabel: allDone
-        ? FOLLOW_UP_TRANSPORT_STATUS_LABEL.completed
-        : 'لم يتم التخطيط',
+        ? t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.completed)
+        : t('لم يتم التخطيط'),
       tone: (allDone ? 'completed' : 'unplanned') as ContainerOperationalTone,
       podLabel: '—',
       hasSignedEvidence: false,
@@ -467,15 +469,15 @@ export function buildFollowUpSummaryFromShipment(args: {
 
   const totalLabel = sea
     ? counts.total === 1
-      ? '1 حاوية'
-      : `${counts.total.toLocaleString('ar-SA')} حاويات`
+      ? t('1 حاوية')
+      : `${counts.total.toLocaleString(getDateLocale())} حاويات`
     : counts.total === 1
-      ? '1 رحلة'
-      : `${counts.total.toLocaleString('ar-SA')} رحلات`
+      ? t('1 رحلة')
+      : `${counts.total.toLocaleString(getDateLocale())} رحلات`
 
   return {
     headlineStatus,
-    headlineLabel: FOLLOW_UP_TRANSPORT_STATUS_LABEL[headlineStatus],
+    headlineLabel: t(FOLLOW_UP_TRANSPORT_STATUS_LABEL[headlineStatus]),
     transportTypeLabel: formatWorkQueueShipmentType(
       args.shipment.shipment_mode,
       args.shipment.cargo_form
@@ -627,15 +629,15 @@ export function buildFollowUpTransportSummary(args: {
 
   const totalLabel = args.sea
     ? counts.total === 1
-      ? '1 حاوية'
-      : `${counts.total.toLocaleString('ar-SA')} حاويات`
+      ? t('1 حاوية')
+      : `${counts.total.toLocaleString(getDateLocale())} حاويات`
     : counts.total === 1
-      ? '1 رحلة'
-      : `${counts.total.toLocaleString('ar-SA')} رحلات`
+      ? t('1 رحلة')
+      : `${counts.total.toLocaleString(getDateLocale())} رحلات`
 
   return {
     headlineStatus,
-    headlineLabel: FOLLOW_UP_TRANSPORT_STATUS_LABEL[headlineStatus],
+    headlineLabel: t(FOLLOW_UP_TRANSPORT_STATUS_LABEL[headlineStatus]),
     transportTypeLabel: formatWorkQueueShipmentType(
       args.shipment.shipment_mode,
       args.shipment.cargo_form

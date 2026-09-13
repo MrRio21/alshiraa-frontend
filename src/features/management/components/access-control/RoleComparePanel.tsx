@@ -9,6 +9,8 @@ import {
   groupComparePermissions,
 } from '../../utils/accessControlCompare'
 import { ManagementEmptyState, ManagementErrorState, ManagementSkeleton } from '../shared/ManagementState'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface RoleComparePanelProps {
   selectedRoles: string[]
@@ -59,8 +61,8 @@ export function RoleComparePanel({ selectedRoles, onChangeRoles }: RoleComparePa
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-sm font-semibold text-slate-800">مقارنة الأدوار</h2>
-        <p className="text-xs text-slate-500">اختر من دورين إلى خمسة أدوار لمقارنة صلاحيات الكتالوج</p>
+        <h2 className="text-sm font-semibold text-slate-800">{t('مقارنة الأدوار')}</h2>
+        <p className="text-xs text-slate-500">{t('اختر من دورين إلى خمسة أدوار لمقارنة صلاحيات الكتالوج')}</p>
       </div>
 
       <div className="card space-y-3 p-4">
@@ -85,37 +87,38 @@ export function RoleComparePanel({ selectedRoles, onChangeRoles }: RoleComparePa
         </div>
         <p className="text-xs text-slate-400">
           {selectedRoles.length < 2
-            ? 'اختر دورين على الأقل لبدء المقارنة'
+            ? t('اختر دورين على الأقل لبدء المقارنة')
             : `${selectedRoles.length} أدوار محددة`}
         </p>
       </div>
 
       {hasBypassRole && (
         <div className="rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900">
-          مقارنة صلاحيات الكتالوج لا تمثل كامل الصلاحيات الفعلية لحسابات التجاوز الشامل أثناء التشغيل
+          
+          {t('مقارنة صلاحيات الكتالوج لا تمثل كامل الصلاحيات الفعلية لحسابات التجاوز الشامل أثناء التشغيل')}
         </div>
       )}
 
       {selectedRoles.length < 2 ? (
         <ManagementEmptyState
-          title="اختر الأدوار للمقارنة"
-          description="حدد دورين على الأقل مثل مدير ومدير النظام أو إدخال وخدمة العملاء"
+          title={t('اختر الأدوار للمقارنة')}
+          description={t('حدد دورين على الأقل مثل مدير ومدير النظام أو إدخال وخدمة العملاء')}
         />
       ) : query.isLoading ? (
         <ManagementSkeleton rows={6} />
       ) : query.isError ? (
         <ManagementErrorState
-          message={getErrorMessage(query.error, 'تعذر مقارنة الأدوار')}
+          message={getErrorMessage(query.error, t('تعذر مقارنة الأدوار'))}
           onRetry={() => void query.refetch()}
         />
       ) : query.data ? (
         <>
           <div className="card flex flex-wrap items-center gap-2 p-4">
             <div className="relative min-w-[14rem] flex-1">
-              <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
-                className="input pr-10"
-                placeholder="بحث في الصلاحيات"
+                className="input pe-10"
+                placeholder={t('بحث في الصلاحيات')}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
@@ -125,10 +128,10 @@ export function RoleComparePanel({ selectedRoles, onChangeRoles }: RoleComparePa
               value={group}
               onChange={(event) => setGroup(event.target.value)}
             >
-              <option value="">كل المجموعات</option>
+              <option value="">{t('كل المجموعات')}</option>
               {groupOptions.map((item) => (
                 <option key={item.resource} value={item.resource}>
-                  {item.label}
+                  {t(item.label)}
                 </option>
               ))}
             </select>
@@ -138,13 +141,14 @@ export function RoleComparePanel({ selectedRoles, onChangeRoles }: RoleComparePa
                 checked={differencesOnly}
                 onChange={(event) => setDifferencesOnly(event.target.checked)}
               />
-              إظهار الاختلافات فقط
+              
+              {t('إظهار الاختلافات فقط')}
             </label>
           </div>
 
           {twoRoleCompare && firstRole && secondRole && !search && !group && !differencesOnly ? (
             <div className="grid gap-3 lg:grid-cols-3">
-              <CompareList title="مشتركة" items={twoRoleCompare.both} />
+              <CompareList title={t('مشتركة')} items={twoRoleCompare.both} />
               <CompareList title={`فقط ${getRoleLabel(firstRole)}`} items={twoRoleCompare.only[firstRole] ?? []} />
               <CompareList title={`فقط ${getRoleLabel(secondRole)}`} items={twoRoleCompare.only[secondRole] ?? []} />
             </div>
@@ -155,7 +159,7 @@ export function RoleComparePanel({ selectedRoles, onChangeRoles }: RoleComparePa
               <table className="w-full min-w-[40rem]">
                 <thead className="table-header">
                   <tr>
-                    <th className="table-header-cell">الصلاحية</th>
+                    <th className="table-header-cell">{t('الصلاحية')}</th>
                     {query.data.roles.map((role) => (
                       <th key={role.name} className="table-header-cell text-center">
                         {getRoleLabel(role.name)}
@@ -167,14 +171,15 @@ export function RoleComparePanel({ selectedRoles, onChangeRoles }: RoleComparePa
                   {groups.length === 0 ? (
                     <tr>
                       <td className="table-cell text-slate-500" colSpan={query.data.roles.length + 1}>
-                        لا توجد صلاحيات مطابقة
+                        
+                        {t('لا توجد صلاحيات مطابقة')}
                       </td>
                     </tr>
                   ) : (
                     groups.map((item) => (
                       <CompareGroupRows
                         key={item.resource}
-                        label={item.label}
+                        label={t(item.label)}
                         permissions={item.permissions}
                         roles={query.data.roles.map((role) => role.name)}
                       />
@@ -195,11 +200,11 @@ function CompareList({ title, items }: { title: string; items: string[] }) {
     <div className="card p-4">
       <h3 className="mb-2 text-sm font-semibold text-slate-800">
         {title}{' '}
-        <span className="text-xs font-normal text-slate-400">({items.length.toLocaleString('ar-SA')})</span>
+        <span className="text-xs font-normal text-slate-400">({items.length.toLocaleString(getDateLocale())})</span>
       </h3>
       <ul className="max-h-72 space-y-1 overflow-auto text-sm">
         {items.length === 0 ? (
-          <li className="text-slate-400">لا توجد صلاحيات</li>
+          <li className="text-slate-400">{t('لا توجد صلاحيات')}</li>
         ) : (
           items.map((permission) => (
             <li key={permission}>
@@ -231,7 +236,7 @@ function CompareGroupRows({
       <tr className="bg-slate-50">
         <td className="table-cell font-medium text-slate-700" colSpan={roles.length + 1}>
           <button type="button" onClick={() => setOpen((value) => !value)}>
-            {label} ({permissions.length.toLocaleString('ar-SA')})
+            {label} ({permissions.length.toLocaleString(getDateLocale())})
           </button>
         </td>
       </tr>

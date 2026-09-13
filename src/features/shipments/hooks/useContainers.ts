@@ -8,6 +8,7 @@ import type {
   CreateShipmentContainerInput,
   UpdateShipmentContainerInput,
 } from '../types/shipment.type'
+import { t } from '@/i18n/t'
 
 export function useContainers(shipmentId: number | undefined, enabled = true) {
   return useQuery({
@@ -34,15 +35,15 @@ export function useAddContainer(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.containers(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
-      toast.success('تم إضافة الحاوية بنجاح')
+      toast.success(t('تم إضافة الحاوية بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(userFacingError(error, 'فشل إضافة الحاوية'))
+      toast.error(userFacingError(error, t('فشل إضافة الحاوية')))
     },
   })
 }
@@ -60,15 +61,15 @@ export function useUpdateContainer(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.containers(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
-      toast.success('تم تحديث الحاوية بنجاح')
+      toast.success(t('تم تحديث الحاوية بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(userFacingError(error, 'فشل تحديث الحاوية'))
+      toast.error(userFacingError(error, t('فشل تحديث الحاوية')))
     },
   })
 }
@@ -81,10 +82,10 @@ export function useRemoveContainer(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.containers(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
-      toast.success('تم حذف الحاوية بنجاح')
+      toast.success(t('تم حذف الحاوية بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(userFacingError(error, 'فشل حذف الحاوية'))
+      toast.error(userFacingError(error, t('فشل حذف الحاوية')))
     },
   })
 }

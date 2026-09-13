@@ -18,6 +18,7 @@ import { useIssueCombinedInvoice } from '../hooks/useIssueClientInvoice'
 import { clientInvoiceService } from '../api/clientInvoiceService'
 import { authorizedDownloadError, openBlobInNewTab } from '../utils/authorizedDownload'
 import type { ClientInvoice } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 interface Props {
   shipmentId: number | null
@@ -104,7 +105,7 @@ export function IssueCombinedInvoiceDialog({
               const blob = await clientInvoiceService.print(invoice.id)
               openBlobInNewTab(blob)
             } catch (err) {
-              toast.error(authorizedDownloadError(err, 'تم الإصدار لكن تعذر فتح ملف الفاتورة'))
+              toast.error(authorizedDownloadError(err, t('تم الإصدار لكن تعذر فتح ملف الفاتورة')))
             } finally {
               setPrinting(false)
               onOpenChange(false)
@@ -119,39 +120,41 @@ export function IssueCombinedInvoiceDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>إصدار فاتورة مجمّعة</DialogTitle>
+          <DialogTitle>{t('إصدار فاتورة مجمّعة')}</DialogTitle>
           <DialogDescription>
-            فاتورة واحدة واحدة تغطي التخليص و/أو النقل و/أو الساحة لهذه الشحنة، ثم طباعتها كملف PDF واحد.
+            
+            {t('فاتورة واحدة واحدة تغطي التخليص و/أو النقل و/أو الساحة لهذه الشحنة، ثم طباعتها كملف PDF واحد.')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-1 text-sm">
           <div className="space-y-1 rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
             <div className="flex justify-between gap-3">
-              <span className="text-slate-500">الشحنة</span>
+              <span className="text-slate-500">{t('الشحنة')}</span>
               <span className="font-medium" dir="ltr">
                 {contextLabel || '—'}
               </span>
             </div>
             {clientLabel ? (
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">العميل</span>
+                <span className="text-slate-500">{t('العميل')}</span>
                 <span className="font-medium text-slate-800">{clientLabel}</span>
               </div>
             ) : null}
           </div>
 
           <div className="space-y-2 rounded-md border border-slate-100 px-3 py-2">
-            <p className="text-xs font-medium text-slate-600">المصادر المضمّنة</p>
+            <p className="text-xs font-medium text-slate-600">{t('المصادر المضمّنة')}</p>
             <label className="flex items-center gap-2 text-slate-700">
               <input
                 type="checkbox"
                 checked={includeClearance}
                 onChange={(e) => setIncludeClearance(e.target.checked)}
               />
-              تخليص
+              
+              {t('تخليص')}
             </label>
             <label className="flex items-center gap-2 text-slate-700">
               <input
@@ -159,7 +162,8 @@ export function IssueCombinedInvoiceDialog({
                 checked={includeTransport}
                 onChange={(e) => setIncludeTransport(e.target.checked)}
               />
-              نقل
+              
+              {t('نقل')}
             </label>
             <label className="flex items-center gap-2 text-slate-700">
               <input
@@ -167,12 +171,13 @@ export function IssueCombinedInvoiceDialog({
                 checked={includeYard}
                 onChange={(e) => setIncludeYard(e.target.checked)}
               />
-              ساحة
+              
+              {t('ساحة')}
             </label>
           </div>
 
           <div>
-            <Label htmlFor="combined-issue-date">تاريخ الإصدار</Label>
+            <Label htmlFor="combined-issue-date">{t('تاريخ الإصدار')}</Label>
             <input
               id="combined-issue-date"
               type="date"
@@ -183,7 +188,7 @@ export function IssueCombinedInvoiceDialog({
           </div>
 
           <div>
-            <Label htmlFor="combined-due-date">تاريخ الاستحقاق</Label>
+            <Label htmlFor="combined-due-date">{t('تاريخ الاستحقاق')}</Label>
             <input
               id="combined-due-date"
               type="date"
@@ -199,7 +204,8 @@ export function IssueCombinedInvoiceDialog({
               checked={applyAdvances}
               onChange={(e) => setApplyAdvances(e.target.checked)}
             />
-            تطبيق الدفعات المقدمة المتاحة
+            
+            {t('تطبيق الدفعات المقدمة المتاحة')}
           </label>
 
           {canPrint ? (
@@ -209,25 +215,27 @@ export function IssueCombinedInvoiceDialog({
                 checked={printAfter}
                 onChange={(e) => setPrintAfter(e.target.checked)}
               />
-              فتح PDF الفاتورة بعد الإصدار
+              
+              {t('فتح PDF الفاتورة بعد الإصدار')}
             </label>
           ) : null}
 
           <div>
-            <Label htmlFor="combined-notes">ملاحظات</Label>
+            <Label htmlFor="combined-notes">{t('ملاحظات')}</Label>
             <textarea
               id="combined-notes"
               className="input mt-1 min-h-[80px] w-full"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="اختياري"
+              placeholder={t('اختياري')}
             />
           </div>
         </div>
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button
             type="button"
@@ -240,7 +248,8 @@ export function IssueCombinedInvoiceDialog({
             onClick={confirm}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            تأكيد الإصدار
+            
+            {t('تأكيد الإصدار')}
           </Button>
         </DialogFooter>
       </DialogContent>

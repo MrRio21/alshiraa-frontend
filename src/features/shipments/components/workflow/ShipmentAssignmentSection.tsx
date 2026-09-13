@@ -9,6 +9,7 @@ import { formatShipmentDateTime } from '../../utils/shipmentTableConstants'
 import { ShipmentAssignForm } from './ShipmentAssignForm'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
 import { DetailPanel } from '../detail/DetailLayout'
+import { t } from '@/i18n/t'
 
 interface ShipmentAssignmentSectionProps {
   shipment: Shipment
@@ -47,7 +48,7 @@ export function ShipmentAssignmentSection({
   return (
     <DetailPanel
       compact
-      title="التعيين الحالي"
+      title={t('التعيين الحالي')}
       action={
         <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-navy-50 text-navy-700">
           <UserCheck className="h-3.5 w-3.5" />
@@ -67,12 +68,13 @@ export function ShipmentAssignmentSection({
               {personInitials(assigneeName)}
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-slate-500">المسؤول الحالي</p>
+              <p className="text-[11px] font-medium text-slate-500">{t('المسؤول الحالي')}</p>
               <p className="truncate text-sm font-bold text-slate-800">
-                {assigneeName ?? 'لا يوجد مسؤول معيّن'}
+                {assigneeName ?? t('لا يوجد مسؤول معيّن')}
               </p>
               <p className="text-[11px] text-slate-500">
-                متابعة العميل: {followUpName ?? '—'}
+                
+                {t('متابعة العميل:')} {followUpName ?? '—'}
               </p>
             </div>
           </div>
@@ -84,11 +86,11 @@ export function ShipmentAssignmentSection({
 
         <Can permission="shipment-assignments.index">
           <div className="border-t border-slate-100 pt-2.5">
-            <h3 className="mb-2 text-xs font-semibold text-slate-700">سجل التعيين</h3>
+            <h3 className="mb-2 text-xs font-semibold text-slate-700">{t('سجل التعيين')}</h3>
             {isLoading ? (
               <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
             ) : !history?.length ? (
-              <p className="text-sm text-slate-500">لا يوجد سجل</p>
+              <p className="text-sm text-slate-500">{t('لا يوجد سجل')}</p>
             ) : (
               <ul className="max-h-40 space-y-1.5 overflow-y-auto">
                 {history.map((log, index) => {
@@ -113,14 +115,15 @@ export function ShipmentAssignmentSection({
                         <p className="text-[11px] text-slate-400">
                           {log.stage ? getDetailStageLabel(log.stage as ShipmentStage) : '—'}
                           {' · '}
-                          {ASSIGNMENT_TYPE_LABELS[log.assignment_type]}
+                          {t(ASSIGNMENT_TYPE_LABELS[log.assignment_type])}
                           {' · '}
                           {formatShipmentDateTime(log.started_at)}
                         </p>
                       </div>
                       {isCurrent ? (
                         <span className="flex-shrink-0 rounded-full bg-navy-700 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                          حالي
+                          
+                          {t('حالي')}
                         </span>
                       ) : null}
                     </li>

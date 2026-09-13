@@ -3,6 +3,7 @@ import type {
   TransportOrderCitySummary,
   TransportOrderStatus,
 } from '../types/transportOrder.type'
+import { getDateLocale } from '@/i18n/locale'
 
 export function isOperationalTransportOrder(status: TransportOrderStatus | string): boolean {
   return status !== 'cancelled'
@@ -127,7 +128,7 @@ export function formatTransportMoney(
   if (amount === null || amount === undefined || amount === '') return '—'
   const numeric = typeof amount === 'number' ? amount : Number.parseFloat(String(amount))
   if (Number.isNaN(numeric)) return '—'
-  const formatted = numeric.toLocaleString('ar-SA', {
+  const formatted = numeric.toLocaleString(getDateLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
@@ -138,7 +139,7 @@ export function formatTransportDateTime(value: string | null | undefined): strin
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('ar-SA', {
+  return date.toLocaleString(getDateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -151,7 +152,7 @@ export function formatTransportDate(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString('ar-SA', {
+  return date.toLocaleDateString(getDateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

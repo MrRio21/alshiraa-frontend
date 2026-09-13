@@ -28,6 +28,7 @@ import type {
   ClearanceReadyToIssueItem,
   ClientInvoice,
 } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 interface Props {
   kind: 'clearance' | 'yard'
@@ -93,7 +94,7 @@ export function IssueClientInvoiceDialog({
         const blob = await clientInvoiceService.print(invoice.id)
         openBlobInNewTab(blob)
       } catch (err) {
-        toast.error(authorizedDownloadError(err, 'تم الإصدار لكن تعذر فتح ملف الفاتورة'))
+        toast.error(authorizedDownloadError(err, t('تم الإصدار لكن تعذر فتح ملف الفاتورة')))
       } finally {
         setPrinting(false)
         onOpenChange(false)
@@ -110,7 +111,7 @@ export function IssueClientInvoiceDialog({
       needsClearanceServiceAmount &&
       (!Number.isFinite(amountNum) || amountNum < 0)
     ) {
-      toast.error('أدخل مبلغ رسوم التخليص')
+      toast.error(t('أدخل مبلغ رسوم التخليص'))
       return
     }
 
@@ -134,30 +135,31 @@ export function IssueClientInvoiceDialog({
     yard.mutate({ yardExitId, payload }, { onSuccess: afterIssue })
   }
 
-  const title = kind === 'clearance' ? 'تأكيد إصدار فاتورة التخليص؟' : 'تأكيد إصدار فاتورة الساحة؟'
+  const title = kind === 'clearance' ? t('تأكيد إصدار فاتورة التخليص؟') : t('تأكيد إصدار فاتورة الساحة؟')
   const canSubmit = kind === 'clearance' ? Boolean(shipmentId) : Boolean(yardExitId)
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            هذا إجراء مالي. بنود الفاتورة والضريبة يحددها النظام عند الإصدار، وليست محسوبة من الواجهة.
+            
+            {t('هذا إجراء مالي. بنود الفاتورة والضريبة يحددها النظام عند الإصدار، وليست محسوبة من الواجهة.')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-1 text-sm">
           <div className="space-y-1 rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
             <div className="flex justify-between gap-3">
-              <span className="text-slate-500">{kind === 'clearance' ? 'الشحنة' : 'سجل الخروج'}</span>
+              <span className="text-slate-500">{kind === 'clearance' ? t('الشحنة') : t('سجل الخروج')}</span>
               <span className="font-medium" dir="ltr">
                 {contextLabel || '—'}
               </span>
             </div>
             {clientLabel ? (
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">العميل</span>
+                <span className="text-slate-500">{t('العميل')}</span>
                 <span className="font-medium text-slate-800">{clientLabel}</span>
               </div>
             ) : null}
@@ -166,7 +168,7 @@ export function IssueClientInvoiceDialog({
           {kind === 'clearance' && readyDraft ? (
             <div className="space-y-1 rounded-md border border-navy-100 bg-navy-50/40 px-3 py-2 text-xs">
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">رسوم الخدمة</span>
+                <span className="text-slate-500">{t('رسوم الخدمة')}</span>
                 <span className="font-medium" dir="ltr">
                   {formatInvoiceMoney(
                     readyDraft.pricing?.resolved_service_amount ?? readyDraft.subtotal_service,
@@ -175,13 +177,13 @@ export function IssueClientInvoiceDialog({
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">مصدر الرسوم</span>
+                <span className="text-slate-500">{t('مصدر الرسوم')}</span>
                 <span className="font-medium">
                   {clearancePricingSourceLabel(readyDraft.pricing?.resolved_source)}
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">مستردات</span>
+                <span className="text-slate-500">{t('مستردات')}</span>
                 <span className="font-medium" dir="ltr">
                   {formatInvoiceMoney(
                     readyDraft.subtotal_reimbursement,
@@ -190,13 +192,13 @@ export function IssueClientInvoiceDialog({
                 </span>
               </div>
               <div className="flex justify-between gap-3">
-                <span className="text-slate-500">ضريبة</span>
+                <span className="text-slate-500">{t('ضريبة')}</span>
                 <span className="font-medium" dir="ltr">
                   {formatInvoiceMoney(readyDraft.tax_amount, readyDraft.currency_code)}
                 </span>
               </div>
               <div className="flex justify-between gap-3 border-t border-navy-100 pt-1">
-                <span className="text-slate-600">الإجمالي المتوقع</span>
+                <span className="text-slate-600">{t('الإجمالي المتوقع')}</span>
                 <span className="font-semibold" dir="ltr">
                   {formatInvoiceMoney(readyDraft.total, readyDraft.currency_code)}
                 </span>
@@ -205,7 +207,7 @@ export function IssueClientInvoiceDialog({
           ) : null}
 
           <div>
-            <Label htmlFor="issue-invoice-date">تاريخ الإصدار</Label>
+            <Label htmlFor="issue-invoice-date">{t('تاريخ الإصدار')}</Label>
             <input
               id="issue-invoice-date"
               type="date"
@@ -216,7 +218,7 @@ export function IssueClientInvoiceDialog({
           </div>
 
           <div>
-            <Label htmlFor="issue-invoice-due">تاريخ الاستحقاق</Label>
+            <Label htmlFor="issue-invoice-due">{t('تاريخ الاستحقاق')}</Label>
             <input
               id="issue-invoice-due"
               type="date"
@@ -228,7 +230,7 @@ export function IssueClientInvoiceDialog({
 
           {kind === 'clearance' && needsClearanceServiceAmount ? (
             <div>
-              <Label htmlFor="clearance-service-amount">مبلغ رسوم التخليص</Label>
+              <Label htmlFor="clearance-service-amount">{t('مبلغ رسوم التخليص')}</Label>
               <input
                 id="clearance-service-amount"
                 type="number"
@@ -238,7 +240,7 @@ export function IssueClientInvoiceDialog({
                 dir="ltr"
                 value={clearanceServiceAmount}
                 onChange={(e) => setClearanceServiceAmount(e.target.value)}
-                placeholder="مطلوب — لا يوجد سعر عقد"
+                placeholder={t('مطلوب — لا يوجد سعر عقد')}
               />
             </div>
           ) : null}
@@ -249,7 +251,8 @@ export function IssueClientInvoiceDialog({
               checked={applyAdvances}
               onChange={(e) => setApplyAdvances(e.target.checked)}
             />
-            تطبيق الدفعات المقدمة المتاحة
+            
+            {t('تطبيق الدفعات المقدمة المتاحة')}
           </label>
 
           {canPrint ? (
@@ -259,25 +262,27 @@ export function IssueClientInvoiceDialog({
                 checked={printAfter}
                 onChange={(e) => setPrintAfter(e.target.checked)}
               />
-              فتح PDF الفاتورة بعد الإصدار (بدون تصدير)
+              
+              {t('فتح PDF الفاتورة بعد الإصدار (بدون تصدير)')}
             </label>
           ) : null}
 
           <div>
-            <Label htmlFor="issue-invoice-notes">ملاحظات</Label>
+            <Label htmlFor="issue-invoice-notes">{t('ملاحظات')}</Label>
             <textarea
               id="issue-invoice-notes"
               className="input mt-1 min-h-[80px] w-full"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="اختياري — يُرسل كما هو إلى النظام"
+              placeholder={t('اختياري — يُرسل كما هو إلى النظام')}
             />
           </div>
         </div>
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button
             type="button"
@@ -286,7 +291,8 @@ export function IssueClientInvoiceDialog({
             onClick={confirm}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            تأكيد الإصدار
+            
+            {t('تأكيد الإصدار')}
           </Button>
         </DialogFooter>
       </DialogContent>

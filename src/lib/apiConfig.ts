@@ -1,5 +1,6 @@
+
 export const API_CONFIG = {
-  baseURL: import.meta.env.VITE_API_URL || 'http://logistics.test/api/v1',
+  baseURL: import.meta.env.VITE_API_URL,
   timeout: 15_000,
   storageKeys: {
     token: 'auth_token',

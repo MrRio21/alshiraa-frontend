@@ -16,6 +16,7 @@ import { useAuthStore } from '@/store/authStore'
 import { TODO_STATUS_LABELS, toDatetimeLocalValue } from '../constants/todo.constants'
 import { useCreateTodo, useUpdateTodo } from '../hooks/useTodos'
 import type { Todo, TodoStatus } from '../types/todo.type'
+import { t } from '@/i18n/t'
 
 interface Props {
   open: boolean
@@ -88,39 +89,39 @@ export function CreateTodoDialog({ open, onOpenChange, todo = null }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'تعديل المهمة' : 'مهمة عامة جديدة'}</DialogTitle>
+          <DialogTitle>{isEdit ? t('تعديل المهمة') : t('مهمة عامة جديدة')}</DialogTitle>
           <DialogDescription>
             {canAssignOthers
-              ? 'مهمة مستقلة غير مرتبطة بشحنة. يمكن تعيينها لك أو لموظف آخر.'
-              : 'مهمة مستقلة غير مرتبطة بشحنة. تُنشأ باسمك فقط.'}
+              ? t('مهمة مستقلة غير مرتبطة بشحنة. يمكن تعيينها لك أو لموظف آخر.')
+              : t('مهمة مستقلة غير مرتبطة بشحنة. تُنشأ باسمك فقط.')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 py-1">
           <div>
-            <Label htmlFor="todo-name">العنوان</Label>
+            <Label htmlFor="todo-name">{t('العنوان')}</Label>
             <input
               id="todo-name"
               className="input mt-1 w-full"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="مثال: مراجعة العقد"
+              placeholder={t('مثال: مراجعة العقد')}
             />
           </div>
           <div>
-            <Label htmlFor="todo-description">الوصف</Label>
+            <Label htmlFor="todo-description">{t('الوصف')}</Label>
             <textarea
               id="todo-description"
               className="input mt-1 min-h-[80px] w-full"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="اختياري"
+              placeholder={t('اختياري')}
             />
           </div>
           <div>
-            <Label>المكلّف</Label>
+            <Label>{t('المكلّف')}</Label>
             {canAssignOthers ? (
               <EmployeeUserSelect
                 value={assignedTo}
@@ -139,7 +140,7 @@ export function CreateTodoDialog({ open, onOpenChange, todo = null }: Props) {
           </div>
           {isEdit ? (
             <div>
-              <Label htmlFor="todo-status">الحالة</Label>
+              <Label htmlFor="todo-status">{t('الحالة')}</Label>
               <select
                 id="todo-status"
                 className="input mt-1 w-full"
@@ -148,14 +149,14 @@ export function CreateTodoDialog({ open, onOpenChange, todo = null }: Props) {
               >
                 {(Object.keys(TODO_STATUS_LABELS) as TodoStatus[]).map((value) => (
                   <option key={value} value={value}>
-                    {TODO_STATUS_LABELS[value]}
+                    {t(TODO_STATUS_LABELS[value])}
                   </option>
                 ))}
               </select>
             </div>
           ) : null}
           <div>
-            <Label htmlFor="todo-due">الاستحقاق</Label>
+            <Label htmlFor="todo-due">{t('الاستحقاق')}</Label>
             <input
               id="todo-due"
               type="datetime-local"
@@ -168,7 +169,8 @@ export function CreateTodoDialog({ open, onOpenChange, todo = null }: Props) {
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button
             type="button"
@@ -181,7 +183,7 @@ export function CreateTodoDialog({ open, onOpenChange, todo = null }: Props) {
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {isEdit ? 'حفظ' : 'إنشاء'}
+            {isEdit ? t('حفظ') : t('إنشاء')}
           </Button>
         </DialogFooter>
       </DialogContent>

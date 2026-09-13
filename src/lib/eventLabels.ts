@@ -1,3 +1,5 @@
+import { t } from '@/i18n/t'
+
 /**
  * Central Arabic labels for notification/activity event types.
  * Never show the raw event_type string to employees when a mapping exists.
@@ -96,11 +98,11 @@ function titleCaseWords(value: string): string {
 
 /** Human label for an event type. Never returns the raw snake_case code. */
 export function getEventTypeLabel(eventType: string | null | undefined): string {
-  if (!eventType?.trim()) return 'تحديث'
+  if (!eventType?.trim()) return t('تحديث')
   const key = eventType.trim()
-  if (EVENT_TYPE_LABELS[key]) return EVENT_TYPE_LABELS[key]
+  if (t(EVENT_TYPE_LABELS[key])) return t(EVENT_TYPE_LABELS[key])
   const words = key.split('_').filter(Boolean)
-  const translated = words.map((word) => SNAKE_WORD_AR[word]).filter(Boolean)
+  const translated = words.map((word) => t(SNAKE_WORD_AR[word])).filter(Boolean)
   if (translated.length === words.length && translated.length > 0) {
     return translated.join(' ')
   }

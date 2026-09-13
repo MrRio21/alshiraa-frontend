@@ -1,0 +1,40 @@
+{
+  "welcome": "Welcome to GSL ERP",
+  "chooseModule": "Choose a module to start working",
+  "management": {
+    "title": "Command center",
+    "description": "A live view of operations and items that need management action"
+  },
+  "customs": {
+    "title": "Customs clearance",
+    "description": "Manage shipments and customs clearance operations"
+  },
+  "transport": {
+    "title": "Transport",
+    "description": "Manage inland transport and haulage operations"
+  },
+  "clients": {
+    "title": "Master data",
+    "description": "Clients, contracts, suppliers, agents, ports, and terminals"
+  },
+  "yards": {
+    "title": "Yards",
+    "description": "Manage storage and unloading yards"
+  },
+  "finance": {
+    "title": "Accounts",
+    "description": "Invoicing, collections, payments, and financial reports"
+  },
+  "admin": {
+    "title": "Administration",
+    "description": "Manage users, roles, and permissions"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Company details used on official documents"
+  },
+  "tasks": {
+    "title": "Tasks",
+    "description": "General tasks not linked to shipments"
+  }
+}

@@ -9,6 +9,7 @@ import type {
   UpdateShipmentAttachmentInput,
   CreateFileAttachmentInput,
 } from '../types/shipment.type'
+import { t } from '@/i18n/t'
 
 export function useShipmentAttachments(shipmentId: number | undefined) {
   return useQuery({
@@ -26,15 +27,15 @@ export function useCreateShipmentAttachment(shipmentId: number) {
       shipmentAttachmentsApi.create(shipmentId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentAttachmentKeys.lists(shipmentId) })
-      toast.success('تم إضافة المرفق بنجاح')
+      toast.success(t('تم إضافة المرفق بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة المرفق'))
+      toast.error(getErrorMessage(error, t('فشل إضافة المرفق')))
     },
   })
 }
@@ -46,15 +47,15 @@ export function useUpdateShipmentAttachment(shipmentId: number) {
       shipmentAttachmentsApi.update(shipmentId, id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentAttachmentKeys.lists(shipmentId) })
-      toast.success('تم تحديث المرفق بنجاح')
+      toast.success(t('تم تحديث المرفق بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث المرفق'))
+      toast.error(getErrorMessage(error, t('فشل تحديث المرفق')))
     },
   })
 }
@@ -65,10 +66,10 @@ export function useDeleteShipmentAttachment(shipmentId: number) {
     mutationFn: (id: number) => shipmentAttachmentsApi.remove(shipmentId, id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentAttachmentKeys.lists(shipmentId) })
-      toast.success('تم حذف المرفق بنجاح')
+      toast.success(t('تم حذف المرفق بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف المرفق'))
+      toast.error(getErrorMessage(error, t('فشل حذف المرفق')))
     },
   })
 }
@@ -85,10 +86,10 @@ export function useUploadShipmentFile(shipmentId: number) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentAttachmentKeys.lists(shipmentId) })
-      toast.success('تم رفع الملف بنجاح')
+      toast.success(t('تم رفع الملف بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل رفع الملف'))
+      toast.error(getErrorMessage(error, t('فشل رفع الملف')))
     },
   })
 }

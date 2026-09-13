@@ -24,6 +24,7 @@ import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
 import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import { useCreateTransportTrip } from '../../hooks/useTransportTrips'
 import { useTransportOrder } from '../../hooks/useTransportOrders'
+import { t } from '@/i18n/t'
 
 export function TransportTripCreatePage() {
   const navigate = useNavigate()
@@ -147,7 +148,8 @@ export function TransportTripCreatePage() {
     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
       <Link to={cancelTo} className="w-full sm:w-auto">
         <Button type="button" variant="outline" className="w-full min-w-0 sm:w-auto sm:min-w-[88px]">
-          إلغاء
+          
+          {t('إلغاء')}
         </Button>
       </Link>
       <Button
@@ -156,8 +158,9 @@ export function TransportTripCreatePage() {
         onClick={handleCreateClick}
         className="w-full min-w-0 bg-[#1B4F9C] hover:bg-[#163d7a] sm:w-auto sm:min-w-[132px]"
       >
-        {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-        إنشاء الرحلة
+        {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+        
+        {t('إنشاء الرحلة')}
       </Button>
     </div>
   )
@@ -170,34 +173,38 @@ export function TransportTripCreatePage() {
             <div className="mb-1 flex items-center gap-1.5 text-xs text-slate-500">
               {presetOrderId ? (
                 <Link to={`/transport/orders/${presetOrderId}`} className="hover:text-navy-700">
-                  أمر النقل
+                  
+                  {t('أمر النقل')}
                 </Link>
               ) : (
                 <Link to="/transport/trips" className="hover:text-navy-700">
-                  الرحلات
+                  
+                  {t('الرحلات')}
                 </Link>
               )}
               <ChevronLeft className="h-3.5 w-3.5" />
-              <span>تخطيط رحلة</span>
+              <span>{t('تخطيط رحلة')}</span>
             </div>
-            <h1 className="text-lg font-bold text-slate-800">إنشاء رحلة</h1>
+            <h1 className="text-lg font-bold text-slate-800">{t('إنشاء رحلة')}</h1>
           </div>
           {renderActions()}
         </div>
 
         {!presetOrderId && (
           <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-            لتشغيل شحنات الحاويات البحرية استخدم{' '}
+            
+            {t('لتشغيل شحنات الحاويات البحرية استخدم')}{' '}
             <Link to="/transport/work-queue" className="font-medium text-navy-700 hover:underline">
-              قائمة العمل
+              
+              {t('قائمة العمل')}
             </Link>
-            {' '}ثم تشغيل الشحنة. هذه الصفحة مخصصة لأنماط النقل الأخرى.
+            {' '}{t('ثم تشغيل الشحنة. هذه الصفحة مخصصة لأنماط النقل الأخرى.')}
           </p>
         )}
 
         {!presetOrderId && (
           <section className="card space-y-2 p-4">
-            <h2 className="text-sm font-semibold text-slate-800">أمر النقل</h2>
+            <h2 className="text-sm font-semibold text-slate-800">{t('أمر النقل')}</h2>
             <Controller
               name="transport_order_id"
               control={control}
@@ -218,24 +225,25 @@ export function TransportTripCreatePage() {
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
           <section className="card space-y-3 p-4 lg:col-span-4">
-            <h2 className="text-sm font-semibold text-slate-800">التخطيط</h2>
+            <h2 className="text-sm font-semibold text-slate-800">{t('التخطيط')}</h2>
             {order ? (
               <div className="space-y-1.5 rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
-                <p className="text-xs text-slate-500">سعر العميل</p>
+                <p className="text-xs text-slate-500">{t('سعر العميل')}</p>
                 <TransportOrderCustomerPriceBlock order={order} compact={false} />
                 {order.customer_price == null || order.customer_price === '' ? (
                   <p className="text-[11px] text-amber-800">
-                    حدّد السعر قبل التنفيذ حتى تكون الفوترة جاهزة.
+                    
+                    {t('حدّد السعر قبل التنفيذ حتى تكون الفوترة جاهزة.')}
                   </p>
                 ) : null}
               </div>
             ) : null}
             <div className="space-y-2">
-              <Label className="text-xs text-slate-600">موعد البدء المخطط</Label>
+              <Label className="text-xs text-slate-600">{t('موعد البدء المخطط')}</Label>
               <input type="datetime-local" className="input py-2" {...register('planned_start_at')} />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs text-slate-600">ملاحظات</Label>
+              <Label className="text-xs text-slate-600">{t('ملاحظات')}</Label>
               <textarea className="input min-h-[72px] py-2" {...register('notes')} />
             </div>
           </section>
@@ -265,7 +273,8 @@ export function TransportTripCreatePage() {
 
         {order && !seaContainer && (
           <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-            البضاعة ليست حاويات بحرية — لا حاجة لبيان حاويات على هذه الرحلة.
+            
+            {t('البضاعة ليست حاويات بحرية — لا حاجة لبيان حاويات على هذه الرحلة.')}
           </p>
         )}
 

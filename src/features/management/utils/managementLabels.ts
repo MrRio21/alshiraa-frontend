@@ -13,6 +13,8 @@ import {
   type SearchEntityType,
   type ShipmentStage,
 } from '../types/management.type'
+import { t } from '@/i18n/t'
+import { localizedName } from '@/i18n/locale'
 
 export const STAGE_LABELS: Record<ShipmentStage, string> = {
   operation: 'التشغيل',
@@ -148,7 +150,7 @@ function labelFromRecord<T extends string>(
   fallback?: string
 ): string {
   if (!value) return fallback ?? '—'
-  if (value in record) return record[value as T]
+  if (value in record) return t(record[value as T])
   return fallback ?? value
 }
 
@@ -161,11 +163,12 @@ export function getDepartmentLabel(
   nameAr?: string | null,
   nameEn?: string | null
 ): string {
-  if (nameAr) return nameAr
+  const fromApi = localizedName({ name_ar: nameAr, name_en: nameEn })
+  if (fromApi !== '—') return fromApi
   if (code && code in DEPARTMENT_LABELS) {
-    return DEPARTMENT_LABELS[code as ManagementDepartmentCode]
+    return t(DEPARTMENT_LABELS[code as ManagementDepartmentCode])
   }
-  return nameEn || code || 'غير محدد'
+  return code || t('غير محدد')
 }
 
 export function getSeverityLabel(severity: string | null | undefined): string {
@@ -177,20 +180,20 @@ export function getCategoryLabel(category: string | null | undefined): string {
 }
 
 export function getExceptionTitle(code: string | null | undefined): string {
-  return labelFromRecord(EXCEPTION_CODE_LABELS, code, 'حالة تحتاج متابعة')
+  return labelFromRecord(EXCEPTION_CODE_LABELS, code, t('حالة تحتاج متابعة'))
 }
 
 export function getExceptionReasonLabel(reason: string | null | undefined): string {
   if (!reason) return '—'
-  return EXCEPTION_REASON_LABELS[reason] ?? getExceptionTitle(reason)
+  return t(EXCEPTION_REASON_LABELS[reason]) ?? getExceptionTitle(reason)
 }
 
 export function getSearchEntityLabel(entityType: string | null | undefined): string {
-  return labelFromRecord(SEARCH_ENTITY_SINGULAR, entityType, 'نتيجة')
+  return labelFromRecord(SEARCH_ENTITY_SINGULAR, entityType, t('نتيجة'))
 }
 
 export function getSearchGroupLabel(group: SearchGroupKey): string {
-  return SEARCH_ENTITY_LABELS[SEARCH_GROUP_TO_ENTITY[group]]
+  return t(SEARCH_ENTITY_LABELS[SEARCH_GROUP_TO_ENTITY[group]])
 }
 
 export function isKnownExceptionCode(code: string): code is ManagementExceptionCode {

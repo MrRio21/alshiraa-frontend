@@ -14,10 +14,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
+import { t } from '@/i18n/t'
 
 function localizePortFieldError(field: string, message: string): string {
   if (field === 'code' && /taken|unique|مستخدم|موجود/i.test(message)) {
-    return 'هذا الكود مستخدم مسبقاً. اختر كوداً مختلفاً.'
+    return t('هذا الكود مستخدم مسبقاً. اختر كوداً مختلفاً.')
   }
   return message
 }
@@ -96,7 +97,7 @@ export function PortFormPage() {
   }
 
   const onInvalid = () => {
-    toast.error('أكمل الحقول المطلوبة (الكود، الاسم بالعربية، والدولة)')
+    toast.error(t('أكمل الحقول المطلوبة (الكود، الاسم بالعربية، والدولة)'))
   }
 
   const onSubmit = (data: PortFormInput) => {
@@ -127,38 +128,41 @@ export function PortFormPage() {
       <div>
         <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
           <Link to="/ports" className="hover:text-navy-700">
-            الموانئ
+            
+            {t('الموانئ')}
           </Link>
           <ChevronLeft className="h-4 w-4" />
-          <span>{isEdit ? 'تعديل' : 'إضافة'}</span>
+          <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
         </div>
         <h1 className="text-xl font-bold text-slate-800">
-          {isEdit ? `تعديل: ${port?.name_ar}` : 'إضافة ميناء'}
+          {isEdit ? `تعديل: ${port?.name_ar}` : t('إضافة ميناء')}
         </h1>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="card space-y-4 p-6">
         <div className="mb-2 flex items-center gap-2 text-navy-700">
           <Anchor className="h-5 w-5" />
-          <h2 className="font-semibold">بيانات الميناء</h2>
+          <h2 className="font-semibold">{t('بيانات الميناء')}</h2>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label>
-              الكود <span className="text-red-500">*</span>
+              
+              {t('الكود')} <span className="text-red-500">*</span>
             </Label>
             <Input {...register('code')} dir="ltr" className="font-mono" />
-            <p className="text-xs text-slate-400">يجب أن يكون فريداً — لا يمكن تكرار كود ميناء موجود</p>
+            <p className="text-xs text-slate-400">{t('يجب أن يكون فريداً — لا يمكن تكرار كود ميناء موجود')}</p>
             {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
           </div>
           <div className="space-y-2">
             <Label>
-              النوع <span className="text-red-500">*</span>
+              
+              {t('النوع')} <span className="text-red-500">*</span>
             </Label>
             <select className={selectClassName} {...register('port_type')}>
-              <option value="sea">بحري</option>
-              <option value="air">جوي</option>
-              <option value="land">بري</option>
+              <option value="sea">{t('بحري')}</option>
+              <option value="air">{t('جوي')}</option>
+              <option value="land">{t('بري')}</option>
             </select>
             {errors.port_type && (
               <p className="text-sm text-red-500">{errors.port_type.message}</p>
@@ -166,7 +170,8 @@ export function PortFormPage() {
           </div>
           <div className="space-y-2">
             <Label>
-              الاسم بالعربية <span className="text-red-500">*</span>
+              
+              {t('الاسم بالعربية')} <span className="text-red-500">*</span>
             </Label>
             <Input {...register('name_ar')} />
             {errors.name_ar && (
@@ -175,17 +180,20 @@ export function PortFormPage() {
           </div>
           <div className="space-y-2">
             <Label>
-              الاسم بالإنجليزية{' '}
-              <span className="font-normal text-slate-400">(اختياري)</span>
+              
+              {t('الاسم بالإنجليزية')}{' '}
+              <span className="font-normal text-slate-400">{t('(اختياري)')}</span>
             </Label>
             <Input {...register('name_en')} dir="ltr" />
             <p className="text-xs text-slate-400">
-              غير مطلوب للحفظ — يفيد عند البحث بالإنجليزية لاحقاً
+              
+              {t('غير مطلوب للحفظ — يفيد عند البحث بالإنجليزية لاحقاً')}
             </p>
           </div>
           <div className="space-y-2">
             <Label>
-              الدولة <span className="text-red-500">*</span>
+              
+              {t('الدولة')} <span className="text-red-500">*</span>
             </Label>
             <Controller
               name="country_id"
@@ -206,7 +214,7 @@ export function PortFormPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label>المدينة</Label>
+            <Label>{t('المدينة')}</Label>
             <Controller
               name="city_id"
               control={control}
@@ -216,13 +224,13 @@ export function PortFormPage() {
                   onChange={field.onChange}
                   countryId={countryId || null}
                   allowEmpty
-                  emptyLabel="— اختياري —"
+                  emptyLabel={t('— اختياري —')}
                 />
               )}
             />
           </div>
           <div className="space-y-2">
-            <Label>الحالة</Label>
+            <Label>{t('الحالة')}</Label>
             <Controller
               name="is_active"
               control={control}
@@ -232,8 +240,8 @@ export function PortFormPage() {
                   value={field.value ? 'true' : 'false'}
                   onChange={(e) => field.onChange(e.target.value === 'true')}
                 >
-                  <option value="true">نشط</option>
-                  <option value="false">غير نشط</option>
+                  <option value="true">{t('نشط')}</option>
+                  <option value="false">{t('غير نشط')}</option>
                 </select>
               )}
             />
@@ -242,12 +250,13 @@ export function PortFormPage() {
         <div className="flex justify-end gap-3 pt-2">
           <Link to="/ports">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[140px]">
-            {isPending && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-            {isEdit ? 'حفظ' : 'إنشاء'}
+            {isPending && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
+            {isEdit ? t('حفظ') : t('إنشاء')}
           </Button>
         </div>
       </form>

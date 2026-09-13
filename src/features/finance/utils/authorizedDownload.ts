@@ -1,4 +1,5 @@
 import { axiosInstance, getErrorMessage } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 function toAxiosPath(downloadUrl: string): string {
   try {
@@ -49,7 +50,7 @@ export async function downloadAuthorizedFile(
   const blob = res.data
   const contentType = String(res.headers['content-type'] ?? blob.type ?? '')
   if (contentType.includes('application/json')) {
-    throw new Error(await blobAsErrorMessage(blob, 'تعذر تحميل الملف'))
+    throw new Error(await blobAsErrorMessage(blob, t('تعذر تحميل الملف')))
   }
   return blob
 }

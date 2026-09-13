@@ -15,6 +15,7 @@ import { useFinanceTransportInvoiceAccess } from '../hooks/useFinanceTransportIn
 import { TransportInvoicePermissionGap } from './TransportInvoicePermissionGap'
 import { formatFinancePartyName } from '../utils/clientInvoiceDisplay'
 import { hideCols } from '@/components/shared/listTableVisibility'
+import { t } from '@/i18n/t'
 
 export function TransportInvoicingPage() {
   const access = useFinanceTransportInvoiceAccess()
@@ -43,15 +44,16 @@ export function TransportInvoicingPage() {
         <AlertCircle className={`h-12 w-12 ${isForbidden ? 'text-amber-500' : 'text-red-500'}`} />
         <p className={`font-medium ${isForbidden ? 'text-amber-800' : 'text-red-600'}`}>
           {isForbidden
-            ? 'ليس لديك صلاحية لعرض أوامر النقل'
-            : 'حدث خطأ في تحميل أوامر النقل'}
+            ? t('ليس لديك صلاحية لعرض أوامر النقل')
+            : t('حدث خطأ في تحميل أوامر النقل')}
         </p>
         {!isForbidden && (
-          <p className="text-sm text-slate-500">{getErrorMessage(error, 'تعذر تحميل البيانات')}</p>
+          <p className="text-sm text-slate-500">{getErrorMessage(error, t('تعذر تحميل البيانات'))}</p>
         )}
         <button type="button" onClick={() => refetch()} className="btn-primary">
           <RotateCcw className="h-4 w-4" />
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </button>
       </div>
     )
@@ -64,9 +66,10 @@ export function TransportInvoicingPage() {
           <FileText className="h-5 w-5 text-navy-700" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">فوترة النقل</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('فوترة النقل')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            إصدار فاتورة النقل يدوياً لأوامر مكتملة — الجاهزية من النظام فقط
+            
+            {t('إصدار فاتورة النقل يدوياً لأوامر مكتملة — الجاهزية من النظام فقط')}
           </p>
         </div>
       </div>
@@ -78,16 +81,16 @@ export function TransportInvoicingPage() {
       {access.canIndexOrders && (
         <>
           <p className="text-xs text-slate-500">
-            لا توجد واجهة خلفية لقائمة «الجاهز للفوترة» فقط. تُعرض أوامر النقل المكتملة من القائمة
-            الحالية، وتُقيَّم الجاهزية عند فتح الأمر.
+            
+            {t('لا توجد واجهة خلفية لقائمة «الجاهز للفوترة» فقط. تُعرض أوامر النقل المكتملة من القائمة الحالية، وتُقيَّم الجاهزية عند فتح الأمر.')}
           </p>
 
           <div className="card px-4 py-3">
             <div className="list-filter-search max-w-md">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
-                className="input pr-9"
-                placeholder="بحث برقم الأمر أو الشحنة..."
+                className="input pe-9"
+                placeholder={t('بحث برقم الأمر أو الشحنة...')}
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value)
@@ -99,15 +102,15 @@ export function TransportInvoicingPage() {
 
           <div className="table-container">
             <div className="overflow-x-auto">
-              <table className={`w-full table-sticky-actions ${hideCols({ 4: 'xl' })}`} dir="rtl">
+              <table className={`w-full table-sticky-actions ${hideCols({ 4: 'xl' })}`}>
                 <thead className="table-header">
                   <tr>
-                    <th className="table-header-cell">رقم الأمر</th>
-                    <th className="table-header-cell">رقم المعاملة</th>
-                    <th className="table-header-cell">العميل</th>
-                    <th className="table-header-cell">سعر العميل</th>
-                    <th className="table-header-cell">حالة الأمر</th>
-                    <th className="table-header-cell">الإجراء</th>
+                    <th className="table-header-cell">{t('رقم الأمر')}</th>
+                    <th className="table-header-cell">{t('رقم المعاملة')}</th>
+                    <th className="table-header-cell">{t('العميل')}</th>
+                    <th className="table-header-cell">{t('سعر العميل')}</th>
+                    <th className="table-header-cell">{t('حالة الأمر')}</th>
+                    <th className="table-header-cell">{t('الإجراء')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -115,8 +118,8 @@ export function TransportInvoicingPage() {
                     <TableSkeleton rows={8} cols={6} />
                   ) : orders.length === 0 ? (
                     <EmptyState
-                      title="لا توجد أوامر مكتملة"
-                      description="ستظهر هنا أوامر النقل المكتملة عند توفر صلاحية عرض القائمة"
+                      title={t('لا توجد أوامر مكتملة')}
+                      description={t('ستظهر هنا أوامر النقل المكتملة عند توفر صلاحية عرض القائمة')}
                       icon={FileText}
                       colSpan={6}
                     />
@@ -147,10 +150,11 @@ export function TransportInvoicingPage() {
                               to={`/finance/transport-invoices/${order.id}`}
                               className="text-navy-700 hover:underline text-sm font-medium"
                             >
-                              فتح للفوترة
+                              
+                              {t('فتح للفوترة')}
                             </Link>
                           ) : (
-                            <span className="text-xs text-amber-800">لا توجد صلاحية عرض الأمر</span>
+                            <span className="text-xs text-amber-800">{t('لا توجد صلاحية عرض الأمر')}</span>
                           )}
                         </td>
                       </tr>

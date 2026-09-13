@@ -8,6 +8,7 @@ import type {
   UpdateYardServiceRateInput,
   YardServiceRateListParams,
 } from '../types/yardServiceRate.type'
+import { t } from '@/i18n/t'
 
 export function useYardServiceRates(params?: YardServiceRateListParams, enabled = true) {
   return useQuery({
@@ -33,15 +34,15 @@ export function useCreateYardServiceRate() {
     onSuccess: (newRate) => {
       queryClient.invalidateQueries({ queryKey: yardServiceRateKeys.lists() })
       queryClient.setQueryData(yardServiceRateKeys.detail(newRate.id), newRate)
-      toast.success('تم إضافة خدمة التسعير بنجاح')
+      toast.success(t('تم إضافة خدمة التسعير بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'حدث خطأ أثناء حفظ الخدمة'))
+      toast.error(getErrorMessage(error, t('حدث خطأ أثناء حفظ الخدمة')))
     },
   })
 }
@@ -54,15 +55,15 @@ export function useUpdateYardServiceRate() {
     onSuccess: (updatedRate) => {
       queryClient.invalidateQueries({ queryKey: yardServiceRateKeys.lists() })
       queryClient.setQueryData(yardServiceRateKeys.detail(updatedRate.id), updatedRate)
-      toast.success('تم تحديث خدمة التسعير بنجاح')
+      toast.success(t('تم تحديث خدمة التسعير بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'حدث خطأ أثناء حفظ الخدمة'))
+      toast.error(getErrorMessage(error, t('حدث خطأ أثناء حفظ الخدمة')))
     },
   })
 }
@@ -74,10 +75,10 @@ export function useDeleteYardServiceRate() {
     onSuccess: (_void, deletedId) => {
       queryClient.invalidateQueries({ queryKey: yardServiceRateKeys.lists() })
       queryClient.removeQueries({ queryKey: yardServiceRateKeys.detail(deletedId) })
-      toast.success('تم حذف خدمة التسعير بنجاح')
+      toast.success(t('تم حذف خدمة التسعير بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل في حذف الخدمة'))
+      toast.error(getErrorMessage(error, t('فشل في حذف الخدمة')))
     },
   })
 }

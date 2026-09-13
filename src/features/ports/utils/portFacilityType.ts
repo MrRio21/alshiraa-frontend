@@ -1,6 +1,8 @@
 import type { LucideIcon } from 'lucide-react'
 import { Plane, Ship, Truck } from 'lucide-react'
 import type { PortType } from '../types/port.type'
+import { t } from '@/i18n/t'
+
 
 export type PortFacilityType = PortType
 
@@ -32,5 +34,5 @@ export function getPortFacilityIcon(type: PortFacilityType): LucideIcon {
 }
 
 export function getPortFacilityLabel(type: PortFacilityType): string {
-  return LABELS[type] ?? type
+  return t(LABELS[type]) ?? type
 }

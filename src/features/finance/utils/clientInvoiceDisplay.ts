@@ -2,6 +2,8 @@ import type {
   ClearanceReadyToIssueItem,
   ClearanceReadyToIssueLine,
 } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export function formatFinancePartyName(
   party?: {
@@ -27,7 +29,7 @@ export function formatInvoiceMoney(
   if (amount === null || amount === undefined || amount === '') return '—'
   const numeric = typeof amount === 'number' ? amount : Number.parseFloat(String(amount))
   if (Number.isNaN(numeric)) return '—'
-  const formatted = numeric.toLocaleString('ar-SA', {
+  const formatted = numeric.toLocaleString(getDateLocale(), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
@@ -38,7 +40,7 @@ export function formatInvoiceDate(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString('ar-SA', {
+  return date.toLocaleDateString(getDateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -55,7 +57,7 @@ const PRICING_SOURCE_LABELS: Record<string, string> = {
 
 export function clearancePricingSourceLabel(source?: string | null): string {
   if (!source) return '—'
-  return PRICING_SOURCE_LABELS[source] ?? source
+  return t(PRICING_SOURCE_LABELS[source]) ?? source
 }
 
 function roundMoney(value: number): number {
@@ -90,7 +92,7 @@ export function applyClearanceServiceOverride(
     line_type: 'service',
     shipment_charge_id: existingService?.shipment_charge_id ?? null,
     charge_type_id: existingService?.charge_type_id ?? null,
-    name_ar: existingService?.name_ar ?? 'رسوم التخليص',
+    name_ar: existingService?.name_ar ?? t('رسوم التخليص'),
     name_en: existingService?.name_en ?? 'Clearance Fee',
     amount: moneyString(serviceAmount),
     is_taxable: serviceTaxable,

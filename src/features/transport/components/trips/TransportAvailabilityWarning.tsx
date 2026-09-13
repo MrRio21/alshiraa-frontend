@@ -2,6 +2,7 @@ import { AlertTriangle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { TransportResourceAvailability } from '../../types/transportAvailability.type'
 import { otherActiveTrips } from '../../utils/transportTrip.helpers'
+import { t } from '@/i18n/t'
 
 interface TransportAvailabilityWarningProps {
   kind: 'driver' | 'vehicle'
@@ -20,7 +21,7 @@ export function TransportAvailabilityWarning({
   if (others.length === 0 && !busyWithoutTrips) return null
 
   const isDriver = kind === 'driver'
-  const headline = isDriver ? 'السائق لديه رحلة نشطة أخرى' : 'المركبة مرتبطة برحلة نشطة أخرى'
+  const headline = isDriver ? t('السائق لديه رحلة نشطة أخرى') : t('المركبة مرتبطة برحلة نشطة أخرى')
 
   return (
     <div
@@ -38,10 +39,10 @@ export function TransportAvailabilityWarning({
         <span>{headline}</span>
       </p>
       {others.length > 0 && (
-        <ul className="mt-2 space-y-1.5 pr-7">
+        <ul className="mt-2 space-y-1.5 pe-7">
           {others.map((trip) => (
             <li key={trip.trip_id} className="text-sm">
-              <span className="text-amber-800">رحلة </span>
+              <span className="text-amber-800">{t('رحلة')} </span>
               <Link
                 to={`/transport/trips/${trip.trip_id}`}
                 className="font-mono font-semibold text-amber-950 underline decoration-amber-400 underline-offset-2 hover:text-navy-800"
@@ -52,20 +53,20 @@ export function TransportAvailabilityWarning({
               {trip.shipment_transaction_number && (
                 <>
                   <span className="mx-1.5 text-amber-700">·</span>
-                  <span className="text-amber-800">المعاملة </span>
+                  <span className="text-amber-800">{t('المعاملة')} </span>
                   <span dir="ltr" className="font-mono font-semibold text-amber-950">
                     {trip.shipment_transaction_number}
                   </span>
                 </>
               )}
               {trip.trip_status_label && (
-                <span className="mr-1.5 text-amber-800"> · {trip.trip_status_label}</span>
+                <span className="me-1.5 text-amber-800"> · {trip.trip_status_label}</span>
               )}
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-2 text-xs font-medium text-amber-800">تحذير فقط — لا يمنع إنشاء الرحلة.</p>
+      <p className="mt-2 text-xs font-medium text-amber-800">{t('تحذير فقط — لا يمنع إنشاء الرحلة.')}</p>
     </div>
   )
 }

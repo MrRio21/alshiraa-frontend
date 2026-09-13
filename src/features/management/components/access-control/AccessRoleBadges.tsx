@@ -1,4 +1,5 @@
 import { getRoleLabel, isManagementRole, isOperationalRole } from '../../utils/accessControlLabels'
+import { t } from '@/i18n/t'
 
 function roleClass(name: string): string {
   if (name === 'developer') return 'bg-violet-50 text-violet-800'
@@ -11,7 +12,7 @@ function roleClass(name: string): string {
 }
 
 export function AccessRoleBadges({ roles }: { roles: Array<{ name: string }> | string[] }) {
-  if (!roles.length) return <span className="text-sm text-slate-400">بدون دور</span>
+  if (!roles.length) return <span className="text-sm text-slate-400">{t('بدون دور')}</span>
 
   return (
     <div className="flex flex-wrap gap-1">

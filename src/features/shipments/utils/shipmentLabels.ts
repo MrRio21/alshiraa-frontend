@@ -7,6 +7,7 @@ import type {
   ShipmentMode,
   ShipmentStage,
 } from '../types/shipment.type'
+import { getDateLocale } from '@/i18n/locale'
 
 export const OPERATION_TYPE_LABELS: Record<OperationType, string> = {
   import: 'استيراد',
@@ -96,7 +97,7 @@ export function formatQty(value: number | string | null | undefined): string {
   if (value == null || value === '') return '—'
   const n = typeof value === 'string' ? Number(value) : value
   if (Number.isNaN(n)) return String(value)
-  return n.toLocaleString('ar-SA')
+  return n.toLocaleString(getDateLocale())
 }
 
 export const OPERATION_TYPE_COLORS: Record<

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Shipment } from '../types/shipment.type'
+import { t } from '@/i18n/t'
 
 interface StatCardProps {
   title: string
@@ -53,13 +54,13 @@ export function ShipmentStatsCards({ shipments, totalCount }: ShipmentStatsCards
 
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-7">
-      <StatCard title="إجمالي الشحنات" value={totalCount} icon={Package} color="bg-navy-700" />
-      <StatCard title="استيراد" value={importCount} icon={ArrowDown} color="bg-blue-600" />
-      <StatCard title="تصدير" value={exportCount} icon={ArrowUp} color="bg-green-600" />
-      <StatCard title="عبور" value={transitCount} icon={ArrowRightLeft} color="bg-orange-600" />
-      <StatCard title="بحري" value={seaCount} icon={Anchor} color="bg-blue-600" />
-      <StatCard title="بري" value={landCount} icon={MapPin} color="bg-green-600" />
-      <StatCard title="جوي" value={airCount} icon={Plane} color="bg-purple-600" />
+      <StatCard title={t('إجمالي الشحنات')} value={totalCount} icon={Package} color="bg-navy-700" />
+      <StatCard title={t('استيراد')} value={importCount} icon={ArrowDown} color="bg-blue-600" />
+      <StatCard title={t('تصدير')} value={exportCount} icon={ArrowUp} color="bg-green-600" />
+      <StatCard title={t('عبور')} value={transitCount} icon={ArrowRightLeft} color="bg-orange-600" />
+      <StatCard title={t('بحري')} value={seaCount} icon={Anchor} color="bg-blue-600" />
+      <StatCard title={t('بري')} value={landCount} icon={MapPin} color="bg-green-600" />
+      <StatCard title={t('جوي')} value={airCount} icon={Plane} color="bg-purple-600" />
     </div>
   )
 }

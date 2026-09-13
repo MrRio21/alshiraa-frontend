@@ -14,6 +14,7 @@ import { ASSIGNMENT_TYPE_LABELS, ASSIGNMENT_TYPES } from '../../utils/clearanceW
 import { EmployeeUserSelect } from '../shared/EmployeeUserSelect'
 import type { AssignmentType } from '../../types/clearanceWorkflow.type'
 import type { Shipment } from '../../types/shipment.type'
+import { t } from '@/i18n/t'
 
 interface Props {
   shipment: Shipment
@@ -51,20 +52,22 @@ export function ShipmentAssignForm({ shipment, compact = false }: Props) {
 
   return (
     <div className={compact ? 'space-y-2' : 'space-y-3'}>
-      {compact ? null : <h3 className="text-sm font-medium text-slate-700">تعيين / إعادة تعيين</h3>}
+      {compact ? null : <h3 className="text-sm font-medium text-slate-700">{t('تعيين / إعادة تعيين')}</h3>}
       {departmentCode === OPERATION_DEPARTMENT_CODE ? (
         <p className="text-xs text-slate-500">
-          عيّن موظفاً من قسم التشغيل ليصبح المسؤول الحالي عن المعاملة.
+          
+          {t('عيّن موظفاً من قسم التشغيل ليصبح المسؤول الحالي عن المعاملة.')}
         </p>
       ) : null}
       {departmentCode === ENTRY_DEPARTMENT_CODE ? (
         <p className="text-xs text-slate-500">
-          في مرحلة الإدخال يجب أن يكون المعيّن موظفاً مؤهلاً في قسم الإدخال.
+          
+          {t('في مرحلة الإدخال يجب أن يكون المعيّن موظفاً مؤهلاً في قسم الإدخال.')}
         </p>
       ) : null}
       <div className={`grid grid-cols-1 gap-2 ${compact ? 'sm:grid-cols-[1fr_8.5rem_auto]' : 'md:grid-cols-2'}`}>
         <div>
-          <Label>الموظف</Label>
+          <Label>{t('الموظف')}</Label>
           <EmployeeUserSelect
             value={userId}
             onChange={setUserId}
@@ -73,7 +76,7 @@ export function ShipmentAssignForm({ shipment, compact = false }: Props) {
           />
         </div>
         <div>
-          <Label htmlFor={`assignment_type-${shipment.id}`}>نوع التعيين</Label>
+          <Label htmlFor={`assignment_type-${shipment.id}`}>{t('نوع التعيين')}</Label>
           <select
             id={`assignment_type-${shipment.id}`}
             className="input mt-1 w-full"
@@ -82,7 +85,7 @@ export function ShipmentAssignForm({ shipment, compact = false }: Props) {
           >
             {ASSIGNMENT_TYPES.map((type) => (
               <option key={type} value={type}>
-                {ASSIGNMENT_TYPE_LABELS[type]}
+                {t(ASSIGNMENT_TYPE_LABELS[type])}
               </option>
             ))}
           </select>
@@ -96,7 +99,8 @@ export function ShipmentAssignForm({ shipment, compact = false }: Props) {
               onClick={handleAssign}
             >
               {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />}
-              تعيين
+              
+              {t('تعيين')}
             </Button>
           </div>
         ) : null}
@@ -109,7 +113,8 @@ export function ShipmentAssignForm({ shipment, compact = false }: Props) {
           onClick={handleAssign}
         >
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-          تعيين
+          
+          {t('تعيين')}
         </Button>
       )}
     </div>

@@ -12,6 +12,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EnglishNameCell } from '@/components/shared/EnglishNameCell'
 import { hideCols } from '@/components/shared/listTableVisibility'
+import { t } from '@/i18n/t'
 
 export function AttachmentNamesListPage() {
   const navigate = useNavigate()
@@ -36,7 +37,7 @@ export function AttachmentNamesListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -46,25 +47,27 @@ export function AttachmentNamesListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">أسماء المرفقات</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('أسماء المرفقات')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            فهرس أنواع المرفقات للشحنات — {total} سجل
+            
+            {t('فهرس أنواع المرفقات للشحنات —')} {total}  {t('سجل')}
           </p>
         </div>
         <Link to="/attachment-names/create">
           <button type="button" className="btn-primary">
             <Plus className="w-4 h-4" />
-            إضافة جديد
+            
+            {t('إضافة جديد')}
           </button>
         </Link>
       </div>
 
       <div className="card px-4 py-3">
         <div className="list-filter-search max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث بالاسم..."
+            className="input pe-9"
+            placeholder={t('البحث بالاسم...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -76,13 +79,13 @@ export function AttachmentNamesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 2: 'lg' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 2: 'lg' })}`}>
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">الاسم بالعربية</th>
-                <th className="table-header-cell">الاسم بالإنجليزي</th>
-                <th className="table-header-cell">مطلوب؟</th>
-                <th className="table-header-cell w-24">الإجراءات</th>
+                <th className="table-header-cell">{t('الاسم بالعربية')}</th>
+                <th className="table-header-cell">{t('الاسم بالإنجليزي')}</th>
+                <th className="table-header-cell">{t('مطلوب؟')}</th>
+                <th className="table-header-cell w-24">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -90,12 +93,12 @@ export function AttachmentNamesListPage() {
                 <TableSkeleton rows={8} cols={4} />
               ) : names.length === 0 ? (
                 <EmptyState
-                  title="لا توجد أنواع مرفقات"
-                  description="أضف نوع مرفق جديد للاستخدام في الشحنات"
+                  title={t('لا توجد أنواع مرفقات')}
+                  description={t('أضف نوع مرفق جديد للاستخدام في الشحنات')}
                   icon={Paperclip}
                   colSpan={4}
                   action={{
-                    label: 'إضافة نوع',
+                    label: t('إضافة نوع'),
                     onClick: () => navigate('/attachment-names/create'),
                   }}
                 />
@@ -108,9 +111,9 @@ export function AttachmentNamesListPage() {
                     </td>
                     <td className="table-cell">
                       {item.is_required ? (
-                        <span className="badge badge-warning">مطلوب</span>
+                        <span className="badge badge-warning">{t('مطلوب')}</span>
                       ) : (
-                        <span className="badge badge-secondary">اختياري</span>
+                        <span className="badge badge-secondary">{t('اختياري')}</span>
                       )}
                     </td>
                     <td className="table-cell">
@@ -119,7 +122,7 @@ export function AttachmentNamesListPage() {
                           <button
                             type="button"
                             className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                            title="تعديل"
+                            title={t('تعديل')}
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -128,7 +131,7 @@ export function AttachmentNamesListPage() {
                           type="button"
                           onClick={() => handleDelete(item.id, item.name_ar)}
                           className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                          title="حذف"
+                          title={t('حذف')}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

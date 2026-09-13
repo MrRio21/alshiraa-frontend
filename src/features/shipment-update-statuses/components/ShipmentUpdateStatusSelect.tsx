@@ -1,5 +1,6 @@
 import { useShipmentUpdateStatuses } from '@/features/shipment-update-statuses/hooks/useShipmentUpdateStatuses'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface ShipmentUpdateStatusSelectProps {
   value: number | null
@@ -29,7 +30,7 @@ export function ShipmentUpdateStatusSelect({
         onChange(raw === '' ? null : Number(raw))
       }}
     >
-      {(allowEmpty || value == null) && <option value="">— اختر حالة التحديث —</option>}
+      {(allowEmpty || value == null) && <option value="">{t('— اختر حالة التحديث —')}</option>}
       {items.map((item) => (
         <option key={item.id} value={item.id}>
           {item.name_ar}

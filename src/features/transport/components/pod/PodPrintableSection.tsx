@@ -9,6 +9,7 @@ import {
   podContainerNumber,
   podTransactionNumber,
 } from '../../utils/transportPod.helpers'
+import { t } from '@/i18n/t'
 
 interface PodPrintableSectionProps {
   pod: TransportPod
@@ -41,10 +42,11 @@ export function PodPrintableSection({
   return (
     <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:min-h-[64px]">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-slate-900">POD جاهزة للطباعة</p>
+        <p className="text-sm font-semibold text-slate-900">{t('POD جاهزة للطباعة')}</p>
         {!minimal && (
           <p className="mt-0.5 text-xs text-slate-500">
-            يمكن تنزيلها وإعطاؤها للسائق قبل التسليم
+            
+            {t('يمكن تنزيلها وإعطاؤها للسائق قبل التسليم')}
           </p>
         )}
       </div>
@@ -63,8 +65,9 @@ export function PodPrintableSection({
             })
           }
         >
-          {isPending ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : null}
-          تنزيل POD
+          {isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+          
+          {t('تنزيل POD')}
         </Button>
       </Can>
     </div>

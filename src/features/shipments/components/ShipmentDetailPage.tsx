@@ -25,6 +25,7 @@ import {
 } from '../utils/shipmentWorkflow'
 import { isHttpStatus, userFacingError, entityName } from '../utils/shipmentDetailPresentation'
 import { formatShipmentNumber } from '../utils/shipmentLabels'
+import { t } from '@/i18n/t'
 
 /**
  * Ordered for admin review flow:
@@ -102,7 +103,7 @@ export function ShipmentDetailPage() {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2">
         <Loader2 className="h-8 w-8 animate-spin text-navy-700" />
-        <p className="text-sm text-slate-500">جاري تحميل الشحنة...</p>
+        <p className="text-sm text-slate-500">{t('جاري تحميل الشحنة...')}</p>
       </div>
     )
   }
@@ -110,31 +111,31 @@ export function ShipmentDetailPage() {
   if (error && isHttpStatus(error, 403)) {
     return (
       <div className="p-8 text-center">
-        <p className="font-medium text-red-600">ليست لديك صلاحية لعرض هذه الشحنة</p>
+        <p className="font-medium text-red-600">{t('ليست لديك صلاحية لعرض هذه الشحنة')}</p>
         <p className="mt-2 text-sm text-slate-500">
-          {userFacingError(error, 'صلاحية shipments.show مطلوبة.')}
+          {userFacingError(error, t('صلاحية shipments.show مطلوبة.'))}
         </p>
       </div>
     )
   }
 
   if (error && isHttpStatus(error, 404)) {
-    return <div className="p-8 text-center text-slate-500">الشحنة غير موجودة</div>
+    return <div className="p-8 text-center text-slate-500">{t('الشحنة غير موجودة')}</div>
   }
 
   if (error) {
     return (
       <div className="p-8 text-center text-red-500">
-        <p>تعذر تحميل الشحنة</p>
+        <p>{t('تعذر تحميل الشحنة')}</p>
         <p className="mt-2 text-sm text-slate-500">
-          {userFacingError(error, 'حدث خطأ أثناء تحميل بيانات الشحنة.')}
+          {userFacingError(error, t('حدث خطأ أثناء تحميل بيانات الشحنة.'))}
         </p>
       </div>
     )
   }
 
   if (!shipment) {
-    return <div className="p-8 text-center text-slate-500">الشحنة غير موجودة</div>
+    return <div className="p-8 text-center text-slate-500">{t('الشحنة غير موجودة')}</div>
   }
 
   const locked = isCoreFieldsLocked(shipment)
@@ -163,7 +164,7 @@ export function ShipmentDetailPage() {
               }`}
               onClick={() => setActiveTab(tab.id)}
             >
-              {tab.label}
+              {t(tab.label)}
             </button>
           ))}
         </div>
@@ -191,7 +192,7 @@ export function ShipmentDetailPage() {
 
         {activeTab === 'containers-docs' && (
           <div className="space-y-4">
-            <DetailPanel title="الحاويات">
+            <DetailPanel title={t('الحاويات')}>
               <ShipmentContainersTab
                 shipmentId={shipment.id}
                 operationLocked={locked}
@@ -199,7 +200,7 @@ export function ShipmentDetailPage() {
                 isCurrentAssignee={isAssignee}
               />
             </DetailPanel>
-            <DetailPanel title="المستندات">
+            <DetailPanel title={t('المستندات')}>
               <ShipmentDocumentsTab
                 shipmentId={shipment.id}
                 readOnly={operation && !isAssignee}

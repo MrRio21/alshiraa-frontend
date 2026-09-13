@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Plus, UserPlus, FileText, Settings } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 interface QuickAction {
   label: string
@@ -46,12 +47,12 @@ export function QuickActions() {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       {actions.map((action) => (
         <Link
-          key={action.label}
+          key={t(action.label)}
           to={action.href}
           className={`${action.color} ${action.textColor} rounded-xl p-4 flex items-center gap-3 hover:shadow-md transition-all duration-150 cursor-pointer`}
         >
           <action.icon className="w-5 h-5 flex-shrink-0" />
-          <span className="text-sm font-medium">{action.label}</span>
+          <span className="text-sm font-medium">{t(action.label)}</span>
         </Link>
       ))}
     </div>

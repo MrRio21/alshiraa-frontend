@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { CONTRACT_STATUSES, CONTRACT_STATUS_LABELS } from '../utils/contractLabels'
+import { t } from '@/i18n/t'
 
 const CREATE_DEFAULTS: ContractFormInput = {
   client_id: 0,
@@ -108,26 +109,28 @@ export function ContractFormPage() {
       <div>
         <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
           <Link to="/contracts" className="hover:text-navy-700">
-            العقود
+            
+            {t('العقود')}
           </Link>
           <ChevronLeft className="h-4 w-4" />
-          <span>{isEdit ? 'تعديل' : 'إضافة'}</span>
+          <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
         </div>
         <h1 className="text-xl font-bold text-slate-800">
-          {isEdit ? `تعديل: ${contract?.contract_number}` : 'عقد جديد'}
+          {isEdit ? `تعديل: ${contract?.contract_number}` : t('عقد جديد')}
         </h1>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-6">
         <div className="mb-2 flex items-center gap-2 text-navy-700">
           <FileText className="h-5 w-5" />
-          <h2 className="font-semibold">بيانات العقد</h2>
+          <h2 className="font-semibold">{t('بيانات العقد')}</h2>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2 md:col-span-2">
             <Label>
-              العميل <span className="text-red-500">*</span>
+              
+              {t('العميل')} <span className="text-red-500">*</span>
             </Label>
             <Controller
               name="client_id"
@@ -147,7 +150,8 @@ export function ContractFormPage() {
 
           <div className="space-y-2">
             <Label>
-              رقم العقد <span className="text-red-500">*</span>
+              
+              {t('رقم العقد')} <span className="text-red-500">*</span>
             </Label>
             <Input {...register('contract_number')} dir="ltr" className="font-mono" />
             {errors.contract_number && (
@@ -156,11 +160,11 @@ export function ContractFormPage() {
           </div>
 
           <div className="space-y-2">
-            <Label>الحالة</Label>
+            <Label>{t('الحالة')}</Label>
             <select className="input w-full" {...register('status')}>
               {CONTRACT_STATUSES.map((status) => (
                 <option key={status} value={status}>
-                  {CONTRACT_STATUS_LABELS[status]}
+                  {t(CONTRACT_STATUS_LABELS[status])}
                 </option>
               ))}
             </select>
@@ -169,7 +173,8 @@ export function ContractFormPage() {
 
           <div className="space-y-2">
             <Label>
-              تاريخ البداية <span className="text-red-500">*</span>
+              
+              {t('تاريخ البداية')} <span className="text-red-500">*</span>
             </Label>
             <Input type="date" {...register('start_date')} dir="ltr" />
             {errors.start_date && (
@@ -179,7 +184,8 @@ export function ContractFormPage() {
 
           <div className="space-y-2">
             <Label>
-              تاريخ النهاية <span className="text-red-500">*</span>
+              
+              {t('تاريخ النهاية')} <span className="text-red-500">*</span>
             </Label>
             <Input type="date" {...register('end_date')} dir="ltr" />
             {errors.end_date && (
@@ -188,7 +194,7 @@ export function ContractFormPage() {
           </div>
 
           <div className="space-y-2">
-            <Label>شروط الدفع (أيام)</Label>
+            <Label>{t('شروط الدفع (أيام)')}</Label>
             <Input
               type="number"
               min={0}
@@ -201,7 +207,7 @@ export function ContractFormPage() {
           </div>
 
           <div className="space-y-2 md:col-span-2">
-            <Label>ملاحظات</Label>
+            <Label>{t('ملاحظات')}</Label>
             <textarea className="input w-full min-h-[80px]" {...register('notes')} />
             {errors.notes && <p className="text-sm text-red-500">{errors.notes.message}</p>}
           </div>
@@ -209,11 +215,12 @@ export function ContractFormPage() {
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="outline" onClick={() => navigate('/contracts')}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button type="submit" disabled={isPending}>
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء العقد'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('إنشاء العقد')}
           </Button>
         </div>
       </form>

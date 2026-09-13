@@ -3,6 +3,8 @@ import type { CargoForm, ShipmentMode } from '@/features/shipments/types/shipmen
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
 import { formatCargoQuantity, workQueuePortName } from '../../utils/transportWorkQueue.helpers'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export type WorkQueueTab = 'new' | 'order' | 'working' | 'all'
 export type WorkQueueStage = 'new' | 'order' | 'working' | 'completed'
@@ -81,14 +83,14 @@ export function formatWorkQueueShipmentType(
   cargoForm?: string | null
 ): string {
   const modeLabel = mode
-    ? (SHIPMENT_MODE_LABELS[mode as ShipmentMode] ?? mode)
+    ? (t(SHIPMENT_MODE_LABELS[mode as ShipmentMode]) ?? mode)
     : null
   if (!modeLabel) return '—'
 
   if (cargoForm === 'container') return `${modeLabel} · حاويات`
   if (cargoForm === 'bulk') return `${modeLabel} · فرط`
   if (cargoForm) {
-    const formLabel = CARGO_FORM_LABELS[cargoForm as CargoForm] ?? cargoForm
+    const formLabel = t(CARGO_FORM_LABELS[cargoForm as CargoForm]) ?? cargoForm
     return `${modeLabel} · ${formLabel}`
   }
   return modeLabel
@@ -98,8 +100,8 @@ export function formatWorkQueueContainerCount(item: TransportWorkQueueItem): str
   if (item.cargo.is_container_cargo) {
     const count = item.cargo.containers_count || item.cargo.containers?.length || 0
     if (!count) return '—'
-    if (count === 1) return '1 حاوية'
-    return `${count.toLocaleString('ar-SA')} حاويات`
+    if (count === 1) return t('1 حاوية')
+    return `${count.toLocaleString(getDateLocale())} حاويات`
   }
 
   return formatCargoQuantity(item) || '—'

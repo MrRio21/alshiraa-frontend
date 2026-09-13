@@ -9,6 +9,7 @@ import { useCreateGeneralExpense } from '../hooks/useGeneralExpenses'
 import { openBlobInNewTab } from '../utils/authorizedDownload'
 import { formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import type { FinanceAccount } from '../types/financeAccount.type'
+import { t } from '@/i18n/t'
 
 interface LineDraft {
   key: string
@@ -113,9 +114,10 @@ export function CreatePaymentVoucherPage() {
             <Receipt className="h-5 w-5 text-navy-700" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">تسجيل مصروف عام</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('تسجيل مصروف عام')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              أدخل البيانات الأساسية ثم أضف بنود المصروف في الجدول
+              
+              {t('أدخل البيانات الأساسية ثم أضف بنود المصروف في الجدول')}
             </p>
           </div>
         </div>
@@ -124,17 +126,19 @@ export function CreatePaymentVoucherPage() {
           className="btn-secondary btn-sm inline-flex items-center gap-1"
         >
           <ArrowRight className="h-4 w-4" />
-          رجوع
+          
+          {t('رجوع')}
         </Link>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-700">
-          البيانات الأساسية
+          
+          {t('البيانات الأساسية')}
         </div>
         <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <Label htmlFor="expense-header">الحساب الرئيسي</Label>
+            <Label htmlFor="expense-header">{t('الحساب الرئيسي')}</Label>
             <select
               id="expense-header"
               className="input mt-1 w-full"
@@ -147,7 +151,7 @@ export function CreatePaymentVoucherPage() {
               }}
             >
               <option value="">
-                {accountsLoading ? 'جاري التحميل...' : 'اختر الصندوق أو البنك'}
+                {accountsLoading ? t('جاري التحميل...') : t('اختر الصندوق أو البنك')}
               </option>
               {headers.map((header) => (
                 <option key={header.id} value={header.id}>
@@ -157,7 +161,7 @@ export function CreatePaymentVoucherPage() {
             </select>
           </div>
           <div>
-            <Label htmlFor="expense-account">الحساب الفرعي (ترحيل)</Label>
+            <Label htmlFor="expense-account">{t('الحساب الفرعي (ترحيل)')}</Label>
             <select
               id="expense-account"
               className="input mt-1 w-full"
@@ -170,10 +174,10 @@ export function CreatePaymentVoucherPage() {
             >
               <option value="">
                 {!selectedHeader
-                  ? 'اختر الحساب الرئيسي أولاً'
+                  ? t('اختر الحساب الرئيسي أولاً')
                   : children.length === 0
-                    ? 'لا توجد حسابات فرعية'
-                    : 'اختر حساب الترحيل'}
+                    ? t('لا توجد حسابات فرعية')
+                    : t('اختر حساب الترحيل')}
               </option>
               {children.map((child) => (
                 <option key={child.id} value={child.id}>
@@ -183,7 +187,7 @@ export function CreatePaymentVoucherPage() {
             </select>
           </div>
           <div>
-            <Label htmlFor="expense-date">التاريخ</Label>
+            <Label htmlFor="expense-date">{t('التاريخ')}</Label>
             <input
               id="expense-date"
               type="date"
@@ -193,7 +197,7 @@ export function CreatePaymentVoucherPage() {
             />
           </div>
           <div>
-            <Label htmlFor="expense-ref">المرجع</Label>
+            <Label htmlFor="expense-ref">{t('المرجع')}</Label>
             <input
               id="expense-ref"
               className="input mt-1 w-full"
@@ -202,7 +206,7 @@ export function CreatePaymentVoucherPage() {
             />
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor="expense-notes">ملاحظات</Label>
+            <Label htmlFor="expense-notes">{t('ملاحظات')}</Label>
             <textarea
               id="expense-notes"
               className="input mt-1 min-h-[72px] w-full"
@@ -217,7 +221,8 @@ export function CreatePaymentVoucherPage() {
                 checked={printVoucher}
                 onChange={(e) => setPrintVoucher(e.target.checked)}
               />
-              طباعة المصروف بعد التأكيد
+              
+              {t('طباعة المصروف بعد التأكيد')}
             </label>
           </div>
         </div>
@@ -225,7 +230,7 @@ export function CreatePaymentVoucherPage() {
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-          <span className="text-sm font-medium text-slate-700">بنود المصروف</span>
+          <span className="text-sm font-medium text-slate-700">{t('بنود المصروف')}</span>
           <Button
             type="button"
             variant="outline"
@@ -233,18 +238,19 @@ export function CreatePaymentVoucherPage() {
             onClick={() => setLines((prev) => [...prev, newLine()])}
           >
             <Plus className="h-4 w-4" />
-            إضافة بند
+            
+            {t('إضافة بند')}
           </Button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px]" dir="rtl">
+          <table className="w-full min-w-[720px]">
             <thead>
               <tr className="table-header">
                 <th className="table-cell w-12">#</th>
-                <th className="table-cell min-w-[140px]">التصنيف</th>
-                <th className="table-cell min-w-[180px]">الوصف</th>
-                <th className="table-cell w-40">المبلغ</th>
-                <th className="table-cell w-20">حذف</th>
+                <th className="table-cell min-w-[140px]">{t('التصنيف')}</th>
+                <th className="table-cell min-w-[180px]">{t('الوصف')}</th>
+                <th className="table-cell w-40">{t('المبلغ')}</th>
+                <th className="table-cell w-20">{t('حذف')}</th>
               </tr>
             </thead>
             <tbody>
@@ -256,7 +262,7 @@ export function CreatePaymentVoucherPage() {
                       className="input w-full"
                       value={line.category}
                       onChange={(e) => updateLine(line.key, { category: e.target.value })}
-                      placeholder="التصنيف"
+                      placeholder={t('التصنيف')}
                       maxLength={100}
                       aria-label={`تصنيف البند ${index + 1}`}
                     />
@@ -266,7 +272,7 @@ export function CreatePaymentVoucherPage() {
                       className="input w-full"
                       value={line.description}
                       onChange={(e) => updateLine(line.key, { description: e.target.value })}
-                      placeholder="وصف البند"
+                      placeholder={t('وصف البند')}
                       maxLength={255}
                       aria-label={`وصف البند ${index + 1}`}
                     />
@@ -302,7 +308,8 @@ export function CreatePaymentVoucherPage() {
             <tfoot>
               <tr className="border-t border-slate-200 bg-slate-50">
                 <td className="table-cell font-semibold text-slate-800" colSpan={3}>
-                  الإجمالي
+                  
+                  {t('الإجمالي')}
                 </td>
                 <td className="table-cell font-semibold text-slate-800" dir="ltr">
                   {formatInvoiceMoney(total)}
@@ -321,11 +328,13 @@ export function CreatePaymentVoucherPage() {
           disabled={isPending}
           onClick={() => navigate('/finance/expenses')}
         >
-          إلغاء
+          
+          {t('إلغاء')}
         </Button>
         <Button type="button" className="btn-primary" disabled={!canSubmit} onClick={confirm}>
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          حفظ المصروف
+          
+          {t('حفظ المصروف')}
         </Button>
       </div>
     </div>

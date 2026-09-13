@@ -20,6 +20,7 @@ import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { Shipment } from '@/features/shipments/types/shipment.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface TransportOrderTripsSectionProps {
   order: TransportOrder
@@ -65,7 +66,8 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
   if (!canIndex) {
     return (
       <div className="rounded-xl border border-slate-200/70 bg-white p-5 text-sm text-slate-500">
-        ليست لديك صلاحية عرض الرحلات.
+        
+        {t('ليست لديك صلاحية عرض الرحلات.')}
       </div>
     )
   }
@@ -81,7 +83,8 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
   if (tripsQuery.isError) {
     return (
       <div className="rounded-xl border border-slate-200/70 bg-white p-5 text-sm text-red-600">
-        تعذر تحميل الرحلات — {getErrorMessage(tripsQuery.error)}
+        
+        {t('تعذر تحميل الرحلات —')} {getErrorMessage(tripsQuery.error)}
       </div>
     )
   }
@@ -89,22 +92,24 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">{trips.length} رحلة</p>
+        <p className="text-sm text-slate-500">{trips.length}  {t('رحلة')}</p>
         <div className="flex flex-wrap items-center gap-3">
           {seaContainer ? (
             <Link
               to={transportContainerWorkspacePath(order.id)}
               className="text-sm text-navy-700 hover:underline"
             >
-              فتح تشغيل الحاويات
+              
+              {t('فتح تشغيل الحاويات')}
             </Link>
           ) : null}
           <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
             {canCreateForStatus && !seaContainer ? (
               <Link to={`/transport/orders/${order.id}/trips/create`}>
                 <Button size="sm" variant="outline">
-                  <Plus className="ml-1.5 h-3.5 w-3.5" />
-                  رحلة جديدة
+                  <Plus className="ms-1.5 h-3.5 w-3.5" />
+                  
+                  {t('رحلة جديدة')}
                 </Button>
               </Link>
             ) : null}
@@ -114,25 +119,27 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
 
       {trips.length === 0 ? (
         <div className="rounded-xl border border-slate-200/70 bg-white px-5 py-10 text-center">
-          <p className="font-medium text-slate-600">لا توجد رحلات لهذا الأمر</p>
+          <p className="font-medium text-slate-600">{t('لا توجد رحلات لهذا الأمر')}</p>
           {seaContainer ? (
-            <p className="mt-1 text-sm text-slate-400">شغّل الحاويات من شاشة تشغيل الحاويات</p>
+            <p className="mt-1 text-sm text-slate-400">{t('شغّل الحاويات من شاشة تشغيل الحاويات')}</p>
           ) : (
-            <p className="mt-1 text-sm text-slate-400">أنشئ رحلة لتخطيط السائق والمركبة</p>
+            <p className="mt-1 text-sm text-slate-400">{t('أنشئ رحلة لتخطيط السائق والمركبة')}</p>
           )}
           {seaContainer ? (
             <Link
               to={transportContainerWorkspacePath(order.id)}
               className="mt-3 inline-block text-sm text-navy-700 hover:underline"
             >
-              فتح تشغيل الحاويات
+              
+              {t('فتح تشغيل الحاويات')}
             </Link>
           ) : (
             canCreate &&
             canCreateForStatus && (
               <Link to={`/transport/orders/${order.id}/trips/create`} className="mt-4 inline-block">
                 <Button size="sm" variant="outline">
-                  إنشاء رحلة
+                  
+                  {t('إنشاء رحلة')}
                 </Button>
               </Link>
             )
@@ -140,17 +147,17 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200/70 bg-white">
-          <table className="w-full text-sm" dir="rtl">
+          <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs text-slate-500">
-                <th className="px-3 py-2.5 text-right font-medium">رقم الرحلة</th>
-                <th className="px-3 py-2.5 text-right font-medium">
-                  {seaContainer ? 'الحاوية' : 'الوحدة'}
+                <th className="px-3 py-2.5 text-start font-medium">{t('رقم الرحلة')}</th>
+                <th className="px-3 py-2.5 text-start font-medium">
+                  {seaContainer ? t('الحاوية') : t('الوحدة')}
                 </th>
-                <th className="px-3 py-2.5 text-right font-medium">السائق</th>
-                <th className="px-3 py-2.5 text-right font-medium">المركبة</th>
-                <th className="px-3 py-2.5 text-right font-medium">الحالة</th>
-                <th className="px-3 py-2.5 text-right font-medium">تفاصيل</th>
+                <th className="px-3 py-2.5 text-start font-medium">{t('السائق')}</th>
+                <th className="px-3 py-2.5 text-start font-medium">{t('المركبة')}</th>
+                <th className="px-3 py-2.5 text-start font-medium">{t('الحالة')}</th>
+                <th className="px-3 py-2.5 text-start font-medium">{t('تفاصيل')}</th>
               </tr>
             </thead>
             <tbody>
@@ -177,7 +184,7 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
                           <span className="text-amber-700">—</span>
                         )
                       ) : (
-                        'بضاعة الأمر'
+                        t('بضاعة الأمر')
                       )}
                     </td>
                     <td className="px-3 py-2.5 text-slate-800">
@@ -205,7 +212,8 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
                         to={`/transport/trips/${trip.id}`}
                         className="text-navy-700 hover:underline"
                       >
-                        تفاصيل
+                        
+                        {t('تفاصيل')}
                       </Link>
                     </td>
                   </tr>

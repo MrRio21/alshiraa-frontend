@@ -12,6 +12,7 @@ import { PermissionsGroupSelector } from '@/components/shared/PermissionsGroupSe
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 const DEFAULTS: CreateRoleFormData = {
   name: '',
@@ -75,7 +76,7 @@ export function RoleFormPage() {
   }
 
   if (isEdit && !isLoadingRole && !role) {
-    return <div className="p-8 text-center text-slate-500">الدور غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('الدور غير موجود')}</div>
   }
 
   return (
@@ -84,17 +85,18 @@ export function RoleFormPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/roles" className="hover:text-navy-700 transition-colors">
-              الأدوار والصلاحيات
+              
+              {t('الأدوار والصلاحيات')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل دور' : 'إضافة دور'}</span>
+            <span>{isEdit ? t('تعديل دور') : t('إضافة دور')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${role?.name}` : 'إضافة دور جديد'}
+            {isEdit ? `تعديل: ${role?.name}` : t('إضافة دور جديد')}
           </h1>
         </div>
         <Link to="/roles">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
@@ -102,8 +104,7 @@ export function RoleFormPage() {
         <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
           <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
           <p>
-            <strong>{role.name}</strong> دور نظام أساسي يُستخدم في تشغيل النظام. تعديل صلاحياته قد
-            يؤثر على جميع المستخدمين المرتبطين به.
+            <strong>{role.name}</strong>  {t('دور نظام أساسي يُستخدم في تشغيل النظام. تعديل صلاحياته قد يؤثر على جميع المستخدمين المرتبطين به.')}
           </p>
         </div>
       )}
@@ -112,12 +113,13 @@ export function RoleFormPage() {
         <div className="card overflow-hidden">
           <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-navy-700" />
-            <h2 className="font-semibold text-slate-800">بيانات الدور</h2>
+            <h2 className="font-semibold text-slate-800">{t('بيانات الدور')}</h2>
           </div>
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                اسم الدور <span className="text-red-500">*</span>
+                
+                {t('اسم الدور')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('name')} placeholder="operator" dir="ltr" />
               {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
@@ -131,7 +133,7 @@ export function RoleFormPage() {
 
         <div className="card overflow-hidden">
           <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="font-semibold text-slate-800">الصلاحيات</h2>
+            <h2 className="font-semibold text-slate-800">{t('الصلاحيات')}</h2>
           </div>
           <div className="p-6">
             <Controller
@@ -155,12 +157,13 @@ export function RoleFormPage() {
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/roles">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء دور'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('إنشاء دور')}
           </Button>
         </div>
       </form>

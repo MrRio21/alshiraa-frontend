@@ -18,6 +18,7 @@ import { selectClassName } from '../shared/formUtils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 const CREATE_DEFAULTS: CarrierFormInput = {
   carrier_code: '',
@@ -120,7 +121,7 @@ export function CarrierFormPage() {
   }
 
   if (isEdit && !isLoadingCarrier && !carrier) {
-    return <div className="p-8 text-center text-slate-500">شركة النقل غير موجودة</div>
+    return <div className="p-8 text-center text-slate-500">{t('شركة النقل غير موجودة')}</div>
   }
 
   return (
@@ -129,26 +130,28 @@ export function CarrierFormPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/transport/carriers" className="hover:text-navy-700 transition-colors">
-              شركات النقل
+              
+              {t('شركات النقل')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل' : 'إضافة'}</span>
+            <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${carrier?.name_ar}` : 'إضافة شركة نقل'}
+            {isEdit ? `تعديل: ${carrier?.name_ar}` : t('إضافة شركة نقل')}
           </h1>
         </div>
         <Link to="/transport/carriers">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<Building2 className="h-5 w-5" />} title="المعلومات الأساسية">
+        <FormSectionCard icon={<Building2 className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                رمز الشركة <span className="text-red-500">*</span>
+                
+                {t('رمز الشركة')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('carrier_code')} dir="ltr" placeholder="CAR-001" />
               {errors.carrier_code && (
@@ -157,57 +160,58 @@ export function CarrierFormPage() {
             </div>
             <div className="space-y-2">
               <Label>
-                الاسم بالعربية <span className="text-red-500">*</span>
+                
+                {t('الاسم بالعربية')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('name_ar')} />
               {errors.name_ar && <p className="text-sm text-red-500">{errors.name_ar.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label>الاسم بالإنجليزية</Label>
+              <Label>{t('الاسم بالإنجليزية')}</Label>
               <Input {...register('name_en')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>الحالة</Label>
+              <Label>{t('الحالة')}</Label>
               <select {...register('is_active', {
                 setValueAs: (v) => v === true || v === 'true',
               })} className={selectClassName}>
-                <option value="true">نشط</option>
-                <option value="false">غير نشط</option>
+                <option value="true">{t('نشط')}</option>
+                <option value="false">{t('غير نشط')}</option>
               </select>
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<Phone className="h-5 w-5" />} title="معلومات التواصل">
+        <FormSectionCard icon={<Phone className="h-5 w-5" />} title={t('معلومات التواصل')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>اسم جهة الاتصال</Label>
+              <Label>{t('اسم جهة الاتصال')}</Label>
               <Input {...register('contact_person_name')} />
             </div>
             <div className="space-y-2">
-              <Label>الهاتف</Label>
+              <Label>{t('الهاتف')}</Label>
               <Input {...register('phone')} dir="ltr" />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>البريد الإلكتروني</Label>
+              <Label>{t('البريد الإلكتروني')}</Label>
               <Input {...register('email')} dir="ltr" type="email" />
               {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<MapPin className="h-5 w-5" />} title="البيانات القانونية والموقع">
+        <FormSectionCard icon={<MapPin className="h-5 w-5" />} title={t('البيانات القانونية والموقع')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>رقم السجل التجاري</Label>
+              <Label>{t('رقم السجل التجاري')}</Label>
               <Input {...register('cr_number')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>الرقم الضريبي</Label>
+              <Label>{t('الرقم الضريبي')}</Label>
               <Input {...register('vat_number')} dir="ltr" />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>المدينة</Label>
+              <Label>{t('المدينة')}</Label>
               <Controller
                 name="city_id"
                 control={control}
@@ -216,7 +220,7 @@ export function CarrierFormPage() {
                     value={field.value ?? null}
                     onChange={field.onChange}
                     allowEmpty
-                    emptyLabel="— اختر المدينة —"
+                    emptyLabel={t('— اختر المدينة —')}
                   />
                 )}
               />
@@ -227,12 +231,13 @@ export function CarrierFormPage() {
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/transport/carriers">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('إنشاء')}
           </Button>
         </div>
       </form>

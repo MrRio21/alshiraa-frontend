@@ -1,0 +1,83 @@
+{
+  "management": {
+    "title": "مركز التحكم",
+    "home": "مركز التحكم",
+    "exceptions": "التنبيهات التشغيلية",
+    "workloads": "أحمال العمل",
+    "audit": "سجل النشاط",
+    "accessControl": "التحكم في الوصول"
+  },
+  "customs": {
+    "title": "التخليص الجمركي",
+    "allShipments": "جميع الشحنات",
+    "myWork": "معاملاتي",
+    "representative": "أذونات التسليم",
+    "dailyUpdates": "التحديث اليومي",
+    "reports": "التقارير"
+  },
+  "clients": {
+    "title": "البيانات الأساسية",
+    "clients": "العملاء",
+    "branches": "العميل الفرعي",
+    "contracts": "العقود",
+    "countries": "الدول",
+    "cities": "المدن",
+    "ports": "الموانئ",
+    "terminals": "المحطات",
+    "shippingLines": "خطوط الشحن",
+    "freightForwarders": "وكلاء الشحن",
+    "agents": "الوكلاء",
+    "suppliers": "الموردون",
+    "documentTypes": "أنواع المستندات",
+    "chargeTypes": "أنواع الرسوم",
+    "shipmentUpdateStatuses": "حالات تحديث الشحنة"
+  },
+  "transport": {
+    "title": "النقل",
+    "overview": "نظرة عامة",
+    "workQueue": "قائمة العمل",
+    "orders": "سجل أوامر النقل",
+    "trips": "سجل الرحلات",
+    "carriers": "شركات النقل",
+    "drivers": "السائقون",
+    "vehicles": "المركبات"
+  },
+  "yards": {
+    "title": "الساحات",
+    "overview": "نظرة عامة",
+    "yards": "الساحات",
+    "entries": "سجلات الدخول والخروج",
+    "rates": "أسعار وخدمات الساحات"
+  },
+  "finance": {
+    "title": "الحسابات",
+    "home": "الحسابات",
+    "paymentRequests": "طلبات السداد",
+    "invoices": "سجل الفواتير",
+    "invoicing": "فوترة الشحنات",
+    "advances": "الدفعات المقدمة",
+    "employeeAdvances": "عهدة الموظفين",
+    "expenses": "المصروفات العامة",
+    "accounts": "دليل الحسابات",
+    "ledgers": "كشف العميل",
+    "reports": "التقارير المالية",
+    "settings": "إعدادات الحسابات"
+  },
+  "admin": {
+    "title": "الإدارة",
+    "overview": "نظرة عامة",
+    "users": "المستخدمون",
+    "roles": "الأدوار والصلاحيات",
+    "permissions": "الصلاحيات",
+    "departments": "الأقسام",
+    "settings": "الإعدادات"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "company": "بيانات الشركة"
+  },
+  "tasks": {
+    "title": "المهام",
+    "general": "المهام العامة"
+  }
+}

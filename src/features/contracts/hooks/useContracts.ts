@@ -9,6 +9,7 @@ import type {
   CreateContractInput,
   UpdateContractInput,
 } from '../types/contract.type'
+import { t } from '@/i18n/t'
 
 export function useContracts(params?: ContractListParams) {
   return useQuery({
@@ -32,15 +33,15 @@ export function useCreateContract() {
     mutationFn: (data: CreateContractInput) => contractService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contractKeys.lists() })
-      toast.success('تم إنشاء العقد بنجاح')
+      toast.success(t('تم إنشاء العقد بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إنشاء العقد'))
+      toast.error(getErrorMessage(error, t('فشل إنشاء العقد')))
     },
   })
 }
@@ -53,15 +54,15 @@ export function useUpdateContract() {
     onSuccess: (contract) => {
       queryClient.invalidateQueries({ queryKey: contractKeys.lists() })
       queryClient.setQueryData(contractKeys.detail(contract.id), contract)
-      toast.success('تم تحديث العقد بنجاح')
+      toast.success(t('تم تحديث العقد بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث العقد'))
+      toast.error(getErrorMessage(error, t('فشل تحديث العقد')))
     },
   })
 }
@@ -72,10 +73,10 @@ export function useDeleteContract() {
     mutationFn: (id: number) => contractService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contractKeys.lists() })
-      toast.success('تم حذف العقد بنجاح')
+      toast.success(t('تم حذف العقد بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف العقد'))
+      toast.error(getErrorMessage(error, t('فشل حذف العقد')))
     },
   })
 }

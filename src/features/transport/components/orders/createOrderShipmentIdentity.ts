@@ -6,6 +6,8 @@ import type {
   TransportWorkQueueContainer,
   TransportWorkQueueItem,
 } from '../../types/transportWorkQueue.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export interface CreateOrderShipmentIdentity {
   transactionNumber: string
@@ -36,12 +38,12 @@ function firstContainerNumber(
 
 function formatContainerCountLabel(count: number): string | null {
   if (count <= 0) return null
-  if (count === 1) return '1 حاوية'
-  return `${count.toLocaleString('ar-SA')} حاويات`
+  if (count === 1) return t('1 حاوية')
+  return `${count.toLocaleString(getDateLocale())} حاويات`
 }
 
 function shipmentTypeLine(mode?: string | null, cargoForm?: string | null): string {
-  if (mode === 'air') return SHIPMENT_MODE_LABELS.air
+  if (mode === 'air') return t(SHIPMENT_MODE_LABELS.air)
   const label = formatWorkQueueShipmentType(mode, cargoForm)
   return !label || label === '—' ? '' : label
 }

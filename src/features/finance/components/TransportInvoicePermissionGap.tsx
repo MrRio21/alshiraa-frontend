@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react'
 import { FINANCE_TRANSPORT_INVOICE_READ_PERMISSIONS } from '../constants/clientInvoice.constants'
+import { t } from '@/i18n/t'
 
 const REQUIRED_READ = [
   {
@@ -35,20 +36,21 @@ export function TransportInvoicePermissionGap({ missingPermissions }: Props) {
       <div className="flex items-start gap-3">
         <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700 mt-0.5" />
         <div className="space-y-2">
-          <h2 className="font-semibold text-amber-950">نقص صلاحيات في النظام — لا يمكن تجاوزه من الواجهة</h2>
+          <h2 className="font-semibold text-amber-950">{t('نقص صلاحيات في النظام — لا يمكن تجاوزه من الواجهة')}</h2>
           <p className="text-sm text-amber-900">
-            دور الحسابات يملك إصدار الفاتورة{' '}
+            
+            {t('دور الحسابات يملك إصدار الفاتورة')}{' '}
             <span className="font-mono text-xs" dir="ltr">
               client-invoices.store
             </span>{' '}
-            لكنه لا يملك قراءة الحد الأدنى من بيانات أمر النقل وجاهزية الفوترة المطلوبة قبل الإصدار.
-            الواجهة لن تتجاوز هذا النقص ولن تمنح صلاحيات من المتصفح.
+            
+            {t('لكنه لا يملك قراءة الحد الأدنى من بيانات أمر النقل وجاهزية الفوترة المطلوبة قبل الإصدار. الواجهة لن تتجاوز هذا النقص ولن تمنح صلاحيات من المتصفح.')}
           </p>
           {missingRequired.length > 0 && (
-            <ul className="text-sm text-amber-950 space-y-1 list-disc pr-5">
+            <ul className="text-sm text-amber-950 space-y-1 list-disc pe-5">
               {missingRequired.map((item) => (
                 <li key={item.permission}>
-                  {item.label}{' '}
+                  {t(item.label)}{' '}
                   <span className="font-mono text-xs" dir="ltr">
                     {item.permissionKey}
                   </span>
@@ -57,23 +59,28 @@ export function TransportInvoicePermissionGap({ missingPermissions }: Props) {
             </ul>
           )}
           <p className="text-sm text-amber-900">
-            التوصية للخلفية: منح الحسابات صلاحيات قراءة فقط —{' '}
+            
+            {t('التوصية للخلفية: منح الحسابات صلاحيات قراءة فقط —')}{' '}
             <span className="font-mono text-xs" dir="ltr">
               transport-orders.index
             </span>
-            ،{' '}
+            
+            {t('،')}{' '}
             <span className="font-mono text-xs" dir="ltr">
               transport-orders.show
             </span>
-            ،{' '}
+            
+            {t('،')}{' '}
             <span className="font-mono text-xs" dir="ltr">
               transport-orders.billing-readiness
             </span>
-            . اختياري:{' '}
+            
+            {t('. اختياري:')}{' '}
             <span className="font-mono text-xs" dir="ltr">
               transport-orders.cost-summary
             </span>
-            . لا تُمنح صلاحيات تنفيذ النقل أو تعديل الرحلات/السائقين/المصروفات/إثبات التسليم.
+            
+            {t('. لا تُمنح صلاحيات تنفيذ النقل أو تعديل الرحلات/السائقين/المصروفات/إثبات التسليم.')}
           </p>
         </div>
       </div>

@@ -10,16 +10,18 @@ import { getDepartmentLabel, getStageLabel } from '../utils/managementLabels'
 import { sortEmployees } from '../utils/workloads'
 import { ManagementEmptyState, ManagementErrorState, ManagementSkeleton } from './shared/ManagementState'
 import { hideCols } from '@/components/shared/listTableVisibility'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 function StageBreakdown({ employee }: { employee: WorkloadEmployee }) {
   const parts = ACTIVE_SHIPMENT_STAGES
     .map((stage) => {
       const count = employee.by_stage[stage] ?? 0
-      return count > 0 ? `${getStageLabel(stage)} ${count.toLocaleString('ar-SA')}` : null
+      return count > 0 ? `${getStageLabel(stage)} ${count.toLocaleString(getDateLocale())}` : null
     })
     .filter(Boolean)
 
-  return <span className="text-xs text-slate-500">{parts.join(' · ') || 'لا توجد معاملات نشطة'}</span>
+  return <span className="text-xs text-slate-500">{parts.join(' · ') || t('لا توجد معاملات نشطة')}</span>
 }
 
 function DepartmentStrip({
@@ -42,7 +44,7 @@ function DepartmentStrip({
             key={department.department}
             type="button"
             onClick={() => onSelect(department.department)}
-            className={`min-w-[10rem] rounded-xl border px-3 py-3 text-right transition-colors ${
+            className={`min-w-[10rem] rounded-xl border px-3 py-3 text-start transition-colors ${
               active ? 'border-navy-200 bg-navy-50' : 'border-slate-200 bg-white hover:bg-slate-50'
             }`}
           >
@@ -50,11 +52,12 @@ function DepartmentStrip({
               {getDepartmentLabel(department.department, department.name_ar, department.name_en)}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              {department.active_employees.toLocaleString('ar-SA')} موظف نشط ·{' '}
-              {department.active_shipments.toLocaleString('ar-SA')} معاملة
+              {department.active_employees.toLocaleString(getDateLocale())}  {t('موظف نشط ·')}{' '}
+              {department.active_shipments.toLocaleString(getDateLocale())}  {t('معاملة')}
             </p>
             <p className="text-xs text-slate-500">
-              بدون مسؤول {department.unassigned_shipments.toLocaleString('ar-SA')}
+              
+              {t('بدون مسؤول')} {department.unassigned_shipments.toLocaleString(getDateLocale())}
               {department.active_shipments > 0
                 ? ` · أقدم ${formatAgeMinutes(department.oldest_age_minutes)}`
                 : ''}
@@ -92,7 +95,7 @@ export function WorkloadsPage() {
   if (query.isError || !query.data) {
     return (
       <ManagementErrorState
-        message={getErrorMessage(query.error, 'تعذر تحميل أحمال العمل')}
+        message={getErrorMessage(query.error, t('تعذر تحميل أحمال العمل'))}
         onRetry={() => void query.refetch()}
       />
     )
@@ -101,18 +104,19 @@ export function WorkloadsPage() {
   if (departments.length === 0 && query.data.employees.length === 0) {
     return (
       <ManagementEmptyState
-        title="لا توجد أحمال عمل للعرض"
-        description="لم يُرجع النظام أقسامًا أو موظفين في نطاق المتابعة الحالي"
+        title={t('لا توجد أحمال عمل للعرض')}
+        description={t('لم يُرجع النظام أقسامًا أو موظفين في نطاق المتابعة الحالي')}
       />
     )
   }
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-slate-800">أحمال العمل</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('أحمال العمل')}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          توزيع المعاملات على الأقسام والموظفين لمتابعة السعة التشغيلية، وليس لتقييم الأداء
+          
+          {t('توزيع المعاملات على الأقسام والموظفين لمتابعة السعة التشغيلية، وليس لتقييم الأداء')}
         </p>
       </header>
 
@@ -124,8 +128,8 @@ export function WorkloadsPage() {
 
       {employees.length === 0 ? (
         <ManagementEmptyState
-          title="لا يوجد موظفون في هذا القسم"
-          description="القسم ظاهر في الملخص لكن لا توجد سجلات موظفين مطابقة حاليًا"
+          title={t('لا يوجد موظفون في هذا القسم')}
+          description={t('القسم ظاهر في الملخص لكن لا توجد سجلات موظفين مطابقة حاليًا')}
         />
       ) : (
         <div className="table-container">
@@ -133,13 +137,13 @@ export function WorkloadsPage() {
             <table className={`w-full ${hideCols({ 2: 'lg', 4: 'xl', 5: 'lg', 6: 'xl' })}`}>
               <thead className="table-header">
                 <tr>
-                  <th className="table-header-cell">الموظف</th>
-                  <th className="table-header-cell">القسم</th>
-                  <th className="table-header-cell">المعاملات المسندة</th>
-                  <th className="table-header-cell">توزيع المراحل</th>
-                  <th className="table-header-cell">أقدم معاملة</th>
-                  <th className="table-header-cell">أُغلقت اليوم</th>
-                  <th className="table-header-cell">تحتاج متابعة</th>
+                  <th className="table-header-cell">{t('الموظف')}</th>
+                  <th className="table-header-cell">{t('القسم')}</th>
+                  <th className="table-header-cell">{t('المعاملات المسندة')}</th>
+                  <th className="table-header-cell">{t('توزيع المراحل')}</th>
+                  <th className="table-header-cell">{t('أقدم معاملة')}</th>
+                  <th className="table-header-cell">{t('أُغلقت اليوم')}</th>
+                  <th className="table-header-cell">{t('تحتاج متابعة')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -165,7 +169,8 @@ export function WorkloadsPage() {
                           </Can>
                           {inactiveWithWork && (
                             <span className="text-xs font-medium text-amber-800">
-                              غير نشط — ما زالت لديه {employee.active_assigned_shipments.toLocaleString('ar-SA')} معاملات مسندة
+                              
+                              {t('غير نشط — ما زالت لديه')} {employee.active_assigned_shipments.toLocaleString(getDateLocale())}  {t('معاملات مسندة')}
                             </span>
                           )}
                         </div>
@@ -178,7 +183,7 @@ export function WorkloadsPage() {
                         )}
                       </td>
                       <td className="table-cell tabular-nums">
-                        {employee.active_assigned_shipments.toLocaleString('ar-SA')}
+                        {employee.active_assigned_shipments.toLocaleString(getDateLocale())}
                       </td>
                       <td className="table-cell whitespace-normal">
                         <StageBreakdown employee={employee} />
@@ -200,10 +205,10 @@ export function WorkloadsPage() {
                         )}
                       </td>
                       <td className="table-cell tabular-nums">
-                        {employee.completed_today.toLocaleString('ar-SA')}
+                        {employee.completed_today.toLocaleString(getDateLocale())}
                       </td>
                       <td className="table-cell tabular-nums">
-                        {employee.aging_attention_count.toLocaleString('ar-SA')}
+                        {employee.aging_attention_count.toLocaleString(getDateLocale())}
                       </td>
                     </tr>
                   )

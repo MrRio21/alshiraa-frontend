@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useContainers } from '@/features/shipments/hooks/useContainers'
 import { selectClassName } from './formUtils'
+import { t } from '@/i18n/t'
 
 interface ContainerSelectProps {
   shipmentId: number | null | undefined
@@ -24,7 +25,7 @@ export function ContainerSelect({ shipmentId, value, onChange, disabled }: Conta
   if (!shipmentId) {
     return (
       <select className={selectClassName} disabled>
-        <option value="">اختر الشحنة أولاً</option>
+        <option value="">{t('اختر الشحنة أولاً')}</option>
       </select>
     )
   }
@@ -32,7 +33,8 @@ export function ContainerSelect({ shipmentId, value, onChange, disabled }: Conta
   if (error) {
     return (
       <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-        تعذر تحميل حاويات الشحنة
+        
+        {t('تعذر تحميل حاويات الشحنة')}
       </p>
     )
   }
@@ -44,10 +46,10 @@ export function ContainerSelect({ shipmentId, value, onChange, disabled }: Conta
       onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}
       disabled={disabled || isLoading}
     >
-      <option value="">{isLoading ? 'جارٍ التحميل...' : '— اختر حاوية الشحنة —'}</option>
+      <option value="">{isLoading ? t('جارٍ التحميل...') : t('— اختر حاوية الشحنة —')}</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
-          {option.label}
+          {t(option.label)}
         </option>
       ))}
     </select>

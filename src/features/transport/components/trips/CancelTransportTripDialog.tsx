@@ -18,6 +18,7 @@ import {
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import { useCancelTransportTrip } from '../../hooks/useTransportTrips'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface CancelTransportTripDialogProps {
   trip: TransportTrip
@@ -62,25 +63,26 @@ export function CancelTransportTripDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>إلغاء الرحلة</DialogTitle>
+          <DialogTitle>{t('إلغاء الرحلة')}</DialogTitle>
           <DialogDescription>
-            سيتم إلغاء الرحلة{' '}
+            
+            {t('سيتم إلغاء الرحلة')}{' '}
             <span dir="ltr" className="font-mono">
               {trip.trip_number}
             </span>
-            {' '}وإيقاف تنفيذها نهائياً. لا يمكن التراجع عن هذا الإجراء.
+            {' '}{t('وإيقاف تنفيذها نهائياً. لا يمكن التراجع عن هذا الإجراء.')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="notes">ملاحظات</Label>
+            <Label htmlFor="notes">{t('ملاحظات')}</Label>
             <textarea
               id="notes"
               className="input min-h-[100px]"
-              placeholder="ملاحظات الإلغاء (اختياري)..."
+              placeholder={t('ملاحظات الإلغاء (اختياري)...')}
               {...register('notes')}
             />
             {errors.notes && (
@@ -90,10 +92,11 @@ export function CancelTransportTripDialog({
 
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              تراجع
+              
+              {t('تراجع')}
             </Button>
             <Button type="submit" variant="destructive" disabled={isPending}>
-              {isPending ? 'جارٍ الإلغاء...' : 'تأكيد الإلغاء'}
+              {isPending ? t('جارٍ الإلغاء...') : t('تأكيد الإلغاء')}
             </Button>
           </DialogFooter>
         </form>

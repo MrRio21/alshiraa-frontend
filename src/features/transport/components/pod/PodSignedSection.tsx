@@ -12,6 +12,7 @@ import type { TransportPod } from '../../types/transportPod.type'
 import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { hasSignedPod, isPodLocked } from '../../utils/transportPod.helpers'
 import { validatePodSignedFile } from '../../utils/podFileValidation'
+import { t } from '@/i18n/t'
 
 interface PodSignedSectionProps {
   pod: TransportPod
@@ -54,7 +55,7 @@ export function PodSignedSection({
     if (!file) return
     const result = validatePodSignedFile(file)
     if (!result.valid) {
-      setLocalError(result.message ?? 'ملف غير صالح')
+      setLocalError(result.message ?? t('ملف غير صالح'))
       return
     }
     upload({ ...scope, file })
@@ -67,9 +68,10 @@ export function PodSignedSection({
   return (
     <div className="px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">النسخة الموقعة</h3>
+        <h3 className="text-sm font-semibold text-slate-900">{t('النسخة الموقعة')}</h3>
         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-          اختياري
+          
+          {t('اختياري')}
         </span>
       </div>
 
@@ -92,11 +94,12 @@ export function PodSignedSection({
               dir="ltr"
               title={pod.signed_pod.original_filename ?? undefined}
             >
-              {pod.signed_pod.original_filename || 'نسخة موقعة'}
+              {pod.signed_pod.original_filename || t('نسخة موقعة')}
             </p>
             {pod.signed_pod.uploaded_at ? (
               <p className="text-[11px] text-slate-500">
-                تم الرفع: {formatTransportDateTime(pod.signed_pod.uploaded_at)}
+                
+                {t('تم الرفع:')} {formatTransportDateTime(pod.signed_pod.uploaded_at)}
               </p>
             ) : null}
           </div>
@@ -109,8 +112,9 @@ export function PodSignedSection({
                 disabled={isDownloading}
                 onClick={() => download(scope)}
               >
-                {isDownloading ? <Loader2 className="ml-2 h-3.5 w-3.5 animate-spin" /> : null}
-                عرض / تنزيل
+                {isDownloading ? <Loader2 className="ms-2 h-3.5 w-3.5 animate-spin" /> : null}
+                
+                {t('عرض / تنزيل')}
               </Button>
             </Can>
             {!viewOnlyWhenPresent && (
@@ -123,7 +127,8 @@ export function PodSignedSection({
                       disabled={isUploading}
                       onClick={pickFile}
                     >
-                      استبدال
+                      
+                      {t('استبدال')}
                     </button>
                     <button
                       type="button"
@@ -131,7 +136,8 @@ export function PodSignedSection({
                       disabled={isDeleting}
                       onClick={() => remove(scope)}
                     >
-                      حذف
+                      
+                      {t('حذف')}
                     </button>
                   </>
                 )}
@@ -141,7 +147,7 @@ export function PodSignedSection({
         </div>
       ) : (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-slate-500">لم يتم رفع نسخة موقعة</p>
+          <p className="text-sm text-slate-500">{t('لم يتم رفع نسخة موقعة')}</p>
           <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
             {!locked && (
               <Button
@@ -151,8 +157,9 @@ export function PodSignedSection({
                 disabled={isUploading}
                 onClick={pickFile}
               >
-                {isUploading ? <Loader2 className="ml-2 h-3.5 w-3.5 animate-spin" /> : null}
-                رفع ملف
+                {isUploading ? <Loader2 className="ms-2 h-3.5 w-3.5 animate-spin" /> : null}
+                
+                {t('رفع ملف')}
               </Button>
             )}
           </Can>

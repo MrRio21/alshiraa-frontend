@@ -1,5 +1,6 @@
 import { useTerminals } from '../hooks/useTerminals'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface TerminalSelectProps {
   value: number | null
@@ -34,7 +35,7 @@ export function TerminalSelect({
   portId,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر المحطة —',
+  emptyLabel = t('— اختر المحطة —'),
   className = 'input w-full',
 }: TerminalSelectProps) {
   const selectedPortId = portId && portId > 0 ? portId : undefined
@@ -48,14 +49,15 @@ export function TerminalSelect({
   if (error) {
     return (
       <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-        تعذر تحميل المحطات. تأكد من صلاحية عرض المحطات أو إنشاء الشحنات.
+        
+        {t('تعذر تحميل المحطات. تأكد من صلاحية عرض المحطات أو إنشاء الشحنات.')}
       </p>
     )
   }
 
   const emptyHint = selectedPortId
-    ? 'لا توجد محطات نشطة لميناء الوصول المختار'
-    : 'لا توجد محطات نشطة'
+    ? t('لا توجد محطات نشطة لميناء الوصول المختار')
+    : t('لا توجد محطات نشطة')
 
   return (
     <div className="space-y-1">
@@ -69,7 +71,7 @@ export function TerminalSelect({
         }}
       >
         {(allowEmpty || value == null) && (
-          <option value="">{isLoading ? 'جارٍ تحميل المحطات...' : emptyLabel}</option>
+          <option value="">{isLoading ? t('جارٍ تحميل المحطات...') : emptyLabel}</option>
         )}
         {!isLoading && terminals.length === 0 && (
           <option value="" disabled>
@@ -84,7 +86,8 @@ export function TerminalSelect({
       </select>
       {!isLoading && selectedPortId != null && terminals.length === 0 && (
         <p className="text-xs text-slate-500">
-          لا توجد محطة مرتبطة بميناء الوصول. أضف محطة لهذا الميناء من شاشة المحطات.
+          
+          {t('لا توجد محطة مرتبطة بميناء الوصول. أضف محطة لهذا الميناء من شاشة المحطات.')}
         </p>
       )}
     </div>

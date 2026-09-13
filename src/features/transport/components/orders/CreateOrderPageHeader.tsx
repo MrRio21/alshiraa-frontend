@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CreateOrderShipmentIdentity } from './createOrderShipmentIdentity'
+import { t } from '@/i18n/t'
 
 function Ltr({ children }: { children: string }) {
   return (
@@ -35,7 +36,8 @@ export function CreateOrderPageHeader({
       key: 'bayan',
       node: (
         <>
-          البيان <Ltr>{identity.bayanNumber}</Ltr>
+          
+          {t('البيان')} <Ltr>{identity.bayanNumber}</Ltr>
         </>
       ),
     })
@@ -46,7 +48,8 @@ export function CreateOrderPageHeader({
         key: 'container',
         node: (
           <>
-            رقم الحاوية: <Ltr>{identity.singleContainerNumber}</Ltr>
+            
+            {t('رقم الحاوية:')} <Ltr>{identity.singleContainerNumber}</Ltr>
           </>
         ),
       })
@@ -59,8 +62,8 @@ export function CreateOrderPageHeader({
   }
 
   return (
-    <header className="min-w-0" aria-label="بيانات الشحنة">
-      <p className="text-[11px] font-medium tracking-wide text-slate-500">إنشاء أمر نقل</p>
+    <header className="min-w-0" aria-label={t('بيانات الشحنة')}>
+      <p className="text-[11px] font-medium tracking-wide text-slate-500">{t('إنشاء أمر نقل')}</p>
       <h1 className="mt-0.5 font-mono text-2xl font-bold leading-tight tracking-wide text-slate-900">
         <Ltr>{identity.transactionNumber}</Ltr>
       </h1>

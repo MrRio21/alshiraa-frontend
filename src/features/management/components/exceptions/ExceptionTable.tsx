@@ -12,6 +12,7 @@ import {
 } from '../../utils/managementLabels'
 import { REPRESENTATIVE_COVERAGE_MISMATCH_REVIEW_NOTE } from '@/features/shipments/utils/representativeAssignment'
 import { SeverityBadge } from './SeverityBadge'
+import { t } from '@/i18n/t'
 
 interface ExceptionTableProps {
   items: ManagementException[]
@@ -25,15 +26,15 @@ export function ExceptionTable({ items, isLoading }: ExceptionTableProps) {
         <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'lg', 8: 'xl' })}`}>
           <thead className="table-header">
             <tr>
-              <th className="table-header-cell">الحالة</th>
-              <th className="table-header-cell">الشحنة</th>
-              <th className="table-header-cell">العميل</th>
-              <th className="table-header-cell">المرحلة</th>
-              <th className="table-header-cell">المسؤول</th>
-              <th className="table-header-cell">العمر</th>
-              <th className="table-header-cell">الخطورة</th>
-              <th className="table-header-cell">السبب</th>
-              <th className="table-header-cell">إجراء</th>
+              <th className="table-header-cell">{t('الحالة')}</th>
+              <th className="table-header-cell">{t('الشحنة')}</th>
+              <th className="table-header-cell">{t('العميل')}</th>
+              <th className="table-header-cell">{t('المرحلة')}</th>
+              <th className="table-header-cell">{t('المسؤول')}</th>
+              <th className="table-header-cell">{t('العمر')}</th>
+              <th className="table-header-cell">{t('الخطورة')}</th>
+              <th className="table-header-cell">{t('السبب')}</th>
+              <th className="table-header-cell">{t('إجراء')}</th>
             </tr>
           </thead>
           <tbody>
@@ -41,8 +42,8 @@ export function ExceptionTable({ items, isLoading }: ExceptionTableProps) {
               <TableSkeleton rows={8} cols={8} />
             ) : items.length === 0 ? (
               <EmptyState
-                title="لا توجد حالات تحتاج إلى تدخل حاليًا"
-                description="لا توجد تنبيهات مطابقة للفلاتر المحددة"
+                title={t('لا توجد حالات تحتاج إلى تدخل حاليًا')}
+                description={t('لا توجد تنبيهات مطابقة للفلاتر المحددة')}
                 colSpan={9}
               />
             ) : (
@@ -84,7 +85,7 @@ export function ExceptionTable({ items, isLoading }: ExceptionTableProps) {
                         </Link>
                       </Can>
                     ) : (
-                      <span className="text-slate-400">بدون مسؤول</span>
+                      <span className="text-slate-400">{t('بدون مسؤول')}</span>
                     )}
                   </td>
                   <td className="table-cell">{formatAgeMinutes(item.age_minutes)}</td>
@@ -99,7 +100,8 @@ export function ExceptionTable({ items, isLoading }: ExceptionTableProps) {
                       to={`/shipments/${item.shipment_id}`}
                       className="text-sm font-medium text-navy-700 hover:underline"
                     >
-                      فتح الشحنة
+                      
+                      {t('فتح الشحنة')}
                     </Link>
                   </td>
                 </tr>

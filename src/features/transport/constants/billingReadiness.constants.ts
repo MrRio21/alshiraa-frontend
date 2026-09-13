@@ -1,3 +1,4 @@
+import { t } from '@/i18n/t'
 /**
  * Central mapping for GET /transport-orders/{id}/billing-readiness codes.
  * Labels only — readiness itself is never computed on the frontend.
@@ -20,7 +21,7 @@ export function isKnownBillingRequirement(code: string): boolean {
 }
 
 export function getBillingRequirementLabel(code: string): string {
-  return BILLING_READINESS_REQUIREMENT_LABELS[code] ?? BILLING_READINESS_UNKNOWN_LABEL
+  return t(BILLING_READINESS_REQUIREMENT_LABELS[code]) ?? BILLING_READINESS_UNKNOWN_LABEL
 }
 
 export function getBillingRequirementDisplay(code: string): {
@@ -28,7 +29,7 @@ export function getBillingRequirementDisplay(code: string): {
   debugCode?: string
 } {
   if (isKnownBillingRequirement(code)) {
-    return { label: BILLING_READINESS_REQUIREMENT_LABELS[code] }
+    return { label: t(BILLING_READINESS_REQUIREMENT_LABELS[code]) }
   }
 
   return {

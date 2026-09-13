@@ -24,6 +24,7 @@ import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type
 import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
+import { t } from '@/i18n/t'
 
 const TABLE_COLS = 10
 const LIST_SORT_OPTIONS = TRANSPORT_ORDER_SORT_OPTIONS.filter((option) => option.value !== 'customer_price')
@@ -61,7 +62,7 @@ export function TransportOrdersListPage() {
   if (error) {
     return (
       <div className="px-1 py-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="mt-2 text-sm text-slate-500">{getErrorMessage(error)}</p>
       </div>
     )
@@ -71,23 +72,24 @@ export function TransportOrdersListPage() {
     <TransportListPageLayout>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[17px] font-semibold leading-tight text-slate-900">أوامر النقل</h1>
-          <p className="mt-0.5 text-[12px] text-slate-500">سجل أوامر النقل حسب المعاملة</p>
+          <h1 className="text-[17px] font-semibold leading-tight text-slate-900">{t('أوامر النقل')}</h1>
+          <p className="mt-0.5 text-[12px] text-slate-500">{t('سجل أوامر النقل حسب المعاملة')}</p>
         </div>
         <Can permission={TRANSPORT_ORDER_PERMISSIONS.store}>
           <Link to="/transport/work-queue" className="btn-primary btn-sm shrink-0">
             <ClipboardList className="h-3.5 w-3.5" />
-            إنشاء من قائمة العمل
+            
+            {t('إنشاء من قائمة العمل')}
           </Link>
         </Can>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-2">
         <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px] sm:basis-[280px]">
-          <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             className={SEARCH_CONTROL}
-            placeholder="البحث برقم المعاملة أو أمر النقل..."
+            placeholder={t('البحث برقم المعاملة أو أمر النقل...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -102,11 +104,11 @@ export function TransportOrdersListPage() {
             setStatus(e.target.value)
             setPage(1)
           }}
-          aria-label="الحالة"
+          aria-label={t('الحالة')}
         >
           {LIST_STATUS_FILTER_OPTIONS.map((f) => (
             <option key={f.value} value={f.value}>
-              {f.label}
+              {t(f.label)}
             </option>
           ))}
         </select>
@@ -118,7 +120,7 @@ export function TransportOrdersListPage() {
               setPage(1)
             }}
             allowEmpty
-            emptyLabel="كل العملاء"
+            emptyLabel={t('كل العملاء')}
             className={cn(FILTER_CONTROL, 'w-full')}
           />
         </div>
@@ -126,11 +128,11 @@ export function TransportOrdersListPage() {
           className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[128px]')}
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
-          aria-label="تاريخ الإنشاء / الترتيب"
+          aria-label={t('تاريخ الإنشاء / الترتيب')}
         >
           {LIST_SORT_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {t(o.label)}
             </option>
           ))}
         </select>
@@ -138,10 +140,10 @@ export function TransportOrdersListPage() {
           className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[84px]')}
           value={sortDir}
           onChange={(e) => setSortDir(e.target.value as 'asc' | 'desc')}
-          aria-label="اتجاه الترتيب"
+          aria-label={t('اتجاه الترتيب')}
         >
-          <option value="desc">تنازلي</option>
-          <option value="asc">تصاعدي</option>
+          <option value="desc">{t('تنازلي')}</option>
+          <option value="asc">{t('تصاعدي')}</option>
         </select>
       </div>
 
@@ -165,38 +167,48 @@ export function TransportOrdersListPage() {
         </div>
 
         <div className="hidden md:block">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80">
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  رقم المعاملة
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('رقم المعاملة')}
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  رقم أمر النقل
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('رقم أمر النقل')}
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  رقم البوليصة
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('رقم البوليصة')}
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  العميل
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('العميل')}
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  نوع النقل
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('نوع النقل')}
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  عدد الحاويات
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('عدد الحاويات')}
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  المسار
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('المسار')}
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  الحالة
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('الحالة')}
                 </th>
-                <th className="px-3 py-2 text-right text-[11px] font-semibold tracking-wide text-slate-500">
-                  تاريخ الإنشاء
+                <th className="px-3 py-2 text-start text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('تاريخ الإنشاء')}
                 </th>
-                <th className="px-2 py-2 text-left text-[11px] font-semibold tracking-wide text-slate-500">
-                  الإجراء
+                <th className="px-2 py-2 text-end text-[11px] font-semibold tracking-wide text-slate-500">
+                  
+                  {t('الإجراء')}
                 </th>
               </tr>
             </thead>
@@ -245,15 +257,15 @@ function OrderTableRow({
 
   return (
     <tr className="group border-b border-slate-100 last:border-b-0 hover:bg-slate-50/80">
-      <td className="h-14 px-3 align-middle text-right">
+      <td className="h-14 px-3 align-middle text-start">
         <OrderTransactionLink order={order} />
       </td>
-      <td className="h-14 px-3 align-middle text-right">
+      <td className="h-14 px-3 align-middle text-start">
         <LtrText className="max-w-[10rem] truncate font-mono text-[12px] text-slate-500" title={order.order_number}>
           {order.order_number}
         </LtrText>
       </td>
-      <td className="h-14 px-3 align-middle text-right">
+      <td className="h-14 px-3 align-middle text-start">
         {blNumber ? (
           <LtrText className="max-w-[11rem] truncate text-[12.5px] text-slate-600" title={blNumber}>
             {blNumber}
@@ -286,7 +298,7 @@ function OrderTableRow({
             to={action.to}
             className="inline-flex h-7 items-center rounded-md px-2 text-[12px] font-medium text-slate-700 hover:bg-slate-100"
           >
-            {action.label}
+            {t(action.label)}
           </Link>
           <OrderRowOverflow order={order} extra={extra} />
         </div>
@@ -336,7 +348,7 @@ function MobileOrderCard({
           to={action.to}
           className="inline-flex h-8 items-center rounded-md border border-slate-200 px-2.5 text-[12px] font-medium text-slate-700"
         >
-          {action.label}
+          {t(action.label)}
         </Link>
         <OrderRowOverflow order={order} extra={extra} />
       </div>
@@ -378,7 +390,7 @@ function OrderRowOverflow({
       <button
         type="button"
         className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-        aria-label="إجراءات إضافية"
+        aria-label={t('إجراءات إضافية')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -388,25 +400,27 @@ function OrderRowOverflow({
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-30 mt-1 min-w-[11rem] rounded-md border border-slate-200 bg-white py-1 shadow-sm"
+          className="absolute start-0 top-full z-30 mt-1 min-w-[11rem] rounded-md border border-slate-200 bg-white py-1 shadow-sm"
         >
           {showDetailsItem && (
             <Link
               role="menuitem"
               to={detailsPath}
-              className="block px-3 py-1.5 text-right text-[13px] text-slate-700 hover:bg-slate-50"
+              className="block px-3 py-1.5 text-start text-[13px] text-slate-700 hover:bg-slate-50"
               onClick={() => setOpen(false)}
             >
-              تفاصيل أمر النقل
+              
+              {t('تفاصيل أمر النقل')}
             </Link>
           )}
           <Link
             role="menuitem"
             to={detailsPath}
-            className="block px-3 py-1.5 text-right text-[13px] text-slate-700 hover:bg-slate-50"
+            className="block px-3 py-1.5 text-start text-[13px] text-slate-700 hover:bg-slate-50"
             onClick={() => setOpen(false)}
           >
-            عرض الرحلات
+            
+            {t('عرض الرحلات')}
           </Link>
         </div>
       )}
@@ -418,12 +432,13 @@ function OrdersEmptyState({ hasFilters }: { hasFilters: boolean }) {
   return (
     <div className="px-4 py-8 text-center">
       <p className="text-[13px] font-medium text-slate-600">
-        {hasFilters ? 'لا توجد أوامر نقل مطابقة' : 'لا توجد أوامر نقل'}
+        {hasFilters ? t('لا توجد أوامر نقل مطابقة') : t('لا توجد أوامر نقل')}
       </p>
       <Can permission={TRANSPORT_ORDER_PERMISSIONS.store}>
         <Link to="/transport/work-queue" className="btn-primary btn-sm mt-3">
           <ClipboardList className="h-3.5 w-3.5" />
-          إنشاء من قائمة العمل
+          
+          {t('إنشاء من قائمة العمل')}
         </Link>
       </Can>
     </div>
@@ -470,7 +485,7 @@ function TransportTypeBadge({ type }: { type: OrderTransportType }) {
         type.toneClass
       )}
     >
-      {type.label}
+      {t(type.label)}
     </span>
   )
 }
@@ -543,11 +558,11 @@ function getOrderRouteLabel(order: TransportOrder): { pickup: string; delivery: 
     pickup:
       formatTransportCityName(order.pickup_city) ||
       formatTransportCityName(order.pickup?.city) ||
-      'غير محدد',
+      t('غير محدد'),
     delivery:
       formatTransportCityName(order.delivery_city) ||
       formatTransportCityName(order.delivery?.city) ||
-      'غير محدد',
+      t('غير محدد'),
   }
 }
 
@@ -556,11 +571,11 @@ function getOrderTransportType(
   extra?: ShipmentTransportFields
 ): OrderTransportType {
   const mode = resolveTransportMode(order, extra)
-  if (mode === 'air') return { label: 'جوي', toneClass: 'bg-violet-50 text-violet-800' }
-  if (mode === 'land') return { label: 'بري', toneClass: 'bg-teal-50 text-teal-800' }
-  if (mode === 'sea') return { label: 'بحري', toneClass: 'bg-sky-50 text-sky-800' }
+  if (mode === 'air') return { label: t('جوي'), toneClass: 'bg-violet-50 text-violet-800' }
+  if (mode === 'land') return { label: t('بري'), toneClass: 'bg-teal-50 text-teal-800' }
+  if (mode === 'sea') return { label: t('بحري'), toneClass: 'bg-sky-50 text-sky-800' }
 
-  const fallback = mode ? (SHIPMENT_MODE_LABELS[mode as ShipmentMode] ?? null) : null
+  const fallback = mode ? (t(SHIPMENT_MODE_LABELS[mode as ShipmentMode]) ?? null) : null
   return { label: fallback, toneClass: 'bg-slate-100 text-slate-700' }
 }
 
@@ -627,9 +642,9 @@ function localContainerCount(order: TransportOrder): number | null {
 function normalizeModeToken(value: string | null | undefined): string | null {
   if (!value) return null
   const token = value.trim().toLowerCase()
-  if (token === 'sea' || token === 'بحري') return 'sea'
-  if (token === 'air' || token === 'جوي' || token === 'air_cargo') return 'air'
-  if (token === 'land' || token === 'بري' || token === 'land_cargo') return 'land'
+  if (token === 'sea' || token === t('بحري')) return 'sea'
+  if (token === 'air' || token === t('جوي') || token === 'air_cargo') return 'air'
+  if (token === 'land' || token === t('بري') || token === 'land_cargo') return 'land'
   return token
 }
 
@@ -640,14 +655,14 @@ function normalizeFormToken(value: string | null | undefined): string | null {
 
 function modeFromForm(form: string | null): 'sea' | 'air' | 'land' | null {
   if (!form) return null
-  if (form === 'air' || form === 'air_cargo' || form === 'جوي') return 'air'
-  if (form === 'land' || form === 'land_cargo' || form === 'بري') return 'land'
+  if (form === 'air' || form === 'air_cargo' || form === t('جوي')) return 'air'
+  if (form === 'land' || form === 'land_cargo' || form === t('بري')) return 'land'
   if (
     form === 'container' ||
     form === 'bulk' ||
     form === 'general_cargo' ||
     form === 'sea' ||
-    form === 'بحري'
+    form === t('بحري')
   ) {
     return 'sea'
   }
@@ -696,7 +711,7 @@ function getOrderContainerCountLabel(order: TransportOrder, extra?: ShipmentTran
   const seaContainer =
     isSeaContainerOrder(order, extra) || extra?.isContainerCargo === true || mode === 'sea'
   if (!seaContainer || count == null) return '—'
-  if (count === 1) return '1 حاوية'
+  if (count === 1) return t('1 حاوية')
   return `${count} حاويات`
 }
 
@@ -707,9 +722,9 @@ function getOrderPrimaryAction(
   const seaContainer = isSeaContainerOrder(order, extra)
   const isActive = order.status !== 'completed' && order.status !== 'cancelled'
   if (seaContainer && isActive) {
-    return { label: 'فتح التشغيل', to: transportContainerWorkspacePath(order.id) }
+    return { label: t('فتح التشغيل'), to: transportContainerWorkspacePath(order.id) }
   }
-  return { label: 'عرض التفاصيل', to: `/transport/orders/${order.id}` }
+  return { label: t('عرض التفاصيل'), to: `/transport/orders/${order.id}` }
 }
 
 function useOrderShipmentTransportFields(orders: TransportOrder[]): Map<number, ShipmentTransportFields> {

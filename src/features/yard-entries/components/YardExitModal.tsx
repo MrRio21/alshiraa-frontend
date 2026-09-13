@@ -12,6 +12,7 @@ import { emptyToNull, formatYardDateTime, formatYardStayDuration, toDateTimeLoca
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 interface YardExitModalProps {
   entryId: number
@@ -97,13 +98,13 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
   const slot = entry ? getEntrySlot(entry) : undefined
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white rounded-xl shadow-xl w-full max-w-xl mx-3 sm:mx-4 animate-slide-up max-h-[min(90vh,calc(100dvh-1.5rem))] overflow-y-auto">
         <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100 sticky top-0 bg-white">
           <div className="flex items-center gap-2">
             <LogOut className="h-5 w-5 text-navy-700" />
             <h2 className="font-semibold text-slate-800 text-base">
-              {isEdit ? 'تعديل بيانات الخروج' : 'تسجيل خروج من الساحة'}
+              {isEdit ? t('تعديل بيانات الخروج') : t('تسجيل خروج من الساحة')}
             </h2>
           </div>
           <button
@@ -118,30 +119,31 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
         <form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4 sm:p-6">
           {entry && (
             <div className="rounded-lg bg-slate-50 border border-slate-100 p-4 text-sm space-y-1.5">
-              <p className="font-medium text-slate-800">سياق السجل قبل الخروج</p>
-              <p>الساحة: {getEntryYardName(entry)}</p>
+              <p className="font-medium text-slate-800">{t('سياق السجل قبل الخروج')}</p>
+              <p>{t('الساحة:')} {getEntryYardName(entry)}</p>
               <p>
-                رقم الدخول: <span dir="ltr">{entry.entry_number}</span>
+                
+                {t('رقم الدخول:')} <span dir="ltr">{entry.entry_number}</span>
               </p>
-              <p>وقت الدخول: {formatYardDateTime(entry.entered_at)}</p>
-              <p>المدة الحالية: {formatYardStayDuration(entry.entered_at)}</p>
-              <p>الحاوية / الحمولة: {getEntryCargoLabel(entry)}</p>
-              <p>الموقع: {slot?.slot_code ?? '—'}</p>
+              <p>{t('وقت الدخول:')} {formatYardDateTime(entry.entered_at)}</p>
+              <p>{t('المدة الحالية:')} {formatYardStayDuration(entry.entered_at)}</p>
+              <p>{t('الحاوية / الحمولة:')} {getEntryCargoLabel(entry)}</p>
+              <p>{t('الموقع:')} {slot?.slot_code ?? '—'}</p>
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>وقت الخروج</Label>
+              <Label>{t('وقت الخروج')}</Label>
               <Input type="datetime-local" {...register('exited_at')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>أيام مجانية مستخدمة</Label>
+              <Label>{t('أيام مجانية مستخدمة')}</Label>
               <Input
                 type="number"
                 min={0}
                 {...register('free_days_used', { setValueAs: toOptionalNum })}
-                placeholder="يحسبه النظام إن تُرك فارغاً"
+                placeholder={t('يحسبه النظام إن تُرك فارغاً')}
               />
               {errors.free_days_used && (
                 <p className="text-sm text-red-500">{errors.free_days_used.message}</p>
@@ -151,33 +153,33 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>رسوم التخزين</Label>
+              <Label>{t('رسوم التخزين')}</Label>
               <Input
                 type="number"
                 step="0.01"
                 min={0}
                 {...register('storage_amount', { setValueAs: toOptionalNum })}
-                placeholder="يحسبه النظام إن تُرك فارغاً"
+                placeholder={t('يحسبه النظام إن تُرك فارغاً')}
               />
             </div>
             <div className="space-y-2">
-              <Label>رسوم الخدمات</Label>
+              <Label>{t('رسوم الخدمات')}</Label>
               <Input
                 type="number"
                 step="0.01"
                 min={0}
                 {...register('services_amount', { setValueAs: toOptionalNum })}
-                placeholder="يحسبه النظام إن تُرك فارغاً"
+                placeholder={t('يحسبه النظام إن تُرك فارغاً')}
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>حالة الحمولة عند الخروج</Label>
-            <Input {...register('condition_on_exit')} placeholder="سليم / تالف..." />
+            <Label>{t('حالة الحمولة عند الخروج')}</Label>
+            <Input {...register('condition_on_exit')} placeholder={t('سليم / تالف...')} />
           </div>
           <div className="space-y-2">
-            <Label>ملاحظات المعاينة عند الخروج</Label>
+            <Label>{t('ملاحظات المعاينة عند الخروج')}</Label>
             <textarea
               {...register('inspection_notes')}
               rows={2}
@@ -187,17 +189,17 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>اسم المستلم</Label>
+              <Label>{t('اسم المستلم')}</Label>
               <Input {...register('released_to_name')} />
             </div>
             <div className="space-y-2">
-              <Label>هاتف المستلم</Label>
+              <Label>{t('هاتف المستلم')}</Label>
               <Input {...register('released_to_phone')} dir="ltr" />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>ملاحظات</Label>
+            <Label>{t('ملاحظات')}</Label>
             <textarea
               {...register('notes')}
               rows={2}
@@ -206,16 +208,18 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
           </div>
 
           <p className="text-xs text-slate-400">
-            القيم النهائية لأيام التخزين والمبالغ تأتي من استجابة النظام بعد الحفظ.
+            
+            {t('القيم النهائية لأيام التخزين والمبالغ تأتي من استجابة النظام بعد الحفظ.')}
           </p>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose}>
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
             <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[140px]">
-              {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-              {isEdit ? 'حفظ التعديلات' : 'تسجيل الخروج'}
+              {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+              {isEdit ? t('حفظ التعديلات') : t('تسجيل الخروج')}
             </Button>
           </div>
         </form>

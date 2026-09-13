@@ -9,6 +9,7 @@ import { MANAGEMENT_AUDIT_VIEW } from '@/features/management/constants/permissio
 import { isOperationStage } from '../../utils/shipmentWorkflow'
 import type { Shipment } from '../../types/shipment.type'
 import { DetailCollapse, DetailPanel } from './DetailLayout'
+import { t } from '@/i18n/t'
 
 interface ShipmentHistoryTabProps {
   shipment: Shipment
@@ -27,8 +28,8 @@ export function ShipmentHistoryTab({ shipment, enabled = true }: ShipmentHistory
         <ShipmentAssignmentSection shipment={shipment} enabled={enabled} />
 
         <DetailCollapse
-          title="التحديثات اليومية"
-          description="للعرض والتقارير فقط — لا يُستخدم لتعديل الشحنة أو التحويل إلى النقل."
+          title={t('التحديثات اليومية')}
+          description={t('للعرض والتقارير فقط — لا يُستخدم لتعديل الشحنة أو التحويل إلى النقل.')}
           defaultOpen={false}
         >
           <ShipmentUpdatesTab shipmentId={shipment.id} />
@@ -36,8 +37,8 @@ export function ShipmentHistoryTab({ shipment, enabled = true }: ShipmentHistory
 
         <Can permission={MANAGEMENT_AUDIT_VIEW}>
           <DetailCollapse
-            title="سجل الإدارة"
-            description="أحداث إدارية أو حساسة من سجل النشاط العام — لا يغني عن سجل الشحنة التشغيلي."
+            title={t('سجل الإدارة')}
+            description={t('أحداث إدارية أو حساسة من سجل النشاط العام — لا يغني عن سجل الشحنة التشغيلي.')}
             defaultOpen={false}
           >
             <ShipmentManagementAudit shipmentId={shipment.id} enabled={enabled} />
@@ -48,7 +49,7 @@ export function ShipmentHistoryTab({ shipment, enabled = true }: ShipmentHistory
       <aside className="order-2 min-w-0 lg:sticky lg:top-[8.25rem] lg:self-start lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
         <DetailPanel
           compact
-          title="سجل النشاط"
+          title={t('سجل النشاط')}
           tone="accent"
           action={
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-navy-50 text-navy-700">

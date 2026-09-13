@@ -29,6 +29,7 @@ import {
   SHIPMENT_INVOICES_STORE_PERMISSION,
 } from '../../utils/shipmentInvoiceAccess'
 import type { ShipmentCharge } from '../../types/clearanceWorkflow.type'
+import { t } from '@/i18n/t'
 
 interface ShipmentInvoicesSectionProps {
   shipmentId: number
@@ -70,14 +71,15 @@ function ViewInvoiceAction({
                 : await shipmentInvoiceService.download(shipmentId, invoice.id)
               openBlobInNewTab(blob)
             } catch (err) {
-              setError(authorizedDownloadError(err, 'تعذر عرض الفاتورة'))
+              setError(authorizedDownloadError(err, t('تعذر عرض الفاتورة')))
             } finally {
               setLoading(false)
             }
           }}
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
-          عرض
+          
+          {t('عرض')}
         </button>
         {error ? <span className="text-[11px] text-red-600">{error}</span> : null}
       </div>
@@ -105,11 +107,11 @@ export function ShipmentInvoicesSection({ shipmentId, compact = false }: Shipmen
   const submitUpload = (file: File | undefined) => {
     setFormError(null)
     if (!chargeTypeId) {
-      setFormError('اختر نوع الفاتورة')
+      setFormError(t('اختر نوع الفاتورة'))
       return
     }
     if (!file) {
-      setFormError('أرفق ملف الفاتورة')
+      setFormError(t('أرفق ملف الفاتورة'))
       return
     }
     upload(
@@ -121,7 +123,7 @@ export function ShipmentInvoicesSection({ shipmentId, compact = false }: Shipmen
           if (fileRef.current) fileRef.current.value = ''
         },
         onError: (err) => {
-          setFormError(getErrorMessage(err, 'فشل رفع الفاتورة'))
+          setFormError(getErrorMessage(err, t('فشل رفع الفاتورة')))
         },
       }
     )
@@ -131,7 +133,7 @@ export function ShipmentInvoicesSection({ shipmentId, compact = false }: Shipmen
     <Can permission={SHIPMENT_INVOICES_INDEX_PERMISSION}>
       <section className={compact ? 'card space-y-2 p-3' : 'card space-y-3 p-4'}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-800">الفواتير / Invoices</h2>
+          <h2 className="text-sm font-semibold text-slate-800">{t('الفواتير / Invoices')}</h2>
           {canUpload ? (
             <Can permission={SHIPMENT_INVOICES_STORE_PERMISSION}>
               <Button
@@ -144,36 +146,38 @@ export function ShipmentInvoicesSection({ shipmentId, compact = false }: Shipmen
                 }}
               >
                 <Plus className="h-3.5 w-3.5" />
-                إضافة فاتورة / Add Invoice
+                
+                {t('إضافة فاتورة / Add Invoice')}
               </Button>
             </Can>
           ) : null}
         </div>
 
         {forbidden ? (
-          <p className="text-sm text-amber-800">ليست لديك صلاحية عرض فواتير هذه الشحنة.</p>
+          <p className="text-sm text-amber-800">{t('ليست لديك صلاحية عرض فواتير هذه الشحنة.')}</p>
         ) : isError ? (
-          <p className="text-sm text-red-600">{getErrorMessage(error, 'تعذر تحميل الفواتير')}</p>
+          <p className="text-sm text-red-600">{getErrorMessage(error, t('تعذر تحميل الفواتير'))}</p>
         ) : isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full" dir="rtl">
+            <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] text-slate-500">
-                  <th className="px-2 py-1.5 text-right font-medium">النوع</th>
-                  <th className="px-2 py-1.5 text-right font-medium">القسم</th>
-                  <th className="px-2 py-1.5 text-right font-medium">رفع بواسطة</th>
-                  <th className="px-2 py-1.5 text-right font-medium">الحالة</th>
-                  <th className="px-2 py-1.5 text-right font-medium">التاريخ</th>
-                  {canDownload ? <th className="px-2 py-1.5 text-right font-medium">إجراء</th> : null}
+                  <th className="px-2 py-1.5 text-start font-medium">{t('النوع')}</th>
+                  <th className="px-2 py-1.5 text-start font-medium">{t('القسم')}</th>
+                  <th className="px-2 py-1.5 text-start font-medium">{t('رفع بواسطة')}</th>
+                  <th className="px-2 py-1.5 text-start font-medium">{t('الحالة')}</th>
+                  <th className="px-2 py-1.5 text-start font-medium">{t('التاريخ')}</th>
+                  {canDownload ? <th className="px-2 py-1.5 text-start font-medium">{t('إجراء')}</th> : null}
                 </tr>
               </thead>
               <tbody>
                 {invoices.length === 0 ? (
                   <tr>
                     <td colSpan={canDownload ? 6 : 5} className="px-2 py-3 text-sm text-slate-500">
-                      لا توجد فواتير مرفوعة بعد.
+                      
+                      {t('لا توجد فواتير مرفوعة بعد.')}
                     </td>
                   </tr>
                 ) : (
@@ -216,18 +220,18 @@ export function ShipmentInvoicesSection({ shipmentId, compact = false }: Shipmen
         {adding && canUpload ? (
           <div className="grid grid-cols-1 gap-2 rounded-md border border-slate-200 bg-slate-50/70 p-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end">
             <div className="space-y-1">
-              <Label className="text-xs">نوع الفاتورة</Label>
+              <Label className="text-xs">{t('نوع الفاتورة')}</Label>
               <ChargeTypeSelect
                 value={chargeTypeId}
                 onChange={setChargeTypeId}
                 allowEmpty
-                emptyLabel="— اختر نوع الفاتورة —"
+                emptyLabel={t('— اختر نوع الفاتورة —')}
                 className="input w-full"
                 disabled={uploading}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">ملف الفاتورة</Label>
+              <Label className="text-xs">{t('ملف الفاتورة')}</Label>
               <input
                 ref={fileRef}
                 type="file"
@@ -242,7 +246,7 @@ export function ShipmentInvoicesSection({ shipmentId, compact = false }: Shipmen
               disabled={uploading}
               onClick={() => submitUpload(fileRef.current?.files?.[0])}
             >
-              {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'رفع'}
+              {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : t('رفع')}
             </Button>
             {formError ? (
               <p className="text-xs text-red-600 md:col-span-3">{formError}</p>

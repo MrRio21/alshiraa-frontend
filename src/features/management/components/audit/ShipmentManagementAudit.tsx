@@ -5,6 +5,7 @@ import { useManagementAuditLogs } from '../../hooks/useManagementAuditLogs'
 import type { AuditLog } from '../../types/audit.type'
 import { AuditDetailDrawer } from './AuditDetailDrawer'
 import { ManagementAuditList } from './ManagementAuditList'
+import { t } from '@/i18n/t'
 
 interface ShipmentManagementAuditProps {
   shipmentId: number
@@ -22,9 +23,10 @@ export function ShipmentManagementAudit({ shipmentId, enabled = true }: Shipment
     <Can permission={MANAGEMENT_AUDIT_VIEW}>
       <div className="space-y-2">
         <div>
-          <h3 className="text-sm font-semibold text-slate-800">سجل الإدارة</h3>
+          <h3 className="text-sm font-semibold text-slate-800">{t('سجل الإدارة')}</h3>
           <p className="text-xs text-slate-500">
-            أحداث إدارية أو حساسة مرتبطة بهذه الشحنة — منفصل عن سجل الشحنة التشغيلي
+            
+            {t('أحداث إدارية أو حساسة مرتبطة بهذه الشحنة — منفصل عن سجل الشحنة التشغيلي')}
           </p>
         </div>
         <ManagementAuditList
@@ -34,7 +36,7 @@ export function ShipmentManagementAudit({ shipmentId, enabled = true }: Shipment
           error={query.error}
           onRetry={() => void query.refetch()}
           onSelect={setSelected}
-          emptyTitle="لا توجد أحداث إدارية لهذه الشحنة"
+          emptyTitle={t('لا توجد أحداث إدارية لهذه الشحنة')}
           fullHistoryTo={`/management/audit?shipment_id=${shipmentId}`}
         />
         <AuditDetailDrawer

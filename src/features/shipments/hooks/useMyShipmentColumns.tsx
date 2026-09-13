@@ -21,6 +21,7 @@ import {
 import { shipmentArrivalPortName } from '../utils/representativeQueue'
 import { canViewTransportReadiness } from '../utils/shipmentDepartmentSession'
 import { useAuthStore } from '@/store/authStore'
+import { t } from '@/i18n/t'
 
 const TRANSFERRED_STAGES: ShipmentStage[] = ['transport', 'yard', 'closure', 'closed']
 
@@ -38,7 +39,7 @@ function isTransportReady(shipment: Shipment): boolean | null {
 
 function ReadinessCell({ shipment }: { shipment: Shipment }) {
   if (TRANSFERRED_STAGES.includes(shipment.current_stage)) {
-    return <StatusBadge variant="info" label="تم التحويل للنقل" />
+    return <StatusBadge variant="info" label={t('تم التحويل للنقل')} />
   }
 
   const ready = isTransportReady(shipment)
@@ -49,7 +50,7 @@ function ReadinessCell({ shipment }: { shipment: Shipment }) {
   return (
     <StatusBadge
       variant={ready ? 'success' : 'warning'}
-      label={ready ? 'جاهزة للنقل' : 'غير جاهزة للنقل'}
+      label={ready ? t('جاهزة للنقل') : t('غير جاهزة للنقل')}
     />
   )
 }
@@ -63,7 +64,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
     const columns: ColumnDef<Shipment>[] = [
       {
         accessorKey: 'transaction_number',
-        header: 'رقم المعاملة',
+        header: t('رقم المعاملة'),
         cell: ({ row }) => (
           <Link
             to={getMyShipmentOpenPath(row.original, tab)}
@@ -75,30 +76,30 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       },
       {
         accessorKey: 'client',
-        header: 'العميل',
+        header: t('العميل'),
         cell: ({ row }) =>
           row.original.client?.name_ar ?? row.original.client?.name_en ?? '—',
       },
       {
         id: 'arrival_port',
-        header: 'ميناء الوصول',
+        header: t('ميناء الوصول'),
         meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => shipmentArrivalPortName(row.original) || '—',
       },
       {
         accessorKey: 'bl_number',
-        header: 'B/L أو AWB',
+        header: t('B/L أو AWB'),
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">{row.original.bl_number ?? '—'}</span>
         ),
       },
       {
         id: 'mode_type',
-        header: 'نوع/وسيلة الشحنة',
+        header: t('نوع/وسيلة الشحنة'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => {
           const mode = row.original.shipment_mode
-          const typeLabel = OPERATION_TYPE_LABELS[row.original.operation_type]
+          const typeLabel = t(OPERATION_TYPE_LABELS[row.original.operation_type])
           const modeCfg = SHIPMENT_MODE_COLORS[mode]
           return (
             <div className="flex flex-wrap items-center gap-1">
@@ -109,7 +110,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
                 <ColoredBadge {...modeCfg} />
               ) : (
                 <span className="text-xs text-slate-500">
-                  {SHIPMENT_MODE_LABELS[mode] ?? mode ?? '—'}
+                  {t(SHIPMENT_MODE_LABELS[mode]) ?? mode ?? '—'}
                 </span>
               )}
             </div>
@@ -118,7 +119,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       },
       {
         accessorKey: 'current_stage',
-        header: 'المرحلة الحالية',
+        header: t('المرحلة الحالية'),
         cell: ({ row }) => {
           const stage = row.original.current_stage as ShipmentStage
           const colors = STAGE_COLORS[stage]
@@ -126,20 +127,20 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${colors?.bg ?? 'bg-slate-100'} ${colors?.text ?? 'text-slate-700'}`}
             >
-              {STAGE_LABELS[stage] ?? stage}
+              {t(STAGE_LABELS[stage]) ?? stage}
             </span>
           )
         },
       },
       {
         id: 'payment_responsibility',
-        header: 'مسؤولية السداد',
+        header: t('مسؤولية السداد'),
         meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => <PaymentResponsibilityBadge shipment={row.original} size="sm" />,
       },
       {
         id: 'expected_arrival',
-        header: 'تاريخ الوصول المتوقع',
+        header: t('تاريخ الوصول المتوقع'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="text-xs text-slate-600">{followUpEta(row.original)}</span>
@@ -149,7 +150,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
         ? [
             {
               id: 'readiness',
-              header: 'جاهزية النقل',
+              header: t('جاهزية النقل'),
               meta: { className: 'hidden lg:table-cell' },
               cell: ({ row }) => <ReadinessCell shipment={row.original} />,
             } as ColumnDef<Shipment>,
@@ -157,7 +158,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
         : []),
       {
         accessorKey: 'updated_at',
-        header: 'آخر تحديث',
+        header: t('آخر تحديث'),
         meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => (
           <span className="text-xs text-slate-600">
@@ -167,7 +168,7 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
       },
       {
         id: 'actions',
-        header: 'الإجراء',
+        header: t('الإجراء'),
         cell: ({ row }) => (
           <Link
             to={getMyShipmentOpenPath(row.original, tab)}

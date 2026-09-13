@@ -17,6 +17,7 @@ import {
   podContainerNumber,
 } from '../../utils/transportPod.helpers'
 import { tripPodRecordStatus } from '../../utils/transportTrip.helpers'
+import { t } from '@/i18n/t'
 
 interface TransportPodSummaryCardProps {
   trip: TransportTrip
@@ -69,12 +70,12 @@ export function TransportPodSummaryCard({
     <section className="card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 bg-slate-50">
         <div className="flex items-center gap-2 flex-wrap">
-          <h2 className="font-semibold text-slate-800">إثبات التسليم</h2>
+          <h2 className="font-semibold text-slate-800">{t('إثبات التسليم')}</h2>
           <StatusBadge
             variant={getTransportPodRecordStatusVariant(recordStatus)}
             label={statusLabel}
           />
-          {pod?.pdf_ready && <StatusBadge variant="info" label="PDF جاهز" />}
+          {pod?.pdf_ready && <StatusBadge variant="info" label={t('PDF جاهز')} />}
         </div>
         {onOpenWorkspace && (
           <button
@@ -82,7 +83,8 @@ export function TransportPodSummaryCard({
             onClick={onOpenWorkspace}
             className="text-sm text-navy-700 hover:underline"
           >
-            فتح مساحة العمل
+            
+            {t('فتح مساحة العمل')}
           </button>
         )}
       </div>
@@ -90,30 +92,31 @@ export function TransportPodSummaryCard({
       <div
         className={`grid grid-cols-2 gap-3 p-4 ${compact ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-3'}`}
       >
-        <Fact label="حالة الإثبات" value={statusLabel} />
-        <Fact label="المستلم" value={pod?.receiver_name?.trim() || '—'} />
+        <Fact label={t('حالة الإثبات')} value={statusLabel} />
+        <Fact label={t('المستلم')} value={pod?.receiver_name?.trim() || '—'} />
         <Fact
-          label="حالة التسليم"
+          label={t('حالة التسليم')}
           value={
             pod
               ? getPodDeliveryStatusLabel(pod.delivery_status, pod.delivery_status_label)
               : '—'
           }
         />
-        <Fact label="وقت التسليم" value={formatTransportDateTime(pod?.delivered_at)} />
+        <Fact label={t('وقت التسليم')} value={formatTransportDateTime(pod?.delivered_at)} />
         <Fact
-          label="الأدلة"
+          label={t('الأدلة')}
           value={evidenceCount == null ? '—' : `${evidenceCount} مرفق`}
         />
         <Fact
-          label="ملف PDF"
-          value={pod ? getPodPdfStatusLabel(pod.pdf_ready, pod.pdf_generated) : 'لا يوجد PDF'}
+          label={t('ملف PDF')}
+          value={pod ? getPodPdfStatusLabel(pod.pdf_ready, pod.pdf_generated) : t('لا يوجد PDF')}
         />
       </div>
 
       {recordStatus === 'draft' && (
         <p className="px-4 pb-3 text-xs text-amber-800">
-          المسودة لا تعني أن الرحلة أو الشحنة تم تسليمها. حالة الرحلة الحالية:{' '}
+          
+          {t('المسودة لا تعني أن الرحلة أو الشحنة تم تسليمها. حالة الرحلة الحالية:')}{' '}
           {trip.status_label || getTransportTripStatusLabel(trip.status)}.
         </p>
       )}
@@ -140,18 +143,18 @@ function SeaPodSummaryCard({
   const missing = Math.max(containerCount - created, 0)
   const statusLabel =
     containerCount === 0
-      ? 'لا توجد حاويات'
+      ? t('لا توجد حاويات')
       : missing === 0 && finalized === containerCount
-        ? 'معتمد لكل الحاويات'
+        ? t('معتمد لكل الحاويات')
         : created === 0
-          ? 'لا يوجد إثبات تسليم'
-          : 'قيد التوثيق'
+          ? t('لا يوجد إثبات تسليم')
+          : t('قيد التوثيق')
 
   return (
     <section className="card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 bg-slate-50">
         <div className="flex items-center gap-2 flex-wrap">
-          <h2 className="font-semibold text-slate-800">إثبات التسليم حسب الحاوية</h2>
+          <h2 className="font-semibold text-slate-800">{t('إثبات التسليم حسب الحاوية')}</h2>
           <StatusBadge
             variant={
               missing === 0 && finalized === containerCount && containerCount > 0
@@ -169,7 +172,8 @@ function SeaPodSummaryCard({
             onClick={onOpenWorkspace}
             className="text-sm text-navy-700 hover:underline"
           >
-            فتح مساحة العمل
+            
+            {t('فتح مساحة العمل')}
           </button>
         )}
       </div>
@@ -177,10 +181,10 @@ function SeaPodSummaryCard({
       <div
         className={`grid grid-cols-2 gap-3 p-4 ${compact ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-3'}`}
       >
-        <Fact label="الحاويات" value={String(containerCount || '—')} />
-        <Fact label="إثباتات منشأة" value={`${created} من ${containerCount || created}`} />
-        <Fact label="معتمدة للفوترة" value={String(finalized)} />
-        <Fact label="ملفات PDF" value={String(pdfReady)} />
+        <Fact label={t('الحاويات')} value={String(containerCount || '—')} />
+        <Fact label={t('إثباتات منشأة')} value={`${created} من ${containerCount || created}`} />
+        <Fact label={t('معتمدة للفوترة')} value={String(finalized)} />
+        <Fact label={t('ملفات PDF')} value={String(pdfReady)} />
       </div>
 
       {containerPods.length > 0 && (

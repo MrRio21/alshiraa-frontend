@@ -9,6 +9,7 @@ import { TransportReadinessCard } from './TransportReadinessCard'
 import { ShipmentRequirementsTab } from './ShipmentRequirementsTab'
 import { ShipmentClosureChecksSection } from './ShipmentClosureChecksSection'
 import { DetailCollapse } from '../detail/DetailLayout'
+import { t } from '@/i18n/t'
 
 interface ShipmentTransportTabProps {
   shipment: Shipment
@@ -46,11 +47,11 @@ export function ShipmentTransportTab({
       )}
 
       <DetailCollapse
-        title="فحوصات الإغلاق"
+        title={t('فحوصات الإغلاق')}
         description={
           transportNotRequired
-            ? 'تخليص فقط — فحوصات النقل وإثبات التسليم غير مطلوبة'
-            : 'بعد اكتمال النقل لهذه الشحنة'
+            ? t('تخليص فقط — فحوصات النقل وإثبات التسليم غير مطلوبة')
+            : t('بعد اكتمال النقل لهذه الشحنة')
         }
         defaultOpen={showClosureOpen}
       >

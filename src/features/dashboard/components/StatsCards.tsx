@@ -1,20 +1,22 @@
 import { Ship, Users, Clock, CheckCircle, DollarSign, Truck } from 'lucide-react'
 import { useDashboardStats } from '../hooks/useDashboardStats'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export function StatsCards() {
   const { data: stats, isLoading } = useDashboardStats()
 
   const items = [
-    { label: 'الشحنات النشطة', value: stats?.active_shipments ?? 0, icon: Ship, color: 'bg-blue-500' },
-    { label: 'العملاء', value: stats?.total_clients ?? 0, icon: Users, color: 'bg-green-500' },
-    { label: 'بانتظار التخليص', value: stats?.pending_clearance ?? 0, icon: Clock, color: 'bg-yellow-500' },
-    { label: 'تم التسليم', value: stats?.delivered_shipments ?? 0, icon: CheckCircle, color: 'bg-emerald-500' },
-    { label: 'السائقين المتاحين', value: stats?.available_drivers ?? 0, icon: Truck, color: 'bg-purple-500' },
+    { label: t('الشحنات النشطة'), value: stats?.active_shipments ?? 0, icon: Ship, color: 'bg-blue-500' },
+    { label: t('العملاء'), value: stats?.total_clients ?? 0, icon: Users, color: 'bg-green-500' },
+    { label: t('بانتظار التخليص'), value: stats?.pending_clearance ?? 0, icon: Clock, color: 'bg-yellow-500' },
+    { label: t('تم التسليم'), value: stats?.delivered_shipments ?? 0, icon: CheckCircle, color: 'bg-emerald-500' },
+    { label: t('السائقين المتاحين'), value: stats?.available_drivers ?? 0, icon: Truck, color: 'bg-purple-500' },
     {
-      label: 'الإيرادات الشهرية',
+      label: t('الإيرادات الشهرية'),
       value: stats?.monthly_revenue
-        ? `${stats.monthly_revenue.toLocaleString('ar-SA')} ر.س`
-        : '0 ر.س',
+        ? `${stats.monthly_revenue.toLocaleString(getDateLocale())} ر.س`
+        : t('0 ر.س'),
       icon: DollarSign,
       color: 'bg-indigo-500',
     },
@@ -36,10 +38,10 @@ export function StatsCards() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {items.map((item) => (
-        <div key={item.label} className="bg-white p-6 rounded-lg shadow-sm border">
+        <div key={t(item.label)} className="bg-white p-6 rounded-lg shadow-sm border">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">{item.label}</p>
+              <p className="text-sm text-gray-600">{t(item.label)}</p>
               <p className="text-2xl font-bold mt-1">{item.value}</p>
             </div>
             <div className={`${item.color} p-3 rounded-full text-white`}>

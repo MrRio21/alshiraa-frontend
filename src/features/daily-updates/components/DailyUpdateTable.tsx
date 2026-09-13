@@ -8,6 +8,7 @@ import { useDailyUpdateColumns } from '../hooks/useDailyUpdateColumns'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { ClipboardList } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 interface DailyUpdateTableProps {
   data: DailyUpdateDashboardItem[]
@@ -55,7 +56,7 @@ export function DailyUpdateTable({
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[2400px] text-right" dir="rtl">
+        <table className="w-full min-w-[2400px] text-start">
           <thead className="sticky top-0 z-20 bg-slate-50/95 backdrop-blur-sm">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="border-b border-slate-200">
@@ -84,16 +85,16 @@ export function DailyUpdateTable({
               <EmptyState
                 title={
                   hasActiveFilters
-                    ? 'لا توجد تحديثات يومية مطابقة'
-                    : 'لم يتم إنشاء تحديثات يومية بعد'
+                    ? t('لا توجد تحديثات يومية مطابقة')
+                    : t('لم يتم إنشاء تحديثات يومية بعد')
                 }
                 description={
                   hasActiveFilters
-                    ? 'جرّب تعديل معايير البحث أو الفلاتر'
-                    : 'ابدأ بإضافة أول تحديث يومي لمتابعة حالة الشحنات'
+                    ? t('جرّب تعديل معايير البحث أو الفلاتر')
+                    : t('ابدأ بإضافة أول تحديث يومي لمتابعة حالة الشحنات')
                 }
                 icon={ClipboardList}
-                action={onAdd ? { label: 'إضافة تحديث يومي', onClick: onAdd } : undefined}
+                action={onAdd ? { label: t('إضافة تحديث يومي'), onClick: onAdd } : undefined}
                 colSpan={columns.length}
               />
             ) : (

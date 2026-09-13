@@ -1,6 +1,7 @@
 import type { AuthUser } from '@/features/auth/types/auth.type'
 import { TRANSPORT_DEPARTMENT_CODE } from '@/features/departments/types/department.type'
 import { hasRepresentativeQueuePrivilegedRole } from '@/features/shipments/utils/representativeQueue'
+import { t } from '@/i18n/t'
 
 export function isTransportSession(user: AuthUser | null | undefined): boolean {
   const department = user?.department
@@ -13,7 +14,7 @@ export function isTransportSession(user: AuthUser | null | undefined): boolean {
     nameEn === 'transport' ||
     nameEn === 'transportation' ||
     nameEn.startsWith('transport ') ||
-    nameAr.includes('النقل')
+    nameAr.includes(t('النقل'))
   )
 }
 

@@ -1,5 +1,6 @@
 import { useDepartments } from '../hooks/useDepartments'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface DepartmentSelectProps {
   value: number | null
@@ -17,7 +18,7 @@ export function DepartmentSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر القسم —',
+  emptyLabel = t('— اختر القسم —'),
   selectedLabel,
   className = 'input w-full',
 }: DepartmentSelectProps) {

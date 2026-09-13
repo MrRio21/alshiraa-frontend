@@ -1,6 +1,7 @@
 import { getEventTypeLabel } from '@/lib/eventLabels'
 import type { ChargePaymentStatus } from '../types/clearanceWorkflow.type'
 import type { FollowUpLookupStatus } from '../types/followUp.type'
+import { t } from '@/i18n/t'
 
 /** Vessel lookup English names → employee-facing Arabic. Never show enum/IDs. */
 export const VESSEL_STATUS_LABELS: Record<string, string> = {
@@ -110,12 +111,12 @@ export function vesselStatusLabel(
 ): string {
   if (!status) return '—'
   const english = status.name_en?.trim() || status.name?.trim() || ''
-  const mapped = VESSEL_STATUS_LABELS[normalizeKey(english)]
+  const mapped = t(VESSEL_STATUS_LABELS[normalizeKey(english)])
   if (mapped) return mapped
   const arabic = status.name_ar?.trim()
   if (arabic) return arabic
   if (english) {
-    const fromEnglish = VESSEL_STATUS_LABELS[normalizeKey(english)]
+    const fromEnglish = t(VESSEL_STATUS_LABELS[normalizeKey(english)])
     if (fromEnglish) return fromEnglish
   }
   return lookupDisplayName(status)
@@ -124,24 +125,24 @@ export function vesselStatusLabel(
 export function chargePaymentStatusLabel(status: string | null | undefined): string {
   if (!status) return '—'
   if (status in CHARGE_PAYMENT_STATUS_UI_LABELS) {
-    return CHARGE_PAYMENT_STATUS_UI_LABELS[status as ChargePaymentStatus]
+    return t(CHARGE_PAYMENT_STATUS_UI_LABELS[status as ChargePaymentStatus])
   }
-  return 'غير مسدد'
+  return t('غير مسدد')
 }
 
 export function chargeTypeLabel(code: string | null | undefined, fallback?: string | null): string {
-  if (!code) return fallback?.trim() || 'رسم'
-  return FOLLOW_UP_CHARGE_CODE_LABELS[code] ?? fallback?.trim() ?? 'رسم'
+  if (!code) return fallback?.trim() || t('رسم')
+  return t(FOLLOW_UP_CHARGE_CODE_LABELS[code]) ?? fallback?.trim() ?? t('رسم')
 }
 
 export function readinessCodeLabel(code: string, message?: string): string {
-  if (READINESS_CODE_LABELS[code]) return READINESS_CODE_LABELS[code]
+  if (t(READINESS_CODE_LABELS[code])) return t(READINESS_CODE_LABELS[code])
   if (message && !/[A-Za-z_]{3,}/.test(message)) return message
   return getEventTypeLabel(code)
 }
 
 export function activityFieldLabel(field: string): string {
-  return ACTIVITY_FIELD_LABELS[field] ?? field.replace(/_/g, ' ')
+  return t(ACTIVITY_FIELD_LABELS[field]) ?? field.replace(/_/g, ' ')
 }
 
 export { getEventTypeLabel }

@@ -4,6 +4,7 @@ import { clientService } from '../api/clientService'
 import { clientKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { UpdateClientInput } from '../types/client.type'
+import { t } from '@/i18n/t'
 
 export function useUpdateClient() {
   const queryClient = useQueryClient()
@@ -14,15 +15,15 @@ export function useUpdateClient() {
     onSuccess: (updatedClient) => {
       queryClient.invalidateQueries({ queryKey: clientKeys.lists() })
       queryClient.setQueryData(clientKeys.detail(updatedClient.id), updatedClient)
-      toast.success('تم تحديث العميل بنجاح')
+      toast.success(t('تم تحديث العميل بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث العميل'))
+      toast.error(getErrorMessage(error, t('فشل تحديث العميل')))
     },
   })
 }

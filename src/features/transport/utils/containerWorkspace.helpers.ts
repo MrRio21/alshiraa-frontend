@@ -19,6 +19,7 @@ import {
   formatVehicleLabel,
   tripHasDriverAndVehicle,
 } from './transportTrip.helpers'
+import { t } from '@/i18n/t'
 
 export function transportContainerWorkspacePath(orderId: number): string {
   return `/transport/orders/${orderId}/workspace`
@@ -199,19 +200,19 @@ export function getContainerOperationalStatusLabel(
 ): string {
   switch (getContainerOperationalTone(progressStatus, tripStatus)) {
     case 'planned':
-      return 'مخطط لها'
+      return t('مخطط لها')
     case 'heading':
-      return 'جاري التوجه للاستلام'
+      return t('جاري التوجه للاستلام')
     case 'transit':
-      return 'الشحنة في الطريق'
+      return t('الشحنة في الطريق')
     case 'delivered':
-      return 'تم التسليم'
+      return t('تم التسليم')
     case 'completed':
-      return 'اكتمل النقل'
+      return t('اكتمل النقل')
     case 'cancelled':
-      return 'ملغاة'
+      return t('ملغاة')
     default:
-      return 'لم يتم التخطيط'
+      return t('لم يتم التخطيط')
   }
 }
 
@@ -222,13 +223,13 @@ export function getContainerWorkspaceActionLabel(
   const next = getExecutableNextStatus(tripStatus)
   switch (next) {
     case 'heading_to_pickup':
-      return 'بدء التوجه للاستلام'
+      return t('بدء التوجه للاستلام')
     case 'in_transit':
-      return 'الشحنة في الطريق'
+      return t('الشحنة في الطريق')
     case 'delivered':
-      return 'تم التسليم'
+      return t('تم التسليم')
     case 'completed':
-      return 'إكمال النقل'
+      return t('إكمال النقل')
     default:
       return null
   }
@@ -292,12 +293,12 @@ export function workspacePodStateLabel(state: WorkspacePodState): string {
   switch (state) {
     case 'ready_to_print':
     case 'draft':
-      return 'جاهز للطباعة'
+      return t('جاهز للطباعة')
     case 'awaiting_proof':
-      return 'بانتظار إثبات التسليم'
+      return t('بانتظار إثبات التسليم')
     case 'confirmed':
     case 'finalized':
-      return 'تم إثبات التسليم'
+      return t('تم إثبات التسليم')
     default:
       return '—'
   }
@@ -332,11 +333,11 @@ export function containerProgressSummaryItems(
   if (!summary) return []
   const planned = (summary.planned_containers ?? 0) + (summary.assigned_containers ?? 0)
   return [
-    { key: 'completed', count: summary.completed_containers ?? 0, label: 'اكتمل النقل' },
-    { key: 'delivered', count: summary.delivered_containers ?? 0, label: 'تم التسليم' },
-    { key: 'moving', count: summary.moving_containers ?? 0, label: 'في الطريق' },
-    { key: 'planned', count: planned, label: 'مخطط لها' },
-    { key: 'unplanned', count: summary.unplanned_containers ?? 0, label: 'لم يتم تخطيطها' },
+    { key: 'completed', count: summary.completed_containers ?? 0, label: t('اكتمل النقل') },
+    { key: 'delivered', count: summary.delivered_containers ?? 0, label: t('تم التسليم') },
+    { key: 'moving', count: summary.moving_containers ?? 0, label: t('في الطريق') },
+    { key: 'planned', count: planned, label: t('مخطط لها') },
+    { key: 'unplanned', count: summary.unplanned_containers ?? 0, label: t('لم يتم تخطيطها') },
   ].filter((item) => item.count > 0)
 }
 

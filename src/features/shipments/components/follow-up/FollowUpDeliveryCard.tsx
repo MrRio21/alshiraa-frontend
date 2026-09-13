@@ -7,6 +7,7 @@ import { getValidationErrors } from '@/lib/axios'
 import { useShipmentDeliveryDetails } from '../../hooks/useClearanceWorkflow'
 import { followUpMutationError, useFollowUpSaveDelivery } from '../../hooks/useFollowUpMutations'
 import { fieldError } from '../../utils/followUpWorkspace'
+import { t } from '@/i18n/t'
 
 interface FollowUpDeliveryCardProps {
   shipmentId: number
@@ -35,11 +36,11 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
     setFormError(null)
     setFieldErrors(null)
     if (!phone.trim()) {
-      setFormError('رقم هاتف المستلم مطلوب')
+      setFormError(t('رقم هاتف المستلم مطلوب'))
       return
     }
     if (!cityId && !locationUrl.trim()) {
-      setFormError('أدخل مدينة التسليم أو رابط موقع التسليم.')
+      setFormError(t('أدخل مدينة التسليم أو رابط موقع التسليم.'))
       return
     }
     save(
@@ -55,7 +56,7 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
       {
         onError: (error) => {
           setFieldErrors(getValidationErrors(error))
-          setFormError(followUpMutationError(error, 'فشل حفظ بيانات التسليم'))
+          setFormError(followUpMutationError(error, t('فشل حفظ بيانات التسليم')))
         },
       }
     )
@@ -64,15 +65,15 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
   return (
     <section className="card space-y-3 p-4">
       <div>
-        <h2 className="font-semibold text-slate-800">مكان التسليم</h2>
-        <p className="text-xs text-slate-500">أدخل مدينة التسليم أو رابط موقع التسليم — يكفي أحدهما.</p>
+        <h2 className="font-semibold text-slate-800">{t('مكان التسليم')}</h2>
+        <p className="text-xs text-slate-500">{t('أدخل مدينة التسليم أو رابط موقع التسليم — يكفي أحدهما.')}</p>
       </div>
       {isLoading ? (
         <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div>
-            <Label>رقم المستلم *</Label>
+            <Label>{t('رقم المستلم *')}</Label>
             <input
               className="input mt-1 w-full"
               value={phone}
@@ -80,11 +81,11 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
               onChange={(e) => setPhone(e.target.value)}
             />
             {fieldError(fieldErrors, 'recipient_phone') && (
-              <p className="text-xs text-red-600">رقم المستلم مطلوب.</p>
+              <p className="text-xs text-red-600">{t('رقم المستلم مطلوب.')}</p>
             )}
           </div>
           <div>
-            <Label>اسم المستلم</Label>
+            <Label>{t('اسم المستلم')}</Label>
             <input
               className="input mt-1 w-full"
               value={recipientName}
@@ -93,14 +94,14 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
             />
           </div>
           <div>
-            <Label>مدينة التسليم</Label>
+            <Label>{t('مدينة التسليم')}</Label>
             <CitySelect
               value={cityId}
               onChange={setCityId}
               allowEmpty
               disabled={!canWrite}
               className="input mt-1 w-full"
-              emptyLabel="— المدن —"
+              emptyLabel={t('— المدن —')}
               selectedFallback={
                 details?.delivery_city
                   ? {
@@ -111,11 +112,11 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
               }
             />
             {fieldError(fieldErrors, 'delivery_city_id') && (
-              <p className="text-xs text-red-600">أدخل مدينة التسليم أو رابط موقع التسليم.</p>
+              <p className="text-xs text-red-600">{t('أدخل مدينة التسليم أو رابط موقع التسليم.')}</p>
             )}
           </div>
           <div>
-            <Label>رابط موقع التسليم</Label>
+            <Label>{t('رابط موقع التسليم')}</Label>
             <input
               className="input mt-1 w-full"
               value={locationUrl}
@@ -124,7 +125,7 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
               placeholder="https://..."
             />
             {fieldError(fieldErrors, 'location_url') && (
-              <p className="text-xs text-red-600">أدخل مدينة التسليم أو رابط موقع التسليم.</p>
+              <p className="text-xs text-red-600">{t('أدخل مدينة التسليم أو رابط موقع التسليم.')}</p>
             )}
           </div>
         </div>
@@ -133,7 +134,8 @@ export function FollowUpDeliveryCard({ shipmentId, canWrite }: FollowUpDeliveryC
       {canWrite && (
         <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isPending} onClick={submit}>
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          حفظ مكان التسليم
+          
+          {t('حفظ مكان التسليم')}
         </Button>
       )}
     </section>

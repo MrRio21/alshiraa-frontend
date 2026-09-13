@@ -11,6 +11,8 @@ import { useYardExitClientInvoices } from '../hooks/useClientInvoices'
 import { formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { IssueClientInvoiceDialog } from './IssueClientInvoiceDialog'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
+import { t } from '@/i18n/t'
+
 
 interface Props {
   yardExitId: number
@@ -34,7 +36,8 @@ export function YardExitInvoiceActions({ yardExitId, contextLabel, clientLabel }
         </span>
         <Can permission={CLIENT_INVOICE_PERMISSIONS.show}>
           <Link to={`/finance/invoices/${existingInvoice.id}`} className="btn-secondary btn-sm">
-            تفاصيل الفاتورة
+            
+            {t('تفاصيل الفاتورة')}
           </Link>
         </Can>
         <ViewClientInvoiceButton invoice={existingInvoice} />
@@ -46,7 +49,8 @@ export function YardExitInvoiceActions({ yardExitId, contextLabel, clientLabel }
     <>
       <Can permission={CLIENT_INVOICE_PERMISSIONS.store}>
         <button type="button" className="btn-primary btn-sm" onClick={() => setOpen(true)}>
-          إصدار فاتورة الساحة
+          
+          {t('إصدار فاتورة الساحة')}
         </button>
       </Can>
       <IssueClientInvoiceDialog

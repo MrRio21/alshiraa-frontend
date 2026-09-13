@@ -6,6 +6,8 @@ import {
   getPermissionLabel,
   getPermissionResourceLabel,
 } from '../../utils/accessControlLabels'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface PermissionGroupsProps {
   groups: AccessPermissionGroup[]
@@ -14,7 +16,7 @@ interface PermissionGroupsProps {
 
 export function PermissionGroups({
   groups,
-  emptyTitle = 'لا توجد صلاحيات في الكتالوج الحالي',
+  emptyTitle = t('لا توجد صلاحيات في الكتالوج الحالي'),
 }: PermissionGroupsProps) {
   const [search, setSearch] = useState('')
   const [openGroups, setOpenGroups] = useState<string[]>([])
@@ -40,10 +42,10 @@ export function PermissionGroups({
   return (
     <div className="space-y-3">
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
-          className="input pr-10"
-          placeholder="بحث في الصلاحيات"
+          className="input pe-10"
+          placeholder={t('بحث في الصلاحيات')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -54,7 +56,7 @@ export function PermissionGroups({
           <div key={group.resource} className="rounded-xl border border-slate-200">
             <button
               type="button"
-              className="flex w-full items-center justify-between px-4 py-3 text-right"
+              className="flex w-full items-center justify-between px-4 py-3 text-start"
               onClick={() =>
                 setOpenGroups((current) =>
                   current.includes(group.resource)
@@ -67,7 +69,7 @@ export function PermissionGroups({
                 {getPermissionResourceLabel(group.resource, group.label_ar)}
               </span>
               <span className="text-xs text-slate-400">
-                {group.permissions.length.toLocaleString('ar-SA')}
+                {group.permissions.length.toLocaleString(getDateLocale())}
               </span>
             </button>
             {open && (

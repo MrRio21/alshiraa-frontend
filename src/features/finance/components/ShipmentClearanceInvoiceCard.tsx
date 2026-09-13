@@ -10,6 +10,7 @@ import {
 import { useShipmentClientInvoices } from '../hooks/useClientInvoices'
 import { formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
+import { t } from '@/i18n/t'
 
 interface Props {
   shipmentId: number
@@ -26,7 +27,7 @@ export function ShipmentClearanceInvoiceCard({ shipmentId }: Props) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">فاتورة التخليص</h2>
+          <h2 className="font-semibold text-slate-800">{t('فاتورة التخليص')}</h2>
         </div>
         {clearanceInvoice ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -36,7 +37,8 @@ export function ShipmentClearanceInvoiceCard({ shipmentId }: Props) {
             />
             <Can permission={CLIENT_INVOICE_PERMISSIONS.show}>
               <Link to={`/finance/invoices/${clearanceInvoice.id}`} className="btn-secondary btn-sm">
-                تفاصيل الفاتورة
+                
+                {t('تفاصيل الفاتورة')}
               </Link>
             </Can>
             <ViewClientInvoiceButton invoice={clearanceInvoice} />
@@ -47,7 +49,8 @@ export function ShipmentClearanceInvoiceCard({ shipmentId }: Props) {
               to={`/finance/clearance-invoices/issue/${shipmentId}`}
               className="btn-primary btn-sm"
             >
-              معاينة وإصدار
+              
+              {t('معاينة وإصدار')}
             </Link>
           </Can>
         )}
@@ -62,7 +65,8 @@ export function ShipmentClearanceInvoiceCard({ shipmentId }: Props) {
         </p>
       ) : (
         <p className="text-sm text-slate-500">
-          افتح صفحة المعاينة لمراجعة البنود ثم تأكيد إصدار فاتورة التخليص.
+          
+          {t('افتح صفحة المعاينة لمراجعة البنود ثم تأكيد إصدار فاتورة التخليص.')}
         </p>
       )}
     </div>

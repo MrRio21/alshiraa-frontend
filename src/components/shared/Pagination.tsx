@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { PaginatedMeta } from '@/types/api.type'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
+
 
 interface PaginationProps {
   meta?: PaginatedMeta | null
@@ -41,7 +43,8 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
           className="btn-secondary btn-sm"
         >
           <ChevronRight className="w-4 h-4" />
-          السابق
+          
+          {t('السابق')}
         </button>
 
         {pages.map((page) => (
@@ -66,7 +69,8 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
           disabled={current_page >= last_page}
           className="btn-secondary btn-sm"
         >
-          التالي
+          
+          {t('التالي')}
           <ChevronLeft className="w-4 h-4" />
         </button>
       </div>

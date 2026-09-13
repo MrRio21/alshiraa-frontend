@@ -22,6 +22,7 @@ import type {
   PaymentRequestListParams,
   PaymentRequestStatus,
 } from '../types/paymentRequest.type'
+import { t } from '@/i18n/t'
 
 /** Matches IndexPaymentRequestsRequest. */
 type StatusFilter = '' | PaymentRequestStatus
@@ -128,15 +129,16 @@ export function PaymentRequestsPage() {
         <AlertCircle className={`h-12 w-12 ${isForbidden ? 'text-amber-500' : 'text-red-500'}`} />
         <p className={`font-medium ${isForbidden ? 'text-amber-800' : 'text-red-600'}`}>
           {isForbidden
-            ? 'ليس لديك صلاحية لعرض طلبات السداد'
-            : 'حدث خطأ في تحميل طلبات السداد'}
+            ? t('ليس لديك صلاحية لعرض طلبات السداد')
+            : t('حدث خطأ في تحميل طلبات السداد')}
         </p>
         {!isForbidden && (
-          <p className="text-sm text-slate-500">{getErrorMessage(error, 'تعذر تحميل البيانات')}</p>
+          <p className="text-sm text-slate-500">{getErrorMessage(error, t('تعذر تحميل البيانات'))}</p>
         )}
         <button type="button" onClick={() => refetch()} className="btn-primary">
           <RotateCcw className="h-4 w-4" />
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </button>
       </div>
     )
@@ -149,9 +151,10 @@ export function PaymentRequestsPage() {
           <Wallet className="h-5 w-5 text-navy-700" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">طلبات السداد</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('طلبات السداد')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            طلبات السداد مجمّعة حسب الشحنة — وسّع الصف لسداد طلب واحد أو الكل
+            
+            {t('طلبات السداد مجمّعة حسب الشحنة — وسّع الصف لسداد طلب واحد أو الكل')}
           </p>
         </div>
       </div>
@@ -159,11 +162,11 @@ export function PaymentRequestsPage() {
       <div className="card space-y-3 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label className="mb-1 block text-xs text-slate-500">رقم المعاملة</label>
+            <label className="mb-1 block text-xs text-slate-500">{t('رقم المعاملة')}</label>
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
-                className="input w-full pr-9"
+                className="input w-full pe-9"
                 dir="ltr"
                 placeholder="TXN-..."
                 value={transactionNumber}
@@ -175,18 +178,18 @@ export function PaymentRequestsPage() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-500">العميل</label>
+            <label className="mb-1 block text-xs text-slate-500">{t('العميل')}</label>
             <ClientSelect
               value={clientId}
               onChange={(id) => {
                 setClientId(id)
                 setPage(1)
               }}
-              emptyLabel="كل العملاء"
+              emptyLabel={t('كل العملاء')}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-500">الحالة</label>
+            <label className="mb-1 block text-xs text-slate-500">{t('الحالة')}</label>
             <select
               className="input w-full"
               value={status}
@@ -197,7 +200,7 @@ export function PaymentRequestsPage() {
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value || 'all'} value={opt.value}>
-                  {opt.label}
+                  {t(opt.label)}
                 </option>
               ))}
             </select>
@@ -206,7 +209,8 @@ export function PaymentRequestsPage() {
         {hasFilters ? (
           <button type="button" className="btn-secondary btn-sm" onClick={resetFilters}>
             <X className="h-4 w-4" />
-            إعادة ضبط الفلاتر
+            
+            {t('إعادة ضبط الفلاتر')}
           </button>
         ) : null}
       </div>
@@ -216,8 +220,8 @@ export function PaymentRequestsPage() {
         isLoading={isLoading}
         emptyMessage={
           hasFilters
-            ? 'لا توجد طلبات تطابق عوامل التصفية.'
-            : 'لا توجد طلبات سداد.'
+            ? t('لا توجد طلبات تطابق عوامل التصفية.')
+            : t('لا توجد طلبات سداد.')
         }
         onOpen={openDetail}
         onMarkPaid={(request) => goConfirm([request])}

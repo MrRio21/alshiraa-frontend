@@ -19,6 +19,8 @@ import {
   resolveLookupName,
 } from '../utils/dailyUpdateConstants'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface UseDailyUpdateColumnsOptions {
   sortBy?: string
@@ -70,7 +72,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
     return [
       {
         accessorKey: 'bayan_number',
-        header: () => sortableHeader('رقم البيان', 'bayan_number'),
+        header: () => sortableHeader(t('رقم البيان'), 'bayan_number'),
         cell: ({ row }) => (
           <span className="mono text-xs font-medium text-slate-800">
             {row.original.bayan_number ?? '—'}
@@ -79,7 +81,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         accessorKey: 'transaction_number',
-        header: () => sortableHeader('رقم المعاملة', 'transaction_number'),
+        header: () => sortableHeader(t('رقم المعاملة'), 'transaction_number'),
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">
             {row.original.transaction_number ?? '—'}
@@ -88,14 +90,14 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         accessorKey: 'bl_number',
-        header: () => sortableHeader('رقم بوليصة الشحن', 'bl_number'),
+        header: () => sortableHeader(t('رقم بوليصة الشحن'), 'bl_number'),
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">{row.original.bl_number ?? '—'}</span>
         ),
       },
       {
         id: 'client',
-        header: 'اسم العميل',
+        header: t('اسم العميل'),
         cell: ({ row }) => (
           <span className="text-sm font-medium text-slate-800">
             {resolveClientName(row.original.client)}
@@ -104,7 +106,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         id: 'intermediary',
-        header: 'الوسيط',
+        header: t('الوسيط'),
         cell: ({ row }) => (
           <span className="text-sm text-slate-700">
             {resolveIntermediaryName(row.original.agent, row.original.freight_forwarder)}
@@ -113,7 +115,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         accessorKey: 'transaction_date_hijri',
-        header: 'التاريخ الهجري',
+        header: t('التاريخ الهجري'),
         cell: ({ row }) => (
           <span className="text-sm text-slate-700">
             {row.original.transaction_date_hijri ?? '—'}
@@ -122,7 +124,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         accessorKey: 'latest_update_date',
-        header: () => sortableHeader('تاريخ التحديث', 'update_date'),
+        header: () => sortableHeader(t('تاريخ التحديث'), 'update_date'),
         cell: ({ row }) => (
           <span className="text-sm text-slate-700">
             {formatDailyUpdateDate(row.original.latest_update_date)}
@@ -131,12 +133,12 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         id: 'vessel_status',
-        header: 'حالة الباخرة',
+        header: t('حالة الباخرة'),
         cell: ({ row }) => renderStatusName(resolveLookupName(row.original.vessel_status)),
       },
       {
         id: 'port',
-        header: 'الميناء',
+        header: t('الميناء'),
         cell: ({ row }) => (
           <span className="text-sm text-slate-700">
             {row.original.port?.name_ar ?? row.original.port?.name ?? '—'}
@@ -145,7 +147,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         id: 'customs_payment_status',
-        header: 'الرسوم الجمركية',
+        header: t('الرسوم الجمركية'),
         cell: ({ row }) => {
           const status = row.original.customs_payment_status
           if (status == null) return '—'
@@ -162,12 +164,12 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         id: 'clearance_status',
-        header: 'حالة المعاملة',
+        header: t('حالة المعاملة'),
         cell: ({ row }) => renderStatusName(resolveLookupName(row.original.clearance_status)),
       },
       {
         id: 'delivery_order_status',
-        header: 'إذن التسليم',
+        header: t('إذن التسليم'),
         cell: ({ row }) => {
           const cfg = deliveryOrderStatusBadge(row.original.delivery_order_status)
           if (!cfg) {
@@ -182,21 +184,21 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         id: 'has_ground_rent',
-        header: 'رسوم أرضيات',
+        header: t('رسوم أرضيات'),
         cell: ({ row }) =>
           row.original.has_ground_rent ? (
-            <span className="text-sm font-medium text-slate-700">يوجد</span>
+            <span className="text-sm font-medium text-slate-700">{t('يوجد')}</span>
           ) : (
             <span className="text-slate-400">—</span>
           ),
       },
       {
         accessorKey: 'ground_rent_amount',
-        header: 'قيمة الأرضيات',
+        header: t('قيمة الأرضيات'),
         cell: ({ row }) =>
           row.original.ground_rent_amount != null ? (
             <span className="text-sm text-slate-700">
-              {row.original.ground_rent_amount.toLocaleString('ar-SA')}
+              {row.original.ground_rent_amount.toLocaleString(getDateLocale())}
             </span>
           ) : (
             '—'
@@ -204,7 +206,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         accessorKey: 'notes',
-        header: 'ملاحظات',
+        header: t('ملاحظات'),
         cell: ({ row }) => (
           <span
             className="block max-w-[180px] truncate text-sm text-slate-600"
@@ -216,7 +218,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
       {
         id: 'actions',
-        header: 'إجراءات',
+        header: t('إجراءات'),
         cell: ({ row }) => {
           const hasUpdate = row.original.latest_update_id != null
           return (
@@ -231,7 +233,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
                     ? 'text-[#1B4F9C] hover:bg-blue-50'
                     : 'cursor-not-allowed text-slate-300'
                 )}
-                title="تعديل"
+                title={t('تعديل')}
               >
                 <Pencil className="h-4 w-4" />
               </button>
@@ -239,7 +241,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
                 type="button"
                 onClick={() => onHistory?.(row.original)}
                 className="rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-100"
-                title="السجل"
+                title={t('السجل')}
               >
                 <History className="h-4 w-4" />
               </button>
@@ -253,19 +255,20 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
                       ? 'text-slate-600 hover:bg-slate-100'
                       : 'cursor-not-allowed text-slate-300'
                   )}
-                  title="مشاركة"
+                  title={t('مشاركة')}
                 >
                   <MoreHorizontal className="h-4 w-4" />
                 </button>
                 {hasUpdate && (
-                  <div className="invisible absolute left-0 top-full z-30 mt-1 min-w-[160px] rounded-lg border border-slate-200 bg-white py-1 shadow-lg group-hover:visible group-focus-within:visible">
+                  <div className="invisible absolute start-0 top-full z-30 mt-1 min-w-[160px] rounded-lg border border-slate-200 bg-white py-1 shadow-lg group-hover:visible group-focus-within:visible">
                     <button
                       type="button"
                       onClick={() => onShareWhatsApp?.(row.original)}
                       className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
                     >
                       <MessageCircle className="h-4 w-4 text-green-600" />
-                      مشاركة عبر واتساب
+                      
+                      {t('مشاركة عبر واتساب')}
                     </button>
                     <button
                       type="button"
@@ -273,7 +276,8 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
                       className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
                     >
                       <Mail className="h-4 w-4 text-[#1B4F9C]" />
-                      مشاركة عبر البريد
+                      
+                      {t('مشاركة عبر البريد')}
                     </button>
                   </div>
                 )}

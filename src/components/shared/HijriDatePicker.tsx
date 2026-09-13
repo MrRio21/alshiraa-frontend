@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Calendar } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
 
 const HIJRI_MONTHS = [
   'محرم',
@@ -32,7 +33,7 @@ function parseValue(v?: string) {
 export function HijriDatePicker({
   value,
   onChange,
-  placeholder = 'اختر التاريخ الهجري',
+  placeholder = t('اختر التاريخ الهجري'),
 }: HijriDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [draft, setDraft] = useState(() => parseValue(value))
@@ -85,7 +86,6 @@ export function HijriDatePicker({
       {isOpen && (
         <div
           className="absolute z-50 mt-1 w-full min-w-[280px] rounded-lg border border-slate-200 bg-white p-4 shadow-lg"
-          dir="rtl"
         >
           <div className="mb-3 flex items-center justify-between">
             <button
@@ -95,7 +95,7 @@ export function HijriDatePicker({
             >
               ←
             </button>
-            <span className="font-bold">{year} هـ</span>
+            <span className="font-bold">{year}  {t('هـ')}</span>
             <button
               type="button"
               className="rounded p-1 hover:bg-slate-100"
@@ -145,7 +145,8 @@ export function HijriDatePicker({
               className="btn-primary btn-sm"
               onClick={() => handleSelect(year, month, day)}
             >
-              تأكيد
+              
+              {t('تأكيد')}
             </button>
           </div>
         </div>

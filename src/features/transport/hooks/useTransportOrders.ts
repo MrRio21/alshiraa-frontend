@@ -22,6 +22,7 @@ import type {
   UpdateTransportOrderPayload,
 } from '../types/transportOrder.type'
 import { findActiveTransportOrder } from '../utils/transportOrder.helpers'
+import { t } from '@/i18n/t'
 
 function shouldSkipMutationToast(error: unknown): boolean {
   return (
@@ -110,11 +111,11 @@ export function useCreateTransportOrderFromShipment() {
         })
       }
       queryClient.setQueryData(transportOrderKeys.detail(created.id), created)
-      toast.success('تم إنشاء أمر النقل بنجاح')
+      toast.success(t('تم إنشاء أمر النقل بنجاح'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إنشاء أمر النقل'))
+      toast.error(getErrorMessage(error, t('فشل إنشاء أمر النقل')))
     },
   })
 }
@@ -155,11 +156,11 @@ export function useUpdateTransportOrder() {
     onSuccess: (updated) => {
       invalidateOrderQueries(queryClient, updated.id)
       queryClient.setQueryData(transportOrderKeys.detail(updated.id), updated)
-      toast.success('تم تحديث أمر النقل')
+      toast.success(t('تم تحديث أمر النقل'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث أمر النقل'))
+      toast.error(getErrorMessage(error, t('فشل تحديث أمر النقل')))
     },
   })
 }
@@ -171,11 +172,11 @@ export function useDeleteTransportOrder() {
     onSuccess: (_void, id) => {
       queryClient.invalidateQueries({ queryKey: transportOrderKeys.lists() })
       queryClient.removeQueries({ queryKey: transportOrderKeys.detail(id) })
-      toast.success('تم حذف أمر النقل')
+      toast.success(t('تم حذف أمر النقل'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف أمر النقل'))
+      toast.error(getErrorMessage(error, t('فشل حذف أمر النقل')))
     },
   })
 }
@@ -188,11 +189,11 @@ export function useMarkTransportOrderReady() {
     onSuccess: (updated) => {
       invalidateOrderQueries(queryClient, updated.id)
       queryClient.setQueryData(transportOrderKeys.detail(updated.id), updated)
-      toast.success('تم تعليم الأمر جاهزاً')
+      toast.success(t('تم تعليم الأمر جاهزاً'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تعليم الأمر جاهزاً'))
+      toast.error(getErrorMessage(error, t('فشل تعليم الأمر جاهزاً')))
     },
   })
 }
@@ -205,11 +206,11 @@ export function useAssignTransportOrder() {
     onSuccess: (updated) => {
       invalidateOrderQueries(queryClient, updated.id)
       queryClient.setQueryData(transportOrderKeys.detail(updated.id), updated)
-      toast.success('تم تعيين السائق والمركبة')
+      toast.success(t('تم تعيين السائق والمركبة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تعيين أمر النقل'))
+      toast.error(getErrorMessage(error, t('فشل تعيين أمر النقل')))
     },
   })
 }
@@ -222,11 +223,11 @@ export function useCancelTransportOrder() {
     onSuccess: (updated) => {
       invalidateOrderQueries(queryClient, updated.id)
       queryClient.setQueryData(transportOrderKeys.detail(updated.id), updated)
-      toast.success('تم إلغاء أمر النقل')
+      toast.success(t('تم إلغاء أمر النقل'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إلغاء أمر النقل'))
+      toast.error(getErrorMessage(error, t('فشل إلغاء أمر النقل')))
     },
   })
 }
@@ -243,11 +244,11 @@ export function useAttachTransportOrderContainer() {
     }) => transportOrderContainerService.attach(orderId, data),
     onSuccess: (_created, { orderId }) => {
       invalidateOrderQueries(queryClient, orderId)
-      toast.success('تم ربط الحاوية')
+      toast.success(t('تم ربط الحاوية'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل ربط الحاوية'))
+      toast.error(getErrorMessage(error, t('فشل ربط الحاوية')))
     },
   })
 }
@@ -259,11 +260,11 @@ export function useDetachTransportOrderContainer() {
       transportOrderContainerService.detach(orderId, containerId),
     onSuccess: (_void, { orderId }) => {
       invalidateOrderQueries(queryClient, orderId)
-      toast.success('تم فصل الحاوية')
+      toast.success(t('تم فصل الحاوية'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل فصل الحاوية'))
+      toast.error(getErrorMessage(error, t('فشل فصل الحاوية')))
     },
   })
 }

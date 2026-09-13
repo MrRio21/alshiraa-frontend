@@ -4,6 +4,7 @@ import { useAuthStore } from '@/store/authStore'
 import { getBillingRequirementDisplay } from '../../constants/billingReadiness.constants'
 import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
 import { useTransportOrderBillingReadiness } from '../../hooks/useTransportOrders'
+import { t } from '@/i18n/t'
 
 interface Props {
   orderId: number
@@ -41,7 +42,8 @@ function BillingReadinessStrip({
     return (
       <div className="flex items-center gap-2 rounded-xl border border-slate-200/70 bg-white px-4 py-2.5 text-sm text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin text-navy-700" />
-        جاري التحقق من جاهزية الفوترة…
+        
+        {t('جاري التحقق من جاهزية الفوترة…')}
       </div>
     )
   }
@@ -49,7 +51,8 @@ function BillingReadinessStrip({
   if (error) {
     return (
       <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 px-4 py-2.5 text-sm text-amber-900">
-        تعذر تحميل جاهزية الفوترة
+        
+        {t('تعذر تحميل جاهزية الفوترة')}
       </div>
     )
   }
@@ -57,7 +60,8 @@ function BillingReadinessStrip({
   if (!billing) {
     return (
       <div className="rounded-xl border border-slate-200/70 bg-white px-4 py-2.5 text-sm text-slate-500">
-        لا توجد بيانات جاهزية من النظام.
+        
+        {t('لا توجد بيانات جاهزية من النظام.')}
       </div>
     )
   }
@@ -65,7 +69,8 @@ function BillingReadinessStrip({
   if (ready) {
     return (
       <div className="rounded-xl border border-emerald-200/90 bg-emerald-50/90 px-4 py-2.5 text-sm font-medium text-emerald-900">
-        الأمر جاهز للفوترة بواسطة الحسابات
+        
+        {t('الأمر جاهز للفوترة بواسطة الحسابات')}
       </div>
     )
   }
@@ -76,7 +81,7 @@ function BillingReadinessStrip({
   const message =
     reasons.length > 0
       ? `غير جاهز للفوترة — ${reasons.slice(0, 3).join(' · ')}${reasons.length > 3 ? '…' : ''}`
-      : 'غير جاهز للفوترة'
+      : t('غير جاهز للفوترة')
 
   return (
     <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-2.5 text-sm text-amber-950">

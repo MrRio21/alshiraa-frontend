@@ -30,6 +30,7 @@ import type {
   DailyUpdateListParams,
 } from '../types/dailyUpdate.type'
 import { EMPTY_DAILY_UPDATE_FILTERS } from '../types/dailyUpdate.type'
+import { t } from '@/i18n/t'
 
 function buildListParams(
   search: string,
@@ -168,15 +169,16 @@ export default function DailyUpdatesPage() {
         <AlertCircle className="h-12 w-12 text-red-500" />
         <p className="font-medium text-red-600">
           {isForbidden
-            ? 'ليس لديك صلاحية لعرض التحديثات اليومية'
-            : 'حدث خطأ في تحميل البيانات'}
+            ? t('ليس لديك صلاحية لعرض التحديثات اليومية')
+            : t('حدث خطأ في تحميل البيانات')}
         </p>
         {!isForbidden && (
           <p className="text-sm text-slate-500">{getErrorMessage(error)}</p>
         )}
         <button type="button" onClick={() => refetch()} className="btn-primary">
           <RotateCcw className="h-4 w-4" />
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </button>
       </div>
     )
@@ -190,13 +192,15 @@ export default function DailyUpdatesPage() {
             <ClipboardList className="h-5 w-5 text-[#1B4F9C]" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">التحديث اليومي</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('التحديث اليومي')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              متابعة آخر حالة تشغيلية لكل شحنة
+              
+              {t('متابعة آخر حالة تشغيلية لكل شحنة')}
             </p>
             {!isLoading && (
               <p className="mt-1 text-xs text-slate-400">
-                عرض {displayedCount} من {total}
+                
+                {t('عرض')} {displayedCount}  {t('من')} {total}
               </p>
             )}
           </div>
@@ -214,11 +218,13 @@ export default function DailyUpdatesPage() {
             ) : (
               <Download className="h-4 w-4" />
             )}
-            تصدير Excel
+            
+            {t('تصدير Excel')}
           </button>
           <button type="button" className="btn-primary" onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            إضافة تحديث يومي
+            
+            {t('إضافة تحديث يومي')}
           </button>
         </div>
       </div>
@@ -226,10 +232,10 @@ export default function DailyUpdatesPage() {
       <div className="card px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[280px] flex-1">
-            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
-              className="input pr-10"
-              placeholder="بحث برقم البيان أو المعاملة أو البوليصة أو اسم العميل..."
+              className="input pe-10"
+              placeholder={t('بحث برقم البيان أو المعاملة أو البوليصة أو اسم العميل...')}
               value={searchInput}
               onChange={(e) => {
                 setSearchInput(e.target.value)
@@ -244,9 +250,10 @@ export default function DailyUpdatesPage() {
             onClick={() => setFiltersOpen((v) => !v)}
           >
             <Filter className="h-4 w-4" />
-            الفلاتر
+            
+            {t('الفلاتر')}
             {activeFiltersCount > 0 && (
-              <span className="mr-1 rounded-full bg-[#1B4F9C] px-1.5 py-0.5 text-xs text-white">
+              <span className="me-1 rounded-full bg-[#1B4F9C] px-1.5 py-0.5 text-xs text-white">
                 {activeFiltersCount}
               </span>
             )}

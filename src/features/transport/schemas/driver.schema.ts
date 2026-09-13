@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { TransportDriverType } from '../types/transportDriver.types'
+import { t } from '@/i18n/t'
 
 const driverTypes = ['company', 'external'] as const satisfies readonly TransportDriverType[]
 
@@ -21,7 +22,7 @@ export const driverFormSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['carrier_id'],
-        message: 'شركة النقل مطلوبة لسائق الناقل الخارجي',
+        message: t('شركة النقل مطلوبة لسائق الناقل الخارجي'),
       })
     }
   })

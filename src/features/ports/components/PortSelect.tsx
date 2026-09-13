@@ -1,5 +1,6 @@
 import { usePorts } from '../hooks/usePorts'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface PortSelectProps {
   value: number | null
@@ -27,7 +28,7 @@ export function PortSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر الميناء —',
+  emptyLabel = t('— اختر الميناء —'),
   className = 'input w-full',
 }: PortSelectProps) {
   const { data, isLoading, error } = usePorts({ per_page: 200, status: 'active' })
@@ -36,7 +37,8 @@ export function PortSelect({
   if (error) {
     return (
       <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-        تعذر تحميل الموانئ. تأكد من صلاحية عرض الموانئ أو إنشاء الشحنات.
+        
+        {t('تعذر تحميل الموانئ. تأكد من صلاحية عرض الموانئ أو إنشاء الشحنات.')}
       </p>
     )
   }
@@ -52,11 +54,12 @@ export function PortSelect({
       }}
     >
       {(allowEmpty || value == null) && (
-        <option value="">{isLoading ? 'جارٍ تحميل الموانئ...' : emptyLabel}</option>
+        <option value="">{isLoading ? t('جارٍ تحميل الموانئ...') : emptyLabel}</option>
       )}
       {!isLoading && ports.length === 0 && (
         <option value="" disabled>
-          لا توجد موانئ نشطة
+          
+          {t('لا توجد موانئ نشطة')}
         </option>
       )}
       {ports.map((port) => (

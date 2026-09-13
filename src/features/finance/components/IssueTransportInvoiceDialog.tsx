@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useIssueTransportInvoice } from '../hooks/useIssueTransportInvoice'
 import type { TransportOrder } from '@/features/transport/types/transportOrder.type'
+import { t } from '@/i18n/t'
 
 interface Props {
   order: TransportOrder | null
@@ -64,30 +65,31 @@ export function IssueTransportInvoiceDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>تأكيد إصدار فاتورة النقل؟</DialogTitle>
+          <DialogTitle>{t('تأكيد إصدار فاتورة النقل؟')}</DialogTitle>
           <DialogDescription>
-            هذا إجراء مالي. المبلغ والقيم المحاسبية يحددها النظام عند الإصدار، وليست محسوبة من الواجهة.
+            
+            {t('هذا إجراء مالي. المبلغ والقيم المحاسبية يحددها النظام عند الإصدار، وليست محسوبة من الواجهة.')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-1 text-sm">
           <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2 space-y-1">
             <div className="flex justify-between gap-3">
-              <span className="text-slate-500">أمر النقل</span>
+              <span className="text-slate-500">{t('أمر النقل')}</span>
               <span className="font-mono font-medium" dir="ltr">
                 {order?.order_number ?? '—'}
               </span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-slate-500">العميل</span>
+              <span className="text-slate-500">{t('العميل')}</span>
               <span className="font-medium text-slate-800">{clientLabel || '—'}</span>
             </div>
           </div>
 
           <div>
-            <Label htmlFor="transport-invoice-issue-date">تاريخ الإصدار</Label>
+            <Label htmlFor="transport-invoice-issue-date">{t('تاريخ الإصدار')}</Label>
             <input
               id="transport-invoice-issue-date"
               type="date"
@@ -98,20 +100,21 @@ export function IssueTransportInvoiceDialog({
           </div>
 
           <div>
-            <Label htmlFor="transport-invoice-notes">ملاحظات</Label>
+            <Label htmlFor="transport-invoice-notes">{t('ملاحظات')}</Label>
             <textarea
               id="transport-invoice-notes"
               className="input mt-1 min-h-[80px] w-full"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="اختياري — يُرسل كما هو إلى النظام"
+              placeholder={t('اختياري — يُرسل كما هو إلى النظام')}
             />
           </div>
         </div>
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button
             type="button"
@@ -120,7 +123,8 @@ export function IssueTransportInvoiceDialog({
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            تأكيد الإصدار
+            
+            {t('تأكيد الإصدار')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,5 +1,6 @@
 import type { DocumentType } from '@/features/document-types/types/documentType.type'
 import type { ShipmentDocument } from '../types/clearanceWorkflow.type'
+import { t } from '@/i18n/t'
 
 export type EntryDocumentKind = 'bayan' | 'bl'
 
@@ -36,7 +37,7 @@ export function isBillOfLadingDocumentType(type: {
   if (!type) return false
   const hay = typeHaystack(type)
   return (
-    hay.includes('بوليصة') ||
+    hay.includes(t('بوليصة')) ||
     hay.includes('bill of lading') ||
     hay.includes('bill_of_lading') ||
     hay.includes('bill-of-lading') ||
@@ -57,7 +58,7 @@ export function isCustomsDeclarationDocumentType(type: {
   if (isBillOfLadingDocumentType(type)) return false
   const hay = typeHaystack(type)
   return (
-    hay.includes('بيان') ||
+    hay.includes(t('بيان')) ||
     hay.includes('bayan') ||
     hay.includes('customs declaration') ||
     hay.includes('customs_declaration') ||
@@ -78,12 +79,12 @@ export function entryDocumentKindOf(type: {
 function typeScore(type: DocumentType, kind: EntryDocumentKind): number {
   const hay = typeHaystack(type)
   if (kind === 'bl') {
-    if (hay.includes('بوليصة') || hay.includes('bill of lading') || hay.includes('bill_of_lading')) return 3
+    if (hay.includes(t('بوليصة')) || hay.includes('bill of lading') || hay.includes('bill_of_lading')) return 3
     if (hay.includes('b/l') || hay.includes('awb') || hay.includes('air waybill')) return 2
     return 1
   }
-  if (hay.includes('بيان جمرك') || hay.includes('البيان الجمركي') || hay.includes('customs declaration')) return 3
-  if (hay.includes('جمرك') && hay.includes('بيان')) return 2
+  if (hay.includes(t('بيان جمرك')) || hay.includes(t('البيان الجمركي')) || hay.includes('customs declaration')) return 3
+  if (hay.includes(t('جمرك')) && hay.includes(t('بيان'))) return 2
   return 1
 }
 

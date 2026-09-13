@@ -26,6 +26,7 @@ import {
 } from '../../utils/transportTrip.helpers'
 import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface TransportTripExecutionActionProps {
   trip: TransportTrip
@@ -97,7 +98,7 @@ export function TransportTripExecutionAction({
             toast.error(firstField)
             return
           }
-          setFieldError(getErrorMessage(error, 'فشل تحديث حالة الرحلة'))
+          setFieldError(getErrorMessage(error, t('فشل تحديث حالة الرحلة')))
         },
       }
     )
@@ -105,16 +106,16 @@ export function TransportTripExecutionAction({
 
   const terminal =
     trip.status === 'cancelled' ? (
-      <p className="text-sm text-red-800">هذه الرحلة ملغاة ولا يمكن متابعة تنفيذها.</p>
+      <p className="text-sm text-red-800">{t('هذه الرحلة ملغاة ولا يمكن متابعة تنفيذها.')}</p>
     ) : trip.status === 'completed' ? (
-      <p className="text-sm text-emerald-800">اكتملت هذه الرحلة — لا يوجد إجراء تنفيذ.</p>
+      <p className="text-sm text-emerald-800">{t('اكتملت هذه الرحلة — لا يوجد إجراء تنفيذ.')}</p>
     ) : null
 
   return (
     <section className="rounded-lg border border-navy-200 bg-navy-50/70 px-3 py-2.5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium text-navy-800">الإجراء التالي</p>
+          <p className="text-[11px] font-medium text-navy-800">{t('الإجراء التالي')}</p>
           {terminal ? (
             <div className="mt-1">{terminal}</div>
           ) : nextStatusLabel ? (
@@ -125,7 +126,7 @@ export function TransportTripExecutionAction({
             </>
           ) : (
             <p className="mt-0.5 text-sm text-slate-600">
-              {gate.reason ?? 'لا يوجد إجراء تنفيذ في هذه الحالة'}
+              {gate.reason ?? t('لا يوجد إجراء تنفيذ في هذه الحالة')}
             </p>
           )}
         </div>
@@ -135,7 +136,7 @@ export function TransportTripExecutionAction({
       {!terminal && (
         <div className="mt-2.5 flex flex-wrap items-end gap-2">
           <label className="w-full min-w-0 space-y-1 sm:w-auto">
-            <span className="block text-[11px] text-slate-500">وقت الحدث</span>
+            <span className="block text-[11px] text-slate-500">{t('وقت الحدث')}</span>
             <input
               type="datetime-local"
               className="input w-full max-w-full py-1.5 text-sm sm:max-w-[210px]"
@@ -158,7 +159,7 @@ export function TransportTripExecutionAction({
               onClick={submit}
             >
               {(isPending || proofLoading) && <Loader2 className="h-4 w-4 animate-spin" />}
-              {actionLabel ?? 'لا إجراء'}
+              {actionLabel ?? t('لا إجراء')}
             </Button>
           </Can>
         </div>

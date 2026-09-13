@@ -21,6 +21,7 @@ import {
 } from '../utils/groupEntriesByBatch'
 import { ENTRY_STATUS_LABELS, ENTRY_STATUS_COLORS, type YardEntryStatus } from '../types/yardEntry.type'
 import { YardOutboundExitModal } from './YardOutboundExitModal'
+import { t } from '@/i18n/t'
 
 export function YardOutboundPage() {
   const [search, setSearch] = useState('')
@@ -101,36 +102,38 @@ export function YardOutboundPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6 animate-slide-up pb-24" dir="rtl">
+    <div className="space-y-6 animate-slide-up pb-24">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yard-entries" className="hover:text-navy-700 transition-colors">
-              سجلات الدخول
+              
+              {t('سجلات الدخول')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تسجيل الخروج</span>
+            <span>{t('تسجيل الخروج')}</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">تسجيل الخروج من الساحة</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('تسجيل الخروج من الساحة')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            يُفضَّل تنفيذ الخروج من سجل الدخول نفسه. هذه الشاشة اختيارية للمجموعات.
+            
+            {t('يُفضَّل تنفيذ الخروج من سجل الدخول نفسه. هذه الشاشة اختيارية للمجموعات.')}
           </p>
         </div>
       </div>
 
       <div className="card px-4 py-3">
         <div className="relative max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث بالمرجع، الحاوية، أو اسم العميل..."
+            className="input pe-9"
+            placeholder={t('البحث بالمرجع، الحاوية، أو اسم العميل...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -139,8 +142,8 @@ export function YardOutboundPage() {
 
       <Tabs defaultValue="active">
         <TabsList>
-          <TabsTrigger value="active">داخل الساحة ({activeGroups.length})</TabsTrigger>
-          <TabsTrigger value="archive">خرجت ({archiveGroups.length})</TabsTrigger>
+          <TabsTrigger value="active">{t('داخل الساحة (')}{activeGroups.length})</TabsTrigger>
+          <TabsTrigger value="archive">{t('خرجت (')}{archiveGroups.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="active">
@@ -150,7 +153,7 @@ export function YardOutboundPage() {
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
             onPrint={handlePrintBatch}
-            emptyMessage="لا توجد سجلات داخل الساحة حالياً"
+            emptyMessage={t('لا توجد سجلات داخل الساحة حالياً')}
           />
         </TabsContent>
 
@@ -161,28 +164,31 @@ export function YardOutboundPage() {
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
             onPrint={handlePrintBatch}
-            emptyMessage="لا توجد سجلات خرجت بعد"
+            emptyMessage={t('لا توجد سجلات خرجت بعد')}
           />
         </TabsContent>
       </Tabs>
 
       {selectedIds.size > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
-          <div className="mx-auto max-w-6xl px-4 py-4 flex items-center justify-between gap-4 flex-wrap sm:px-6 xl:mr-64">
+        <div className="fixed bottom-0 start-0 end-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
+          <div className="mx-auto max-w-6xl px-4 py-4 flex items-center justify-between gap-4 flex-wrap sm:px-6 xl:ms-64">
             <div className="flex items-center gap-4 text-sm flex-wrap">
-              <span className="font-semibold text-slate-800">{selectedIds.size} سجل محدد</span>
+              <span className="font-semibold text-slate-800">{selectedIds.size}  {t('سجل محدد')}</span>
               <span className="text-xs text-slate-500">
-                المبالغ النهائية تظهر من استجابة النظام بعد كل عملية خروج
+                
+                {t('المبالغ النهائية تظهر من استجابة النظام بعد كل عملية خروج')}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" onClick={clearSelection}>
-                <X className="h-4 w-4 ml-2" />
-                إلغاء التحديد
+                <X className="h-4 w-4 ms-2" />
+                
+                {t('إلغاء التحديد')}
               </Button>
               <Button onClick={() => setExitModalOpen(true)}>
-                <LogOut className="h-4 w-4 ml-2" />
-                تسجيل خروج المحدد ({selectedIds.size})
+                <LogOut className="h-4 w-4 ms-2" />
+                
+                {t('تسجيل خروج المحدد (')}{selectedIds.size})
               </Button>
             </div>
           </div>
@@ -217,7 +223,7 @@ function BatchList({
   emptyMessage: string
 }) {
   if (isLoading) {
-    return <div className="card p-12 text-center text-slate-400">جارٍ التحميل...</div>
+    return <div className="card p-12 text-center text-slate-400">{t('جارٍ التحميل...')}</div>
   }
 
   if (groups.length === 0) {
@@ -240,7 +246,7 @@ function BatchList({
                   {group.reference}
                 </h3>
                 <span className="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">
-                  {group.entries.length} سجل
+                  {group.entries.length}  {t('سجل')}
                 </span>
               </div>
               <div className="flex items-center gap-3 text-sm text-slate-500 mt-1 flex-wrap">
@@ -255,18 +261,19 @@ function BatchList({
             </div>
             <button type="button" className="btn-secondary btn-sm" onClick={() => onPrint(group)}>
               <Printer className="h-4 w-4" />
-              طباعة العقد
+              
+              {t('طباعة العقد')}
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" dir="rtl">
+            <table className="w-full text-sm">
               <thead className="table-header">
                 <tr>
                   <th className="table-header-cell w-10" />
-                  <th className="table-header-cell">رقم السجل</th>
-                  <th className="table-header-cell">الموقع</th>
-                  <th className="table-header-cell">الحالة</th>
+                  <th className="table-header-cell">{t('رقم السجل')}</th>
+                  <th className="table-header-cell">{t('الموقع')}</th>
+                  <th className="table-header-cell">{t('الحالة')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -294,7 +301,7 @@ function BatchList({
                         <span
                           className={`text-xs font-medium px-2 py-0.5 rounded-full ${ENTRY_STATUS_COLORS[entry.status as YardEntryStatus]}`}
                         >
-                          {ENTRY_STATUS_LABELS[entry.status as YardEntryStatus]}
+                          {t(ENTRY_STATUS_LABELS[entry.status as YardEntryStatus])}
                         </span>
                       </td>
                     </tr>

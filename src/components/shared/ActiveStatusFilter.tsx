@@ -1,3 +1,6 @@
+
+import { t } from '@/i18n/t'
+
 export type ActiveStatusFilterValue = 'all' | 'active' | 'inactive'
 
 interface ActiveStatusFilterProps {
@@ -18,9 +21,9 @@ export function ActiveStatusFilter({
       value={value}
       onChange={(e) => onChange(e.target.value as ActiveStatusFilterValue)}
     >
-      <option value="all">كل الحالات</option>
-      <option value="active">نشط</option>
-      <option value="inactive">غير نشط</option>
+      <option value="all">{t('كل الحالات')}</option>
+      <option value="active">{t('نشط')}</option>
+      <option value="inactive">{t('غير نشط')}</option>
     </select>
   )
 }

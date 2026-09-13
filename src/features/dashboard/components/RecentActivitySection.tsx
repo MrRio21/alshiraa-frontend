@@ -1,6 +1,7 @@
 import { useShipments } from '@/features/shipments/hooks/useShipments'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { RecentShipments } from './RecentShipments'
+import { t } from '@/i18n/t'
 
 export function RecentActivitySection() {
   const { data: shipmentsData, isLoading } = useShipments({
@@ -13,7 +14,7 @@ export function RecentActivitySection() {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold text-slate-800">النشاط الأخير</h2>
+      <h2 className="text-xl font-bold text-slate-800">{t('النشاط الأخير')}</h2>
       <RecentShipments shipments={recentShipments} isLoading={isLoading} />
     </div>
   )

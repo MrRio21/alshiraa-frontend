@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Eye, Pencil, Trash2, Power } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
+import { t } from '@/i18n/t'
 
 interface TransportRowActionsProps {
   id: number
@@ -34,7 +35,7 @@ export function TransportRowActions({
           <button
             type="button"
             className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-            title="عرض"
+            title={t('عرض')}
           >
             <Eye className="h-4 w-4" />
           </button>
@@ -45,7 +46,7 @@ export function TransportRowActions({
           <button
             type="button"
             className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-            title="تعديل"
+            title={t('تعديل')}
           >
             <Pencil className="h-4 w-4" />
           </button>
@@ -69,7 +70,7 @@ export function TransportRowActions({
             type="button"
             onClick={onDelete}
             className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-            title="حذف"
+            title={t('حذف')}
           >
             <Trash2 className="h-4 w-4" />
           </button>

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -105,20 +106,21 @@ export function CountryFormPage() {
       <div>
         <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
           <Link to="/countries" className="hover:text-navy-700">
-            الدول
+            
+            {t('الدول')}
           </Link>
           <ChevronLeft className="h-4 w-4" />
-          <span>{isEdit ? 'تعديل' : 'إضافة'}</span>
+          <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
         </div>
         <h1 className="text-xl font-bold text-slate-800">
-          {isEdit ? `تعديل: ${country?.name_ar}` : 'إضافة دولة'}
+          {isEdit ? `تعديل: ${country?.name_ar}` : t('إضافة دولة')}
         </h1>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-6">
         <div className="mb-2 flex items-center gap-2 text-navy-700">
           <Globe className="h-5 w-5" />
-          <h2 className="font-semibold">بيانات الدولة</h2>
+          <h2 className="font-semibold">{t('بيانات الدولة')}</h2>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2">
@@ -135,41 +137,43 @@ export function CountryFormPage() {
           </div>
           <div className="space-y-2">
             <Label>
-              الاسم بالعربية <span className="text-red-500">*</span>
+              
+              {t('الاسم بالعربية')} <span className="text-red-500">*</span>
             </Label>
             <Input {...register('name_ar')} />
             {errors.name_ar && <p className="text-sm text-red-500">{errors.name_ar.message}</p>}
           </div>
           <div className="space-y-2">
-            <Label>الاسم بالإنجليزية</Label>
+            <Label>{t('الاسم بالإنجليزية')}</Label>
             <Input {...register('name_en')} dir="ltr" />
           </div>
           <div className="space-y-2">
-            <Label>رمز الهاتف</Label>
+            <Label>{t('رمز الهاتف')}</Label>
             <Input {...register('phone_code')} dir="ltr" placeholder="+966" />
           </div>
           <div className="space-y-2">
-            <Label>الحالة</Label>
+            <Label>{t('الحالة')}</Label>
             <select
               className={selectClassName}
               {...register('is_active', {
                 setValueAs: (v: string) => v === 'true',
               })}
             >
-              <option value="true">نشط</option>
-              <option value="false">غير نشط</option>
+              <option value="true">{t('نشط')}</option>
+              <option value="false">{t('غير نشط')}</option>
             </select>
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-2">
           <Link to="/countries">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[140px]">
-            {isPending && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-            {isEdit ? 'حفظ' : 'إنشاء'}
+            {isPending && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
+            {isEdit ? t('حفظ') : t('إنشاء')}
           </Button>
         </div>
       </form>

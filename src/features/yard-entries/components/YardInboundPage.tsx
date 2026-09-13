@@ -26,6 +26,7 @@ import {
   type CreateYardEntryBatchInput,
 } from '../types/yardEntryBatch.type'
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS, type YardEntry, type YardEntryType } from '../types/yardEntry.type'
+import { t } from '@/i18n/t'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -146,18 +147,18 @@ export function YardInboundPage() {
 
   const onSubmit = (data: BatchFormValues) => {
     if (!selectedYardId) {
-      toast.error('اختر الساحة أولاً')
+      toast.error(t('اختر الساحة أولاً'))
       return
     }
     if (rows.length === 0) {
-      toast.error('أضف صفاً واحداً على الأقل')
+      toast.error(t('أضف صفاً واحداً على الأقل'))
       return
     }
 
     const seen = new Set<string>()
     for (const row of rows) {
       if (!row.entry_number.trim()) {
-        toast.error('يوجد صف بدون رقم دخول')
+        toast.error(t('يوجد صف بدون رقم دخول'))
         return
       }
       if (seen.has(row.entry_number)) {
@@ -183,7 +184,7 @@ export function YardInboundPage() {
     createBatch(payload, {
       onSuccess: (created) => {
         setSuccessBatch({
-          reference: data.external_reference || created[0]?.entry_number || 'دفعة',
+          reference: data.external_reference || created[0]?.entry_number || t('دفعة'),
           entries: created,
         })
         setRows([emptyRow()])
@@ -193,17 +194,17 @@ export function YardInboundPage() {
 
   if (successBatch) {
     return (
-      <div className="max-w-3xl mx-auto space-y-6 animate-slide-up" dir="rtl">
+      <div className="max-w-3xl mx-auto space-y-6 animate-slide-up">
         <div className="card p-8 text-center space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-emerald-100 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8 text-emerald-600" />
           </div>
-          <h1 className="text-xl font-bold text-slate-800">تم تسجيل دخول الدفعة</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('تم تسجيل دخول الدفعة')}</h1>
           <p className="text-slate-500 text-sm">
-            {successBatch.reference} — {successBatch.entries.length} سجل
+            {successBatch.reference} — {successBatch.entries.length}  {t('سجل')}
           </p>
           <div className="flex items-center justify-center gap-3 pt-2 flex-wrap">
-            <Button onClick={() => navigate('/yard-entries')}>سجلات الدخول والخروج</Button>
+            <Button onClick={() => navigate('/yard-entries')}>{t('سجلات الدخول والخروج')}</Button>
             <Button
               variant="outline"
               onClick={() => {
@@ -212,7 +213,8 @@ export function YardInboundPage() {
                 setRows([emptyRow()])
               }}
             >
-              دفعة جديدة
+              
+              {t('دفعة جديدة')}
             </Button>
           </div>
         </div>
@@ -221,30 +223,32 @@ export function YardInboundPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 animate-slide-up" dir="rtl">
+    <div className="max-w-5xl mx-auto space-y-6 animate-slide-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yard-entries" className="hover:text-navy-700 transition-colors">
-              سجلات الدخول والخروج
+              
+              {t('سجلات الدخول والخروج')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>دخول دفعة</span>
+            <span>{t('دخول دفعة')}</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">تسجيل دخول دفعة</h1>
-          <p className="text-slate-500 text-sm mt-0.5">اختر الساحة ثم أضف صفوفاً متعددة في عملية واحدة</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('تسجيل دخول دفعة')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('اختر الساحة ثم أضف صفوفاً متعددة في عملية واحدة')}</p>
         </div>
         <Link to="/yard-entries" className="shrink-0">
-          <Button variant="outline" className="w-full sm:w-auto">العودة</Button>
+          <Button variant="outline" className="w-full sm:w-auto">{t('العودة')}</Button>
         </Link>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<ClipboardList className="h-5 w-5" />} title="البيانات المشتركة">
+        <FormSectionCard icon={<ClipboardList className="h-5 w-5" />} title={t('البيانات المشتركة')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                الساحة <span className="text-red-500">*</span>
+                
+                {t('الساحة')} <span className="text-red-500">*</span>
               </Label>
               <select
                 className={selectClassName}
@@ -254,7 +258,7 @@ export function YardInboundPage() {
                   setRows((prev) => prev.map((row) => ({ ...row, yard_slot_id: null })))
                 }}
               >
-                <option value="0">— اختر الساحة —</option>
+                <option value="0">{t('— اختر الساحة —')}</option>
                 {yards.map((y) => (
                   <option key={y.id} value={y.id}>
                     {y.code} — {y.name_ar}
@@ -263,45 +267,45 @@ export function YardInboundPage() {
               </select>
             </div>
             <div className="space-y-2">
-              <Label>نوع الدخول</Label>
+              <Label>{t('نوع الدخول')}</Label>
               <select {...register('entry_type')} className={selectClassName}>
                 {ENTRY_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {ENTRY_TYPE_LABELS[type]}
+                    {t(ENTRY_TYPE_LABELS[type])}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
-              <Label>العميل</Label>
+              <Label>{t('العميل')}</Label>
               <ClientSelect
                 value={clientId}
                 onChange={(id) => setValue('client_id', id)}
                 allowEmpty
-                emptyLabel="— بدون عميل —"
+                emptyLabel={t('— بدون عميل —')}
                 className={selectClassName}
               />
             </div>
             <div className="space-y-2">
-              <Label>مرجع الدفعة</Label>
-              <Input {...register('external_reference')} placeholder="اختياري" dir="ltr" />
+              <Label>{t('مرجع الدفعة')}</Label>
+              <Input {...register('external_reference')} placeholder={t('اختياري')} dir="ltr" />
             </div>
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<Plus className="h-5 w-5" />} title="صفوف الدخول">
+        <FormSectionCard icon={<Plus className="h-5 w-5" />} title={t('صفوف الدخول')}>
           {selectedYardId > 0 && emptySlots.length === 0 && (
-            <p className="text-sm text-amber-600 mb-3">لا توجد مواقع متاحة حالياً — يمكن الإرسال بدون موقع</p>
+            <p className="text-sm text-amber-600 mb-3">{t('لا توجد مواقع متاحة حالياً — يمكن الإرسال بدون موقع')}</p>
           )}
 
           <div className="overflow-x-auto border border-slate-200 rounded-lg">
-            <table className="w-full text-sm" dir="rtl">
+            <table className="w-full text-sm">
               <thead className="table-header">
                 <tr>
-                  <th className="table-header-cell">رقم الدخول</th>
-                  <th className="table-header-cell">الموقع</th>
-                  <th className="table-header-cell">وصف الحمولة</th>
-                  <th className="table-header-cell">أيام مجانية</th>
+                  <th className="table-header-cell">{t('رقم الدخول')}</th>
+                  <th className="table-header-cell">{t('الموقع')}</th>
+                  <th className="table-header-cell">{t('وصف الحمولة')}</th>
+                  <th className="table-header-cell">{t('أيام مجانية')}</th>
                   <th className="table-header-cell w-24" />
                 </tr>
               </thead>
@@ -332,7 +336,7 @@ export function YardInboundPage() {
                           }
                           disabled={!selectedYardId}
                         >
-                          <option value="0">— بدون موقع —</option>
+                          <option value="0">{t('— بدون موقع —')}</option>
                           {availableSlotsFor(row.yard_slot_id).map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.slot_code}
@@ -362,7 +366,7 @@ export function YardInboundPage() {
                             type="button"
                             onClick={() => duplicateRow(row.key)}
                             className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
-                            title="نسخ الصف"
+                            title={t('نسخ الصف')}
                           >
                             <Copy className="h-4 w-4" />
                           </button>
@@ -370,7 +374,7 @@ export function YardInboundPage() {
                             type="button"
                             onClick={() => setRows((prev) => prev.filter((item) => item.key !== row.key))}
                             className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                            title="حذف الصف"
+                            title={t('حذف الصف')}
                             disabled={rows.length === 1}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -386,19 +390,22 @@ export function YardInboundPage() {
 
           <button type="button" onClick={addRow} className="btn-secondary btn-sm mt-3">
             <Plus className="h-4 w-4" />
-            إضافة صف
+            
+            {t('إضافة صف')}
           </button>
         </FormSectionCard>
 
         <div className="flex flex-wrap items-center justify-end gap-3 pb-8">
           <Link to="/yard-entries" className="w-full sm:w-auto">
             <Button type="button" variant="outline" className="w-full sm:w-auto">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[180px]">
-            {isPending ? <Loader2 className="h-4 w-4 animate-spin ml-2" /> : <LogIn className="h-4 w-4 ml-2" />}
-            تسجيل دخول الدفعة
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin ms-2" /> : <LogIn className="h-4 w-4 ms-2" />}
+            
+            {t('تسجيل دخول الدفعة')}
           </Button>
         </div>
       </form>

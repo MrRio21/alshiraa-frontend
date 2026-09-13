@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
 import { useCities } from '@/features/cities/hooks/useCities'
+import { t } from '@/i18n/t'
 
 export function YardsListPage() {
   const navigate = useNavigate()
@@ -44,10 +45,11 @@ export function YardsListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
         <button type="button" className="btn-secondary mt-4" onClick={() => refetch()}>
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </button>
       </div>
     )
@@ -57,14 +59,15 @@ export function YardsListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">الساحات</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة ساحات التخزين — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('الساحات')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة ساحات التخزين —')} {total}  {t('سجل')}</p>
         </div>
         <Can permission="yards.store">
           <Link to="/yards/new">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              إضافة ساحة
+              
+              {t('إضافة ساحة')}
             </button>
           </Link>
         </Can>
@@ -72,10 +75,10 @@ export function YardsListPage() {
 
       <div className="card px-4 py-3 flex flex-wrap gap-3">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث بالاسم أو الرمز..."
+            className="input pe-9"
+            placeholder={t('البحث بالاسم أو الرمز...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -91,24 +94,24 @@ export function YardsListPage() {
             setPage(1)
           }}
         >
-          <option value="all">كل الحالات</option>
-          <option value="active">نشط</option>
-          <option value="inactive">غير نشط</option>
+          <option value="all">{t('كل الحالات')}</option>
+          <option value="active">{t('نشط')}</option>
+          <option value="inactive">{t('غير نشط')}</option>
         </select>
       </div>
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl' })}`}>
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">الرمز</th>
-                <th className="table-header-cell">الاسم بالعربية</th>
-                <th className="table-header-cell">الاسم بالإنجليزية</th>
-                <th className="table-header-cell">المدينة</th>
-                <th className="table-header-cell text-center">السعة</th>
-                <th className="table-header-cell text-center">الحالة</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('الرمز')}</th>
+                <th className="table-header-cell">{t('الاسم بالعربية')}</th>
+                <th className="table-header-cell">{t('الاسم بالإنجليزية')}</th>
+                <th className="table-header-cell">{t('المدينة')}</th>
+                <th className="table-header-cell text-center">{t('السعة')}</th>
+                <th className="table-header-cell text-center">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -116,12 +119,12 @@ export function YardsListPage() {
                 <TableSkeleton rows={8} cols={7} />
               ) : yards.length === 0 ? (
                 <EmptyState
-                  title="لا توجد ساحات"
-                  description="أضف ساحة تخزين جديدة للبدء"
+                  title={t('لا توجد ساحات')}
+                  description={t('أضف ساحة تخزين جديدة للبدء')}
                   icon={Warehouse}
                   colSpan={7}
                   action={{
-                    label: 'إضافة ساحة جديدة',
+                    label: t('إضافة ساحة جديدة'),
                     onClick: () => navigate('/yards/new'),
                   }}
                 />
@@ -153,7 +156,7 @@ export function YardsListPage() {
                             : 'bg-slate-100 text-slate-600'
                         }`}
                       >
-                        {yard.is_active ? 'نشط' : 'غير نشط'}
+                        {yard.is_active ? t('نشط') : t('غير نشط')}
                       </span>
                     </td>
                     <td className="table-cell">
@@ -163,7 +166,7 @@ export function YardsListPage() {
                             <button
                               type="button"
                               className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
-                              title="عرض"
+                              title={t('عرض')}
                             >
                               <Eye className="h-4 w-4" />
                             </button>
@@ -174,7 +177,7 @@ export function YardsListPage() {
                             <button
                               type="button"
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                              title="تعديل"
+                              title={t('تعديل')}
                             >
                               <Pencil className="h-4 w-4" />
                             </button>
@@ -185,7 +188,7 @@ export function YardsListPage() {
                             type="button"
                             onClick={() => handleDelete(yard.id, yard.name_ar)}
                             className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                            title="حذف"
+                            title={t('حذف')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

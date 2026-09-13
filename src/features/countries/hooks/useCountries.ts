@@ -5,6 +5,7 @@ import { countryService } from '../api/countryService'
 import { countryKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CountryListParams, CreateCountryInput, UpdateCountryInput } from '../types/country.type'
+import { t } from '@/i18n/t'
 
 export function useCountries(params?: CountryListParams) {
   return useQuery({
@@ -28,15 +29,15 @@ export function useCreateCountry() {
     mutationFn: (data: CreateCountryInput) => countryService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: countryKeys.lists() })
-      toast.success('تم إضافة الدولة بنجاح')
+      toast.success(t('تم إضافة الدولة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة الدولة'))
+      toast.error(getErrorMessage(error, t('فشل إضافة الدولة')))
     },
   })
 }
@@ -49,15 +50,15 @@ export function useUpdateCountry() {
     onSuccess: (country) => {
       queryClient.invalidateQueries({ queryKey: countryKeys.lists() })
       queryClient.setQueryData(countryKeys.detail(country.id), country)
-      toast.success('تم تحديث الدولة بنجاح')
+      toast.success(t('تم تحديث الدولة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث الدولة'))
+      toast.error(getErrorMessage(error, t('فشل تحديث الدولة')))
     },
   })
 }
@@ -68,10 +69,10 @@ export function useDeleteCountry() {
     mutationFn: (id: number) => countryService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: countryKeys.lists() })
-      toast.success('تم حذف الدولة بنجاح')
+      toast.success(t('تم حذف الدولة بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف الدولة'))
+      toast.error(getErrorMessage(error, t('فشل حذف الدولة')))
     },
   })
 }

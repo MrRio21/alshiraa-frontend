@@ -29,6 +29,7 @@ import type { BayanStatus, Shipment } from '../../types/shipment.type'
 import { BayanDisplayCard } from '../detail/BayanDisplayCard'
 import { DetailField, DetailFieldGrid, DetailPanel } from '../detail/DetailLayout'
 import { ShipmentStatusBadge } from '../ShipmentStatusBadge'
+import { t } from '@/i18n/t'
 
 interface ShipmentClearanceTabProps {
   shipmentId: number
@@ -142,10 +143,10 @@ export function ShipmentClearanceTab({
       {/* Keep: البيان + حالة التخليص */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <BayanDisplayCard shipment={shipment} clearance={clearance} />
-        <DetailPanel title="حالات التخليص والناقلة">
+        <DetailPanel title={t('حالات التخليص والناقلة')}>
           <DetailFieldGrid cols={1}>
             <DetailField
-              label="حالة التخليص"
+              label={t('حالة التخليص')}
               value={
                 clearanceStatus ? (
                   <ShipmentStatusBadge
@@ -158,7 +159,7 @@ export function ShipmentClearanceTab({
               }
             />
             <DetailField
-              label="حالة الناقلة"
+              label={t('حالة الناقلة')}
               value={
                 vesselStatus ? (
                   <ShipmentStatusBadge
@@ -172,7 +173,8 @@ export function ShipmentClearanceTab({
             />
           </DetailFieldGrid>
           <p className="mt-3 text-xs text-slate-400">
-            «جاهزة للفسح» لا تعني اكتمال التخليص. Cleared غير مطلوب لجاهزية النقل.
+            
+            {t('«جاهزة للفسح» لا تعني اكتمال التخليص. Cleared غير مطلوب لجاهزية النقل.')}
           </p>
           <Can permission="daily-updates.index">
             <Link
@@ -180,7 +182,8 @@ export function ShipmentClearanceTab({
               className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-navy-700 hover:underline"
             >
               <ClipboardList className="h-3.5 w-3.5" />
-              التحديث اليومي
+              
+              {t('التحديث اليومي')}
             </Link>
           </Can>
         </DetailPanel>
@@ -188,40 +191,41 @@ export function ShipmentClearanceTab({
 
       {readOnly ? (
         <DetailPanel
-          title="سجل التخليص"
+          title={t('سجل التخليص')}
           description={`${formatShipmentNumber(shipment)} — للقراءة فقط في مرحلة العمليات`}
         >
           {clearance ? (
             <DetailFieldGrid cols={2}>
-              <DetailField label="رقم البيان" value={clearance.bayan_number || '—'} mono />
-              <DetailField label="حالة فسح" value={clearance.fasah_status || '—'} />
+              <DetailField label={t('رقم البيان')} value={clearance.bayan_number || '—'} mono />
+              <DetailField label={t('حالة فسح')} value={clearance.fasah_status || '—'} />
               <DetailField
-                label="دفع الجمارك"
+                label={t('دفع الجمارك')}
                 value={
                   clearance.customs_payment_status
-                    ? CUSTOMS_PAYMENT_LABELS[clearance.customs_payment_status]
+                    ? t(CUSTOMS_PAYMENT_LABELS[clearance.customs_payment_status])
                     : '—'
                 }
               />
               <DetailField
-                label="حالة الفحص"
+                label={t('حالة الفحص')}
                 value={
                   clearance.inspection_status
-                    ? INSPECTION_STATUS_LABELS[clearance.inspection_status]
+                    ? t(INSPECTION_STATUS_LABELS[clearance.inspection_status])
                     : '—'
                 }
               />
             </DetailFieldGrid>
           ) : (
-            <p className="text-sm text-slate-500">لم يُنشأ سجل التخليص بعد</p>
+            <p className="text-sm text-slate-500">{t('لم يُنشأ سجل التخليص بعد')}</p>
           )}
           <p className="mt-3 text-xs text-slate-400">
-            قسم العمليات لا يعدّل رقم البيان. تحرير الإدخال في مرحلة لاحقة.
+            
+            {t('قسم العمليات لا يعدّل رقم البيان. تحرير الإدخال في مرحلة لاحقة.')}
           </p>
         </DetailPanel>
       ) : (
         <DetailPanel
-          title="سجل التخليص"
+          title={t('سجل التخليص')}
           description={
             clearance
               ? `تعديل سجل الشحنة ${formatShipmentNumber(shipment)}`
@@ -230,7 +234,7 @@ export function ShipmentClearanceTab({
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <Label>رقم البيان</Label>
+              <Label>{t('رقم البيان')}</Label>
               <input
                 className="input mt-1 w-full font-mono"
                 dir="ltr"
@@ -239,7 +243,7 @@ export function ShipmentClearanceTab({
               />
             </div>
             <div>
-              <Label>حالة البيان</Label>
+              <Label>{t('حالة البيان')}</Label>
               <select
                 className="input mt-1 w-full"
                 value={form.bayan_status ?? 'preliminary'}
@@ -247,13 +251,13 @@ export function ShipmentClearanceTab({
               >
                 {BAYAN_STATUSES.map((s) => (
                   <option key={s} value={s}>
-                    {BAYAN_STATUS_LABELS[s]}
+                    {t(BAYAN_STATUS_LABELS[s])}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <Label>تاريخ البيان</Label>
+              <Label>{t('تاريخ البيان')}</Label>
               <input
                 type="date"
                 className="input mt-1 w-full"
@@ -262,7 +266,7 @@ export function ShipmentClearanceTab({
               />
             </div>
             <div>
-              <Label>حالة فسح (Fasah)</Label>
+              <Label>{t('حالة فسح (Fasah)')}</Label>
               <input
                 className="input mt-1 w-full"
                 value={form.fasah_status ?? ''}
@@ -270,7 +274,7 @@ export function ShipmentClearanceTab({
               />
             </div>
             <div>
-              <Label>حالة دفع الجمارك</Label>
+              <Label>{t('حالة دفع الجمارك')}</Label>
               <select
                 className="input mt-1 w-full"
                 value={form.customs_payment_status ?? 'pending'}
@@ -280,13 +284,13 @@ export function ShipmentClearanceTab({
               >
                 {CUSTOMS_PAYMENT_STATUSES.map((s) => (
                   <option key={s} value={s}>
-                    {CUSTOMS_PAYMENT_LABELS[s]}
+                    {t(CUSTOMS_PAYMENT_LABELS[s])}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <Label>حالة الفحص</Label>
+              <Label>{t('حالة الفحص')}</Label>
               <select
                 className="input mt-1 w-full"
                 value={form.inspection_status ?? 'not_required'}
@@ -296,13 +300,13 @@ export function ShipmentClearanceTab({
               >
                 {INSPECTION_STATUSES.map((s) => (
                   <option key={s} value={s}>
-                    {INSPECTION_STATUS_LABELS[s]}
+                    {t(INSPECTION_STATUS_LABELS[s])}
                   </option>
                 ))}
               </select>
             </div>
             <div className="md:col-span-2">
-              <Label>ملاحظات الفحص</Label>
+              <Label>{t('ملاحظات الفحص')}</Label>
               <textarea
                 className="input mt-1 min-h-[72px] w-full"
                 value={form.inspection_notes ?? ''}
@@ -310,7 +314,7 @@ export function ShipmentClearanceTab({
               />
             </div>
             <div className="min-w-0">
-              <Label>تاريخ الإفراج الجمركي</Label>
+              <Label>{t('تاريخ الإفراج الجمركي')}</Label>
               <input
                 type="datetime-local"
                 className="input mt-1 w-full min-w-0 max-w-full"
@@ -319,7 +323,7 @@ export function ShipmentClearanceTab({
               />
             </div>
             <div className="min-w-0">
-              <Label>آخر مراجعة</Label>
+              <Label>{t('آخر مراجعة')}</Label>
               <input
                 type="datetime-local"
                 className="input mt-1 w-full min-w-0 max-w-full"
@@ -331,7 +335,8 @@ export function ShipmentClearanceTab({
 
           <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-400">
-              الحفظ يحدّث سجل التخليص وبيانات الشحنة #{shipmentId}
+              
+              {t('الحفظ يحدّث سجل التخليص وبيانات الشحنة #')}{shipmentId}
             </p>
             <Can permission={clearance ? 'shipment-clearances.update' : 'shipment-clearances.store'}>
               <Button
@@ -345,7 +350,7 @@ export function ShipmentClearanceTab({
                 ) : (
                   <Save className="h-4 w-4" />
                 )}
-                {clearance ? 'حفظ التعديلات' : 'إنشاء سجل التخليص'}
+                {clearance ? t('حفظ التعديلات') : t('إنشاء سجل التخليص')}
               </Button>
             </Can>
           </div>

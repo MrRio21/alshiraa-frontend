@@ -8,6 +8,7 @@ import { useDeletePodSignature, useUploadPodSignature } from '../../hooks/useTra
 import { validatePodImageFile } from '../../utils/podFileValidation'
 import type { TransportPodEvidenceFile } from '../../types/transportPod.type'
 import { PodAttachmentPreview } from './PodAttachmentPreview'
+import { t } from '@/i18n/t'
 
 interface PodSignatureUploaderProps {
   tripId: number
@@ -44,7 +45,7 @@ export function PodSignatureUploader({
 
     const validation = validatePodImageFile(file)
     if (!validation.valid) {
-      setLocalError(validation.message ?? 'ملف غير صالح')
+      setLocalError(validation.message ?? t('ملف غير صالح'))
       return
     }
 
@@ -65,7 +66,7 @@ export function PodSignatureUploader({
   }
 
   const handleRemove = () => {
-    if (!window.confirm('هل تريد حذف توقيع المستلم؟')) return
+    if (!window.confirm(t('هل تريد حذف توقيع المستلم؟'))) return
     remove({ tripId, orderId, shipmentContainerId })
   }
 
@@ -74,18 +75,18 @@ export function PodSignatureUploader({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <Label>توقيع المستلم</Label>
+        <Label>{t('توقيع المستلم')}</Label>
         <span className="text-xs text-slate-500">{POD_FILE_LIMITS_LABEL}</span>
       </div>
 
       {signature?.url ? (
-        <PodAttachmentPreview evidence={signature} label="توقيع المستلم" />
+        <PodAttachmentPreview evidence={signature} label={t('توقيع المستلم')} />
       ) : pendingPreview ? (
         <div className="rounded-md border border-dashed border-slate-300 p-3">
-          <img src={pendingPreview} alt="معاينة التوقيع" className="max-h-32 rounded" />
+          <img src={pendingPreview} alt={t('معاينة التوقيع')} className="max-h-32 rounded" />
         </div>
       ) : (
-        <p className="text-sm text-slate-500">لم يتم رفع توقيع بعد.</p>
+        <p className="text-sm text-slate-500">{t('لم يتم رفع توقيع بعد.')}</p>
       )}
 
       <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
@@ -107,11 +108,11 @@ export function PodSignatureUploader({
               onClick={() => inputRef.current?.click()}
             >
               {isUploading ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                <Loader2 className="h-4 w-4 animate-spin ms-2" />
               ) : (
-                <Upload className="h-4 w-4 ml-2" />
+                <Upload className="h-4 w-4 ms-2" />
               )}
-              {signature?.url ? 'استبدال التوقيع' : 'رفع التوقيع'}
+              {signature?.url ? t('استبدال التوقيع') : t('رفع التوقيع')}
             </Button>
 
             {signature?.url && (
@@ -123,11 +124,12 @@ export function PodSignatureUploader({
                 onClick={handleRemove}
               >
                 {isRemoving ? (
-                  <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                  <Loader2 className="h-4 w-4 animate-spin ms-2" />
                 ) : (
-                  <Trash2 className="h-4 w-4 ml-2" />
+                  <Trash2 className="h-4 w-4 ms-2" />
                 )}
-                حذف التوقيع
+                
+                {t('حذف التوقيع')}
               </Button>
             )}
           </div>

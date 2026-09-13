@@ -23,6 +23,7 @@ import {
   shouldRefreshPodOnError,
   triggerBlobDownload,
 } from '../utils/transportPod.helpers'
+import { t } from '@/i18n/t'
 
 function shouldSkipPodMutationToast(error: unknown): boolean {
   return (
@@ -230,14 +231,14 @@ export function useUploadPodSignature() {
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       cachePod(queryClient, variables.tripId, variables.orderId, pod)
-      toast.success('تم رفع التوقيع')
+      toast.success(t('تم رفع التوقيع'))
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل رفع التوقيع'))
+      toast.error(getErrorMessage(error, t('فشل رفع التوقيع')))
     },
   })
 }
@@ -250,14 +251,14 @@ export function useDeletePodSignature() {
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       cachePod(queryClient, variables.tripId, variables.orderId, pod)
-      toast.success('تم حذف التوقيع')
+      toast.success(t('تم حذف التوقيع'))
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف التوقيع'))
+      toast.error(getErrorMessage(error, t('فشل حذف التوقيع')))
     },
   })
 }
@@ -274,14 +275,14 @@ export function useUploadPodStamp() {
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       cachePod(queryClient, variables.tripId, variables.orderId, pod)
-      toast.success('تم رفع الختم')
+      toast.success(t('تم رفع الختم'))
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل رفع الختم'))
+      toast.error(getErrorMessage(error, t('فشل رفع الختم')))
     },
   })
 }
@@ -294,14 +295,14 @@ export function useDeletePodStamp() {
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       cachePod(queryClient, variables.tripId, variables.orderId, pod)
-      toast.success('تم حذف الختم')
+      toast.success(t('تم حذف الختم'))
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف الختم'))
+      toast.error(getErrorMessage(error, t('فشل حذف الختم')))
     },
   })
 }
@@ -325,14 +326,14 @@ export function useUploadPodSigned() {
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       cachePod(queryClient, variables.tripId, variables.orderId, pod)
-      toast.success('تم رفع النسخة الموقعة')
+      toast.success(t('تم رفع النسخة الموقعة'))
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل رفع النسخة الموقعة'))
+      toast.error(getErrorMessage(error, t('فشل رفع النسخة الموقعة')))
     },
   })
 }
@@ -355,14 +356,14 @@ export function useDeletePodSigned() {
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       cachePod(queryClient, variables.tripId, variables.orderId, pod)
-      toast.success('تم حذف النسخة الموقعة')
+      toast.success(t('تم حذف النسخة الموقعة'))
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف النسخة الموقعة'))
+      toast.error(getErrorMessage(error, t('فشل حذف النسخة الموقعة')))
     },
   })
 }
@@ -385,7 +386,7 @@ export function useDownloadPodSigned() {
       }
     },
     onError: async (error: unknown) => {
-      const message = await extractBlobErrorMessage(error, 'فشل عرض النسخة الموقعة')
+      const message = await extractBlobErrorMessage(error, t('فشل عرض النسخة الموقعة'))
       toast.error(message)
     },
   })
@@ -409,14 +410,14 @@ export function useGeneratePodPdf() {
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       cachePod(queryClient, variables.tripId, variables.orderId, pod)
-      toast.success('تم تجهيز ملف POD')
+      toast.success(t('تم تجهيز ملف POD'))
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تجهيز ملف POD'))
+      toast.error(getErrorMessage(error, t('فشل تجهيز ملف POD')))
     },
   })
 }
@@ -429,14 +430,14 @@ export function useRegeneratePodPdf() {
     onSuccess: (pod, variables) => {
       invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       cachePod(queryClient, variables.tripId, variables.orderId, pod)
-      toast.success('تم تحديث ملف POD')
+      toast.success(t('تم تحديث ملف POD'))
     },
     onError: (error: unknown, variables) => {
       if (shouldRefreshPodOnError(error)) {
         invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
       }
       if (shouldSkipPodMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث ملف POD'))
+      toast.error(getErrorMessage(error, t('فشل تحديث ملف POD')))
     },
   })
 }
@@ -467,7 +468,7 @@ export function useDownloadPodPdf() {
       }
     },
     onError: async (error: unknown) => {
-      const message = await extractBlobErrorMessage(error, 'فشل تنزيل ملف POD')
+      const message = await extractBlobErrorMessage(error, t('فشل تنزيل ملف POD'))
       toast.error(message)
     },
   })
@@ -492,7 +493,7 @@ export function useViewPodPdf() {
       }
     },
     onError: async (error: unknown) => {
-      const message = await extractBlobErrorMessage(error, 'فشل عرض ملف POD')
+      const message = await extractBlobErrorMessage(error, t('فشل عرض ملف POD'))
       toast.error(message)
     },
   })

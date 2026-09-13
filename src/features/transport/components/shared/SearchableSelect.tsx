@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2, Search } from 'lucide-react'
 import { selectClassName } from './formUtils'
+import { t } from '@/i18n/t'
 
 export interface SearchableSelectOption {
   value: number
@@ -29,8 +30,8 @@ export function SearchableSelect({
   isLoading = false,
   errorMessage,
   disabled = false,
-  placeholder = 'اختر...',
-  emptyLabel = 'لا توجد نتائج',
+  placeholder = t('اختر...'),
+  emptyLabel = t('لا توجد نتائج'),
   selectedFallback,
 }: SearchableSelectProps) {
   const [search, setSearch] = useState('')
@@ -58,16 +59,16 @@ export function SearchableSelect({
   return (
     <div className="space-y-2">
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input
-          className="input pr-9"
-          placeholder="بحث..."
+          className="input pe-9"
+          placeholder={t('بحث...')}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           disabled={disabled || isLoading}
         />
         {isLoading && (
-          <Loader2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-slate-400" />
+          <Loader2 className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-slate-400" />
         )}
       </div>
       <select
@@ -76,7 +77,7 @@ export function SearchableSelect({
         onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}
         disabled={disabled || isLoading}
       >
-        <option value="">{isLoading ? 'جارٍ التحميل...' : placeholder}</option>
+        <option value="">{isLoading ? t('جارٍ التحميل...') : placeholder}</option>
         {mergedOptions.length === 0 && !isLoading ? (
           <option value="" disabled>
             {emptyLabel}
@@ -84,7 +85,7 @@ export function SearchableSelect({
         ) : (
           mergedOptions.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.label)}
               {option.hint ? ` — ${option.hint}` : ''}
             </option>
           ))

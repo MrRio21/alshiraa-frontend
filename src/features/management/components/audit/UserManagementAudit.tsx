@@ -5,6 +5,7 @@ import { useManagementAuditLogs } from '../../hooks/useManagementAuditLogs'
 import type { AuditLog } from '../../types/audit.type'
 import { AuditDetailDrawer } from './AuditDetailDrawer'
 import { ManagementAuditList } from './ManagementAuditList'
+import { t } from '@/i18n/t'
 
 interface UserManagementAuditProps {
   userId: number
@@ -25,7 +26,7 @@ export function UserManagementAudit({ userId, enabled = true }: UserManagementAu
           error={query.error}
           onRetry={() => void query.refetch()}
           onSelect={setSelected}
-          emptyTitle="لا توجد تغييرات مسجّلة لهذا المستخدم"
+          emptyTitle={t('لا توجد تغييرات مسجّلة لهذا المستخدم')}
           fullHistoryTo={`/management/audit?user_id=${userId}`}
         />
         <AuditDetailDrawer

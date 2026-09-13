@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { flattenFinanceAccounts } from '../constants/finance.constants'
 import { useAccountsChart, useCreatePostingAccount } from '../hooks/useAccountsChart'
 import type { FinanceAccount, PostingAccountKind } from '../types/financeAccount.type'
+import { t } from '@/i18n/t'
 
 const PARENT_CODE: Record<PostingAccountKind, string> = {
   treasury: '1110',
@@ -103,9 +104,9 @@ export function CreatePostingAccountDialog({ open, kind, onOpenChange }: Props) 
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{isTreasury ? 'إضافة خزينة' : 'إضافة حساب بنكي'}</DialogTitle>
+          <DialogTitle>{isTreasury ? t('إضافة خزينة') : t('إضافة حساب بنكي')}</DialogTitle>
           <DialogDescription>
             {isTreasury
               ? `يُنشأ حساب ترحيل تحت الصندوق (${parentCode}). الرمز يُولَّد تلقائياً.`
@@ -115,17 +116,17 @@ export function CreatePostingAccountDialog({ open, kind, onOpenChange }: Props) 
 
         <div className="space-y-3 py-1">
           <div>
-            <Label htmlFor="account-name-ar">الاسم (عربي)</Label>
+            <Label htmlFor="account-name-ar">{t('الاسم (عربي)')}</Label>
             <input
               id="account-name-ar"
               className="input mt-1 w-full"
               value={nameAr}
               onChange={(e) => setNameAr(e.target.value)}
-              placeholder={isTreasury ? 'مثال: خزينة فرعية' : 'مثال: بنك الراجحي'}
+              placeholder={isTreasury ? t('مثال: خزينة فرعية') : t('مثال: بنك الراجحي')}
             />
           </div>
           <div>
-            <Label htmlFor="account-name-en">الاسم (إنجليزي)</Label>
+            <Label htmlFor="account-name-en">{t('الاسم (إنجليزي)')}</Label>
             <input
               id="account-name-en"
               className="input mt-1 w-full"
@@ -136,7 +137,7 @@ export function CreatePostingAccountDialog({ open, kind, onOpenChange }: Props) 
             />
           </div>
           <div>
-            <Label htmlFor="account-code">الرمز</Label>
+            <Label htmlFor="account-code">{t('الرمز')}</Label>
             <input
               id="account-code"
               className="input mt-1 w-full font-mono bg-slate-50 text-slate-600"
@@ -152,13 +153,15 @@ export function CreatePostingAccountDialog({ open, kind, onOpenChange }: Props) 
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
             />
-            حساب نشط
+            
+            {t('حساب نشط')}
           </label>
         </div>
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button
             type="button"
@@ -167,7 +170,8 @@ export function CreatePostingAccountDialog({ open, kind, onOpenChange }: Props) 
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            إنشاء
+            
+            {t('إنشاء')}
           </Button>
         </DialogFooter>
       </DialogContent>

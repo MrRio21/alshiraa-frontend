@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/authStore'
 import { authKeys } from '@/lib/query-keys'
 import { API_CONFIG } from '@/lib/apiConfig'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 export function useUpdateProfile() {
   const setAuth = useAuthStore((state) => state.setAuth)
@@ -20,15 +21,15 @@ export function useUpdateProfile() {
       queryClient.setQueryData(authKeys.me, user)
       await queryClient.invalidateQueries({ queryKey: authKeys.me })
       await queryClient.refetchQueries({ queryKey: authKeys.me })
-      toast.success('تم تحديث الملف الشخصي بنجاح')
+      toast.success(t('تم تحديث الملف الشخصي بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث الملف الشخصي'))
+      toast.error(getErrorMessage(error, t('فشل تحديث الملف الشخصي')))
     },
   })
 }

@@ -2,6 +2,8 @@ import type { AuthUser } from '@/features/auth/types/auth.type'
 import { hasRepresentativeQueuePrivilegedRole } from '@/features/shipments/utils/representativeQueue'
 import { SUPER_ROLES } from '@/store/authStore'
 import type { Todo, TodoStatus } from '../types/todo.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export const TODO_PERMISSIONS = {
   index: 'todos.index',
@@ -20,7 +22,7 @@ export const TODO_STATUS_LABELS: Record<TodoStatus, string> = {
 
 export function getTodoStatusLabel(status: string | null | undefined): string {
   if (!status) return '—'
-  return TODO_STATUS_LABELS[status as TodoStatus] ?? status
+  return t(TODO_STATUS_LABELS[status as TodoStatus]) ?? status
 }
 
 export function getTodoStatusVariant(
@@ -51,7 +53,7 @@ export function formatTodoDate(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('ar-SA', {
+  return date.toLocaleString(getDateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -105,8 +107,8 @@ export function formatTodoOverdueLabel(
 ): string | null {
   const days = getTodoOverdueDays(todo, now)
   if (days == null) return null
-  if (days <= 1) return 'متأخر أكثر من يوم'
-  if (days === 2) return 'متأخر يومين'
+  if (days <= 1) return t('متأخر أكثر من يوم')
+  if (days === 2) return t('متأخر يومين')
   if (days >= 3 && days <= 10) return `متأخر ${days} أيام`
   return `متأخر ${days} يومًا`
 }

@@ -19,6 +19,7 @@ import type {
   AssignPermissionsInput,
   User,
 } from '../types/user.types'
+import { t } from '@/i18n/t'
 
 // ── Read hooks ────────────────────────────────────────────────────────────────
 
@@ -89,11 +90,11 @@ export function useCreateUser() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.lists() })
       queryClient.refetchQueries({ queryKey: userKeys.lists() })
-      toast.success('تم إنشاء المستخدم بنجاح')
+      toast.success(t('تم إنشاء المستخدم بنجاح'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إنشاء المستخدم'))
+      toast.error(getErrorMessage(error, t('فشل إنشاء المستخدم')))
     },
   })
 }
@@ -108,11 +109,11 @@ export function useUpdateUser() {
       queryClient.refetchQueries({ queryKey: userKeys.lists() })
       queryClient.setQueryData(userKeys.detail(updatedUser.id), updatedUser)
       await refreshAuthIfCurrentUser(queryClient, updatedUser.id)
-      toast.success('تم تحديث بيانات المستخدم')
+      toast.success(t('تم تحديث بيانات المستخدم'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث المستخدم'))
+      toast.error(getErrorMessage(error, t('فشل تحديث المستخدم')))
     },
   })
 }
@@ -126,11 +127,11 @@ export function useChangeUserStatus() {
       queryClient.invalidateQueries({ queryKey: userKeys.lists() })
       queryClient.refetchQueries({ queryKey: userKeys.lists() })
       queryClient.setQueryData(userKeys.detail(updatedUser.id), updatedUser)
-      toast.success('تم تحديث حالة المستخدم')
+      toast.success(t('تم تحديث حالة المستخدم'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث حالة المستخدم'))
+      toast.error(getErrorMessage(error, t('فشل تحديث حالة المستخدم')))
     },
   })
 }
@@ -144,7 +145,7 @@ export function useDeleteUser() {
       queryClient.refetchQueries({ queryKey: userKeys.lists() })
       queryClient.removeQueries({ queryKey: userKeys.detail(deletedId) })
       queryClient.removeQueries({ queryKey: userKeys.access(deletedId) })
-      toast.success('تم حذف المستخدم بنجاح')
+      toast.success(t('تم حذف المستخدم بنجاح'))
     },
     onError: (error: unknown, deletedId) => {
       void queryClient.invalidateQueries({ queryKey: userKeys.lists() })
@@ -169,7 +170,7 @@ export function useSyncUserRoles() {
       )
       await invalidateUserAccessQueries(queryClient, id)
       await refreshAuthIfCurrentUser(queryClient, id)
-      toast.success('تم تحديث أدوار المستخدم')
+      toast.success(t('تم تحديث أدوار المستخدم'))
     },
     onError: (error: unknown, { id }) => {
       void queryClient.invalidateQueries({ queryKey: userKeys.access(id) })
@@ -191,11 +192,11 @@ export function useSyncUserPermissions() {
       queryClient.setQueryData(userKeys.access(id), access)
       await invalidateUserAccessQueries(queryClient, id)
       await refreshAuthIfCurrentUser(queryClient, id)
-      toast.success('تم تحديث الصلاحيات المباشرة للمستخدم')
+      toast.success(t('تم تحديث الصلاحيات المباشرة للمستخدم'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث الصلاحيات'))
+      toast.error(getErrorMessage(error, t('فشل تحديث الصلاحيات')))
     },
   })
 }

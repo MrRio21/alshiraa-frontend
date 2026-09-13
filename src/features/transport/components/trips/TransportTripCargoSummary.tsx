@@ -3,6 +3,8 @@ import type { CargoForm } from '@/features/shipments/types/shipment.type'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import { tripContainerLabel } from '../../utils/transportTrip.helpers'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface TransportTripCargoSummaryProps {
   trip: TransportTrip
@@ -14,7 +16,7 @@ function meaningfulQty(value: number | string | null | undefined): string | null
   if (value == null || value === '') return null
   const numeric = typeof value === 'string' ? Number(value) : value
   if (Number.isNaN(numeric) || numeric === 0) return null
-  return numeric.toLocaleString('ar-SA')
+  return numeric.toLocaleString(getDateLocale())
 }
 
 export function TransportTripCargoSummary({
@@ -27,15 +29,15 @@ export function TransportTripCargoSummary({
     if (containers.length === 0) {
       return (
         <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-          <h2 className="text-xs font-medium text-slate-500">الحاويات</h2>
-          <p className="mt-1 text-sm text-slate-600">لم تُربط حاويات بهذه الرحلة بعد.</p>
+          <h2 className="text-xs font-medium text-slate-500">{t('الحاويات')}</h2>
+          <p className="mt-1 text-sm text-slate-600">{t('لم تُربط حاويات بهذه الرحلة بعد.')}</p>
         </div>
       )
     }
 
     return (
       <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-        <h2 className="mb-2 text-xs font-medium text-slate-500">حاويات الرحلة</h2>
+        <h2 className="mb-2 text-xs font-medium text-slate-500">{t('حاويات الرحلة')}</h2>
         <div className="flex flex-wrap gap-1.5">
           {containers.map((container) => (
             <span
@@ -52,7 +54,7 @@ export function TransportTripCargoSummary({
   }
 
   const cargoForm = order?.shipment?.cargo_form ?? trip.transport_order?.shipment?.cargo_form
-  const cargoFormLabel = cargoForm ? CARGO_FORM_LABELS[cargoForm as CargoForm] : null
+  const cargoFormLabel = cargoForm ? t(CARGO_FORM_LABELS[cargoForm as CargoForm]) : null
   const quantity = meaningfulQty(order?.quantity)
   const weight = meaningfulQty(order?.weight_kg)
   const description = order?.cargo_description?.trim() || null
@@ -63,29 +65,29 @@ export function TransportTripCargoSummary({
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 space-y-2">
-      <h2 className="text-xs font-medium text-slate-500">البضاعة</h2>
+      <h2 className="text-xs font-medium text-slate-500">{t('البضاعة')}</h2>
       <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 text-sm sm:grid-cols-2">
         {cargoFormLabel ? (
           <div>
-            <dt className="text-[11px] text-slate-400">شكل البضاعة</dt>
+            <dt className="text-[11px] text-slate-400">{t('شكل البضاعة')}</dt>
             <dd className="font-medium text-slate-800">{cargoFormLabel}</dd>
           </div>
         ) : null}
         {quantity ? (
           <div>
-            <dt className="text-[11px] text-slate-400">الكمية</dt>
+            <dt className="text-[11px] text-slate-400">{t('الكمية')}</dt>
             <dd className="font-medium text-slate-800">{quantity}</dd>
           </div>
         ) : null}
         {weight ? (
           <div>
-            <dt className="text-[11px] text-slate-400">الوزن</dt>
-            <dd className="font-medium text-slate-800">{weight} كجم</dd>
+            <dt className="text-[11px] text-slate-400">{t('الوزن')}</dt>
+            <dd className="font-medium text-slate-800">{weight}  {t('كجم')}</dd>
           </div>
         ) : null}
         {description ? (
           <div className="col-span-2">
-            <dt className="text-[11px] text-slate-400">الوصف</dt>
+            <dt className="text-[11px] text-slate-400">{t('الوصف')}</dt>
             <dd className="font-medium text-slate-800">{description}</dd>
           </div>
         ) : null}

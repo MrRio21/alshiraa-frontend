@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { clientBranchService } from '../api/clientBranchService'
 import { clientBranchKeys } from '@/lib/query-keys'
 import { getErrorMessage } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 export function useDeleteClientBranch() {
   const queryClient = useQueryClient()
@@ -12,10 +13,10 @@ export function useDeleteClientBranch() {
     onSuccess: (_void, deletedId) => {
       queryClient.invalidateQueries({ queryKey: clientBranchKeys.lists() })
       queryClient.removeQueries({ queryKey: clientBranchKeys.detail(deletedId) })
-      toast.success('تم حذف الفرع بنجاح')
+      toast.success(t('تم حذف الفرع بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل في حذف الفرع'))
+      toast.error(getErrorMessage(error, t('فشل في حذف الفرع')))
     },
   })
 }

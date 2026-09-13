@@ -7,6 +7,7 @@ import {
   TransportResourceCombobox,
   type TransportResourceOption,
 } from './TransportResourceCombobox'
+import { t } from '@/i18n/t'
 
 interface TransportDriverSelectProps {
   value: number | null | undefined
@@ -36,7 +37,7 @@ export function TransportDriverSelect({
   disabled,
   driverType,
   carrierId,
-  placeholder = 'اختر السائق',
+  placeholder = t('اختر السائق'),
   activeOnly = true,
 }: TransportDriverSelectProps) {
   const [search, setSearch] = useState('')
@@ -74,8 +75,8 @@ export function TransportDriverSelect({
       isLoading={isLoading}
       disabled={disabled}
       placeholder={placeholder}
-      searchPlaceholder="بحث بالاسم أو الرمز..."
-      emptyLabel="لا يوجد سائقون"
+      searchPlaceholder={t('بحث بالاسم أو الرمز...')}
+      emptyLabel={t('لا يوجد سائقون')}
       selectedFallback={selectedFallback}
       errorMessage={error ? `تعذر تحميل السائقين — ${getErrorMessage(error)}` : undefined}
     />

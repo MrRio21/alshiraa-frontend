@@ -1,4 +1,5 @@
 import { Ship } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 interface WelcomeBannerProps {
   userName?: string
@@ -7,7 +8,7 @@ interface WelcomeBannerProps {
 export function WelcomeBanner({ userName }: WelcomeBannerProps) {
   const greeting = userName
     ? `مرحباً ${userName.split(' ')[0]}، أهلاً بك في نظام GSL ERP`
-    : 'مرحباً بك في نظام GSL ERP'
+    : t('مرحباً بك في نظام GSL ERP')
 
   return (
     <div className="rounded-2xl bg-gradient-to-l from-navy-700 to-navy-900 p-8 text-white shadow-lg">
@@ -15,10 +16,12 @@ export function WelcomeBanner({ userName }: WelcomeBannerProps) {
         <div>
           <h1 className="mb-2 text-3xl font-bold">{greeting}</h1>
           <p className="text-lg text-white/80">
-            منصة متكاملة لإدارة عمليات الشحن واللوجستيات والتخليص الجمركي
+            
+            {t('منصة متكاملة لإدارة عمليات الشحن واللوجستيات والتخليص الجمركي')}
           </p>
           <p className="mt-2 text-sm text-white/60">
-            اختر الوحدة التي تريد العمل عليها من القائمة أدناه
+            
+            {t('اختر الوحدة التي تريد العمل عليها من القائمة أدناه')}
           </p>
         </div>
         <div className="hidden md:block">

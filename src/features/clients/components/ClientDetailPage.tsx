@@ -22,6 +22,8 @@ import {
 } from '../utils/clientEnums'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -45,7 +47,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value}</span>
+      <span className="font-medium text-slate-800 text-end">{value}</span>
     </div>
   )
 }
@@ -64,7 +66,7 @@ export function ClientDetailPage() {
   }
 
   if (!client) {
-    return <div className="p-8 text-center text-slate-500">العميل غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('العميل غير موجود')}</div>
   }
 
   const creditLimit = parseCreditLimit(client.credit_limit)
@@ -75,10 +77,11 @@ export function ClientDetailPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/clients" className="hover:text-navy-700 transition-colors">
-              العملاء
+              
+              {t('العملاء')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تفاصيل العميل</span>
+            <span>{t('تفاصيل العميل')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{client.name || client.name_ar}</h1>
           <p className="text-slate-600 text-sm mt-0.5">{client.name_ar}</p>
@@ -91,20 +94,21 @@ export function ClientDetailPage() {
         <Can permission="clients.update">
           <Link to={`/clients/${client.id}/edit`}>
             <Button>
-              <Pencil className="h-4 w-4 ml-2" />
-              تعديل
+              <Pencil className="h-4 w-4 ms-2" />
+              
+              {t('تعديل')}
             </Button>
           </Link>
         </Can>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <DetailCard icon={<Building2 className="h-5 w-5" />} title="المعلومات الأساسية">
+        <DetailCard icon={<Building2 className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
           <div className="space-y-3">
-            <DetailRow label="كود العميل:" value={client.code ?? '—'} />
-            <DetailRow label="الاسم:" value={client.name || client.name_ar} />
+            <DetailRow label={t('كود العميل:')} value={client.code ?? '—'} />
+            <DetailRow label={t('الاسم:')} value={client.name || client.name_ar} />
             <DetailRow
-              label="الحالة:"
+              label={t('الحالة:')}
               value={
                 <span
                   className={`px-2 py-0.5 rounded-full text-xs font-medium ${getClientActiveStyle(client.is_active)}`}
@@ -114,27 +118,27 @@ export function ClientDetailPage() {
               }
             />
             <DetailRow
-              label="نوع الفاتورة:"
+              label={t('نوع الفاتورة:')}
               value={getInvoiceTypeLabel(client.invoice_type)}
             />
             <DetailRow
-              label="مسؤولية الدفع:"
+              label={t('مسؤولية الدفع:')}
               value={getPaymentResponsibilityLabel(client.default_payment_responsibility)}
             />
             {client.group_type && (
-              <DetailRow label="نوع المجموعة:" value={client.group_type} />
+              <DetailRow label={t('نوع المجموعة:')} value={client.group_type} />
             )}
             <DetailRow
-              label="جميع الفروع:"
-              value={client.show_in_all_branches ? 'نعم' : 'لا'}
+              label={t('جميع الفروع:')}
+              value={client.show_in_all_branches ? t('نعم') : t('لا')}
             />
           </div>
         </DetailCard>
 
-        <DetailCard icon={<User className="h-5 w-5" />} title="المتابعة والحساب">
+        <DetailCard icon={<User className="h-5 w-5" />} title={t('المتابعة والحساب')}>
           <div className="space-y-3">
             <DetailRow
-              label="مسؤول المتابعة:"
+              label={t('مسؤول المتابعة:')}
               value={
                 client.default_follow_up_user
                   ? `${client.default_follow_up_user.name} (${client.default_follow_up_user.email})`
@@ -142,7 +146,7 @@ export function ClientDetailPage() {
               }
             />
             <DetailRow
-              label="المستخدم المرتبط:"
+              label={t('المستخدم المرتبط:')}
               value={
                 client.user
                   ? `${client.user.name} (${client.user.email})`
@@ -153,12 +157,12 @@ export function ClientDetailPage() {
             />
             {client.default_agent && (
               <DetailRow
-                label="الوكيل الافتراضي:"
+                label={t('الوكيل الافتراضي:')}
                 value={
                   <span>
                     {client.default_agent.name_ar}
                     {client.default_agent.name_en && (
-                      <span className="text-slate-500 text-xs mr-1" dir="ltr">
+                      <span className="text-slate-500 text-xs me-1" dir="ltr">
                         ({client.default_agent.name_en})
                       </span>
                     )}
@@ -169,58 +173,58 @@ export function ClientDetailPage() {
           </div>
         </DetailCard>
 
-        <DetailCard icon={<Phone className="h-5 w-5" />} title="معلومات التواصل">
+        <DetailCard icon={<Phone className="h-5 w-5" />} title={t('معلومات التواصل')}>
           <div className="space-y-3">
             <DetailRow
-              label="الهاتف:"
+              label={t('الهاتف:')}
               value={client.phone ? <span dir="ltr">{client.phone}</span> : '—'}
             />
             <DetailRow
-              label="البريد:"
+              label={t('البريد:')}
               value={client.email ? <span dir="ltr">{client.email}</span> : '—'}
             />
             {client.received_via && (
-              <DetailRow label="طريقة الاستلام:" value={client.received_via} />
+              <DetailRow label={t('طريقة الاستلام:')} value={client.received_via} />
             )}
           </div>
         </DetailCard>
 
-        <DetailCard icon={<CreditCard className="h-5 w-5" />} title="المعلومات المالية">
+        <DetailCard icon={<CreditCard className="h-5 w-5" />} title={t('المعلومات المالية')}>
           <div className="space-y-3">
             <DetailRow
-              label="حد الائتمان:"
+              label={t('حد الائتمان:')}
               value={
                 creditLimit != null
-                  ? `${creditLimit.toLocaleString('ar-SA')} ر.س`
+                  ? `${creditLimit.toLocaleString(getDateLocale())} ر.س`
                   : '—'
               }
             />
-            <DetailRow label="أيام الائتمان:" value={client.credit_days ?? '—'} />
+            <DetailRow label={t('أيام الائتمان:')} value={client.credit_days ?? '—'} />
             {client.tax_number && (
               <DetailRow
-                label="الرقم الضريبي:"
+                label={t('الرقم الضريبي:')}
                 value={<span dir="ltr">{client.tax_number}</span>}
               />
             )}
             {client.commercial_registration && (
               <DetailRow
-                label="السجل التجاري:"
+                label={t('السجل التجاري:')}
                 value={<span dir="ltr">{client.commercial_registration}</span>}
               />
             )}
             {client.cr_expiry_date && (
               <DetailRow
-                label="انتهاء السجل:"
-                value={new Date(client.cr_expiry_date).toLocaleDateString('ar-SA')}
+                label={t('انتهاء السجل:')}
+                value={new Date(client.cr_expiry_date).toLocaleDateString(getDateLocale())}
               />
             )}
           </div>
         </DetailCard>
 
-        <DetailCard icon={<MapPin className="h-5 w-5" />} title="الموقع">
+        <DetailCard icon={<MapPin className="h-5 w-5" />} title={t('الموقع')}>
           <div className="space-y-3">
             <DetailRow
-              label="الدولة:"
+              label={t('الدولة:')}
               value={
                 client.country?.name_ar ??
                 (client.country_id ? `#${client.country_id}` : '—')
@@ -229,31 +233,31 @@ export function ClientDetailPage() {
           </div>
         </DetailCard>
 
-        <DetailCard icon={<Settings className="h-5 w-5" />} title="إعدادات">
+        <DetailCard icon={<Settings className="h-5 w-5" />} title={t('إعدادات')}>
           <div className="space-y-3">
             <DetailRow
-              label="الوكيل:"
+              label={t('الوكيل:')}
               value={client.default_agent?.name_ar ?? '—'}
             />
             <DetailRow
-              label="إظهار في جميع الفروع:"
-              value={client.show_in_all_branches ? 'نعم' : 'لا'}
+              label={t('إظهار في جميع الفروع:')}
+              value={client.show_in_all_branches ? t('نعم') : t('لا')}
             />
           </div>
         </DetailCard>
       </div>
 
       {client.notes && (
-        <DetailCard icon={<FileText className="h-5 w-5" />} title="ملاحظات">
+        <DetailCard icon={<FileText className="h-5 w-5" />} title={t('ملاحظات')}>
           <p className="text-sm text-slate-700 leading-relaxed">{client.notes}</p>
         </DetailCard>
       )}
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />
-        <span>تم الإنشاء: {new Date(client.created_at).toLocaleDateString('ar-SA')}</span>
+        <span>{t('تم الإنشاء:')} {new Date(client.created_at).toLocaleDateString(getDateLocale())}</span>
         <span>•</span>
-        <span>آخر تحديث: {new Date(client.updated_at).toLocaleDateString('ar-SA')}</span>
+        <span>{t('آخر تحديث:')} {new Date(client.updated_at).toLocaleDateString(getDateLocale())}</span>
       </div>
     </div>
   )

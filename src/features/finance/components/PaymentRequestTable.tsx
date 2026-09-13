@@ -23,6 +23,7 @@ import {
   transactionNumberDisplay,
 } from '../utils/paymentRequestDisplay'
 import type { PaymentRequest } from '../types/paymentRequest.type'
+import { t } from '@/i18n/t'
 
 const COLS = 7
 
@@ -38,7 +39,7 @@ interface PaymentRequestTableProps {
 export function PaymentRequestTable({
   requests,
   isLoading,
-  emptyMessage = 'لا توجد طلبات سداد معلقة حالياً.',
+  emptyMessage = t('لا توجد طلبات سداد معلقة حالياً.'),
   onOpen,
   onMarkPaid,
   onMarkPaidAll,
@@ -53,16 +54,16 @@ export function PaymentRequestTable({
   return (
     <div className="table-container">
       <div className="overflow-x-auto">
-        <table className="table-sticky-actions w-full" dir="rtl">
+        <table className="table-sticky-actions w-full">
           <thead className="table-header">
             <tr>
               <th className="table-header-cell w-10" />
-              <th className="table-header-cell">رقم المعاملة</th>
-              <th className="table-header-cell">العميل</th>
-              <th className="table-header-cell hidden lg:table-cell">عدد الطلبات</th>
-              <th className="table-header-cell">إجمالي المبالغ</th>
-              <th className="table-header-cell hidden xl:table-cell">أحدث طلب</th>
-              <th className="table-header-cell">إجراء</th>
+              <th className="table-header-cell">{t('رقم المعاملة')}</th>
+              <th className="table-header-cell">{t('العميل')}</th>
+              <th className="table-header-cell hidden lg:table-cell">{t('عدد الطلبات')}</th>
+              <th className="table-header-cell">{t('إجمالي المبالغ')}</th>
+              <th className="table-header-cell hidden xl:table-cell">{t('أحدث طلب')}</th>
+              <th className="table-header-cell">{t('إجراء')}</th>
             </tr>
           </thead>
           <tbody>
@@ -89,7 +90,7 @@ export function PaymentRequestTable({
                           type="button"
                           className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-white hover:text-navy-700"
                           aria-expanded={isOpen}
-                          aria-label={isOpen ? 'طي الطلبات' : 'عرض الطلبات'}
+                          aria-label={isOpen ? t('طي الطلبات') : t('عرض الطلبات')}
                           onClick={() => toggle(group.key)}
                         >
                           <ChevronLeft
@@ -114,7 +115,7 @@ export function PaymentRequestTable({
                       </td>
                       <td className="table-cell hidden lg:table-cell">
                         <span className="inline-flex items-center rounded-full bg-navy-50 px-2.5 py-0.5 text-sm font-medium text-navy-800">
-                          {group.requests.length} طلب
+                          {group.requests.length}  {t('طلب')}
                           {group.pendingCount > 0 && group.pendingCount !== group.requests.length
                             ? ` · ${group.pendingCount} معلق`
                             : null}
@@ -136,11 +137,11 @@ export function PaymentRequestTable({
                             >
                               {pending.length > 1
                                 ? `سداد الكل (${pending.length})`
-                                : 'علم كمسدد'}
+                                : t('علم كمسدد')}
                             </button>
                           </Can>
                         ) : (
-                          <span className="text-xs text-slate-400">لا طلبات معلقة</span>
+                          <span className="text-xs text-slate-400">{t('لا طلبات معلقة')}</span>
                         )}
                       </td>
                     </tr>
@@ -152,7 +153,7 @@ export function PaymentRequestTable({
                             <tr key={request.id} className="table-row bg-white">
                               <td className="table-cell" />
                               <td className="table-cell" colSpan={2}>
-                                <div className="pr-2">
+                                <div className="pe-2">
                                   <button
                                     type="button"
                                     className="font-medium text-navy-700 hover:underline"
@@ -161,9 +162,9 @@ export function PaymentRequestTable({
                                     {chargeTypeDisplay(request) ?? `طلب #${request.id}`}
                                   </button>
                                   <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500">
-                                    <span>نوع: {invoiceTypeDisplay(request) ?? '—'}</span>
-                                    <span>قسم: {sourceDepartmentDisplay(request) ?? '—'}</span>
-                                    <span>رفع: {uploadedByDisplay(request) ?? '—'}</span>
+                                    <span>{t('نوع:')} {invoiceTypeDisplay(request) ?? '—'}</span>
+                                    <span>{t('قسم:')} {sourceDepartmentDisplay(request) ?? '—'}</span>
+                                    <span>{t('رفع:')} {uploadedByDisplay(request) ?? '—'}</span>
                                     {blNumberDisplay(request) ? (
                                       <span className="font-mono" dir="ltr">
                                         B/L {blNumberDisplay(request)}
@@ -197,7 +198,8 @@ export function PaymentRequestTable({
                                         className="btn-secondary btn-sm"
                                         onClick={() => onMarkPaid(request)}
                                       >
-                                        سداد
+                                        
+                                        {t('سداد')}
                                       </button>
                                     </Can>
                                   ) : null}

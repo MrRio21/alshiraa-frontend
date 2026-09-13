@@ -7,6 +7,7 @@ import {
   TransportResourceCombobox,
   type TransportResourceOption,
 } from './TransportResourceCombobox'
+import { t } from '@/i18n/t'
 
 interface TransportVehicleSelectProps {
   value: number | null | undefined
@@ -45,7 +46,7 @@ export function TransportVehicleSelect({
   ownershipType,
   carrierId,
   excludeVehicleId,
-  placeholder = 'اختر المركبة',
+  placeholder = t('اختر المركبة'),
   activeOnly = true,
 }: TransportVehicleSelectProps) {
   const [search, setSearch] = useState('')
@@ -88,8 +89,8 @@ export function TransportVehicleSelect({
       isLoading={isLoading}
       disabled={disabled}
       placeholder={placeholder}
-      searchPlaceholder="بحث باللوحة أو الرمز..."
-      emptyLabel="لا توجد مركبات"
+      searchPlaceholder={t('بحث باللوحة أو الرمز...')}
+      emptyLabel={t('لا توجد مركبات')}
       selectedFallback={selectedFallback}
       errorMessage={error ? `تعذر تحميل المركبات — ${getErrorMessage(error)}` : undefined}
     />

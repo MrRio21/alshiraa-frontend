@@ -9,6 +9,8 @@ import {
 } from '@/features/transport/utils/transportPod.helpers'
 import type { TransportPod } from '@/features/transport/types/transportPod.type'
 import type { ShipmentActivityLog } from '../types/activity.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 /** Follow-up facing operational status — never expose backend enums. */
 export type FollowUpTransportStatus =
@@ -39,30 +41,30 @@ export function followUpUnitStatusLabel(
   const tone = getContainerOperationalTone(progressStatus, tripStatus)
   switch (tone) {
     case 'planned':
-      return FOLLOW_UP_TRANSPORT_STATUS_LABEL.planned
+      return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.planned)
     case 'heading':
-      return FOLLOW_UP_TRANSPORT_STATUS_LABEL.heading
+      return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.heading)
     case 'transit':
-      return FOLLOW_UP_TRANSPORT_STATUS_LABEL.in_transit
+      return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.in_transit)
     case 'delivered':
-      return FOLLOW_UP_TRANSPORT_STATUS_LABEL.delivered
+      return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.delivered)
     case 'completed':
-      return FOLLOW_UP_TRANSPORT_STATUS_LABEL.completed
+      return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.completed)
     case 'cancelled':
-      return FOLLOW_UP_TRANSPORT_STATUS_LABEL.cancelled
+      return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.cancelled)
     default:
-      return 'لم يتم التخطيط'
+      return t('لم يتم التخطيط')
   }
 }
 
 export function followUpPodLabel(state: PodBusinessState): string {
   switch (state) {
     case 'ready_to_print':
-      return 'جاهزة للطباعة'
+      return t('جاهزة للطباعة')
     case 'awaiting_proof':
-      return 'بانتظار إثبات التسليم'
+      return t('بانتظار إثبات التسليم')
     case 'confirmed':
-      return 'تم إثبات التسليم'
+      return t('تم إثبات التسليم')
     default:
       return '—'
   }
@@ -107,14 +109,14 @@ export function formatFollowUpRelativeTime(
   const then = new Date(value).getTime()
   if (Number.isNaN(then)) return '—'
   const diffSec = Math.max(0, Math.floor((nowMs - then) / 1000))
-  if (diffSec < 60) return 'الآن'
+  if (diffSec < 60) return t('الآن')
   const minutes = Math.floor(diffSec / 60)
-  if (minutes < 60) return `منذ ${minutes.toLocaleString('ar-SA')} دقيقة`
+  if (minutes < 60) return `منذ ${minutes.toLocaleString(getDateLocale())} دقيقة`
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `منذ ${hours.toLocaleString('ar-SA')} ساعة`
+  if (hours < 24) return `منذ ${hours.toLocaleString(getDateLocale())} ساعة`
   const days = Math.floor(hours / 24)
-  if (days < 30) return `منذ ${days.toLocaleString('ar-SA')} يوم`
-  return new Date(value).toLocaleString('ar-SA')
+  if (days < 30) return `منذ ${days.toLocaleString(getDateLocale())} يوم`
+  return new Date(value).toLocaleString(getDateLocale())
 }
 
 export function formatFollowUpCompactDateTime(value: string | null | undefined): string {
@@ -216,8 +218,8 @@ export function followUpTransportEventLabel(
     const toStatus =
       (typeof item.new_value === 'string' && item.new_value) ||
       (typeof item.metadata?.to_status === 'string' ? item.metadata.to_status : null)
-    if (toStatus && TRIP_STATUS_EVENT_LABEL[toStatus]) {
-      return TRIP_STATUS_EVENT_LABEL[toStatus]
+    if (toStatus && t(TRIP_STATUS_EVENT_LABEL[toStatus])) {
+      return t(TRIP_STATUS_EVENT_LABEL[toStatus])
     }
   }
 
@@ -230,8 +232,8 @@ export function followUpTransportEventLabel(
       : `تم تعيين المركبة للحاوية ${container}`
   }
 
-  if (FOLLOW_UP_TRANSPORT_EVENT_LABEL[type]) {
-    return FOLLOW_UP_TRANSPORT_EVENT_LABEL[type]
+  if (t(FOLLOW_UP_TRANSPORT_EVENT_LABEL[type])) {
+    return t(FOLLOW_UP_TRANSPORT_EVENT_LABEL[type])
   }
 
   return getEventTypeLabel(type)

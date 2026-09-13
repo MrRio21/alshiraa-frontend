@@ -25,6 +25,7 @@ import {
 } from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
 import type { FinanceAccount } from '../types/financeAccount.type'
+import { t } from '@/i18n/t'
 
 export function ClientAdvancesPage() {
   const [page, setPage] = useState(1)
@@ -41,8 +42,8 @@ export function ClientAdvancesPage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لعرض الدفعات المقدمة"
-        errorMessage="حدث خطأ في تحميل الدفعات المقدمة"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض الدفعات المقدمة')}
+        errorMessage={t('حدث خطأ في تحميل الدفعات المقدمة')}
         onRetry={() => refetch()}
       />
     )
@@ -56,50 +57,52 @@ export function ClientAdvancesPage() {
             <Wallet className="h-5 w-5 text-navy-700" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">الدفعات المقدمة</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('الدفعات المقدمة')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              عهدة العملاء — تُقيَّد على حساب صندوق أو بنك ترحيلي
+              
+              {t('عهدة العملاء — تُقيَّد على حساب صندوق أو بنك ترحيلي')}
             </p>
           </div>
         </div>
         <Can permission={FINANCE_PERMISSIONS.advancesStore}>
           <button type="button" className="btn-primary" onClick={() => setCreateOpen(true)}>
-            تسجيل دفعة مقدمة
+            
+            {t('تسجيل دفعة مقدمة')}
           </button>
         </Can>
       </div>
 
       <div className="card max-w-sm px-4 py-3">
-        <label className="mb-1 block text-xs text-slate-500">العميل</label>
+        <label className="mb-1 block text-xs text-slate-500">{t('العميل')}</label>
         <ClientSelect
           value={clientId}
           onChange={(id) => {
             setClientId(id)
             setPage(1)
           }}
-          emptyLabel="كل العملاء"
+          emptyLabel={t('كل العملاء')}
         />
       </div>
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead>
               <tr className="table-header">
-                <th className="table-cell">الرقم</th>
-                <th className="table-cell">العميل</th>
-                <th className="table-cell">المبلغ</th>
-                <th className="table-cell">غير المطبق</th>
-                <th className="table-cell">الحساب</th>
-                <th className="table-cell">التاريخ</th>
-                <th className="table-cell">المرجع</th>
+                <th className="table-cell">{t('الرقم')}</th>
+                <th className="table-cell">{t('العميل')}</th>
+                <th className="table-cell">{t('المبلغ')}</th>
+                <th className="table-cell">{t('غير المطبق')}</th>
+                <th className="table-cell">{t('الحساب')}</th>
+                <th className="table-cell">{t('التاريخ')}</th>
+                <th className="table-cell">{t('المرجع')}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <TableSkeleton rows={8} cols={7} />
               ) : advances.length === 0 ? (
-                <EmptyState title="لا توجد دفعات مقدمة" colSpan={7} />
+                <EmptyState title={t('لا توجد دفعات مقدمة')} colSpan={7} />
               ) : (
                 advances.map((advance) => (
                   <tr key={advance.id} className="table-row">
@@ -200,13 +203,13 @@ function CreateAdvanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>تسجيل دفعة مقدمة</DialogTitle>
+          <DialogTitle>{t('تسجيل دفعة مقدمة')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-1">
           <div>
-            <Label>العميل</Label>
+            <Label>{t('العميل')}</Label>
             <ClientSelect
               value={clientId}
               onChange={setClientId}
@@ -215,7 +218,7 @@ function CreateAdvanceDialog({
             />
           </div>
           <div>
-            <Label htmlFor="advance-amount">المبلغ</Label>
+            <Label htmlFor="advance-amount">{t('المبلغ')}</Label>
             <input
               id="advance-amount"
               type="number"
@@ -228,7 +231,7 @@ function CreateAdvanceDialog({
             />
           </div>
           <div>
-            <Label htmlFor="advance-header">الحساب الرئيسي</Label>
+            <Label htmlFor="advance-header">{t('الحساب الرئيسي')}</Label>
             <select
               id="advance-header"
               className="input mt-1 w-full"
@@ -241,7 +244,7 @@ function CreateAdvanceDialog({
               }}
             >
               <option value="">
-                {accountsLoading ? 'جاري التحميل...' : 'اختر الصندوق أو البنك'}
+                {accountsLoading ? t('جاري التحميل...') : t('اختر الصندوق أو البنك')}
               </option>
               {headers.map((header) => (
                 <option key={header.id} value={header.id}>
@@ -251,7 +254,7 @@ function CreateAdvanceDialog({
             </select>
           </div>
           <div>
-            <Label htmlFor="advance-account">الحساب الفرعي (ترحيل)</Label>
+            <Label htmlFor="advance-account">{t('الحساب الفرعي (ترحيل)')}</Label>
             <select
               id="advance-account"
               className="input mt-1 w-full"
@@ -264,10 +267,10 @@ function CreateAdvanceDialog({
             >
               <option value="">
                 {!selectedHeader
-                  ? 'اختر الحساب الرئيسي أولاً'
+                  ? t('اختر الحساب الرئيسي أولاً')
                   : children.length === 0
-                    ? 'لا توجد حسابات فرعية'
-                    : 'اختر حساب الترحيل'}
+                    ? t('لا توجد حسابات فرعية')
+                    : t('اختر حساب الترحيل')}
               </option>
               {children.map((child) => (
                 <option key={child.id} value={child.id}>
@@ -277,7 +280,7 @@ function CreateAdvanceDialog({
             </select>
           </div>
           <div>
-            <Label htmlFor="advance-date">تاريخ الاستلام</Label>
+            <Label htmlFor="advance-date">{t('تاريخ الاستلام')}</Label>
             <input
               id="advance-date"
               type="date"
@@ -287,7 +290,7 @@ function CreateAdvanceDialog({
             />
           </div>
           <div>
-            <Label htmlFor="advance-ref">المرجع</Label>
+            <Label htmlFor="advance-ref">{t('المرجع')}</Label>
             <input
               id="advance-ref"
               className="input mt-1 w-full"
@@ -296,7 +299,7 @@ function CreateAdvanceDialog({
             />
           </div>
           <div>
-            <Label htmlFor="advance-notes">ملاحظات</Label>
+            <Label htmlFor="advance-notes">{t('ملاحظات')}</Label>
             <textarea
               id="advance-notes"
               className="input mt-1 min-h-[72px] w-full"
@@ -307,7 +310,8 @@ function CreateAdvanceDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button
             type="button"
@@ -316,7 +320,8 @@ function CreateAdvanceDialog({
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            حفظ
+            
+            {t('حفظ')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, UserX, ShieldOff, Users } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import type { AdminDashboardData } from '../hooks/useAdminDashboard'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface AdminAlert {
   key: string
@@ -47,7 +49,7 @@ function AdminAlertCard({ alert }: { alert: AdminAlert }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <p className="font-medium text-slate-800 text-sm">{alert.title}</p>
-          <span className="text-lg font-bold text-slate-800 mono">{alert.count.toLocaleString('ar-SA')}</span>
+          <span className="text-lg font-bold text-slate-800 mono">{alert.count.toLocaleString(getDateLocale())}</span>
         </div>
         <p className="text-xs text-slate-600 mt-1 leading-relaxed">{alert.description}</p>
       </div>
@@ -76,8 +78,8 @@ export function AdminAlertsSection({ data }: AdminAlertsSectionProps) {
   ) {
     alerts.push({
       key: 'no-role',
-      title: 'موظفون بدون دور',
-      description: 'حسابات موظفين لا تحمل أي دور — راجع قائمة المستخدمين لتعيين الأدوار.',
+      title: t('موظفون بدون دور'),
+      description: t('حسابات موظفين لا تحمل أي دور — راجع قائمة المستخدمين لتعيين الأدوار.'),
       count: data.employeesWithoutRoles,
       icon: Users,
       href: '/users',
@@ -93,8 +95,8 @@ export function AdminAlertsSection({ data }: AdminAlertsSectionProps) {
   ) {
     alerts.push({
       key: 'inactive',
-      title: 'مستخدمون غير نشطين',
-      description: 'حسابات موظفين معطّلة حاليًا — قد تحتاج مراجعة أو إعادة تفعيل.',
+      title: t('مستخدمون غير نشطين'),
+      description: t('حسابات موظفين معطّلة حاليًا — قد تحتاج مراجعة أو إعادة تفعيل.'),
       count: data.inactiveEmployees,
       icon: UserX,
       href: '/users?status=inactive',
@@ -112,8 +114,8 @@ export function AdminAlertsSection({ data }: AdminAlertsSectionProps) {
   ) {
     alerts.push({
       key: 'empty-roles',
-      title: 'أدوار بدون مستخدمين',
-      description: 'أدوار لا يستخدمها أي موظف حاليًا — قد تكون زائدة أو لم تُعيَّن بعد.',
+      title: t('أدوار بدون مستخدمين'),
+      description: t('أدوار لا يستخدمها أي موظف حاليًا — قد تكون زائدة أو لم تُعيَّن بعد.'),
       count: data.rolesWithoutUsers,
       icon: ShieldOff,
       href: '/roles',
@@ -127,10 +129,10 @@ export function AdminAlertsSection({ data }: AdminAlertsSectionProps) {
   if (visibleAlerts.length === 0 && !data.isLoadingKpis) {
     return (
       <section className="card p-6">
-        <h2 className="text-base font-semibold text-slate-800 mb-3">تنبيهات إدارية</h2>
+        <h2 className="text-base font-semibold text-slate-800 mb-3">{t('تنبيهات إدارية')}</h2>
         <div className="flex items-start gap-3 text-slate-500">
           <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-          <p className="text-sm">لا توجد تنبيهات إدارية حالياً بناءً على البيانات المتاحة.</p>
+          <p className="text-sm">{t('لا توجد تنبيهات إدارية حالياً بناءً على البيانات المتاحة.')}</p>
         </div>
       </section>
     )
@@ -138,7 +140,7 @@ export function AdminAlertsSection({ data }: AdminAlertsSectionProps) {
 
   return (
     <section className="space-y-3">
-      <h2 className="text-base font-semibold text-slate-800">تنبيهات إدارية</h2>
+      <h2 className="text-base font-semibold text-slate-800">{t('تنبيهات إدارية')}</h2>
       <div className="space-y-3">
         {visibleAlerts.map((alert) =>
           alert.permission ? (

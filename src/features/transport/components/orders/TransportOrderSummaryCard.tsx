@@ -18,12 +18,13 @@ import { CARGO_FORM_LABELS } from '@/features/shipments/utils/shipmentLabels'
 import type { CargoForm, Shipment } from '@/features/shipments/types/shipment.type'
 import { TransportOrderCustomerPriceAction } from './EditTransportOrderCustomerPriceDialog'
 import type { TransportOrder, TransportOrderPlanningPoint } from '../../types/transportOrder.type'
+import { t } from '@/i18n/t'
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex min-h-[32px] items-baseline justify-between gap-3 border-b border-slate-100/90 py-1.5 text-sm last:border-0">
       <span className="shrink-0 text-slate-500">{label}</span>
-      <span className="min-w-0 break-words text-left font-medium text-slate-800">{value}</span>
+      <span className="min-w-0 break-words text-end font-medium text-slate-800">{value}</span>
     </div>
   )
 }
@@ -78,7 +79,8 @@ function MapsLink({ url }: { url?: string | null }) {
       className="inline-flex items-center gap-1 text-navy-700 hover:underline"
     >
       <MapPin className="h-3.5 w-3.5" />
-      فتح الخريطة
+      
+      {t('فتح الخريطة')}
       <ExternalLink className="h-3 w-3 opacity-60" />
     </a>
   )
@@ -87,10 +89,10 @@ function MapsLink({ url }: { url?: string | null }) {
 function cargoFormLabel(order: TransportOrder, shipment?: Shipment | null): string {
   const category = order.cargo_category as CargoCategory | undefined
   if (category && category in CARGO_CATEGORY_LABELS) {
-    return CARGO_CATEGORY_LABELS[category]
+    return t(CARGO_CATEGORY_LABELS[category])
   }
   const form = (shipment?.cargo_form ?? order.shipment?.cargo_form) as CargoForm | undefined
-  if (form && form in CARGO_FORM_LABELS) return CARGO_FORM_LABELS[form]
+  if (form && form in CARGO_FORM_LABELS) return t(CARGO_FORM_LABELS[form])
   return order.shipment?.cargo_form || order.cargo_category || '—'
 }
 
@@ -127,22 +129,22 @@ export function TransportOrderSummaryCard({ order, shipment }: TransportOrderSum
         Mobile stack order matches acceptance: Shipment → Order → Pickup → Commercial
       */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <SectionCard title="ملخص الشحنة">
+        <SectionCard title={t('ملخص الشحنة')}>
           <DetailRow
-            label="رقم المعاملة"
+            label={t('رقم المعاملة')}
             value={
               <span dir="ltr" className="font-mono">
                 {transactionNumber ?? '—'}
               </span>
             }
           />
-          <DetailRow label="العميل" value={order.client?.name_ar ?? order.client?.name ?? '—'} />
+          <DetailRow label={t('العميل')} value={order.client?.name_ar ?? order.client?.name ?? '—'} />
           <DetailRow
-            label="العميل الفرعي"
+            label={t('العميل الفرعي')}
             value={order.sub_client?.name_ar ?? order.sub_client?.name ?? '—'}
           />
           <DetailRow
-            label="البوليصة"
+            label={t('البوليصة')}
             value={
               blNumber ? (
                 <span dir="ltr" className="font-mono">
@@ -154,7 +156,7 @@ export function TransportOrderSummaryCard({ order, shipment }: TransportOrderSum
             }
           />
           <DetailRow
-            label="البيان"
+            label={t('البيان')}
             value={
               bayanNumber ? (
                 <span dir="ltr" className="font-mono">
@@ -165,56 +167,56 @@ export function TransportOrderSummaryCard({ order, shipment }: TransportOrderSum
               )
             }
           />
-          <DetailRow label="شكل البضاعة" value={cargoFormLabel(order, shipment)} />
+          <DetailRow label={t('شكل البضاعة')} value={cargoFormLabel(order, shipment)} />
         </SectionCard>
 
-        <SectionCard title="معلومات الأمر">
+        <SectionCard title={t('معلومات الأمر')}>
           <DetailRow
-            label="رقم الأمر"
+            label={t('رقم الأمر')}
             value={
               <span dir="ltr" className="font-mono">
                 {order.order_number}
               </span>
             }
           />
-          <DetailRow label="الحالة" value={statusLabel} />
+          <DetailRow label={t('الحالة')} value={statusLabel} />
           <DetailRow
-            label="مصدر الإنشاء"
+            label={t('مصدر الإنشاء')}
             value={getTransportOrderSourceLabel(order.creation_source)}
           />
-          <DetailRow label="تاريخ الإنشاء" value={formatTransportDateTime(order.created_at)} />
-          <DetailRow label="آخر تحديث" value={formatTransportDateTime(order.updated_at)} />
-          <DetailRow label="نوع التنفيذ" value={executionLabel} />
+          <DetailRow label={t('تاريخ الإنشاء')} value={formatTransportDateTime(order.created_at)} />
+          <DetailRow label={t('آخر تحديث')} value={formatTransportDateTime(order.updated_at)} />
+          <DetailRow label={t('نوع التنفيذ')} value={executionLabel} />
           {order.cancellation_reason ? (
-            <DetailRow label="سبب الإلغاء" value={order.cancellation_reason} />
+            <DetailRow label={t('سبب الإلغاء')} value={order.cancellation_reason} />
           ) : null}
         </SectionCard>
 
-        <SectionCard title="الاستلام والتسليم">
+        <SectionCard title={t('الاستلام والتسليم')}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-navy-700">الاستلام</p>
-              <DetailRow label="المدينة" value={cityFromPoint(pickup, order.pickup_city)} />
-              <DetailRow label="الموقع" value={locationFromPoint(pickup) ?? '—'} />
-              <DetailRow label="الخريطة" value={<MapsLink url={pickupUrl} />} />
+              <p className="mb-1.5 text-xs font-semibold text-navy-700">{t('الاستلام')}</p>
+              <DetailRow label={t('المدينة')} value={cityFromPoint(pickup, order.pickup_city)} />
+              <DetailRow label={t('الموقع')} value={locationFromPoint(pickup) ?? '—'} />
+              <DetailRow label={t('الخريطة')} value={<MapsLink url={pickupUrl} />} />
             </div>
-            <div className="border-t border-slate-100 pt-3 sm:border-r sm:border-t-0 sm:pr-4 sm:pt-0">
-              <p className="mb-1.5 text-xs font-semibold text-navy-700">التسليم</p>
-              <DetailRow label="المدينة" value={cityFromPoint(delivery, order.delivery_city)} />
-              <DetailRow label="الموقع" value={locationFromPoint(delivery) ?? '—'} />
-              <DetailRow label="الخريطة" value={<MapsLink url={deliveryUrl} />} />
-              <DetailRow label="اسم المستلم" value={receiverName || '—'} />
+            <div className="border-t border-slate-100 pt-3 sm:border-r sm:border-t-0 sm:pe-4 sm:pt-0">
+              <p className="mb-1.5 text-xs font-semibold text-navy-700">{t('التسليم')}</p>
+              <DetailRow label={t('المدينة')} value={cityFromPoint(delivery, order.delivery_city)} />
+              <DetailRow label={t('الموقع')} value={locationFromPoint(delivery) ?? '—'} />
+              <DetailRow label={t('الخريطة')} value={<MapsLink url={deliveryUrl} />} />
+              <DetailRow label={t('اسم المستلم')} value={receiverName || '—'} />
               <DetailRow
-                label="هاتف المستلم"
+                label={t('هاتف المستلم')}
                 value={receiverPhone ? <span dir="ltr">{receiverPhone}</span> : '—'}
               />
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard title="التجاري">
+        <SectionCard title={t('التجاري')}>
           <DetailRow
-            label="سعر العميل"
+            label={t('سعر العميل')}
             value={
               <span className="inline-flex flex-wrap items-center justify-end gap-2">
                 <span>{formatTransportMoney(order.customer_price, order.currency_code)}</span>
@@ -223,26 +225,26 @@ export function TransportOrderSummaryCard({ order, shipment }: TransportOrderSum
             }
           />
           <DetailRow
-            label="حد العقد الأدنى"
+            label={t('حد العقد الأدنى')}
             value={
               order.contract_minimum_price != null && order.contract_minimum_price !== ''
                 ? formatTransportMoney(order.contract_minimum_price, order.currency_code)
                 : '—'
             }
           />
-          <DetailRow label="نوع التنفيذ" value={executionLabel} />
+          <DetailRow label={t('نوع التنفيذ')} value={executionLabel} />
         </SectionCard>
       </div>
 
-      <SectionCard title="الحاويات في الأمر">
+      <SectionCard title={t('الحاويات في الأمر')}>
         {containers.length === 0 ? (
-          <p className="py-2 text-sm text-slate-500">لا توجد حاويات مربوطة بهذا الأمر</p>
+          <p className="py-2 text-sm text-slate-500">{t('لا توجد حاويات مربوطة بهذا الأمر')}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" dir="rtl">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="text-xs text-slate-400">
-                  <th className="pb-2 text-right font-medium">رقم الحاوية</th>
+                  <th className="pb-2 text-start font-medium">{t('رقم الحاوية')}</th>
                 </tr>
               </thead>
               <tbody>

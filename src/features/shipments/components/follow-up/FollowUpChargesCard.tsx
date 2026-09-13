@@ -43,6 +43,7 @@ import {
   isCompanyPaymentResponsibility,
   normalizePaymentResponsibility,
 } from '../../utils/paymentResponsibility'
+import { t } from '@/i18n/t'
 
 interface FollowUpChargesCardProps {
   shipment: Shipment
@@ -119,7 +120,7 @@ export function FollowUpChargesCard({
     const chargeTypeId = resolveChargeTypeId(chargeTypes, code)
     if (!chargeTypeId) {
       if (!chargeTypesFetched) return
-      setActionError('نوع الرسم غير موجود في البيانات الأساسية')
+      setActionError(t('نوع الرسم غير موجود في البيانات الأساسية'))
       return
     }
     setBusyCode(code)
@@ -130,7 +131,7 @@ export function FollowUpChargesCard({
       },
       onError: (error) => {
         setBusyCode(null)
-        setActionError(followUpMutationError(error, 'فشل تسجيل الرسم'))
+        setActionError(followUpMutationError(error, t('فشل تسجيل الرسم')))
       },
     })
   }
@@ -139,7 +140,7 @@ export function FollowUpChargesCard({
     if (!file) return
     const existing = findChargeByCode(charges, code)
     if (client && !existing) {
-      setActionError('سجّل الرسم أولاً، ثم يمكن إرفاق الفاتورة اختياريًا')
+      setActionError(t('سجّل الرسم أولاً، ثم يمكن إرفاق الفاتورة اختياريًا'))
       return
     }
     ensureCharge(code, (charge) => {
@@ -148,7 +149,7 @@ export function FollowUpChargesCard({
         { chargeId: charge.id, file },
         {
           onSettled: () => setBusyCode(null),
-          onError: (error) => setActionError(followUpMutationError(error, 'فشل إرفاق الفاتورة')),
+          onError: (error) => setActionError(followUpMutationError(error, t('فشل إرفاق الفاتورة'))),
         }
       )
     })
@@ -157,13 +158,14 @@ export function FollowUpChargesCard({
   return (
     <section className="card space-y-3 p-4">
       <div>
-        <h2 className="font-semibold text-slate-800">الرسوم المطلوبة</h2>
+        <h2 className="font-semibold text-slate-800">{t('الرسوم المطلوبة')}</h2>
         {company && (
-          <p className="mt-1 text-sm text-slate-600">سداد الشركة: فاتورة ثم طلب للحسابات ثم السداد</p>
+          <p className="mt-1 text-sm text-slate-600">{t('سداد الشركة: فاتورة ثم طلب للحسابات ثم السداد')}</p>
         )}
         {client && (
           <p className="mt-1 text-sm text-slate-600">
-            سداد العميل: أضف الرسم فقط. إرفاق الفاتورة وتعليم السداد اختياريان ولا يمنعان النقل
+            
+            {t('سداد العميل: أضف الرسم فقط. إرفاق الفاتورة وتعليم السداد اختياريان ولا يمنعان النقل')}
           </p>
         )}
       </div>
@@ -182,11 +184,11 @@ export function FollowUpChargesCard({
             const invoiceReady = chargeHasInvoice(charge) || invoiceFromRepresentative
             const label = chargeTypeLabel(code, charge?.charge_type?.name_ar)
             const whoPays =
-              (charge ? PAYMENT_RESPONSIBILITY_LABELS[charge.payment_responsibility] : null) ??
+              (charge ? t(PAYMENT_RESPONSIBILITY_LABELS[charge.payment_responsibility]) : null) ??
               shipment.payment_responsibility_label ??
-              (client ? 'العميل' : company ? 'الشركة' : '—')
+              (client ? t('العميل') : company ? t('الشركة') : '—')
             const statusLabel = !charge
-              ? 'غير مسجّل'
+              ? t('غير مسجّل')
               : chargePaymentStatusLabel(charge.payment_status)
             const busy = busyCode === code
 
@@ -195,16 +197,16 @@ export function FollowUpChargesCard({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-medium text-slate-800">{label}</p>
-                    <p className="text-xs text-slate-500">المسؤول عن السداد: {whoPays}</p>
+                    <p className="text-xs text-slate-500">{t('المسؤول عن السداد:')} {whoPays}</p>
                     {(charge || invoiceFromRepresentative) && (
                       <p className="mt-1 text-xs text-slate-500">
                         {code === DELIVERY_ORDER_FEE_CODE && invoiceReady
-                          ? 'فاتورة مرفقة من أذونات التسليم — غيّر حالة السداد من هنا'
+                          ? t('فاتورة مرفقة من أذونات التسليم — غيّر حالة السداد من هنا')
                           : invoiceReady
-                            ? 'تم إرفاق الفاتورة'
+                            ? t('تم إرفاق الفاتورة')
                             : client
-                              ? 'فاتورة اختيارية — لم تُرفق'
-                              : 'لا توجد فاتورة'}
+                              ? t('فاتورة اختيارية — لم تُرفق')
+                              : t('لا توجد فاتورة')}
                       </p>
                     )}
                   </div>
@@ -241,7 +243,8 @@ export function FollowUpChargesCard({
                       ) : (
                         <Plus className="h-4 w-4" />
                       )}
-                      إضافة الرسم
+                      
+                      {t('إضافة الرسم')}
                     </Button>
                   )}
                   {canWrite && hasManageAttachment && (company || charge) && (
@@ -257,7 +260,8 @@ export function FollowUpChargesCard({
                       ) : (
                         <Paperclip className="h-4 w-4" />
                       )}
-                      إرفاق فاتورة
+                      
+                      {t('إرفاق فاتورة')}
                     </Button>
                   )}
                   {invoiceReady && (charge || representativeDoInvoice) && (
@@ -274,7 +278,7 @@ export function FollowUpChargesCard({
                               window.open(url, '_blank', 'noopener')
                             })
                             .catch((error) =>
-                              setActionError(followUpMutationError(error, 'تعذر عرض الفاتورة'))
+                              setActionError(followUpMutationError(error, t('تعذر عرض الفاتورة')))
                             )
                           return
                         }
@@ -283,7 +287,8 @@ export function FollowUpChargesCard({
                         }
                       }}
                     >
-                      عرض الفاتورة
+                      
+                      {t('عرض الفاتورة')}
                     </Button>
                   )}
                   {canWrite &&
@@ -303,16 +308,17 @@ export function FollowUpChargesCard({
                             { shipment_charge_id: charge.id },
                             {
                               onError: (error) =>
-                                setActionError(followUpMutationError(error, 'فشل إرسال طلب السداد')),
+                                setActionError(followUpMutationError(error, t('فشل إرسال طلب السداد'))),
                             }
                           )
                         }
                       >
-                        إرسال طلب سداد للحسابات
+                        
+                        {t('إرسال طلب سداد للحسابات')}
                       </Button>
                     )}
                   {company && openRequest && !paid && (
-                    <span className="self-center text-xs text-amber-800">بانتظار الحسابات</span>
+                    <span className="self-center text-xs text-amber-800">{t('بانتظار الحسابات')}</span>
                   )}
                   {canWrite &&
                     canUpdateCharge &&
@@ -337,7 +343,7 @@ export function FollowUpChargesCard({
                                 onSettled: () => setBusyCode(null),
                                 onError: (error) =>
                                   setActionError(
-                                    followUpMutationError(error, 'فشل تحديث حالة سداد إذن التسليم')
+                                    followUpMutationError(error, t('فشل تحديث حالة سداد إذن التسليم'))
                                   ),
                               }
                             )
@@ -352,7 +358,7 @@ export function FollowUpChargesCard({
                         {(updatingCharge || creatingCharge) && busyCode === code ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : null}
-                        {paid ? 'تعليم كغير مسدد' : 'تعليم كمسدد'}
+                        {paid ? t('تعليم كغير مسدد') : t('تعليم كمسدد')}
                       </Button>
                     )}
                   {canWrite && client && charge && !paid && !cancelled && canUpdateCharge && code !== DELIVERY_ORDER_FEE_CODE && (
@@ -367,7 +373,7 @@ export function FollowUpChargesCard({
                           {
                             onSettled: () => setBusyCode(null),
                             onError: (error) =>
-                              setActionError(followUpMutationError(error, 'فشل تأكيد سداد العميل')),
+                              setActionError(followUpMutationError(error, t('فشل تأكيد سداد العميل'))),
                           }
                         )
                       }}
@@ -375,7 +381,8 @@ export function FollowUpChargesCard({
                       {updatingCharge && busyCode === code ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : null}
-                      تعليم كمسدد
+                      
+                      {t('تعليم كمسدد')}
                     </Button>
                   )}
                 </div>

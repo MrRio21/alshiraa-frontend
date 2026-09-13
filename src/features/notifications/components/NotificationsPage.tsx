@@ -18,10 +18,12 @@ import {
 } from '../hooks/useNotifications'
 import { pathForNotification } from '../utils/notificationNavigation'
 import type { AppNotification } from '../types/notification.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 function titleOf(notification: AppNotification): string {
-  if (EVENT_TYPE_LABELS[notification.event_type]) {
-    return EVENT_TYPE_LABELS[notification.event_type]
+  if (t(EVENT_TYPE_LABELS[notification.event_type])) {
+    return t(EVENT_TYPE_LABELS[notification.event_type])
   }
   const title = notification.title_ar?.trim()
   if (title && title !== notification.event_type) return title
@@ -60,14 +62,14 @@ export function NotificationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 animate-slide-up" dir="rtl">
+    <div className="mx-auto max-w-3xl space-y-5 animate-slide-up">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="mb-1 flex items-center gap-2">
             <Bell className="h-5 w-5 text-navy-700" />
-            <h1 className="text-xl font-bold text-slate-800">الإشعارات</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('الإشعارات')}</h1>
           </div>
-          <p className="text-sm text-slate-500">{total.toLocaleString('ar-SA')} إشعار</p>
+          <p className="text-sm text-slate-500">{total.toLocaleString(getDateLocale())}  {t('إشعار')}</p>
         </div>
         <Button
           type="button"
@@ -76,7 +78,8 @@ export function NotificationsPage() {
           onClick={() => markAllRead()}
         >
           {markingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}
-          تعليم الكل كمقروء
+          
+          {t('تعليم الكل كمقروء')}
         </Button>
       </div>
 
@@ -85,7 +88,7 @@ export function NotificationsPage() {
           <Loader2 className="h-8 w-8 animate-spin text-navy-700" />
         </div>
       ) : items.length === 0 ? (
-        <div className="card py-16 text-center text-sm text-slate-500">لا توجد إشعارات</div>
+        <div className="card py-16 text-center text-sm text-slate-500">{t('لا توجد إشعارات')}</div>
       ) : (
         <ul className="card divide-y divide-slate-100 overflow-hidden">
           {items.map((item) => {
@@ -95,7 +98,7 @@ export function NotificationsPage() {
               <li key={item.id} className={unread ? 'bg-sky-50/70' : 'bg-white'}>
                 <button
                   type="button"
-                  className="w-full px-4 py-3 text-right hover:bg-slate-50"
+                  className="w-full px-4 py-3 text-start hover:bg-slate-50"
                   onClick={() => openItem(item)}
                 >
                   <p className="text-sm font-medium text-slate-800">{titleOf(item)}</p>
@@ -104,7 +107,7 @@ export function NotificationsPage() {
                     <p className="mt-0.5 font-mono text-xs text-slate-500">{item.transaction_number}</p>
                   )}
                   <p className="mt-1 text-[11px] text-slate-400">
-                    {unread ? 'غير مقروء' : 'مقروء'}
+                    {unread ? t('غير مقروء') : t('مقروء')}
                     {' · '}
                     {formatShipmentDateTime(item.created_at)}
                   </p>

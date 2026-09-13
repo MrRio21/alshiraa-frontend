@@ -12,6 +12,7 @@ import { hideCols } from '@/components/shared/listTableVisibility'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { CONTRACT_STATUS_LABELS } from '../utils/contractLabels'
 import type { ContractStatus } from '../types/contract.type'
+import { t } from '@/i18n/t'
 
 export function ContractsListPage() {
   const navigate = useNavigate()
@@ -38,7 +39,7 @@ export function ContractsListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل العقود</p>
+        <p>{t('حدث خطأ في تحميل العقود')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -48,14 +49,15 @@ export function ContractsListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-slate-800">عقود العملاء</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة العقود — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('عقود العملاء')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة العقود —')} {total}  {t('سجل')}</p>
         </div>
         <Can permission="contracts.store">
           <Link to="/contracts/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              عقد جديد
+              
+              {t('عقد جديد')}
             </button>
           </Link>
         </Can>
@@ -63,10 +65,10 @@ export function ContractsListPage() {
 
       <div className="card px-4 py-3">
         <div className="list-filter-search max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث برقم العقد أو اسم العميل..."
+            className="input pe-9"
+            placeholder={t('البحث برقم العقد أو اسم العميل...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -78,16 +80,16 @@ export function ContractsListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl' })}`}>
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">رقم العقد</th>
-                <th className="table-header-cell">العميل</th>
-                <th className="table-header-cell">البداية</th>
-                <th className="table-header-cell">النهاية</th>
-                <th className="table-header-cell">شروط الدفع (يوم)</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-32">الإجراءات</th>
+                <th className="table-header-cell">{t('رقم العقد')}</th>
+                <th className="table-header-cell">{t('العميل')}</th>
+                <th className="table-header-cell">{t('البداية')}</th>
+                <th className="table-header-cell">{t('النهاية')}</th>
+                <th className="table-header-cell">{t('شروط الدفع (يوم)')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-32">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -95,8 +97,8 @@ export function ContractsListPage() {
                 <TableSkeleton rows={8} cols={7} />
               ) : contracts.length === 0 ? (
                 <EmptyState
-                  title="لا توجد عقود"
-                  description="أضف عقداً جديداً للبدء"
+                  title={t('لا توجد عقود')}
+                  description={t('أضف عقداً جديداً للبدء')}
                   icon={FileText}
                 />
               ) : (
@@ -111,7 +113,7 @@ export function ContractsListPage() {
                     <td className="table-cell text-sm">{contract.payment_terms_days}</td>
                     <td className="table-cell">
                       <span className="badge badge-secondary">
-                        {CONTRACT_STATUS_LABELS[contract.status as ContractStatus] ??
+                        {t(CONTRACT_STATUS_LABELS[contract.status as ContractStatus]) ??
                           contract.status}
                       </span>
                     </td>
@@ -121,7 +123,7 @@ export function ContractsListPage() {
                           <button
                             type="button"
                             className="btn-ghost btn-sm"
-                            title="عرض"
+                            title={t('عرض')}
                             onClick={() => navigate(`/contracts/${contract.id}`)}
                           >
                             <Eye className="w-4 h-4" />
@@ -131,7 +133,7 @@ export function ContractsListPage() {
                           <button
                             type="button"
                             className="btn-ghost btn-sm"
-                            title="تعديل"
+                            title={t('تعديل')}
                             onClick={() => navigate(`/contracts/${contract.id}/edit`)}
                           >
                             <Pencil className="w-4 h-4" />
@@ -141,7 +143,7 @@ export function ContractsListPage() {
                           <button
                             type="button"
                             className="btn-ghost btn-sm text-red-600"
-                            title="حذف"
+                            title={t('حذف')}
                             onClick={() =>
                               handleDelete(contract.id, contract.contract_number)
                             }

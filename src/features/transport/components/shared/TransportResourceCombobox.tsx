@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Loader2, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
 
 export interface TransportResourceOption {
   value: number
@@ -31,7 +32,8 @@ function selectedText(option: TransportResourceOption): string {
 function AvailabilityBadge() {
   return (
     <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0 text-[11px] font-medium leading-5 text-emerald-700">
-      متاح
+      
+      {t('متاح')}
     </span>
   )
 }
@@ -84,9 +86,9 @@ export function TransportResourceCombobox({
   isLoading = false,
   errorMessage,
   disabled = false,
-  placeholder = 'اختر...',
-  emptyLabel = 'لا توجد نتائج',
-  searchPlaceholder = 'بحث...',
+  placeholder = t('اختر...'),
+  emptyLabel = t('لا توجد نتائج'),
+  searchPlaceholder = t('بحث...'),
   selectedFallback,
 }: TransportResourceComboboxProps) {
   const listId = useId()
@@ -210,10 +212,10 @@ export function TransportResourceCombobox({
       {open && (
         <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
           <div className="relative border-b border-slate-100 p-2">
-            <Search className="pointer-events-none absolute right-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute end-4 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input
               ref={searchRef}
-              className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pr-8 pl-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-700/15"
+              className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pe-8 ps-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-navy-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-700/15"
               placeholder={searchPlaceholder}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -235,7 +237,7 @@ export function TransportResourceCombobox({
           <ul id={listId} role="listbox" className="max-h-64 overflow-y-auto py-1">
             {mergedOptions.length === 0 ? (
               <li className="px-3 py-6 text-center text-sm text-slate-500">
-                {isLoading ? 'جارٍ التحميل...' : emptyLabel}
+                {isLoading ? t('جارٍ التحميل...') : emptyLabel}
               </li>
             ) : (
               mergedOptions.map((option, index) => (

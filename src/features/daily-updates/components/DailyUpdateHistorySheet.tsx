@@ -14,6 +14,8 @@ import {
   resolveLookupName,
 } from '../utils/dailyUpdateConstants'
 import type { DailyUpdateDashboardItem } from '../types/dailyUpdate.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface DailyUpdateHistorySheetProps {
   open: boolean
@@ -35,7 +37,7 @@ export function DailyUpdateHistorySheet({
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent side="left" className="w-full max-w-lg overflow-y-auto p-0">
         <SheetHeader className="border-b border-slate-100 px-6 py-4">
-          <SheetTitle>سجل تحديثات الشحنة</SheetTitle>
+          <SheetTitle>{t('سجل تحديثات الشحنة')}</SheetTitle>
           {row && (
             <p className="text-sm text-slate-500">
               {row.transaction_number ?? row.bayan_number ?? `شحنة #${row.shipment_id}`}
@@ -46,18 +48,20 @@ export function DailyUpdateHistorySheet({
         <div className="space-y-4 p-6">
           {isLoading && (
             <div className="flex items-center justify-center py-12 text-slate-500">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              جاري تحميل السجل...
+              <Loader2 className="me-2 h-5 w-5 animate-spin" />
+              
+              {t('جاري تحميل السجل...')}
             </div>
           )}
 
           {isError && (
-            <p className="text-center text-sm text-red-500">تعذّر تحميل سجل التحديثات</p>
+            <p className="text-center text-sm text-red-500">{t('تعذّر تحميل سجل التحديثات')}</p>
           )}
 
           {!isLoading && !isError && history?.length === 0 && (
             <p className="text-center text-sm text-slate-500">
-              لا توجد تحديثات مسجّلة لهذه الشحنة
+              
+              {t('لا توجد تحديثات مسجّلة لهذه الشحنة')}
             </p>
           )}
 
@@ -84,15 +88,15 @@ export function DailyUpdateHistorySheet({
 
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   <div>
-                    <dt className="text-xs text-slate-500">حالة الباخرة</dt>
+                    <dt className="text-xs text-slate-500">{t('حالة الباخرة')}</dt>
                     <dd>{resolveLookupName(entry.vessel_status)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500">حالة التخليص</dt>
+                    <dt className="text-xs text-slate-500">{t('حالة التخليص')}</dt>
                     <dd>{resolveLookupName(entry.clearance_status)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500">الرسوم الجمركية</dt>
+                    <dt className="text-xs text-slate-500">{t('الرسوم الجمركية')}</dt>
                     <dd>
                       {customsCfg ? (
                         <ColoredBadge {...customsCfg} />
@@ -102,7 +106,7 @@ export function DailyUpdateHistorySheet({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500">إذن التسليم</dt>
+                    <dt className="text-xs text-slate-500">{t('إذن التسليم')}</dt>
                     <dd>
                       {deliveryCfg ? (
                         <ColoredBadge {...deliveryCfg} />
@@ -112,29 +116,29 @@ export function DailyUpdateHistorySheet({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500">رسوم أرضيات</dt>
-                    <dd>{entry.has_ground_rent ? 'يوجد' : '—'}</dd>
+                    <dt className="text-xs text-slate-500">{t('رسوم أرضيات')}</dt>
+                    <dd>{entry.has_ground_rent ? t('يوجد') : '—'}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-500">قيمة الأرضيات</dt>
+                    <dt className="text-xs text-slate-500">{t('قيمة الأرضيات')}</dt>
                     <dd>
                       {entry.ground_rent_amount != null
-                        ? entry.ground_rent_amount.toLocaleString('ar-SA')
+                        ? entry.ground_rent_amount.toLocaleString(getDateLocale())
                         : '—'}
                     </dd>
                   </div>
                   {entry.created_by_user && (
                     <div className="col-span-2">
-                      <dt className="text-xs text-slate-500">منشئ التحديث</dt>
+                      <dt className="text-xs text-slate-500">{t('منشئ التحديث')}</dt>
                       <dd>{entry.created_by_user.name}</dd>
                     </div>
                   )}
                   <div className="col-span-2">
-                    <dt className="text-xs text-slate-500">ملاحظات</dt>
+                    <dt className="text-xs text-slate-500">{t('ملاحظات')}</dt>
                     <dd className="text-slate-700">{entry.notes ?? '—'}</dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="text-xs text-slate-500">تاريخ الإنشاء</dt>
+                    <dt className="text-xs text-slate-500">{t('تاريخ الإنشاء')}</dt>
                     <dd>{formatDailyUpdateDate(entry.created_at?.slice(0, 10))}</dd>
                   </div>
                 </dl>

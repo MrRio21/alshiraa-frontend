@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
 import type { RepresentativeStepState } from '../../utils/representativeQueue'
+import { t } from '@/i18n/t'
 
 interface RepresentativeStepHeaderProps {
   step: number
@@ -42,7 +43,7 @@ export function RepresentativeStepHeader({
         </span>
         <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATE_BADGE[state]}`}>
-          {STATE_LABEL[state]}
+          {t(STATE_LABEL[state])}
         </span>
       </div>
       {description && <p className="text-xs text-slate-500">{description}</p>}
@@ -71,8 +72,8 @@ export function RepresentativeWorkflowProgress({ steps }: RepresentativeWorkflow
             {item.state === 'done' ? <Check className="h-3.5 w-3.5" /> : item.step}
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">الخطوة {item.step}</p>
-            <p className="break-words text-sm font-medium text-slate-800">{item.label}</p>
+            <p className="text-[11px] text-slate-500">{t('الخطوة')} {item.step}</p>
+            <p className="break-words text-sm font-medium text-slate-800">{t(item.label)}</p>
           </div>
           {index < steps.length - 1 && (
             <span className="hidden h-px flex-1 bg-slate-200 sm:block" aria-hidden />

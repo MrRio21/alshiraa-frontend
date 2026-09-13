@@ -7,6 +7,7 @@ import { useAccountsChart } from '../hooks/useAccountsChart'
 import type { FinanceAccount, PostingAccountKind } from '../types/financeAccount.type'
 import { CreatePostingAccountDialog } from './CreatePostingAccountDialog'
 import { FinanceQueryError } from './FinanceQueryError'
+import { t } from '@/i18n/t'
 
 const TYPE_LABELS: Record<string, string> = {
   asset: 'أصول',
@@ -40,7 +41,7 @@ function AccountTreeNode({
   const children = account.children ?? []
   const hasChildren = children.length > 0
   const isExpanded = expandedIds.has(account.id)
-  const typeLabel = TYPE_LABELS[account.type ?? ''] ?? account.type ?? null
+  const typeLabel = t(TYPE_LABELS[account.type ?? '']) ?? account.type ?? null
   const isSub = depth > 0
   const isParentRow = Boolean(account.is_header) || hasChildren
 
@@ -58,7 +59,7 @@ function AccountTreeNode({
             type="button"
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-white hover:text-navy-800"
             aria-expanded={isExpanded}
-            aria-label={isExpanded ? 'طي' : 'توسيع'}
+            aria-label={isExpanded ? t('طي') : t('توسيع')}
             onClick={() => onToggle(account.id)}
           >
             <ChevronLeft
@@ -94,11 +95,13 @@ function AccountTreeNode({
             </span>
             {account.is_header ? (
               <span className="rounded bg-slate-300/80 px-1.5 py-0.5 text-[11px] text-slate-800">
-                رئيسي
+                
+                {t('رئيسي')}
               </span>
             ) : isSub ? (
               <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] text-slate-600">
-                فرعي
+                
+                {t('فرعي')}
               </span>
             ) : null}
             {typeLabel ? (
@@ -115,7 +118,7 @@ function AccountTreeNode({
               : 'bg-emerald-50 text-emerald-700'
           )}
         >
-          {account.is_active === false ? 'غير نشط' : 'نشط'}
+          {account.is_active === false ? t('غير نشط') : t('نشط')}
         </span>
       </div>
 
@@ -168,8 +171,8 @@ export function AccountsChartPage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لعرض دليل الحسابات"
-        errorMessage="حدث خطأ في تحميل دليل الحسابات"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض دليل الحسابات')}
+        errorMessage={t('حدث خطأ في تحميل دليل الحسابات')}
         onRetry={() => refetch()}
       />
     )
@@ -183,9 +186,10 @@ export function AccountsChartPage() {
             <Landmark className="h-5 w-5 text-navy-700" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">دليل الحسابات</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('دليل الحسابات')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              شجرة الحسابات — أضف خزائن تحت الصندوق أو حسابات بنكية تحت البنك
+              
+              {t('شجرة الحسابات — أضف خزائن تحت الصندوق أو حسابات بنكية تحت البنك')}
             </p>
           </div>
         </div>
@@ -197,11 +201,13 @@ export function AccountsChartPage() {
               onClick={() => setCreateKind('treasury')}
             >
               <Plus className="h-4 w-4" />
-              إضافة خزينة
+              
+              {t('إضافة خزينة')}
             </button>
             <button type="button" className="btn-primary" onClick={() => setCreateKind('bank')}>
               <Plus className="h-4 w-4" />
-              إضافة حساب بنكي
+              
+              {t('إضافة حساب بنكي')}
             </button>
           </div>
         </Can>
@@ -211,12 +217,14 @@ export function AccountsChartPage() {
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-2.5">
           <div className="flex items-center gap-2 text-sm text-slate-600">
             <FolderTree className="h-4 w-4 text-navy-600" />
-            شجرة الحسابات
+            
+            {t('شجرة الحسابات')}
           </div>
           {!isLoading && accounts.length > 0 ? (
             <div className="flex gap-2">
               <button type="button" className="text-xs text-navy-700 hover:underline" onClick={expandAll}>
-                توسيع الكل
+                
+                {t('توسيع الكل')}
               </button>
               <span className="text-slate-300">|</span>
               <button
@@ -224,7 +232,8 @@ export function AccountsChartPage() {
                 className="text-xs text-navy-700 hover:underline"
                 onClick={collapseAll}
               >
-                طي الكل
+                
+                {t('طي الكل')}
               </button>
             </div>
           ) : null}
@@ -235,9 +244,9 @@ export function AccountsChartPage() {
             <Loader2 className="h-6 w-6 animate-spin text-navy-700" />
           </div>
         ) : accounts.length === 0 ? (
-          <p className="py-16 text-center text-slate-500">لا توجد حسابات</p>
+          <p className="py-16 text-center text-slate-500">{t('لا توجد حسابات')}</p>
         ) : (
-          <ul className="divide-y divide-slate-50 p-2" dir="rtl">
+          <ul className="divide-y divide-slate-50 p-2">
             {accounts.map((account) => (
               <AccountTreeNode
                 key={account.id}

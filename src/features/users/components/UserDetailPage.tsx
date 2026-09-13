@@ -36,6 +36,8 @@ import {
   extractCoverageAreaIds,
   isRepresentativeDepartmentCode,
 } from '../utils/representativeCoverage'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -45,10 +47,10 @@ interface DetailCardProps {
 
 function DetailCard({ icon, title, children }: DetailCardProps) {
   return (
-    <div className="card p-6" dir="rtl">
+    <div className="card p-6">
       <div className="flex items-center gap-2 mb-4 text-navy-700">
         {icon}
-        <h2 className="font-semibold text-slate-800 text-right">{title}</h2>
+        <h2 className="font-semibold text-slate-800 text-start">{title}</h2>
       </div>
       {children}
     </div>
@@ -57,9 +59,9 @@ function DetailCard({ icon, title, children }: DetailCardProps) {
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4" dir="rtl">
-      <span className="text-slate-500 flex-shrink-0 text-right">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value}</span>
+    <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4">
+      <span className="text-slate-500 flex-shrink-0 text-start">{label}</span>
+      <span className="font-medium text-slate-800 text-end">{value}</span>
     </div>
   )
 }
@@ -118,7 +120,7 @@ export function UserDetailPage() {
   const handleToggleStatus = () => {
     if (!user) return
     const nextStatus = user.status === 1 ? 0 : 1
-    const verb = nextStatus === 1 ? 'تفعيل' : 'إيقاف'
+    const verb = nextStatus === 1 ? t('تفعيل') : t('إيقاف')
     if (confirm(`هل تريد ${verb} حساب "${user.name}"؟`)) {
       changeStatus({ id: user.id, data: { status: nextStatus } })
     }
@@ -133,24 +135,25 @@ export function UserDetailPage() {
   }
 
   if (!user) {
-    return <div className="p-8 text-center text-slate-500">المستخدم غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('المستخدم غير موجود')}</div>
   }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-slide-up">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="flex items-center gap-2 text-sm text-slate-500 mb-2" dir="rtl">
+          <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/users" className="hover:text-navy-700 transition-colors">
-              المستخدمون
+              
+              {t('المستخدمون')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تفاصيل المستخدم</span>
+            <span>{t('تفاصيل المستخدم')}</span>
           </div>
           <div className="flex items-center gap-3">
             <UserAvatar name={user.name} imageUrl={user.profile_image_url} size="lg" />
             <div>
-              <h1 className="text-xl font-bold text-slate-800 text-right">{user.name}</h1>
+              <h1 className="text-xl font-bold text-slate-800 text-start">{user.name}</h1>
               <p className="text-slate-500 text-sm mt-0.5" dir="ltr">
                 {user.email}
               </p>
@@ -159,28 +162,29 @@ export function UserDetailPage() {
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Link to="/users">
-            <Button variant="outline">العودة للقائمة</Button>
+            <Button variant="outline">{t('العودة للقائمة')}</Button>
           </Link>
           <Can permission={MANAGEMENT_ACCESS_CONTROL_USER_VIEW}>
             <Link to={`/management/access-control/users/${user.id}`}>
-              <Button variant="outline">عرض صلاحيات المستخدم</Button>
+              <Button variant="outline">{t('عرض صلاحيات المستخدم')}</Button>
             </Link>
           </Can>
           <Can permission="users.change-status">
             <Button variant="outline" onClick={handleToggleStatus} disabled={isChangingStatus}>
               {isChangingStatus ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                <Loader2 className="h-4 w-4 animate-spin ms-2" />
               ) : (
-                <Power className="h-4 w-4 ml-2" />
+                <Power className="h-4 w-4 ms-2" />
               )}
-              {user.status === 1 ? 'إيقاف الحساب' : 'تفعيل الحساب'}
+              {user.status === 1 ? t('إيقاف الحساب') : t('تفعيل الحساب')}
             </Button>
           </Can>
           <Can permission="users.update">
             <Link to={`/users/${user.id}/edit`}>
               <Button>
-                <Pencil className="h-4 w-4 ml-2" />
-                تعديل
+                <Pencil className="h-4 w-4 ms-2" />
+                
+                {t('تعديل')}
               </Button>
             </Link>
           </Can>
@@ -200,29 +204,33 @@ export function UserDetailPage() {
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab} dir="rtl">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="overview" className="text-right">
-            نظرة عامة
+          <TabsTrigger value="overview" className="text-start">
+            
+            {t('نظرة عامة')}
           </TabsTrigger>
           <Can permission="user-roles.show" fallback={null}>
-            <TabsTrigger value="roles" className="text-right">
-              الأدوار
+            <TabsTrigger value="roles" className="text-start">
+              
+              {t('الأدوار')}
             </TabsTrigger>
-            <TabsTrigger value="permissions" className="text-right">
-              الصلاحيات المباشرة
+            <TabsTrigger value="permissions" className="text-start">
+              
+              {t('الصلاحيات المباشرة')}
             </TabsTrigger>
           </Can>
           <Can permission={MANAGEMENT_AUDIT_VIEW} fallback={null}>
-            <TabsTrigger value="audit" className="text-right">
-              سجل التغييرات
+            <TabsTrigger value="audit" className="text-start">
+              
+              {t('سجل التغييرات')}
             </TabsTrigger>
           </Can>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-5" dir="rtl">
+        <TabsContent value="overview" className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <DetailCard icon={<UserCog className="h-5 w-5" />} title="بيانات الحساب">
+            <DetailCard icon={<UserCog className="h-5 w-5" />} title={t('بيانات الحساب')}>
               <div className="space-y-3">
                 <DetailRow label="الاسم:" value={user.name} />
                 <DetailRow label="البريد الإلكتروني:" value={<span dir="ltr">{user.email}</span>} />
@@ -246,29 +254,29 @@ export function UserDetailPage() {
                   />
                 ) : null}
                 <DetailRow
-                  label="الحالة:"
+                  label={t('الحالة:')}
                   value={
                     <StatusBadge
                       variant={user.status === 1 ? 'success' : 'danger'}
-                      label={user.status_label || (user.status === 1 ? 'نشط' : 'غير نشط')}
+                      label={user.status_label || (user.status === 1 ? t('نشط') : t('غير نشط'))}
                     />
                   }
                 />
               </div>
             </DetailCard>
 
-            <DetailCard icon={<ShieldCheck className="h-5 w-5" />} title="الأدوار المعينة">
+            <DetailCard icon={<ShieldCheck className="h-5 w-5" />} title={t('الأدوار المعينة')}>
               {roleNames.length > 0 ? (
                 <UserRoleBadges roles={access?.roles ?? user.roles} />
               ) : (
-                <p className="text-sm text-slate-400 text-right">لا توجد أدوار معينة لهذا المستخدم</p>
+                <p className="text-sm text-slate-400 text-start">{t('لا توجد أدوار معينة لهذا المستخدم')}</p>
               )}
             </DetailCard>
 
             {user.permissions.length > 0 && (
               <DetailCard
                 icon={<KeyRound className="h-5 w-5" />}
-                title="الصلاحيات المباشرة (استثناءات)"
+                title={t('الصلاحيات المباشرة (استثناءات)')}
               >
                 <div className="flex flex-wrap gap-1.5">
                   {user.permissions.map((permission) => (
@@ -284,15 +292,15 @@ export function UserDetailPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-3 text-sm text-slate-500 pb-4" dir="rtl">
+          <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
             <Calendar className="h-4 w-4" />
-            <span>تم الإنشاء: {new Date(user.created_at).toLocaleDateString('ar-SA')}</span>
+            <span>{t('تم الإنشاء:')} {new Date(user.created_at).toLocaleDateString(getDateLocale())}</span>
             <span>•</span>
-            <span>آخر تحديث: {new Date(user.updated_at).toLocaleDateString('ar-SA')}</span>
+            <span>{t('آخر تحديث:')} {new Date(user.updated_at).toLocaleDateString(getDateLocale())}</span>
           </div>
         </TabsContent>
 
-        <TabsContent value="roles" dir="rtl">
+        <TabsContent value="roles">
           {!hasPermission('user-roles.show') ? (
             <NoAccessNotice />
           ) : isLoadingAccess || !access ? (
@@ -304,7 +312,7 @@ export function UserDetailPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="permissions" dir="rtl">
+        <TabsContent value="permissions">
           {!hasPermission('user-roles.show') ? (
             <NoAccessNotice />
           ) : isLoadingAccess || !access ? (
@@ -316,14 +324,15 @@ export function UserDetailPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="audit" dir="rtl">
+        <TabsContent value="audit">
           {!hasPermission(MANAGEMENT_AUDIT_VIEW) ? (
             <NoAccessNotice />
           ) : (
             <div className="card p-5">
-              <h2 className="mb-1 font-semibold text-slate-800">سجل التغييرات</h2>
+              <h2 className="mb-1 font-semibold text-slate-800">{t('سجل التغييرات')}</h2>
               <p className="mb-4 text-sm text-slate-500">
-                الأدوار والصلاحيات والقسم وتفعيل الحساب والإجراءات الإدارية على هذا المستخدم
+                
+                {t('الأدوار والصلاحيات والقسم وتفعيل الحساب والإجراءات الإدارية على هذا المستخدم')}
               </p>
               <UserManagementAudit userId={user.id} enabled={tab === 'audit'} />
             </div>
@@ -336,9 +345,9 @@ export function UserDetailPage() {
 
 function NoAccessNotice() {
   return (
-    <div className="card p-6 flex items-center gap-3 text-slate-500" dir="rtl">
+    <div className="card p-6 flex items-center gap-3 text-slate-500">
       <AlertTriangle className="h-5 w-5 text-amber-500" />
-      <p className="text-sm text-right">ليس لديك صلاحية لعرض هذا القسم</p>
+      <p className="text-sm text-start">{t('ليس لديك صلاحية لعرض هذا القسم')}</p>
     </div>
   )
 }

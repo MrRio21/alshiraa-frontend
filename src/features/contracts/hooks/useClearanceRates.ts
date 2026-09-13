@@ -9,6 +9,7 @@ import type {
   NestedRateListParams,
   UpdateClearanceRateInput,
 } from '../types/contract.type'
+import { t } from '@/i18n/t'
 
 export function useClearanceRates(contractId: number | undefined, params?: NestedRateListParams) {
   return useQuery({
@@ -26,15 +27,15 @@ export function useCreateClearanceRate(contractId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contractClearanceRateKeys.lists(contractId) })
       queryClient.invalidateQueries({ queryKey: contractKeys.detail(contractId) })
-      toast.success('تم إضافة سعر التخليص بنجاح')
+      toast.success(t('تم إضافة سعر التخليص بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة سعر التخليص'))
+      toast.error(getErrorMessage(error, t('فشل إضافة سعر التخليص')))
     },
   })
 }
@@ -47,15 +48,15 @@ export function useUpdateClearanceRate(contractId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contractClearanceRateKeys.lists(contractId) })
       queryClient.invalidateQueries({ queryKey: contractKeys.detail(contractId) })
-      toast.success('تم تحديث سعر التخليص بنجاح')
+      toast.success(t('تم تحديث سعر التخليص بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث سعر التخليص'))
+      toast.error(getErrorMessage(error, t('فشل تحديث سعر التخليص')))
     },
   })
 }
@@ -67,10 +68,10 @@ export function useDeleteClearanceRate(contractId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contractClearanceRateKeys.lists(contractId) })
       queryClient.invalidateQueries({ queryKey: contractKeys.detail(contractId) })
-      toast.success('تم حذف سعر التخليص بنجاح')
+      toast.success(t('تم حذف سعر التخليص بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف سعر التخليص'))
+      toast.error(getErrorMessage(error, t('فشل حذف سعر التخليص')))
     },
   })
 }

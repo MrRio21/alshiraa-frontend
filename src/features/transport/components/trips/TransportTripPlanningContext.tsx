@@ -11,6 +11,8 @@ import type { CargoCategory } from '@/features/contracts/types/contract.type'
 import { formatTransportCityName, formatTransportMoney } from '../../utils/transportOrder.helpers'
 import { TransportOrderCustomerPriceBlock } from '../orders/EditTransportOrderCustomerPriceDialog'
 import type { TransportOrder } from '../../types/transportOrder.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface TransportTripPlanningContextProps {
   order: TransportOrder
@@ -19,13 +21,13 @@ interface TransportTripPlanningContextProps {
 
 function modeLabel(mode?: string | null): string | null {
   if (!mode) return null
-  return SHIPMENT_MODE_LABELS[mode as ShipmentMode] ?? mode
+  return t(SHIPMENT_MODE_LABELS[mode as ShipmentMode]) ?? mode
 }
 
 function cargoFormLabel(form?: string | null, category?: string | null): string | null {
-  if (form) return CARGO_FORM_LABELS[form as CargoForm] ?? form
+  if (form) return t(CARGO_FORM_LABELS[form as CargoForm]) ?? form
   if (category && category in CARGO_CATEGORY_LABELS) {
-    return CARGO_CATEGORY_LABELS[category as CargoCategory]
+    return t(CARGO_CATEGORY_LABELS[category as CargoCategory])
   }
   return category || null
 }
@@ -104,15 +106,15 @@ export function TransportTripPlanningContext({
   return (
     <section
       className="rounded-xl border border-navy-700/20 bg-[#1B4F9C]/[0.06] px-4 py-3"
-      aria-label="ملخص الشحنة وأمر النقل"
+      aria-label={t('ملخص الشحنة وأمر النقل')}
     >
       <div className="flex flex-wrap items-end gap-x-7 gap-y-2.5">
-        <Identity label="رقم المعاملة" emphasize>
+        <Identity label={t('رقم المعاملة')} emphasize>
           <Ltr>
             {transactionNumber || (order.shipment_id ? `#${order.shipment_id}` : '—')}
           </Ltr>
         </Identity>
-        <Identity label="رقم أمر النقل" emphasize>
+        <Identity label={t('رقم أمر النقل')} emphasize>
           <Link
             to={`/transport/orders/${order.id}`}
             className="text-navy-800 hover:underline"
@@ -121,36 +123,36 @@ export function TransportTripPlanningContext({
           </Link>
         </Identity>
         {blNumber ? (
-          <Identity label="البوليصة">
+          <Identity label={t('البوليصة')}>
             <Ltr>{blNumber}</Ltr>
           </Identity>
         ) : null}
         {bayanNumber ? (
-          <Identity label="البيان">
+          <Identity label={t('البيان')}>
             <Ltr>{bayanNumber}</Ltr>
           </Identity>
         ) : null}
         {isContainer ? (
-          <Identity label="عدد الحاويات">
-            {(containerCount ?? 0).toLocaleString('ar-SA')}
+          <Identity label={t('عدد الحاويات')}>
+            {(containerCount ?? 0).toLocaleString(getDateLocale())}
           </Identity>
         ) : cargoVolume ? (
-          <Identity label="الوزن / الكمية">{cargoVolume}</Identity>
+          <Identity label={t('الوزن / الكمية')}>{cargoVolume}</Identity>
         ) : null}
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-navy-700/10 pt-2">
-        <Meta label="العميل" value={order.client?.name_ar ?? order.client?.name ?? null} />
-        <Meta label="الوسيلة" value={modeLabel(shipmentMode)} />
-        <Meta label="شكل البضاعة" value={cargoFormLabel(cargoForm, order.cargo_category)} />
-        <Meta label="مدينة التسليم" value={deliveryCity} />
+        <Meta label={t('العميل')} value={order.client?.name_ar ?? order.client?.name ?? null} />
+        <Meta label={t('الوسيلة')} value={modeLabel(shipmentMode)} />
+        <Meta label={t('شكل البضاعة')} value={cargoFormLabel(cargoForm, order.cargo_category)} />
+        <Meta label={t('مدينة التسليم')} value={deliveryCity} />
         <span className="inline-flex min-w-0 flex-wrap items-baseline gap-1.5 text-sm text-slate-600">
-          <span>سعر العميل</span>
+          <span>{t('سعر العميل')}</span>
           <TransportOrderCustomerPriceBlock order={order} />
         </span>
         {order.contract_minimum_price != null && order.contract_minimum_price !== '' ? (
           <Meta
-            label="الحد الأدنى للعقد"
+            label={t('الحد الأدنى للعقد')}
             value={formatTransportMoney(order.contract_minimum_price, order.currency_code)}
           />
         ) : null}

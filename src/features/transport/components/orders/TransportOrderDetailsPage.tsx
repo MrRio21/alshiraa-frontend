@@ -25,6 +25,7 @@ import {
 import { formatWorkQueueShipmentType } from '../work-queue/workQueuePresentation'
 import { OrderPodDownloadButton } from '../pod/OrderPodDownloadButton'
 import { TransportOrderCustomerPriceAction } from './EditTransportOrderCustomerPriceDialog'
+import { t } from '@/i18n/t'
 
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
@@ -67,8 +68,8 @@ function formatCargoType(
   const category = order.cargo_category as CargoCategory | undefined
 
   if (category && category in CARGO_CATEGORY_LABELS) {
-    const modeLabel = mode ? (SHIPMENT_MODE_LABELS[mode as ShipmentMode] ?? mode) : null
-    const catLabel = CARGO_CATEGORY_LABELS[category]
+    const modeLabel = mode ? (t(SHIPMENT_MODE_LABELS[mode as ShipmentMode]) ?? mode) : null
+    const catLabel = t(CARGO_CATEGORY_LABELS[category])
     return modeLabel ? `${modeLabel} · ${catLabel}` : catLabel
   }
 
@@ -125,7 +126,7 @@ export function TransportOrderDetailsPage() {
   }
 
   if (isError || !order) {
-    return <div className="p-8 text-center text-slate-500">أمر النقل غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('أمر النقل غير موجود')}</div>
   }
 
   const transactionNumber =
@@ -142,26 +143,30 @@ export function TransportOrderDetailsPage() {
         <div className="min-w-0">
           <nav className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <Link to="/transport" className="hover:text-navy-700">
-              النقل
+              
+              {t('النقل')}
             </Link>
             <span className="text-slate-300">›</span>
             <Link to="/transport/orders" className="hover:text-navy-700">
-              أوامر النقل
+              
+              {t('أوامر النقل')}
             </Link>
             <span className="text-slate-300">›</span>
             <Link to="/transport/orders" className="hover:text-navy-700">
-              سجل أوامر النقل
+              
+              {t('سجل أوامر النقل')}
             </Link>
             <span className="text-slate-300">›</span>
-            <span className="text-slate-600">تفاصيل أمر النقل</span>
+            <span className="text-slate-600">{t('تفاصيل أمر النقل')}</span>
           </nav>
 
-          <h1 className="text-lg font-bold text-slate-800">تفاصيل أمر النقل</h1>
+          <h1 className="text-lg font-bold text-slate-800">{t('تفاصيل أمر النقل')}</h1>
           <p className="mt-1 break-all font-mono text-xl font-bold tracking-wide text-slate-900">
             <Ltr>{order.order_number}</Ltr>
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            رقم المعاملة:{' '}
+            
+            {t('رقم المعاملة:')}{' '}
             <span className="font-mono text-[15px] font-semibold text-slate-900">
               <Ltr>
                 {transactionNumber ?? (order.shipment_id ? `#${order.shipment_id}` : '—')}
@@ -173,7 +178,8 @@ export function TransportOrderDetailsPage() {
             <TransportOrderStatusBadge status={order.status} label={order.status_label} />
             {billingReady ? (
               <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200/80">
-                جاهز للفوترة
+                
+                {t('جاهز للفوترة')}
               </span>
             ) : null}
           </div>
@@ -185,31 +191,32 @@ export function TransportOrderDetailsPage() {
           ) : null}
           <Link to="/transport/work-queue">
             <Button variant="outline" size="sm">
-              العودة إلى قائمة العمل
+              
+              {t('العودة إلى قائمة العمل')}
             </Button>
           </Link>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-        <KpiTile label="المسار" value={formatRoute(order)} icon={<MapPin className="h-4 w-4" />} />
+        <KpiTile label={t('المسار')} value={formatRoute(order)} icon={<MapPin className="h-4 w-4" />} />
         <KpiTile
-          label="نوع البضاعة"
+          label={t('نوع البضاعة')}
           value={formatCargoType(order, shipment)}
           icon={<Package className="h-4 w-4" />}
         />
         <KpiTile
-          label="عدد الرحلات"
+          label={t('عدد الرحلات')}
           value={order.trips_count != null ? String(order.trips_count) : '—'}
           icon={<Route className="h-4 w-4" />}
         />
         <KpiTile
-          label="عدد الحاويات"
+          label={t('عدد الحاويات')}
           value={String(containerCount)}
           icon={<Box className="h-4 w-4" />}
         />
         <KpiTile
-          label="سعر العميل"
+          label={t('سعر العميل')}
           value={formatTransportMoney(order.customer_price, order.currency_code)}
           icon={<Wallet className="h-4 w-4" />}
           action={<TransportOrderCustomerPriceAction order={order} compact />}
@@ -219,18 +226,18 @@ export function TransportOrderDetailsPage() {
       <TransportOrderBillingReadinessCard orderId={order.id} enabled />
 
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
-        {TABS.map((t) => (
+        {TABS.map((tabItem) => (
           <button
-            key={t.id}
+            key={tabItem.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => setTab(tabItem.id)}
             className={`-mb-px border-b-2 px-3.5 py-2 text-sm font-medium transition-colors ${
-              tab === t.id
+              tab === tabItem.id
                 ? 'border-navy-700 text-navy-800'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
-            {t.label}
+            {t(tabItem.label)}
           </button>
         ))}
       </div>
@@ -244,7 +251,8 @@ export function TransportOrderDetailsPage() {
           permission="transport-order-containers.index"
           fallback={
             <div className="rounded-xl border border-slate-200/70 bg-white p-5 text-sm text-slate-500">
-              ليست لديك صلاحية عرض حاويات الأمر.
+              
+              {t('ليست لديك صلاحية عرض حاويات الأمر.')}
             </div>
           }
         >
@@ -262,7 +270,8 @@ export function TransportOrderDetailsPage() {
           permission={TRANSPORT_ORDER_PERMISSIONS.costSummary}
           fallback={
             <div className="rounded-xl border border-slate-200/70 bg-white p-5 text-sm text-slate-500">
-              ليست لديك صلاحية عرض ملخص التكلفة.
+              
+              {t('ليست لديك صلاحية عرض ملخص التكلفة.')}
             </div>
           }
         >

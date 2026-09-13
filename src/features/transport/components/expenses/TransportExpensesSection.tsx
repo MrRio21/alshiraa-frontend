@@ -10,6 +10,7 @@ import { ApproveTransportExpenseDialog } from './ApproveTransportExpenseDialog'
 import { CancelTransportExpenseDialog } from './CancelTransportExpenseDialog'
 import { DeleteTransportExpenseDialog } from './DeleteTransportExpenseDialog'
 import type { TransportExpense } from '../../types/transportExpense.type'
+import { t } from '@/i18n/t'
 
 interface TransportExpensesSectionProps {
   tripId: number
@@ -33,16 +34,17 @@ export function TransportExpensesSection({
     <div className="card p-6 space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="font-semibold text-slate-800">مصروفات الرحلة</h2>
+          <h2 className="font-semibold text-slate-800">{t('مصروفات الرحلة')}</h2>
           <p className="text-xs text-slate-500 mt-1">
-            المصروف قيد المراجعة يمنع جاهزية الفوترة حتى الاعتماد أو الإلغاء. التكلفة التشغيلية تعتمد
-            على المصروفات المعتمدة فقط.
+            
+            {t('المصروف قيد المراجعة يمنع جاهزية الفوترة حتى الاعتماد أو الإلغاء. التكلفة التشغيلية تعتمد على المصروفات المعتمدة فقط.')}
           </p>
         </div>
         <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.store}>
           <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4 ml-1" />
-            إضافة مصروف
+            <Plus className="h-4 w-4 ms-1" />
+            
+            {t('إضافة مصروف')}
           </Button>
         </Can>
       </div>
@@ -51,7 +53,8 @@ export function TransportExpensesSection({
         permission={TRANSPORT_EXPENSE_PERMISSIONS.index}
         fallback={
           <div className="rounded-md border border-dashed border-slate-200 p-6 text-sm text-slate-500">
-            ليست لديك صلاحية عرض مصروفات الرحلة.
+            
+            {t('ليست لديك صلاحية عرض مصروفات الرحلة.')}
           </div>
         }
       >

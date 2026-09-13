@@ -5,6 +5,7 @@ import {
   OPERATION_DEPARTMENT_CODE,
 } from '@/features/departments/types/department.type'
 import { hasRepresentativeQueuePrivilegedRole } from './representativeQueue'
+import { t } from '@/i18n/t'
 
 export const TRANSPORT_READINESS_PERMISSION = 'shipment-transport-readiness.show'
 
@@ -25,8 +26,8 @@ export function isOperationSession(user: AuthUser | null | undefined): boolean {
     nameEn === 'operation' ||
     nameEn === 'operations' ||
     nameEn.includes('operation') ||
-    nameAr.includes('العمليات') ||
-    nameAr.includes('عمليات')
+    nameAr.includes(t('العمليات')) ||
+    nameAr.includes(t('عمليات'))
   )
 }
 
@@ -34,7 +35,7 @@ export function isEntrySession(user: AuthUser | null | undefined): boolean {
   const { code, nameEn, nameAr } = departmentFields(user)
   if (!code && !nameEn && !nameAr) return false
   if (code === ENTRY_DEPARTMENT_CODE) return true
-  return nameEn === 'entry' || nameEn.includes('entry') || nameAr.includes('إدخال') || nameAr.includes('ادخال')
+  return nameEn === 'entry' || nameEn.includes('entry') || nameAr.includes(t('إدخال')) || nameAr.includes(t('ادخال'))
 }
 
 export function isFollowUpSession(user: AuthUser | null | undefined): boolean {
@@ -52,8 +53,8 @@ export function isFollowUpSession(user: AuthUser | null | undefined): boolean {
   return (
     nameEn.includes('follow') ||
     nameEn.includes('customer service') ||
-    nameAr.includes('متابعة') ||
-    nameAr.includes('خدمة العملاء')
+    nameAr.includes(t('متابعة')) ||
+    nameAr.includes(t('خدمة العملاء'))
   )
 }
 

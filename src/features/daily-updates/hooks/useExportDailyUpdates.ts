@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { dailyUpdateService } from '../api/dailyUpdateService'
 import { getErrorMessage } from '@/lib/axios'
 import type { DailyUpdateListParams } from '../types/dailyUpdate.type'
+import { t } from '@/i18n/t'
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -19,10 +20,10 @@ export function useExportDailyUpdates() {
     onSuccess: (blob) => {
       const date = new Date().toISOString().slice(0, 10)
       downloadBlob(blob, `daily-updates-${date}.csv`)
-      toast.success('تم تنزيل ملف التصدير')
+      toast.success(t('تم تنزيل ملف التصدير'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل تصدير التحديثات اليومية'))
+      toast.error(getErrorMessage(error, t('فشل تصدير التحديثات اليومية')))
     },
   })
 }

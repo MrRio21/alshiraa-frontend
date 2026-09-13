@@ -7,6 +7,8 @@ import {
   podClientName,
   podTransactionNumber,
 } from '../../utils/transportPod.helpers'
+import { t } from '@/i18n/t'
+
 
 interface OrderPodDownloadButtonProps {
   orderId: number
@@ -48,8 +50,9 @@ export function OrderPodDownloadButton({
           })
         }}
       >
-        {(isLoading || isPending) && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-        تنزيل POD
+        {(isLoading || isPending) && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
+        
+        {t('تنزيل POD')}
       </Button>
     </Can>
   )

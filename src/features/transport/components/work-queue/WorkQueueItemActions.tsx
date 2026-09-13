@@ -9,6 +9,7 @@ import { transportOrderDailyPath } from '../../utils/containerWorkspace.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
 import type { WorkQueueStage } from './workQueuePresentation'
+import { t } from '@/i18n/t'
 
 interface WorkQueueItemActionsProps {
   item: TransportWorkQueueItem
@@ -51,7 +52,8 @@ export function WorkQueueItemActions({
         to={`/transport/work-queue/${item.shipment_id}/create-order`}
         className="btn-primary btn-sm whitespace-nowrap"
       >
-        بدء تشغيل النقل
+        
+        {t('بدء تشغيل النقل')}
       </Link>
     )
   } else if (!isCompleted && stage === 'new' && canMarkWorking) {
@@ -63,19 +65,21 @@ export function WorkQueueItemActions({
         onClick={onStartWorking}
       >
         {isStarting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-        بدء العمل
+        
+        {t('بدء العمل')}
       </button>
     )
   } else if (!isCompleted && activeOrder && canShowOrder && seaContainer) {
     primary = (
       <Link to={dailyPath!} className="btn-primary btn-sm whitespace-nowrap">
-        {stage === 'working' ? 'متابعة التشغيل' : 'تشغيل الحاويات'}
+        {stage === 'working' ? t('متابعة التشغيل') : t('تشغيل الحاويات')}
       </Link>
     )
   } else if (!isCompleted && activeOrder && canShowOrder) {
     primary = (
       <Link to={dailyPath!} className="btn-primary btn-sm whitespace-nowrap">
-        فتح أمر النقل
+        
+        {t('فتح أمر النقل')}
       </Link>
     )
   }
@@ -140,7 +144,7 @@ function OverflowMenu({
       <button
         type="button"
         className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-        aria-label="المزيد"
+        aria-label={t('المزيد')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
@@ -150,40 +154,42 @@ function OverflowMenu({
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-30 mt-1 min-w-[11rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+          className="absolute start-0 top-full z-30 mt-1 min-w-[11rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
         >
           {canShowShipment && (
             <Link
               role="menuitem"
               to={`/shipments/${shipmentId}`}
-              className="block px-3 py-1.5 text-right text-sm text-slate-700 hover:bg-slate-50"
+              className="block px-3 py-1.5 text-start text-sm text-slate-700 hover:bg-slate-50"
               onClick={() => setOpen(false)}
             >
-              تفاصيل الشحنة
+              
+              {t('تفاصيل الشحنة')}
             </Link>
           )}
           {canShowOrder && orderId != null && (
             <Link
               role="menuitem"
               to={`/transport/orders/${orderId}`}
-              className="block px-3 py-1.5 text-right text-sm text-slate-700 hover:bg-slate-50"
+              className="block px-3 py-1.5 text-start text-sm text-slate-700 hover:bg-slate-50"
               onClick={() => setOpen(false)}
             >
-              تفاصيل أمر النقل
+              
+              {t('تفاصيل أمر النقل')}
             </Link>
           )}
           {canMarkWorking && (
             <button
               type="button"
               role="menuitem"
-              className="block w-full px-3 py-1.5 text-right text-sm text-slate-700 hover:bg-slate-50 disabled:text-slate-400"
+              className="block w-full px-3 py-1.5 text-start text-sm text-slate-700 hover:bg-slate-50 disabled:text-slate-400"
               disabled={isStarting}
               onClick={() => {
                 onStartWorking()
                 setOpen(false)
               }}
             >
-              {isStarting ? 'جاري البدء…' : 'بدء العمل'}
+              {isStarting ? t('جاري البدء…') : t('بدء العمل')}
             </button>
           )}
         </div>

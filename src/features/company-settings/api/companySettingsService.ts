@@ -2,6 +2,7 @@ import { axiosInstance } from '@/lib/axios'
 import { API_ROUTES } from '@/lib/apiConfig'
 import type { CompanySettings, UpdateCompanySettingsInput } from '../types/companySettings.type'
 import { toCompanyLogoRequestPath } from '../utils/companyLogo'
+import { t } from '@/i18n/t'
 
 function normalizeCompanySettings(raw: unknown): CompanySettings {
   const source =
@@ -14,7 +15,7 @@ function normalizeCompanySettings(raw: unknown): CompanySettings {
       : (raw as Record<string, unknown> | null)
 
   if (!source || typeof source !== 'object') {
-    throw new Error('استجابة غير متوقعة من الخادم')
+    throw new Error(t('استجابة غير متوقعة من الخادم'))
   }
 
   const logoUrl = typeof source.logo_url === 'string' ? source.logo_url.trim() : ''
@@ -78,7 +79,7 @@ export const companySettingsService = {
     const blob = res.data
     const contentType = String(res.headers['content-type'] ?? blob.type ?? '')
     if (contentType.includes('application/json')) {
-      throw new Error(await blobAsErrorMessage(blob, 'تعذر تحميل شعار الشركة'))
+      throw new Error(await blobAsErrorMessage(blob, t('تعذر تحميل شعار الشركة')))
     }
     return blob
   },

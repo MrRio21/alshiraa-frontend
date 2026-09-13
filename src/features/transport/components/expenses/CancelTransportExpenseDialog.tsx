@@ -22,6 +22,7 @@ import { useCancelTransportExpense } from '../../hooks/useTransportExpenses'
 import { getTransportExpenseTypeLabel } from '../../constants/transportExpense.constants'
 import { formatTransportDate, formatTransportMoney } from '../../utils/transportOrder.helpers'
 import type { TransportExpense } from '../../types/transportExpense.type'
+import { t } from '@/i18n/t'
 
 interface CancelTransportExpenseDialogProps {
   tripId: number
@@ -76,39 +77,39 @@ export function CancelTransportExpenseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>إلغاء المصروف</DialogTitle>
-          <DialogDescription className="text-right leading-relaxed">
-            الإلغاء يغلق المصروف مع الإبقاء عليه في السجل. لا يمكن اعتماد مصروف ملغي، ويختلف ذلك عن
-            الحذف النهائي.
+          <DialogTitle>{t('إلغاء المصروف')}</DialogTitle>
+          <DialogDescription className="text-start leading-relaxed">
+            
+            {t('الإلغاء يغلق المصروف مع الإبقاء عليه في السجل. لا يمكن اعتماد مصروف ملغي، ويختلف ذلك عن الحذف النهائي.')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2 text-sm rounded-md border border-slate-100 bg-slate-50 p-3">
           <div className="flex justify-between gap-3">
-            <span className="text-slate-500">نوع المصروف:</span>
+            <span className="text-slate-500">{t('نوع المصروف:')}</span>
             <span className="font-medium">{getTransportExpenseTypeLabel(expense.expense_type)}</span>
           </div>
           <div className="flex justify-between gap-3">
-            <span className="text-slate-500">المبلغ:</span>
+            <span className="text-slate-500">{t('المبلغ:')}</span>
             <span className="font-medium" dir="ltr">
               {formatTransportMoney(expense.amount, expense.currency_code)}
             </span>
           </div>
           <div className="flex justify-between gap-3">
-            <span className="text-slate-500">التاريخ:</span>
+            <span className="text-slate-500">{t('التاريخ:')}</span>
             <span>{formatTransportDate(expense.expense_date)}</span>
           </div>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="expense-cancel-notes">سبب الإلغاء (اختياري)</Label>
+            <Label htmlFor="expense-cancel-notes">{t('سبب الإلغاء (اختياري)')}</Label>
             <textarea
               id="expense-cancel-notes"
               className="input min-h-[80px]"
-              placeholder="يُحفظ في ملاحظات المصروف..."
+              placeholder={t('يُحفظ في ملاحظات المصروف...')}
               {...register('notes')}
             />
             {errors.notes && <p className="text-sm text-red-500">{errors.notes.message}</p>}
@@ -116,11 +117,13 @@ export function CancelTransportExpenseDialog({
 
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              تراجع
+              
+              {t('تراجع')}
             </Button>
             <Button type="submit" variant="secondary" disabled={isPending}>
-              {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-              تأكيد الإلغاء
+              {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+              
+              {t('تأكيد الإلغاء')}
             </Button>
           </DialogFooter>
         </form>

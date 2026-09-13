@@ -1,5 +1,7 @@
 import type { AccessWarning } from '../../types/accessControl.type'
 import { getReviewTone, REVIEW_TONE_LABELS } from '../../utils/accessControlLabels'
+import { t } from '@/i18n/t'
+
 
 const TONE_CLASS: Record<string, string> = {
   problem: 'bg-red-50 text-red-700',
@@ -12,7 +14,7 @@ export function AccessReviewStatus({ warnings }: { warnings: AccessWarning[] }) 
   const tone = getReviewTone(warnings)
   return (
     <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-medium ${TONE_CLASS[tone]}`}>
-      {REVIEW_TONE_LABELS[tone]}
+      {t(REVIEW_TONE_LABELS[tone])}
     </span>
   )
 }

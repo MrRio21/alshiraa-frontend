@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { AlertCircle, RotateCcw } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 interface Props {
   error: unknown
@@ -18,11 +19,12 @@ export function FinanceQueryError({ error, forbiddenMessage, errorMessage, onRet
         {isForbidden ? forbiddenMessage : errorMessage}
       </p>
       {!isForbidden && (
-        <p className="text-sm text-slate-500">{getErrorMessage(error, 'تعذر تحميل البيانات')}</p>
+        <p className="text-sm text-slate-500">{getErrorMessage(error, t('تعذر تحميل البيانات'))}</p>
       )}
       <button type="button" onClick={onRetry} className="btn-primary">
         <RotateCcw className="h-4 w-4" />
-        إعادة المحاولة
+        
+        {t('إعادة المحاولة')}
       </button>
     </div>
   )

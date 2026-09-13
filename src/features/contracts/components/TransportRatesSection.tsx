@@ -24,6 +24,7 @@ import {
   CARGO_CATEGORY_LABELS,
   formatMoney,
 } from '../utils/contractLabels'
+import { t } from '@/i18n/t'
 
 interface TransportRatesSectionProps {
   contractId: number
@@ -122,37 +123,38 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-semibold text-slate-800">أسعار النقل</h2>
-          <p className="text-sm text-slate-500">من مدينة → إلى مدينة حسب نوع الحمولة</p>
+          <h2 className="font-semibold text-slate-800">{t('أسعار النقل')}</h2>
+          <p className="text-sm text-slate-500">{t('من مدينة → إلى مدينة حسب نوع الحمولة')}</p>
         </div>
         <Can permission="contract-transport-rates.store">
           <Button type="button" className="btn-primary" onClick={openCreate}>
             <Plus className="w-4 h-4" />
-            إضافة سعر
+            
+            {t('إضافة سعر')}
           </Button>
         </Can>
       </div>
 
-      {error && <p className="text-sm text-red-500">تعذر تحميل أسعار النقل</p>}
+      {error && <p className="text-sm text-red-500">{t('تعذر تحميل أسعار النقل')}</p>}
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">من</th>
-                <th className="table-header-cell">إلى</th>
-                <th className="table-header-cell">نوع الحمولة</th>
-                <th className="table-header-cell">السعر</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('من')}</th>
+                <th className="table-header-cell">{t('إلى')}</th>
+                <th className="table-header-cell">{t('نوع الحمولة')}</th>
+                <th className="table-header-cell">{t('السعر')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <TableSkeleton rows={3} cols={6} />
               ) : rates.length === 0 ? (
-                <EmptyState title="لا توجد أسعار نقل" description="أضف سعراً لهذا العقد" />
+                <EmptyState title={t('لا توجد أسعار نقل')} description={t('أضف سعراً لهذا العقد')} />
               ) : (
                 rates.map((rate) => (
                   <tr key={rate.id} className="table-row">
@@ -161,7 +163,7 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
                     </td>
                     <td className="table-cell">{cityLabel(rate.to_city, rate.to_city_id)}</td>
                     <td className="table-cell">
-                      {CARGO_CATEGORY_LABELS[rate.cargo_category] ?? rate.cargo_category}
+                      {t(CARGO_CATEGORY_LABELS[rate.cargo_category]) ?? rate.cargo_category}
                     </td>
                     <td className="table-cell font-mono">{formatMoney(rate.price)}</td>
                     <td className="table-cell">
@@ -170,7 +172,7 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
                           rate.is_active ? 'badge badge-success' : 'badge badge-secondary'
                         }
                       >
-                        {rate.is_active ? 'نشط' : 'غير نشط'}
+                        {rate.is_active ? t('نشط') : t('غير نشط')}
                       </span>
                     </td>
                     <td className="table-cell">
@@ -189,7 +191,7 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
                             type="button"
                             className="btn-ghost btn-sm text-red-600"
                             onClick={() => {
-                              if (confirm('حذف سعر النقل؟')) deleteRate(rate.id)
+                              if (confirm(t('حذف سعر النقل؟'))) deleteRate(rate.id)
                             }}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -212,11 +214,11 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
             className="card w-full max-w-md space-y-4 p-6 bg-white"
           >
             <h3 className="font-semibold text-slate-800">
-              {editing ? 'تعديل سعر النقل' : 'إضافة سعر نقل'}
+              {editing ? t('تعديل سعر النقل') : t('إضافة سعر نقل')}
             </h3>
 
             <div className="space-y-2">
-              <Label>من مدينة</Label>
+              <Label>{t('من مدينة')}</Label>
               <Controller
                 name="from_city_id"
                 control={control}
@@ -234,7 +236,7 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
             </div>
 
             <div className="space-y-2">
-              <Label>إلى مدينة</Label>
+              <Label>{t('إلى مدينة')}</Label>
               <Controller
                 name="to_city_id"
                 control={control}
@@ -252,18 +254,18 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
             </div>
 
             <div className="space-y-2">
-              <Label>نوع الحمولة</Label>
+              <Label>{t('نوع الحمولة')}</Label>
               <select className="input w-full" {...register('cargo_category')}>
                 {CARGO_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {CARGO_CATEGORY_LABELS[c]}
+                    {t(CARGO_CATEGORY_LABELS[c])}
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="space-y-2">
-              <Label>السعر</Label>
+              <Label>{t('السعر')}</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -276,16 +278,19 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
 
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" {...register('is_active')} />
-              نشط
+              
+              {t('نشط')}
             </label>
 
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                إلغاء
+                
+                {t('إلغاء')}
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-                حفظ
+                {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+                
+                {t('حفظ')}
               </Button>
             </div>
           </form>

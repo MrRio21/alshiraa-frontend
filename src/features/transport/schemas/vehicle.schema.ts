@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { TransportVehicleOwnershipType } from '../types/transportVehicle.types'
+import { t } from '@/i18n/t'
 
 const ownershipTypes = ['company', 'external'] as const satisfies readonly TransportVehicleOwnershipType[]
 
@@ -49,7 +50,7 @@ export const vehicleFormSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['carrier_id'],
-        message: 'شركة النقل مطلوبة للمركبات التابعة لناقل خارجي',
+        message: t('شركة النقل مطلوبة للمركبات التابعة لناقل خارجي'),
       })
     }
   })

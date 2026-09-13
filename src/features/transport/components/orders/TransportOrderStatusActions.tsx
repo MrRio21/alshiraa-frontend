@@ -9,6 +9,7 @@ import {
 } from '../../utils/transportOrder.helpers'
 import { CancelTransportOrderDialog } from './CancelTransportOrderDialog'
 import type { TransportOrder } from '../../types/transportOrder.type'
+import { t } from '@/i18n/t'
 
 interface TransportOrderStatusActionsProps {
   order: TransportOrder
@@ -36,7 +37,7 @@ export function TransportOrderStatusActions({
   const [cancelOpen, setCancelOpen] = useState(false)
 
   const handleMarkReady = () => {
-    if (!confirm('تعليم الأمر جاهزاً لإنشاء الرحلات؟')) return
+    if (!confirm(t('تعليم الأمر جاهزاً لإنشاء الرحلات؟'))) return
     markReady({ id: order.id })
   }
 
@@ -52,7 +53,7 @@ export function TransportOrderStatusActions({
         <Can permission="transport-orders.update">
           {actions.canMarkReady && (
             <Button type="button" onClick={handleMarkReady} disabled={isMarkingReady}>
-              {isMarkingReady ? 'جارٍ التنفيذ...' : 'تعليم جاهز'}
+              {isMarkingReady ? t('جارٍ التنفيذ...') : t('تعليم جاهز')}
             </Button>
           )}
         </Can>
@@ -60,7 +61,8 @@ export function TransportOrderStatusActions({
         <Can permission="transport-orders.cancel">
           {actions.canCancel && (
             <Button type="button" variant="outline" onClick={() => setCancelOpen(true)}>
-              إلغاء الأمر
+              
+              {t('إلغاء الأمر')}
             </Button>
           )}
         </Can>

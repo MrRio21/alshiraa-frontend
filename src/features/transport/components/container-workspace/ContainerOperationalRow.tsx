@@ -20,6 +20,7 @@ import { isPodFinalized } from '../../utils/transportPod.helpers'
 import { ContainerExecutionControl } from './ContainerExecutionControl'
 import type { TransportPod } from '../../types/transportPod.type'
 import { ContainerPodCell } from './ContainerPodCell'
+import { t } from '@/i18n/t'
 
 interface ContainerOperationalRowProps {
   orderId: number
@@ -93,15 +94,15 @@ export function ContainerOperationalRow({
 
         <div className="order-3 min-w-0 lg:col-start-2 lg:row-start-1">
           {unplanned ? (
-            <p className="text-sm text-slate-500">لم يتم تعيين سائق أو مركبة</p>
+            <p className="text-sm text-slate-500">{t('لم يتم تعيين سائق أو مركبة')}</p>
           ) : (
             <div className="flex flex-col gap-0.5">
               <p className="truncate text-sm text-slate-800">
-                <span className="ml-1.5 text-[11px] text-slate-400">السائق</span>
+                <span className="ms-1.5 text-[11px] text-slate-400">{t('السائق')}</span>
                 {driverLabel}
               </p>
               <p className="truncate text-sm text-slate-800">
-                <span className="ml-1.5 text-[11px] text-slate-400">المركبة</span>
+                <span className="ms-1.5 text-[11px] text-slate-400">{t('المركبة')}</span>
                 <LtrValue className="font-sans font-medium">{vehicleLabel}</LtrValue>
               </p>
             </div>
@@ -116,13 +117,15 @@ export function ContainerOperationalRow({
           {unplanned ? (
             <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
               <button type="button" className="btn-primary btn-sm w-full lg:w-auto" onClick={onAssign}>
-                تعيين النقل
+                
+                {t('تعيين النقل')}
               </button>
             </Can>
           ) : needsFleet ? (
             <Can permission={TRANSPORT_TRIP_PERMISSIONS.assign}>
               <button type="button" className="btn-primary btn-sm w-full lg:w-auto" onClick={onAssign}>
-                استكمال التعيين
+                
+                {t('استكمال التعيين')}
               </button>
             </Can>
           ) : (
@@ -136,7 +139,8 @@ export function ContainerOperationalRow({
                       className="font-medium text-slate-500 hover:text-navy-700 hover:underline"
                       onClick={onAssign}
                     >
-                      تعديل التعيين
+                      
+                      {t('تعديل التعيين')}
                     </button>
                   </Can>
                 )}
@@ -146,7 +150,8 @@ export function ContainerOperationalRow({
                       to={`/transport/trips/${trip.id}`}
                       className="font-medium text-slate-400 hover:text-navy-700 hover:underline"
                     >
-                      تفاصيل متقدمة
+                      
+                      {t('تفاصيل متقدمة')}
                     </Link>
                   </Can>
                 ) : null}

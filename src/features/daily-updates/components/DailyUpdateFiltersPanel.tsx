@@ -7,6 +7,7 @@ import { usePorts } from '@/features/master-data/hooks/usePorts'
 import { useUsers } from '@/features/users/hooks/useUsers'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import type { DailyUpdateFilterState } from '../types/dailyUpdate.type'
+import { t } from '@/i18n/t'
 
 interface DailyUpdateFiltersPanelProps {
   open: boolean
@@ -59,18 +60,19 @@ export function DailyUpdateFiltersPanel({
     <div className="card border border-slate-200 p-4">
       <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
         <Filter className="h-4 w-4 text-[#1B4F9C]" />
-        الفلاتر المتقدمة
+        
+        {t('الفلاتر المتقدمة')}
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         <div>
-          <label className="mb-1 block text-xs text-slate-500">العميل</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('العميل')}</label>
           <select
             className="input w-full"
             value={draft.client_id}
             onChange={(e) => setField('client_id', e.target.value)}
           >
-            <option value="">الكل</option>
+            <option value="">{t('الكل')}</option>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name_ar}
@@ -80,14 +82,14 @@ export function DailyUpdateFiltersPanel({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">العميل الفرعي</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('العميل الفرعي')}</label>
           <select
             className="input w-full"
             value={draft.sub_client_id}
             disabled={!draft.client_id}
             onChange={(e) => setField('sub_client_id', e.target.value)}
           >
-            <option value="">الكل</option>
+            <option value="">{t('الكل')}</option>
             {subClients.map((sc) => (
               <option key={sc.id} value={sc.id}>
                 {sc.name_ar ?? sc.name}
@@ -97,13 +99,13 @@ export function DailyUpdateFiltersPanel({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">حالة التخليص</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('حالة التخليص')}</label>
           <select
             className="input w-full"
             value={draft.clearance_status_id}
             onChange={(e) => setField('clearance_status_id', e.target.value)}
           >
-            <option value="">الكل</option>
+            <option value="">{t('الكل')}</option>
             {clearanceStatuses.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name_ar}
@@ -113,13 +115,13 @@ export function DailyUpdateFiltersPanel({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">حالة الباخرة</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('حالة الباخرة')}</label>
           <select
             className="input w-full"
             value={draft.vessel_status_id}
             onChange={(e) => setField('vessel_status_id', e.target.value)}
           >
-            <option value="">الكل</option>
+            <option value="">{t('الكل')}</option>
             {vesselStatuses.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name_ar}
@@ -129,13 +131,13 @@ export function DailyUpdateFiltersPanel({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">ميناء الدخول</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('ميناء الدخول')}</label>
           <select
             className="input w-full"
             value={draft.port_of_entry_id}
             onChange={(e) => setField('port_of_entry_id', e.target.value)}
           >
-            <option value="">الكل</option>
+            <option value="">{t('الكل')}</option>
             {ports.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name_ar}
@@ -145,47 +147,47 @@ export function DailyUpdateFiltersPanel({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">حالة الرسوم الجمركية</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('حالة الرسوم الجمركية')}</label>
           <select
             className="input w-full"
             value={draft.customs_payment_status}
             onChange={(e) => setField('customs_payment_status', e.target.value)}
           >
-            <option value="">الكل</option>
-            <option value="0">غير مسدد</option>
-            <option value="1">مسدد جزئيًا</option>
-            <option value="2">مسدد</option>
+            <option value="">{t('الكل')}</option>
+            <option value="0">{t('غير مسدد')}</option>
+            <option value="1">{t('مسدد جزئيًا')}</option>
+            <option value="2">{t('مسدد')}</option>
           </select>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">حالة إذن التسليم</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('حالة إذن التسليم')}</label>
           <select
             className="input w-full"
             value={draft.delivery_order_status}
             onChange={(e) => setField('delivery_order_status', e.target.value)}
           >
-            <option value="">الكل</option>
-            <option value="0">غير مربوط</option>
-            <option value="1">مربوط</option>
+            <option value="">{t('الكل')}</option>
+            <option value="0">{t('غير مربوط')}</option>
+            <option value="1">{t('مربوط')}</option>
           </select>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">وجود رسوم أرضيات</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('وجود رسوم أرضيات')}</label>
           <select
             className="input w-full"
             value={draft.has_ground_rent}
             onChange={(e) => setField('has_ground_rent', e.target.value)}
           >
-            <option value="">الكل</option>
-            <option value="true">يوجد</option>
-            <option value="false">لا يوجد</option>
+            <option value="">{t('الكل')}</option>
+            <option value="true">{t('يوجد')}</option>
+            <option value="false">{t('لا يوجد')}</option>
           </select>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">تاريخ التحديث من</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('تاريخ التحديث من')}</label>
           <input
             type="date"
             className="input w-full"
@@ -195,7 +197,7 @@ export function DailyUpdateFiltersPanel({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">تاريخ التحديث إلى</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('تاريخ التحديث إلى')}</label>
           <input
             type="date"
             className="input w-full"
@@ -205,13 +207,13 @@ export function DailyUpdateFiltersPanel({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-slate-500">منشئ التحديث</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('منشئ التحديث')}</label>
           <select
             className="input w-full"
             value={draft.created_by}
             onChange={(e) => setField('created_by', e.target.value)}
           >
-            <option value="">الكل</option>
+            <option value="">{t('الكل')}</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
@@ -223,14 +225,16 @@ export function DailyUpdateFiltersPanel({
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button type="button" className="btn-primary btn-sm" onClick={onApply}>
-          تطبيق الفلاتر
+          
+          {t('تطبيق الفلاتر')}
         </button>
         <button type="button" className="btn-secondary btn-sm" onClick={onClear}>
           <RotateCcw className="h-4 w-4" />
-          مسح الفلاتر
+          
+          {t('مسح الفلاتر')}
         </button>
         {hasDraftChanges && (
-          <span className="text-xs text-amber-600">توجد تغييرات غير مطبّقة</span>
+          <span className="text-xs text-amber-600">{t('توجد تغييرات غير مطبّقة')}</span>
         )}
       </div>
     </div>

@@ -14,6 +14,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/shared/ActiveStatusFilter'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
+import { t } from '@/i18n/t'
 
 export function ShipmentUpdateStatusesListPage() {
   const navigate = useNavigate()
@@ -33,7 +34,7 @@ export function ShipmentUpdateStatusesListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -43,16 +44,18 @@ export function ShipmentUpdateStatusesListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">حالات تحديث الشحنة</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('حالات تحديث الشحنة')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            Lookup حالات Shipment Updates — {total} سجل
+            
+            {t('Lookup حالات Shipment Updates —')} {total}  {t('سجل')}
           </p>
         </div>
         <Can permission="shipment-update-statuses.store">
           <Link to="/shipment-update-statuses/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              إضافة حالة
+              
+              {t('إضافة حالة')}
             </button>
           </Link>
         </Can>
@@ -60,10 +63,10 @@ export function ShipmentUpdateStatusesListPage() {
 
       <div className="card px-4 py-3 flex flex-wrap gap-3 items-center">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث بالاسم..."
+            className="input pe-9"
+            placeholder={t('البحث بالاسم...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -82,13 +85,13 @@ export function ShipmentUpdateStatusesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg' })}`}>
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">اللون</th>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('اللون')}</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -96,12 +99,12 @@ export function ShipmentUpdateStatusesListPage() {
                 <TableSkeleton rows={8} cols={4} />
               ) : items.length === 0 ? (
                 <EmptyState
-                  title="لا توجد حالات"
-                  description="أضف حالة تحديث للبدء"
+                  title={t('لا توجد حالات')}
+                  description={t('أضف حالة تحديث للبدء')}
                   icon={Tags}
                   colSpan={4}
                   action={{
-                    label: 'إضافة حالة',
+                    label: t('إضافة حالة'),
                     onClick: () => navigate('/shipment-update-statuses/create'),
                   }}
                 />
@@ -134,7 +137,7 @@ export function ShipmentUpdateStatusesListPage() {
                     <td className="table-cell">
                       <StatusBadge
                         variant={item.is_active ? 'success' : 'danger'}
-                        label={item.is_active ? 'نشط' : 'غير نشط'}
+                        label={item.is_active ? t('نشط') : t('غير نشط')}
                       />
                     </td>
                     <td className="table-cell">
@@ -144,7 +147,7 @@ export function ShipmentUpdateStatusesListPage() {
                             <button
                               type="button"
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                              title="تعديل"
+                              title={t('تعديل')}
                             >
                               <Pencil className="h-4 w-4" />
                             </button>
@@ -154,7 +157,7 @@ export function ShipmentUpdateStatusesListPage() {
                           <button
                             type="button"
                             className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                            title="حذف"
+                            title={t('حذف')}
                             onClick={() => {
                               if (confirm(`حذف "${item.name_ar}"؟`)) deleteItem(item.id)
                             }}

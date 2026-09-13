@@ -19,6 +19,7 @@ import {
 } from '../utils/followUpTransportLabels'
 import type { ShipmentActivityLog } from '../types/activity.type'
 import type { TransportPod } from '@/features/transport/types/transportPod.type'
+import { t } from '@/i18n/t'
 
 export interface FollowUpTransportTrackingResult {
   sea: boolean
@@ -102,7 +103,7 @@ export function useFollowUpTransportTracking(
     units.length === 0 &&
     !(shipment.containers && shipment.containers.length > 0)
   ) {
-    backendGaps.push('لا توجد بيانات نقل مرتبطة بهذه الشحنة بعد.')
+    backendGaps.push(t('لا توجد بيانات نقل مرتبطة بهذه الشحنة بعد.'))
   }
 
   return {

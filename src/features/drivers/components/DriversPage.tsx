@@ -6,6 +6,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 function driverStatusVariant(status: string): 'success' | 'info' | 'neutral' {
   if (status === 'active') return 'success'
@@ -14,9 +15,9 @@ function driverStatusVariant(status: string): 'success' | 'info' | 'neutral' {
 }
 
 function driverStatusLabel(status: string): string {
-  if (status === 'active') return 'متاح'
-  if (status === 'on_trip') return 'في رحلة'
-  return 'غير متاح'
+  if (status === 'active') return t('متاح')
+  if (status === 'on_trip') return t('في رحلة')
+  return t('غير متاح')
 }
 
 export function DriversPage() {
@@ -39,7 +40,8 @@ export function DriversPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        حدث خطأ في تحميل البيانات
+        
+        {t('حدث خطأ في تحميل البيانات')}
       </div>
     )
   }
@@ -48,27 +50,29 @@ export function DriversPage() {
     <div className="space-y-5 animate-slide-up">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">إدارة السائقين</h1>
-          <p className="text-slate-500 text-sm mt-0.5">عدد النتائج: {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('إدارة السائقين')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('عدد النتائج:')} {total}  {t('سجل')}</p>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" className="btn-secondary btn-sm">
             <Download className="w-4 h-4" />
-            تصدير
+            
+            {t('تصدير')}
           </button>
           <button type="button" className="btn-primary">
             <Plus className="w-4 h-4" />
-            إضافة جديد
+            
+            {t('إضافة جديد')}
           </button>
         </div>
       </div>
 
       <div className="card px-4 py-3">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="بحث..."
+            className="input pe-9"
+            placeholder={t('بحث...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -77,13 +81,13 @@ export function DriversPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">الهاتف</th>
-                <th className="table-header-cell">رقم الرخصة</th>
-                <th className="table-header-cell">الحالة</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('الهاتف')}</th>
+                <th className="table-header-cell">{t('رقم الرخصة')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
                 <th className="table-header-cell w-12" />
               </tr>
             </thead>
@@ -91,7 +95,7 @@ export function DriversPage() {
               {isLoading ? (
                 <TableSkeleton rows={8} cols={4} />
               ) : filteredDrivers.length === 0 ? (
-                <EmptyState title="لا يوجد سائقون" icon={Truck} colSpan={5} />
+                <EmptyState title={t('لا يوجد سائقون')} icon={Truck} colSpan={5} />
               ) : (
                 filteredDrivers.map((driver) => (
                   <tr key={driver.id} className="table-row">

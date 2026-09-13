@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { clientService } from '../api/clientService'
 import { clientKeys } from '@/lib/query-keys'
 import { getErrorMessage } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 export function useDeleteClient() {
   const queryClient = useQueryClient()
@@ -12,10 +13,10 @@ export function useDeleteClient() {
     onSuccess: (_void, deletedId) => {
       queryClient.invalidateQueries({ queryKey: clientKeys.lists() })
       queryClient.removeQueries({ queryKey: clientKeys.detail(deletedId) })
-      toast.success('تم حذف العميل بنجاح')
+      toast.success(t('تم حذف العميل بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف العميل'))
+      toast.error(getErrorMessage(error, t('فشل حذف العميل')))
     },
   })
 }

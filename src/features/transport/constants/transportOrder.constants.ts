@@ -2,6 +2,7 @@ import type {
   TransportExecutionType,
   TransportOrderStatus,
 } from '../types/transportOrder.type'
+import { t } from '@/i18n/t'
 
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 
@@ -57,7 +58,7 @@ export const TRANSPORT_ORDER_SORT_OPTIONS = [
 ]
 
 export function getTransportOrderStatusLabel(status: TransportOrderStatus | string): string {
-  return TRANSPORT_ORDER_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? String(status)
+  return t(TRANSPORT_ORDER_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? String(status))
 }
 
 export function getTransportOrderStatusVariant(status: TransportOrderStatus | string): BadgeVariant {
@@ -80,7 +81,7 @@ export function getTransportOrderStatusVariant(status: TransportOrderStatus | st
 }
 
 export function getTransportExecutionTypeLabel(type: TransportExecutionType | string): string {
-  return TRANSPORT_EXECUTION_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? String(type)
+  return t(TRANSPORT_EXECUTION_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? String(type))
 }
 
 export function getTransportLocationTypeLabel(
@@ -91,12 +92,12 @@ export function getTransportLocationTypeLabel(
   if (type == null || type === '') return '—'
   const numeric = typeof type === 'number' ? type : Number.parseInt(String(type), 10)
   if (!Number.isNaN(numeric)) {
-    return TRANSPORT_LOCATION_TYPE_OPTIONS.find((option) => option.value === numeric)?.label ?? String(type)
+    return t(TRANSPORT_LOCATION_TYPE_OPTIONS.find((option) => option.value === numeric)?.label ?? String(type))
   }
   return String(type)
 }
 
 export function getTransportOrderSourceLabel(source: string | null | undefined): string {
   if (!source) return '—'
-  return TRANSPORT_ORDER_SOURCE_OPTIONS.find((option) => option.value === source)?.label ?? source
+  return t(TRANSPORT_ORDER_SOURCE_OPTIONS.find((option) => option.value === source)?.label ?? source)
 }

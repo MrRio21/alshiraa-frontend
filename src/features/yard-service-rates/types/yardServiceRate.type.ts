@@ -1,4 +1,6 @@
 import type { PaginationParams } from '@/types/api.type'
+import { t } from '@/i18n/t'
+
 
 export type YardBillingUnit = 'fixed' | 'day' | 'unit' | 'ton' | 'hour'
 
@@ -64,5 +66,5 @@ export function getServiceRateName(rate: YardServiceRate): string {
 
 export function getBillingUnitLabel(unit: string | null | undefined): string {
   if (!unit) return '—'
-  return BILLING_UNIT_LABELS[unit as YardBillingUnit] ?? unit
+  return t(BILLING_UNIT_LABELS[unit as YardBillingUnit]) ?? unit
 }

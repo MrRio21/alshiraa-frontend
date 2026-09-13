@@ -15,13 +15,14 @@ import {
   getRepresentativeAssignmentStateLabel,
   resolveRepresentativeAssignmentState,
 } from '../utils/representativeAssignment'
+import { t } from '@/i18n/t'
 
 export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
   return useMemo<ColumnDef<Shipment>[]>(
     () => [
       {
         accessorKey: 'bl_number',
-        header: 'رقم البوليصة',
+        header: t('رقم البوليصة'),
         cell: ({ row }) => (
           <Link
             to={`/shipments/representative/${row.original.id}`}
@@ -33,7 +34,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         accessorKey: 'transaction_number',
-        header: 'رقم المعاملة',
+        header: t('رقم المعاملة'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <Link
@@ -46,7 +47,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         accessorKey: 'bayan_number',
-        header: 'رقم البيان',
+        header: t('رقم البيان'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">{row.original.bayan_number?.trim() || '—'}</span>
@@ -54,7 +55,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         accessorKey: 'client',
-        header: 'العميل',
+        header: t('العميل'),
         cell: ({ row }) => shipmentClientName(row.original) || '—',
       },
       {
@@ -64,23 +65,23 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         accessorKey: 'shipment_mode',
-        header: 'وسيلة الشحن',
+        header: t('وسيلة الشحن'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => {
           const cfg = SHIPMENT_MODE_COLORS[row.original.shipment_mode]
           if (!cfg) {
-            return SHIPMENT_MODE_LABELS[row.original.shipment_mode] ?? row.original.shipment_mode ?? '—'
+            return t(SHIPMENT_MODE_LABELS[row.original.shipment_mode]) ?? row.original.shipment_mode ?? '—'
           }
           return <ColoredBadge {...cfg} />
         },
       },
       {
         accessorKey: 'current_stage',
-        header: 'المرحلة',
+        header: t('المرحلة'),
         meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => {
           const stage = row.original.current_stage
-          const label = STAGE_LABELS[stage] ?? stage ?? '—'
+          const label = t(STAGE_LABELS[stage]) ?? stage ?? '—'
           const cfg = STAGE_COLORS[stage]
           return (
             <span
@@ -95,7 +96,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         accessorKey: 'delivery_order_number',
-        header: 'رقم الإذن',
+        header: t('رقم الإذن'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">
@@ -105,20 +106,21 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         id: 'invoices',
-        header: 'الفواتير',
+        header: t('الفواتير'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <Link
             to={`/shipments/representative/${row.original.id}`}
             className="text-xs font-medium text-navy-700 hover:underline"
           >
-            فتح الفواتير
+            
+            {t('فتح الفواتير')}
           </Link>
         ),
       },
       {
         id: 'do_status',
-        header: 'حالة الإذن',
+        header: t('حالة الإذن'),
         cell: ({ row }) => {
           const linked = representativeDoStatusLabel(representativeDoSummary(row.original).status) === 'مربوط'
           const assignmentState = resolveRepresentativeAssignmentState(row.original)
@@ -141,7 +143,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         id: 'container_return_eir',
-        header: 'صورة رجوع الحاويات',
+        header: t('صورة رجوع الحاويات'),
         cell: ({ row }) => (
           <ContainerReturnEirField
             shipmentId={row.original.id}
@@ -152,14 +154,15 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         id: 'actions',
-        header: 'الإجراء',
+        header: t('الإجراء'),
         cell: ({ row }) => (
           <Link
             to={`/shipments/representative/${row.original.id}`}
             className="inline-flex items-center rounded-md bg-navy-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-navy-800"
-            title="فتح الشحنة والفواتير"
+            title={t('فتح الشحنة والفواتير')}
           >
-            فتح
+            
+            {t('فتح')}
           </Link>
         ),
       },

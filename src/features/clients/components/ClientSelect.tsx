@@ -1,5 +1,6 @@
 import { useClients } from '../hooks/useClients'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface ClientSelectProps {
   value: number | null
@@ -17,7 +18,7 @@ export function ClientSelect({
   onChange,
   disabled,
   allowEmpty = true,
-  emptyLabel = '— اختر العميل —',
+  emptyLabel = t('— اختر العميل —'),
   className = 'input w-full',
   activeOnly = true,
 }: ClientSelectProps) {
@@ -33,7 +34,8 @@ export function ClientSelect({
   if (error) {
     return (
       <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-        تعذر تحميل قائمة العملاء. تأكد أن لديك صلاحية عرض العملاء أو صلاحية مالية تتيح اختيار العميل.
+        
+        {t('تعذر تحميل قائمة العملاء. تأكد أن لديك صلاحية عرض العملاء أو صلاحية مالية تتيح اختيار العميل.')}
       </p>
     )
   }
@@ -49,7 +51,7 @@ export function ClientSelect({
       }}
     >
       {(allowEmpty || value == null) && (
-        <option value="">{isLoading ? 'جارٍ التحميل...' : emptyLabel}</option>
+        <option value="">{isLoading ? t('جارٍ التحميل...') : emptyLabel}</option>
       )}
       {clients.map((client) => (
         <option key={client.id} value={client.id}>

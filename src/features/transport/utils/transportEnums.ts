@@ -1,6 +1,7 @@
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 import type { TransportDriverType } from '../types/transportDriver.types'
 import type { TransportVehicleOwnershipType } from '../types/transportVehicle.types'
+import { t } from '@/i18n/t'
 
 // ── Active / inactive (is_active) ─────────────────────────────────────────────
 
@@ -11,7 +12,7 @@ export const TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS = [
 ] as const
 
 export function getActiveLabel(isActive: boolean): string {
-  return isActive ? 'نشط' : 'غير نشط'
+  return isActive ? t('نشط') : t('غير نشط')
 }
 
 export function getActiveVariant(isActive: boolean): BadgeVariant {
@@ -26,7 +27,7 @@ export const TRANSPORT_DRIVER_TYPE_OPTIONS = [
 ]
 
 export function getTransportDriverTypeLabel(type: TransportDriverType | string): string {
-  return TRANSPORT_DRIVER_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? String(type)
+  return t(TRANSPORT_DRIVER_TYPE_OPTIONS.find((o) => o.value === type)?.label ?? String(type))
 }
 
 export function driverRequiresCarrier(driverType: TransportDriverType | string): boolean {
@@ -43,7 +44,7 @@ export const TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS = [
 export function getTransportVehicleOwnershipLabel(
   type: TransportVehicleOwnershipType | string
 ): string {
-  return TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.find((o) => o.value === type)?.label ?? String(type)
+  return t(TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.find((o) => o.value === type)?.label ?? String(type))
 }
 
 export function vehicleRequiresCarrier(
@@ -66,5 +67,5 @@ export function formatVehicleDefaultDriverName(driver?: {
   name_ar?: string | null
 } | null): string {
   const name = driver?.name_ar?.trim() || driver?.name?.trim()
-  return name || 'غير محدد'
+  return name || t('غير محدد')
 }

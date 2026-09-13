@@ -10,6 +10,7 @@ import {
 } from '../../constants/transportTrip.constants'
 import { isPickupPort, statusLogActorName, statusLogOccurredAt } from '../../utils/transportTrip.helpers'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface Props {
   trip: TransportTrip
@@ -29,19 +30,19 @@ export function TransportTripStatusHistory({ trip, enabled = true }: Props) {
   return (
     <Can permission={TRANSPORT_TRIP_PERMISSIONS.statusLogsIndex}>
       <section className="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
-        <h3 className="text-xs font-medium text-slate-500">سجل النشاط</h3>
+        <h3 className="text-xs font-medium text-slate-500">{t('سجل النشاط')}</h3>
         {isLoading ? (
           <Loader2 className="mt-2 h-4 w-4 animate-spin text-navy-700" />
         ) : error ? (
           <p className="mt-1.5 text-xs text-amber-700">
             {axios.isAxiosError(error) && error.response?.status === 403
-              ? 'ليست لديك صلاحية عرض سجل التنفيذ'
+              ? t('ليست لديك صلاحية عرض سجل التنفيذ')
               : axios.isAxiosError(error) && error.response?.status === 404
-                ? 'سجل التنفيذ غير متاح من الخادم لهذه الرحلة'
-                : 'تعذر تحميل سجل الحالات'}
+                ? t('سجل التنفيذ غير متاح من الخادم لهذه الرحلة')
+                : t('تعذر تحميل سجل الحالات')}
           </p>
         ) : rows.length === 0 ? (
-          <p className="mt-1.5 text-xs text-slate-500">لا توجد حركات مسجّلة بعد</p>
+          <p className="mt-1.5 text-xs text-slate-500">{t('لا توجد حركات مسجّلة بعد')}</p>
         ) : (
           <>
             <ul className="mt-1.5 divide-y divide-slate-200/80">
@@ -78,7 +79,7 @@ export function TransportTripStatusHistory({ trip, enabled = true }: Props) {
                 onClick={() => setExpanded((value) => !value)}
               >
                 <ChevronDown className={`h-3 w-3 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-                {expanded ? 'إخفاء السجل الكامل' : `عرض سجل التنفيذ الكامل (${hiddenCount})`}
+                {expanded ? t('إخفاء السجل الكامل') : `عرض سجل التنفيذ الكامل (${hiddenCount})`}
               </button>
             ) : null}
           </>

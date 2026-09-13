@@ -1,4 +1,5 @@
 import type { CargoForm, Shipment, ShipmentMode, ShipmentStage } from '../types/shipment.type'
+import { t } from '@/i18n/t'
 
 function normalizeEntityId(value: number | string | null | undefined): number | null {
   if (value == null || value === '') return null
@@ -90,16 +91,16 @@ export function canMutateShipmentContainers(options: {
 export function getMyShipmentOpenActionLabel(
   shipment: Pick<Shipment, 'current_stage' | 'bayan_number'>
 ): string {
-  if (shipment.current_stage === 'operation') return 'متابعة العمليات'
+  if (shipment.current_stage === 'operation') return t('متابعة العمليات')
   if (shipment.current_stage === 'entry') {
-    return shipment.bayan_number?.trim() ? 'متابعة الإدخال' : 'إضافة رقم البيان'
+    return shipment.bayan_number?.trim() ? t('متابعة الإدخال') : t('إضافة رقم البيان')
   }
-  if (shipment.current_stage === 'follow_up') return 'متابعة العملاء'
-  if (shipment.current_stage === 'transport') return 'عرض المتابعة'
+  if (shipment.current_stage === 'follow_up') return t('متابعة العملاء')
+  if (shipment.current_stage === 'transport') return t('عرض المتابعة')
   if (shipment.current_stage === 'closed' || shipment.current_stage === 'closure') {
-    return 'عرض المتابعة'
+    return t('عرض المتابعة')
   }
-  return 'فتح المعاملة'
+  return t('فتح المعاملة')
 }
 
 export type MyShipmentListTab = 'active' | 'transport' | 'completed'

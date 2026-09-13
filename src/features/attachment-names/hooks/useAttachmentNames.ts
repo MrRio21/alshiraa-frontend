@@ -6,6 +6,7 @@ import { attachmentNameKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { PaginationParams } from '@/types/api.type'
 import type { CreateAttachmentNameInput, UpdateAttachmentNameInput } from '../types/attachmentName.type'
+import { t } from '@/i18n/t'
 
 export function useAttachmentNames(params?: PaginationParams) {
   return useQuery({
@@ -30,15 +31,15 @@ export function useCreateAttachmentName() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: attachmentNameKeys.lists() })
       queryClient.setQueryData(attachmentNameKeys.detail(record.id), record)
-      toast.success('تم إضافة نوع المرفق بنجاح')
+      toast.success(t('تم إضافة نوع المرفق بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة نوع المرفق'))
+      toast.error(getErrorMessage(error, t('فشل إضافة نوع المرفق')))
     },
   })
 }
@@ -51,15 +52,15 @@ export function useUpdateAttachmentName() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: attachmentNameKeys.lists() })
       queryClient.setQueryData(attachmentNameKeys.detail(record.id), record)
-      toast.success('تم تحديث نوع المرفق')
+      toast.success(t('تم تحديث نوع المرفق'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث نوع المرفق'))
+      toast.error(getErrorMessage(error, t('فشل تحديث نوع المرفق')))
     },
   })
 }
@@ -71,10 +72,10 @@ export function useDeleteAttachmentName() {
     onSuccess: (_void, deletedId) => {
       queryClient.invalidateQueries({ queryKey: attachmentNameKeys.lists() })
       queryClient.removeQueries({ queryKey: attachmentNameKeys.detail(deletedId) })
-      toast.success('تم حذف نوع المرفق بنجاح')
+      toast.success(t('تم حذف نوع المرفق بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف نوع المرفق'))
+      toast.error(getErrorMessage(error, t('فشل حذف نوع المرفق')))
     },
   })
 }

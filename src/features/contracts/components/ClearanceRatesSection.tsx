@@ -23,6 +23,7 @@ import {
   CARGO_CATEGORY_LABELS,
   formatMoney,
 } from '../utils/contractLabels'
+import { t } from '@/i18n/t'
 
 interface ClearanceRatesSectionProps {
   contractId: number
@@ -123,45 +124,47 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-semibold text-slate-800">أسعار التخليص</h2>
+          <h2 className="font-semibold text-slate-800">{t('أسعار التخليص')}</h2>
           <p className="text-sm text-slate-500">
-            السعر الأساسي (أول حاوية) وسعر الحاويات الإضافية حسب نوع الحمولة
+            
+            {t('السعر الأساسي (أول حاوية) وسعر الحاويات الإضافية حسب نوع الحمولة')}
           </p>
         </div>
         <Can permission="contract-clearance-rates.store">
           <Button type="button" className="btn-primary" onClick={openCreate}>
             <Plus className="w-4 h-4" />
-            إضافة سعر
+            
+            {t('إضافة سعر')}
           </Button>
         </Can>
       </div>
 
       {error && (
-        <p className="text-sm text-red-500">تعذر تحميل أسعار التخليص</p>
+        <p className="text-sm text-red-500">{t('تعذر تحميل أسعار التخليص')}</p>
       )}
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">نوع الحمولة</th>
-                <th className="table-header-cell">سعر أول حاوية / الأساسي</th>
-                <th className="table-header-cell">سعر الحاويات الإضافية</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('نوع الحمولة')}</th>
+                <th className="table-header-cell">{t('سعر أول حاوية / الأساسي')}</th>
+                <th className="table-header-cell">{t('سعر الحاويات الإضافية')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <TableSkeleton rows={3} cols={5} />
               ) : rates.length === 0 ? (
-                <EmptyState title="لا توجد أسعار تخليص" description="أضف سعراً لهذا العقد" />
+                <EmptyState title={t('لا توجد أسعار تخليص')} description={t('أضف سعراً لهذا العقد')} />
               ) : (
                 rates.map((rate) => (
                   <tr key={rate.id} className="table-row">
                     <td className="table-cell">
-                      {CARGO_CATEGORY_LABELS[rate.cargo_category] ?? rate.cargo_category}
+                      {t(CARGO_CATEGORY_LABELS[rate.cargo_category]) ?? rate.cargo_category}
                     </td>
                     <td className="table-cell font-mono">{formatMoney(rate.base_price)}</td>
                     <td className="table-cell font-mono">
@@ -175,7 +178,7 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
                           rate.is_active ? 'badge badge-success' : 'badge badge-secondary'
                         }
                       >
-                        {rate.is_active ? 'نشط' : 'غير نشط'}
+                        {rate.is_active ? t('نشط') : t('غير نشط')}
                       </span>
                     </td>
                     <td className="table-cell">
@@ -194,7 +197,7 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
                             type="button"
                             className="btn-ghost btn-sm text-red-600"
                             onClick={() => {
-                              if (confirm('حذف سعر التخليص؟')) deleteRate(rate.id)
+                              if (confirm(t('حذف سعر التخليص؟'))) deleteRate(rate.id)
                             }}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -217,11 +220,11 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
             className="card w-full max-w-md space-y-4 p-6 bg-white"
           >
             <h3 className="font-semibold text-slate-800">
-              {editing ? 'تعديل سعر التخليص' : 'إضافة سعر تخليص'}
+              {editing ? t('تعديل سعر التخليص') : t('إضافة سعر تخليص')}
             </h3>
 
             <div className="space-y-2">
-              <Label>نوع الحمولة</Label>
+              <Label>{t('نوع الحمولة')}</Label>
               <select
                 className="input w-full"
                 {...register('cargo_category')}
@@ -235,7 +238,7 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
               >
                 {CARGO_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {CARGO_CATEGORY_LABELS[c]}
+                    {t(CARGO_CATEGORY_LABELS[c])}
                   </option>
                 ))}
               </select>
@@ -247,8 +250,8 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
             <div className="space-y-2">
               <Label>
                 {cargoCategory === 'mixed_container'
-                  ? 'سعر أول حاوية (base_price)'
-                  : 'السعر الأساسي (base_price)'}
+                  ? t('سعر أول حاوية (base_price)')
+                  : t('السعر الأساسي (base_price)')}
               </Label>
               <Input
                 type="number"
@@ -264,7 +267,7 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
 
             {cargoCategory === 'mixed_container' && (
               <div className="space-y-2">
-                <Label>سعر الحاويات الإضافية</Label>
+                <Label>{t('سعر الحاويات الإضافية')}</Label>
                 <Controller
                   name="additional_container_price"
                   control={control}
@@ -283,7 +286,8 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
                   )}
                 />
                 <p className="text-xs text-slate-500">
-                  اختياري — إن تُرك فارغاً تُستخدم قيمة السعر الأساسي للحاويات الإضافية
+                  
+                  {t('اختياري — إن تُرك فارغاً تُستخدم قيمة السعر الأساسي للحاويات الإضافية')}
                 </p>
                 {errors.additional_container_price && (
                   <p className="text-sm text-red-500">
@@ -295,16 +299,19 @@ export function ClearanceRatesSection({ contractId }: ClearanceRatesSectionProps
 
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" {...register('is_active')} />
-              نشط
+              
+              {t('نشط')}
             </label>
 
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                إلغاء
+                
+                {t('إلغاء')}
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-                حفظ
+                {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+                
+                {t('حفظ')}
               </Button>
             </div>
           </form>

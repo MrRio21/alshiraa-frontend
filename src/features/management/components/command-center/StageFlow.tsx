@@ -4,6 +4,8 @@ import { ACTIVE_SHIPMENT_STAGES, type CommandCenterResponse } from '../../types/
 import { formatAgeMinutes } from '../../utils/aging'
 import { getStageLabel } from '../../utils/managementLabels'
 import { findBottleneckStage } from '../../utils/stageFlow'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface StageFlowProps {
   commandCenter: CommandCenterResponse
@@ -18,8 +20,8 @@ export function StageFlow({ commandCenter }: StageFlowProps) {
     <section className="card p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-800">التدفق التشغيلي</h2>
-          <p className="text-xs text-slate-500">أين تتجمع الشحنات الآن، وكم بقيت في مرحلتها الحالية</p>
+          <h2 className="text-base font-semibold text-slate-800">{t('التدفق التشغيلي')}</h2>
+          <p className="text-xs text-slate-500">{t('أين تتجمع الشحنات الآن، وكم بقيت في مرحلتها الحالية')}</p>
         </div>
       </div>
 
@@ -42,11 +44,11 @@ export function StageFlow({ commandCenter }: StageFlowProps) {
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-slate-800">{getStageLabel(stage)}</p>
                   {isBottleneck && (
-                    <span className="text-[10px] font-medium text-amber-700">تجمّع</span>
+                    <span className="text-[10px] font-medium text-amber-700">{t('تجمّع')}</span>
                   )}
                 </div>
                 <p className="mt-1 text-2xl font-bold tabular-nums text-navy-900">
-                  {count.toLocaleString('ar-SA')}
+                  {count.toLocaleString(getDateLocale())}
                 </p>
                 <div className="mt-2 h-1 rounded-full bg-slate-200">
                   <div
@@ -55,17 +57,20 @@ export function StageFlow({ commandCenter }: StageFlowProps) {
                   />
                 </div>
                 <p className="mt-2 text-[11px] text-slate-500">
-                  متوسط البقاء {count > 0 ? formatAgeMinutes(aging?.average_age_minutes ?? 0) : '—'}
+                  
+                  {t('متوسط البقاء')} {count > 0 ? formatAgeMinutes(aging?.average_age_minutes ?? 0) : '—'}
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  أقدم معاملة {count > 0 ? formatAgeMinutes(aging?.oldest_age_minutes ?? 0) : '—'}
+                  
+                  {t('أقدم معاملة')} {count > 0 ? formatAgeMinutes(aging?.oldest_age_minutes ?? 0) : '—'}
                 </p>
                 {aging?.oldest_shipment_id ? (
                   <Link
                     to={`/shipments/${aging.oldest_shipment_id}`}
                     className="mt-2 inline-flex text-[11px] font-medium text-navy-700 hover:underline"
                   >
-                    فتح {aging.oldest_shipment_reference || `#${aging.oldest_shipment_id}`}
+                    
+                    {t('فتح')} {aging.oldest_shipment_reference || `#${aging.oldest_shipment_id}`}
                   </Link>
                 ) : null}
               </div>

@@ -18,10 +18,11 @@ import {
 import { useRealtimeNotifications } from '../hooks/useRealtimeNotifications'
 import { pathForNotification } from '../utils/notificationNavigation'
 import type { AppNotification } from '../types/notification.type'
+import { t } from '@/i18n/t'
 
 function titleOf(notification: AppNotification): string {
-  if (EVENT_TYPE_LABELS[notification.event_type]) {
-    return EVENT_TYPE_LABELS[notification.event_type]
+  if (t(EVENT_TYPE_LABELS[notification.event_type])) {
+    return t(EVENT_TYPE_LABELS[notification.event_type])
   }
   const title = notification.title_ar?.trim()
   if (title && title !== notification.event_type) return title
@@ -65,7 +66,7 @@ export function NotificationBell() {
 
   if (!canRead) {
     return (
-      <button type="button" className="relative btn-ghost p-2" disabled title="لا توجد صلاحية للإشعارات">
+      <button type="button" className="relative btn-ghost p-2" disabled title={t('لا توجد صلاحية للإشعارات')}>
         <Bell className="w-4 h-4 text-slate-300" />
       </button>
     )
@@ -89,20 +90,20 @@ export function NotificationBell() {
         type="button"
         className="relative btn-ghost p-2"
         onClick={() => setOpen((value) => !value)}
-        aria-label="الإشعارات"
+        aria-label={t('الإشعارات')}
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 left-1 min-w-[16px] rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-4 text-white">
+          <span className="absolute top-1 start-1 min-w-[16px] rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-4 text-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-14 z-50 mt-2 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:w-[360px] sm:max-w-[calc(100vw-1.5rem)]">
+        <div className="fixed inset-x-3 top-14 z-50 mt-2 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:start-0 sm:top-full sm:w-[360px] sm:max-w-[calc(100vw-1.5rem)]">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
-            <p className="text-sm font-semibold text-slate-800">الإشعارات</p>
+            <p className="text-sm font-semibold text-slate-800">{t('الإشعارات')}</p>
             <Button
               type="button"
               variant="ghost"
@@ -111,7 +112,8 @@ export function NotificationBell() {
               onClick={() => markAllRead()}
             >
               {markingAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}
-              تعليم الكل كمقروء
+              
+              {t('تعليم الكل كمقروء')}
             </Button>
           </div>
           <div className="max-h-[min(420px,calc(100dvh-5rem))] overflow-y-auto">
@@ -120,7 +122,7 @@ export function NotificationBell() {
                 <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
               </div>
             ) : items.length === 0 ? (
-              <p className="p-6 text-center text-sm text-slate-500">لا توجد إشعارات</p>
+              <p className="p-6 text-center text-sm text-slate-500">{t('لا توجد إشعارات')}</p>
             ) : (
               <ul>
                 {items.map((item) => {
@@ -129,7 +131,7 @@ export function NotificationBell() {
                     <li key={item.id} className={unread ? 'bg-sky-50/70' : 'bg-white'}>
                       <button
                         type="button"
-                        className="w-full px-3 py-2.5 text-right hover:bg-slate-50"
+                        className="w-full px-3 py-2.5 text-start hover:bg-slate-50"
                         onClick={() => openItem(item)}
                       >
                         <p className="text-sm font-medium text-slate-800">{titleOf(item)}</p>
@@ -142,7 +144,7 @@ export function NotificationBell() {
                           <p className="mt-0.5 font-mono text-xs text-slate-500">{item.transaction_number}</p>
                         )}
                         <p className="mt-0.5 text-[11px] text-slate-400">
-                          {unread ? 'غير مقروء' : 'مقروء'}
+                          {unread ? t('غير مقروء') : t('مقروء')}
                           {' · '}
                           {formatShipmentDateTime(item.created_at)}
                         </p>
@@ -154,7 +156,8 @@ export function NotificationBell() {
                             className="text-xs text-navy-700 hover:underline"
                             onClick={() => markRead(item.id)}
                           >
-                            تعليم كمقروء
+                            
+                            {t('تعليم كمقروء')}
                           </button>
                         </div>
                       )}
@@ -170,7 +173,8 @@ export function NotificationBell() {
               className="block text-center text-xs font-medium text-navy-700 hover:underline"
               onClick={() => setOpen(false)}
             >
-              عرض كل الإشعارات
+              
+              {t('عرض كل الإشعارات')}
             </Link>
           </div>
         </div>
