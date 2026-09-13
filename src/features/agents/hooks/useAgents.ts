@@ -5,6 +5,7 @@ import { agentService } from '../api/agentService'
 import { agentKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { AgentListParams, CreateAgentInput, UpdateAgentInput } from '../types/agent.type'
+import { t } from '@/i18n/t'
 
 export function useAgents(params?: AgentListParams) {
   return useQuery({
@@ -28,15 +29,15 @@ export function useCreateAgent() {
     mutationFn: (data: CreateAgentInput) => agentService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: agentKeys.lists() })
-      toast.success('تم إضافة الوكيل بنجاح')
+      toast.success(t('تم إضافة الوكيل بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة الوكيل'))
+      toast.error(getErrorMessage(error, t('فشل إضافة الوكيل')))
     },
   })
 }
@@ -49,15 +50,15 @@ export function useUpdateAgent() {
     onSuccess: (agent) => {
       queryClient.invalidateQueries({ queryKey: agentKeys.lists() })
       queryClient.setQueryData(agentKeys.detail(agent.id), agent)
-      toast.success('تم تحديث الوكيل بنجاح')
+      toast.success(t('تم تحديث الوكيل بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث الوكيل'))
+      toast.error(getErrorMessage(error, t('فشل تحديث الوكيل')))
     },
   })
 }
@@ -68,10 +69,10 @@ export function useDeleteAgent() {
     mutationFn: (id: number) => agentService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: agentKeys.lists() })
-      toast.success('تم حذف الوكيل بنجاح')
+      toast.success(t('تم حذف الوكيل بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف الوكيل'))
+      toast.error(getErrorMessage(error, t('فشل حذف الوكيل')))
     },
   })
 }

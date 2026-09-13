@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
+import { t } from '@/i18n/t'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -118,7 +119,7 @@ export function YardFormPage() {
   }
 
   if (isEdit && !isLoadingYard && !yard) {
-    return <div className="p-8 text-center text-slate-500">الساحة غير موجودة</div>
+    return <div className="p-8 text-center text-slate-500">{t('الساحة غير موجودة')}</div>
   }
 
   return (
@@ -127,58 +128,62 @@ export function YardFormPage() {
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yards" className="hover:text-navy-700 transition-colors">
-              الساحات
+              
+              {t('الساحات')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل ساحة' : 'إضافة ساحة'}</span>
+            <span>{isEdit ? t('تعديل ساحة') : t('إضافة ساحة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${yard?.name_ar}` : 'إضافة ساحة جديدة'}
+            {isEdit ? `تعديل: ${yard?.name_ar}` : t('إضافة ساحة جديدة')}
           </h1>
         </div>
         <Link to="/yards">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<Warehouse className="h-5 w-5" />} title="بيانات الساحة">
+        <FormSectionCard icon={<Warehouse className="h-5 w-5" />} title={t('بيانات الساحة')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                الرمز <span className="text-red-500">*</span>
+                
+                {t('الرمز')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('code')} placeholder="YARD-JED-01" dir="ltr" className="font-mono" />
               {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label>الحالة</Label>
+              <Label>{t('الحالة')}</Label>
               <select
                 className={selectClassName}
                 {...register('is_active', {
                   setValueAs: (v: string) => v === 'true',
                 })}
               >
-                <option value="true">نشط</option>
-                <option value="false">غير نشط</option>
+                <option value="true">{t('نشط')}</option>
+                <option value="false">{t('غير نشط')}</option>
               </select>
             </div>
             <div className="space-y-2">
               <Label>
-                الاسم بالعربية <span className="text-red-500">*</span>
+                
+                {t('الاسم بالعربية')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('name_ar')} placeholder="الساحة الرئيسية" />
+              <Input {...register('name_ar')} placeholder={t('الساحة الرئيسية')} />
               {errors.name_ar && (
                 <p className="text-sm text-red-500">{errors.name_ar.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>الاسم بالإنجليزية</Label>
+              <Label>{t('الاسم بالإنجليزية')}</Label>
               <Input {...register('name_en')} placeholder="Main Yard" dir="ltr" />
             </div>
             <div className="space-y-2">
               <Label>
-                المدينة <span className="text-red-500">*</span>
+                
+                {t('المدينة')} <span className="text-red-500">*</span>
               </Label>
               <Controller
                 name="city_id"
@@ -188,7 +193,7 @@ export function YardFormPage() {
                     value={field.value ?? null}
                     onChange={(id) => field.onChange(id)}
                     allowEmpty={false}
-                    emptyLabel="— اختر المدينة —"
+                    emptyLabel={t('— اختر المدينة —')}
                     selectedFallback={
                       yard?.city
                         ? { id: yard.city.id, name: yard.city.name_ar || yard.city.name }
@@ -200,11 +205,11 @@ export function YardFormPage() {
               {errors.city_id && <p className="text-sm text-red-500">{errors.city_id.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label>الموقع</Label>
-              <Input {...register('location')} placeholder="الوصف المختصر للموقع" />
+              <Label>{t('الموقع')}</Label>
+              <Input {...register('location')} placeholder={t('الوصف المختصر للموقع')} />
             </div>
             <div className="space-y-2">
-              <Label>السعة</Label>
+              <Label>{t('السعة')}</Label>
               <Input
                 type="number"
                 min={0}
@@ -216,7 +221,7 @@ export function YardFormPage() {
               {errors.capacity && <p className="text-sm text-red-500">{errors.capacity.message}</p>}
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>ملاحظات</Label>
+              <Label>{t('ملاحظات')}</Label>
               <textarea
                 {...register('notes')}
                 rows={3}
@@ -229,12 +234,13 @@ export function YardFormPage() {
         <div className="flex flex-wrap items-center justify-end gap-3 pb-8">
           <Link to="/yards" className="w-full sm:w-auto">
             <Button type="button" variant="outline" className="w-full sm:w-auto">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء ساحة'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('إنشاء ساحة')}
           </Button>
         </div>
       </form>

@@ -17,6 +17,7 @@ import { AuditDetailDrawer } from './audit/AuditDetailDrawer'
 import { AuditFilters } from './audit/AuditFilters'
 import { AuditTable } from './audit/AuditTable'
 import { ManagementErrorState } from './shared/ManagementState'
+import { t } from '@/i18n/t'
 
 const PER_PAGE = 25
 
@@ -42,11 +43,12 @@ export function AuditPage() {
   const hasFilters = activeCount > 0
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-slate-800">سجل النشاط</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('سجل النشاط')}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          سجل مركزي للتغييرات والإجراءات المهمة داخل النظام
+          
+          {t('سجل مركزي للتغييرات والإجراءات المهمة داخل النظام')}
         </p>
       </header>
 
@@ -54,7 +56,7 @@ export function AuditPage() {
 
       {query.isError ? (
         <ManagementErrorState
-          message={getErrorMessage(query.error, 'تعذر تحميل سجل النشاط')}
+          message={getErrorMessage(query.error, t('تعذر تحميل سجل النشاط'))}
           onRetry={() => void query.refetch()}
         />
       ) : (
@@ -63,11 +65,11 @@ export function AuditPage() {
             items={items}
             isLoading={query.isLoading}
             onSelect={setSelected}
-            emptyTitle={hasFilters ? 'لا توجد نتائج مطابقة للفلاتر الحالية' : 'لا توجد سجلات نشاط حتى الآن'}
+            emptyTitle={hasFilters ? t('لا توجد نتائج مطابقة للفلاتر الحالية') : t('لا توجد سجلات نشاط حتى الآن')}
             emptyDescription={
               hasFilters
-                ? 'جرّب مسح الفلاتر أو توسيع الفترة الزمنية'
-                : 'ستظهر هنا الإجراءات الإدارية والحساسة بعد حدوثها'
+                ? t('جرّب مسح الفلاتر أو توسيع الفترة الزمنية')
+                : t('ستظهر هنا الإجراءات الإدارية والحساسة بعد حدوثها')
             }
             onResetFilters={hasFilters ? () => updateFilters({ ...EMPTY_AUDIT_FILTERS }) : undefined}
           />

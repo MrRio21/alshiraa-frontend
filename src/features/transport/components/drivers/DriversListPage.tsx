@@ -24,6 +24,7 @@ import {
   getTransportDriverTypeLabel,
 } from '../../utils/transportEnums'
 import type { TransportDriverType } from '../../types/transportDriver.types'
+import { t } from '@/i18n/t'
 
 export function DriversListPage() {
   const navigate = useNavigate()
@@ -53,7 +54,7 @@ export function DriversListPage() {
 
   const handleToggleActive = (id: number, name: string, isActive: boolean) => {
     const next = !isActive
-    const verb = next ? 'تفعيل' : 'إيقاف'
+    const verb = next ? t('تفعيل') : t('إيقاف')
     if (confirm(`هل تريد ${verb} السائق "${name}"؟`)) {
       updateDriver({ id, data: { is_active: next } })
     }
@@ -68,7 +69,7 @@ export function DriversListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -78,14 +79,15 @@ export function DriversListPage() {
     <TransportListPageLayout contentClassName="space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">السائقون</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة سائقي النقل — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('السائقون')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة سائقي النقل —')} {total}  {t('سجل')}</p>
         </div>
         <Can permission="transport-drivers.store">
           <Link to="/transport/drivers/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              سائق جديد
+              
+              {t('سائق جديد')}
             </button>
           </Link>
         </Can>
@@ -93,10 +95,10 @@ export function DriversListPage() {
 
       <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث..."
+            className="input pe-9"
+            placeholder={t('البحث...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -112,10 +114,10 @@ export function DriversListPage() {
             setPage(1)
           }}
         >
-          <option value="">جميع الأنواع</option>
+          <option value="">{t('جميع الأنواع')}</option>
           {TRANSPORT_DRIVER_TYPE_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {t(o.label)}
             </option>
           ))}
         </select>
@@ -129,7 +131,7 @@ export function DriversListPage() {
         >
           {TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.map((f) => (
             <option key={f.value} value={f.value}>
-              {f.label}
+              {t(f.label)}
             </option>
           ))}
         </select>
@@ -141,7 +143,7 @@ export function DriversListPage() {
             setPage(1)
           }}
         >
-          <option value="">جميع الشركات</option>
+          <option value="">{t('جميع الشركات')}</option>
           {carriers.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name_ar}
@@ -152,17 +154,17 @@ export function DriversListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'xl' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'xl' })}`}>
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">الرمز</th>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">النوع</th>
-                <th className="table-header-cell">الشركة</th>
-                <th className="table-header-cell">الهاتف</th>
-                <th className="table-header-cell">الرخصة</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-32">الإجراءات</th>
+                <th className="table-header-cell">{t('الرمز')}</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('النوع')}</th>
+                <th className="table-header-cell">{t('الشركة')}</th>
+                <th className="table-header-cell">{t('الهاتف')}</th>
+                <th className="table-header-cell">{t('الرخصة')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-32">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -170,14 +172,14 @@ export function DriversListPage() {
                 <TableSkeleton rows={8} cols={8} />
               ) : drivers.length === 0 ? (
                 <EmptyState
-                  title="لا يوجد سائقون"
-                  description="أضف سائقاً جديداً للبدء"
+                  title={t('لا يوجد سائقون')}
+                  description={t('أضف سائقاً جديداً للبدء')}
                   icon={Users}
                   colSpan={8}
                   action={
                     hasPermission('transport-drivers.store')
                       ? {
-                          label: 'إضافة سائق',
+                          label: t('إضافة سائق'),
                           onClick: () => navigate('/transport/drivers/create'),
                         }
                       : undefined

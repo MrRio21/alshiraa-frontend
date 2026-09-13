@@ -19,6 +19,7 @@ import { YardSelect } from '@/features/yards/components/YardSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 interface YardServiceRateModalProps {
   yardId?: number
@@ -114,15 +115,15 @@ export function YardServiceRateModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-3 sm:mx-4 animate-slide-up max-h-[min(90vh,calc(100dvh-1.5rem))] overflow-y-auto">
         <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800 text-base">
             {isView
-              ? `تفاصيل: ${rate ? getServiceRateName(rate) : 'خدمة'}`
+              ? `تفاصيل: ${rate ? getServiceRateName(rate) : t('خدمة')}`
               : isEdit
-                ? 'تعديل سعر خدمة'
-                : 'إضافة سعر خدمة'}
+                ? t('تعديل سعر خدمة')
+                : t('إضافة سعر خدمة')}
           </h2>
           <button
             type="button"
@@ -136,7 +137,8 @@ export function YardServiceRateModal({
         <form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4 sm:p-6">
           <div className="space-y-2">
             <Label>
-              الساحة <span className="text-red-500">*</span>
+              
+              {t('الساحة')} <span className="text-red-500">*</span>
             </Label>
             <Controller
               name="yard_id"
@@ -156,7 +158,8 @@ export function YardServiceRateModal({
 
           <div className="space-y-2">
             <Label>
-              رمز الخدمة <span className="text-red-500">*</span>
+              
+              {t('رمز الخدمة')} <span className="text-red-500">*</span>
             </Label>
             <Input {...register('service_code')} placeholder="daily_storage" dir="ltr" disabled={isView} />
             {errors.service_code && (
@@ -166,23 +169,25 @@ export function YardServiceRateModal({
 
           <div className="space-y-2">
             <Label>
-              اسم الخدمة بالعربية <span className="text-red-500">*</span>
+              
+              {t('اسم الخدمة بالعربية')} <span className="text-red-500">*</span>
             </Label>
-            <Input {...register('service_name_ar')} placeholder="تخزين يومي" disabled={isView} />
+            <Input {...register('service_name_ar')} placeholder={t('تخزين يومي')} disabled={isView} />
             {errors.service_name_ar && (
               <p className="text-sm text-red-500">{errors.service_name_ar.message}</p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label>اسم الخدمة بالإنجليزية</Label>
+            <Label>{t('اسم الخدمة بالإنجليزية')}</Label>
             <Input {...register('service_name_en')} placeholder="Daily Storage" dir="ltr" disabled={isView} />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>
-                السعر <span className="text-red-500">*</span>
+                
+                {t('السعر')} <span className="text-red-500">*</span>
               </Label>
               <Input
                 type="number"
@@ -194,7 +199,7 @@ export function YardServiceRateModal({
               {errors.rate && <p className="text-sm text-red-500">{errors.rate.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label>وحدة الفوترة</Label>
+              <Label>{t('وحدة الفوترة')}</Label>
               <select
                 {...register('billing_unit')}
                 className="w-full border rounded-md px-3 py-2 text-sm bg-background h-9"
@@ -202,7 +207,7 @@ export function YardServiceRateModal({
               >
                 {billingUnits.map((unit) => (
                   <option key={unit} value={unit}>
-                    {BILLING_UNIT_LABELS[unit]}
+                    {t(BILLING_UNIT_LABELS[unit])}
                   </option>
                 ))}
               </select>
@@ -211,17 +216,17 @@ export function YardServiceRateModal({
 
           <label className="flex items-center gap-2 text-sm cursor-pointer pt-1">
             <input type="checkbox" {...register('is_active')} className="rounded" disabled={isView} />
-            <span>الخدمة نشطة</span>
+            <span>{t('الخدمة نشطة')}</span>
           </label>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose}>
-              {isView ? 'إغلاق' : 'إلغاء'}
+              {isView ? t('إغلاق') : t('إلغاء')}
             </Button>
             {!isView && (
               <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[120px]">
-                {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-                {isEdit ? 'حفظ التعديلات' : 'إضافة الخدمة'}
+                {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+                {isEdit ? t('حفظ التعديلات') : t('إضافة الخدمة')}
               </Button>
             )}
           </div>

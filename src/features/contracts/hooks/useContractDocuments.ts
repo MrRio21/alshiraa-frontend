@@ -9,6 +9,7 @@ import type {
   UpdateContractDocumentInput,
   UploadContractDocumentInput,
 } from '../types/contract.type'
+import { t } from '@/i18n/t'
 
 export function useContractDocuments(
   contractId: number | undefined,
@@ -30,15 +31,15 @@ export function useUploadContractDocument(contractId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contractDocumentKeys.lists(contractId) })
       queryClient.invalidateQueries({ queryKey: contractKeys.detail(contractId) })
-      toast.success('تم رفع المستند بنجاح')
+      toast.success(t('تم رفع المستند بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل رفع المستند'))
+      toast.error(getErrorMessage(error, t('فشل رفع المستند')))
     },
   })
 }
@@ -55,10 +56,10 @@ export function useUpdateContractDocumentStatus(contractId: number) {
     }) => contractDocumentService.updateStatus(contractId, documentId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contractDocumentKeys.lists(contractId) })
-      toast.success('تم تحديث حالة المستند')
+      toast.success(t('تم تحديث حالة المستند'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل تحديث حالة المستند'))
+      toast.error(getErrorMessage(error, t('فشل تحديث حالة المستند')))
     },
   })
 }
@@ -70,10 +71,10 @@ export function useDeleteContractDocument(contractId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: contractDocumentKeys.lists(contractId) })
       queryClient.invalidateQueries({ queryKey: contractKeys.detail(contractId) })
-      toast.success('تم حذف المستند بنجاح')
+      toast.success(t('تم حذف المستند بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف المستند'))
+      toast.error(getErrorMessage(error, t('فشل حذف المستند')))
     },
   })
 }

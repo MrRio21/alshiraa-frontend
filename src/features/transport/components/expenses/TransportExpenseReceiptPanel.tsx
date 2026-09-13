@@ -18,6 +18,7 @@ import {
   expenseHasReceipt,
 } from '../../utils/transportExpense.helpers'
 import type { TransportExpense } from '../../types/transportExpense.type'
+import { t } from '@/i18n/t'
 
 interface TransportExpenseReceiptPanelProps {
   tripId: number
@@ -49,7 +50,7 @@ export function TransportExpenseReceiptPanel({
 
     const validation = validateExpenseReceiptFile(file)
     if (!validation.valid) {
-      setLocalError(validation.message ?? 'ملف غير صالح')
+      setLocalError(validation.message ?? t('ملف غير صالح'))
       return
     }
 
@@ -58,7 +59,7 @@ export function TransportExpenseReceiptPanel({
   }
 
   const handleRemove = () => {
-    if (!window.confirm('إزالة إيصال المصروف؟ الملف سيُحذف ولا يؤثر ذلك على الحالة.')) return
+    if (!window.confirm(t('إزالة إيصال المصروف؟ الملف سيُحذف ولا يؤثر ذلك على الحالة.'))) return
     remove({ tripId, expenseId: expense.id, orderId })
   }
 
@@ -66,7 +67,7 @@ export function TransportExpenseReceiptPanel({
     <div className={compact ? 'space-y-2' : 'space-y-3 rounded-md border border-slate-200 bg-slate-50/60 p-3'}>
       {!compact && (
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <p className="text-sm font-medium text-slate-800">الإيصال</p>
+          <p className="text-sm font-medium text-slate-800">{t('الإيصال')}</p>
           <span className="text-xs text-slate-500">{EXPENSE_RECEIPT_LIMITS_LABEL}</span>
         </div>
       )}
@@ -77,7 +78,7 @@ export function TransportExpenseReceiptPanel({
             hasReceipt ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-600'
           }`}
         >
-          {hasReceipt ? 'إيصال متوفر' : 'بدون إيصال'}
+          {hasReceipt ? t('إيصال متوفر') : t('بدون إيصال')}
         </span>
         {hasReceipt && (
           <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.show}>
@@ -89,8 +90,9 @@ export function TransportExpenseReceiptPanel({
                 disabled={isBusy}
                 onClick={() => viewReceipt({ tripId, expenseId: expense.id })}
               >
-                {isViewing ? <Loader2 className="h-4 w-4 animate-spin ml-1" /> : <FileText className="h-4 w-4 ml-1" />}
-                عرض
+                {isViewing ? <Loader2 className="h-4 w-4 animate-spin ms-1" /> : <FileText className="h-4 w-4 ms-1" />}
+                
+                {t('عرض')}
               </Button>
               <Button
                 type="button"
@@ -99,8 +101,9 @@ export function TransportExpenseReceiptPanel({
                 disabled={isBusy}
                 onClick={() => downloadReceipt({ tripId, expenseId: expense.id })}
               >
-                {isDownloading ? <Loader2 className="h-4 w-4 animate-spin ml-1" /> : null}
-                تنزيل
+                {isDownloading ? <Loader2 className="h-4 w-4 animate-spin ms-1" /> : null}
+                
+                {t('تنزيل')}
               </Button>
             </div>
           </Can>
@@ -126,11 +129,11 @@ export function TransportExpenseReceiptPanel({
               onClick={() => inputRef.current?.click()}
             >
               {isUploading ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-1" />
+                <Loader2 className="h-4 w-4 animate-spin ms-1" />
               ) : (
-                <Upload className="h-4 w-4 ml-1" />
+                <Upload className="h-4 w-4 ms-1" />
               )}
-              {hasReceipt ? 'استبدال الإيصال' : 'رفع إيصال'}
+              {hasReceipt ? t('استبدال الإيصال') : t('رفع إيصال')}
             </Button>
             {hasReceipt && (
               <Button
@@ -141,11 +144,12 @@ export function TransportExpenseReceiptPanel({
                 onClick={handleRemove}
               >
                 {isRemoving ? (
-                  <Loader2 className="h-4 w-4 animate-spin ml-1" />
+                  <Loader2 className="h-4 w-4 animate-spin ms-1" />
                 ) : (
-                  <Trash2 className="h-4 w-4 ml-1" />
+                  <Trash2 className="h-4 w-4 ms-1" />
                 )}
-                إزالة الإيصال
+                
+                {t('إزالة الإيصال')}
               </Button>
             )}
           </div>
@@ -155,7 +159,8 @@ export function TransportExpenseReceiptPanel({
       {localError && <p className="text-sm text-red-500">{localError}</p>}
       {!compact && (
         <p className="text-xs text-slate-500">
-          الإيصال اختياري ولا يمنع الاعتماد أو جاهزية الفوترة.
+          
+          {t('الإيصال اختياري ولا يمنع الاعتماد أو جاهزية الفوترة.')}
         </p>
       )}
     </div>

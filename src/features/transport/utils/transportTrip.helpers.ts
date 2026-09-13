@@ -19,6 +19,7 @@ import type { TransportTrip, TransportTripStatus } from '../types/transportTrip.
 import type { TransportResourceAvailability } from '../types/transportAvailability.type'
 import type { TransportWorkQueueItem } from '../types/transportWorkQueue.type'
 import { isPodFinalized } from './transportPod.helpers'
+import { t } from '@/i18n/t'
 
 export function isTripAssignmentEditable(status: TransportTripStatus | string): boolean {
   return TRIP_ASSIGNMENT_EDITABLE_STATUSES.includes(status as TransportTripStatus)
@@ -70,7 +71,7 @@ export function isPickupPort(trip: Pick<TransportTrip, 'pickup'>): boolean {
   const type = trip.pickup?.location?.location_type
   if (type === 0 || type === '0' || type === 'port') return true
   const label = trip.pickup?.location?.location_type_label ?? ''
-  return label.includes('ميناء') || label.toLowerCase().includes('port')
+  return label.includes(t('ميناء')) || label.toLowerCase().includes('port')
 }
 
 export function tripHasDriverAndVehicle(
@@ -183,7 +184,7 @@ export function formatDepartureDelay(
   minutes: number | null | undefined
 ): { text: string; tone: 'early' | 'ontime' | 'delayed' } | null {
   if (minutes == null || Number.isNaN(minutes)) return null
-  if (minutes === 0) return { text: 'في الموعد', tone: 'ontime' }
+  if (minutes === 0) return { text: t('في الموعد'), tone: 'ontime' }
 
   const abs = Math.abs(minutes)
   const hours = Math.floor(abs / 60)
@@ -314,7 +315,7 @@ export function busyAvailabilityMessage(
 ): string {
   const others = otherActiveTrips(availability, excludeTripId)
   const headline =
-    kind === 'driver' ? 'السائق لديه رحلة نشطة أخرى' : 'المركبة مرتبطة برحلة نشطة أخرى'
+    kind === 'driver' ? t('السائق لديه رحلة نشطة أخرى') : t('المركبة مرتبطة برحلة نشطة أخرى')
   if (others.length === 0) return headline
   const first = others[0]
   const context = [
@@ -334,7 +335,7 @@ export function extractTransportDoubleBookingError(error: unknown): {
   if (!axios.isAxiosError(error) || error.response?.status !== 409) return null
   return {
     httpStatus: 409,
-    message: getErrorMessage(error, 'تعارض في الحاوية أو بيانات الرحلة'),
+    message: getErrorMessage(error, t('تعارض في الحاوية أو بيانات الرحلة')),
   }
 }
 

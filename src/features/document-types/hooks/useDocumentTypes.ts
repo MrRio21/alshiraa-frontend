@@ -9,6 +9,7 @@ import type {
   CreateDocumentTypeInput,
   UpdateDocumentTypeInput,
 } from '../types/documentType.type'
+import { t } from '@/i18n/t'
 
 export function useDocumentTypes(params?: DocumentTypeListParams) {
   return useQuery({
@@ -32,15 +33,15 @@ export function useCreateDocumentType() {
     mutationFn: (data: CreateDocumentTypeInput) => documentTypeService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: documentTypeKeys.lists() })
-      toast.success('تم إضافة نوع المستند بنجاح')
+      toast.success(t('تم إضافة نوع المستند بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة نوع المستند'))
+      toast.error(getErrorMessage(error, t('فشل إضافة نوع المستند')))
     },
   })
 }
@@ -53,15 +54,15 @@ export function useUpdateDocumentType() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: documentTypeKeys.lists() })
       queryClient.setQueryData(documentTypeKeys.detail(record.id), record)
-      toast.success('تم تحديث نوع المستند بنجاح')
+      toast.success(t('تم تحديث نوع المستند بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث نوع المستند'))
+      toast.error(getErrorMessage(error, t('فشل تحديث نوع المستند')))
     },
   })
 }
@@ -72,10 +73,10 @@ export function useDeleteDocumentType() {
     mutationFn: (id: number) => documentTypeService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: documentTypeKeys.lists() })
-      toast.success('تم حذف نوع المستند بنجاح')
+      toast.success(t('تم حذف نوع المستند بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف نوع المستند'))
+      toast.error(getErrorMessage(error, t('فشل حذف نوع المستند')))
     },
   })
 }

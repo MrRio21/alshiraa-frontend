@@ -23,6 +23,7 @@ import {
 } from '../../utils/transportOrder.helpers'
 import { TransportExpenseStatusBadge } from './TransportExpenseStatusBadge'
 import type { TransportExpense, TransportExpenseListParams, TransportExpenseStatus } from '../../types/transportExpense.type'
+import { t } from '@/i18n/t'
 
 interface TransportExpensesListProps {
   tripId: number
@@ -73,7 +74,8 @@ export function TransportExpensesList({
   if (error) {
     return (
       <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        تعذر تحميل مصروفات الرحلة
+        
+        {t('تعذر تحميل مصروفات الرحلة')}
       </div>
     )
   }
@@ -84,7 +86,7 @@ export function TransportExpensesList({
         <input
           type="search"
           className="input w-auto min-w-[180px]"
-          placeholder="بحث في النوع أو الملاحظات..."
+          placeholder={t('بحث في النوع أو الملاحظات...')}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value)
@@ -101,32 +103,33 @@ export function TransportExpensesList({
         >
           {TRANSPORT_EXPENSE_STATUS_FILTER_OPTIONS.map((option) => (
             <option key={option.value || 'all'} value={option.value}>
-              {option.label}
+              {t(option.label)}
             </option>
           ))}
         </select>
-        <span className="text-xs text-slate-500 mr-auto">{total} مصروف</span>
+        <span className="text-xs text-slate-500 mr-auto">{total}  {t('مصروف')}</span>
       </div>
 
       {items.length === 0 ? (
         <div className="rounded-md border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
-          لا توجد مصروفات على هذه الرحلة
+          
+          {t('لا توجد مصروفات على هذه الرحلة')}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-md border border-slate-200">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">نوع المصروف</th>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">المبلغ</th>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">العملة</th>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">تاريخ المصروف</th>
-                <th className="px-3 py-2 text-right font-medium">ملاحظات</th>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">الحالة</th>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">الإيصال</th>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">مقدّم بواسطة</th>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">الاعتماد / الإلغاء</th>
-                <th className="px-3 py-2 text-right font-medium whitespace-nowrap">إجراءات</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('نوع المصروف')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('المبلغ')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('العملة')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('تاريخ المصروف')}</th>
+                <th className="px-3 py-2 text-start font-medium">{t('ملاحظات')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('الحالة')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('الإيصال')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('مقدّم بواسطة')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('الاعتماد / الإلغاء')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('إجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -161,21 +164,22 @@ export function TransportExpensesList({
                       {expenseHasReceipt(expense) ? (
                         <Can
                           permission={TRANSPORT_EXPENSE_PERMISSIONS.show}
-                          fallback={<span className="text-emerald-700">متوفر</span>}
+                          fallback={<span className="text-emerald-700">{t('متوفر')}</span>}
                         >
                           <button
                             type="button"
                             className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900"
-                            title="عرض الإيصال"
+                            title={t('عرض الإيصال')}
                             disabled={isViewingReceipt}
                             onClick={() => viewReceipt({ tripId, expenseId: expense.id })}
                           >
                             <FileText className="h-3.5 w-3.5" />
-                            متوفر
+                            
+                            {t('متوفر')}
                           </button>
                         </Can>
                       ) : (
-                        <span className="text-slate-400">غير مرفق</span>
+                        <span className="text-slate-400">{t('غير مرفق')}</span>
                       )}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
@@ -206,7 +210,7 @@ export function TransportExpensesList({
                           <button
                             type="button"
                             className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
-                            title="عرض"
+                            title={t('عرض')}
                             onClick={() => onView(expense)}
                           >
                             <Eye className="h-4 w-4" />
@@ -217,7 +221,7 @@ export function TransportExpensesList({
                             <button
                               type="button"
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                              title="تعديل"
+                              title={t('تعديل')}
                               onClick={() => onEdit(expense)}
                             >
                               <Pencil className="h-4 w-4" />
@@ -229,7 +233,7 @@ export function TransportExpensesList({
                             <button
                               type="button"
                               className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-md"
-                              title="اعتماد"
+                              title={t('اعتماد')}
                               onClick={() => onApprove(expense)}
                             >
                               <CheckCircle className="h-4 w-4" />
@@ -241,7 +245,7 @@ export function TransportExpensesList({
                             <button
                               type="button"
                               className="p-1.5 text-amber-700 hover:bg-amber-50 rounded-md"
-                              title="إلغاء مع الاحتفاظ بالسجل"
+                              title={t('إلغاء مع الاحتفاظ بالسجل')}
                               onClick={() => onCancel(expense)}
                             >
                               <Ban className="h-4 w-4" />
@@ -253,7 +257,7 @@ export function TransportExpensesList({
                             <button
                               type="button"
                               className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                              title="حذف نهائي"
+                              title={t('حذف نهائي')}
                               onClick={() => onDelete(expense)}
                             >
                               <Trash2 className="h-4 w-4" />

@@ -32,6 +32,7 @@ import {
 } from '../../utils/transportReadinessPresentation'
 import { isTransportNotRequired } from '../../utils/shipmentTransportRequirement'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
 
 interface TransportReadinessCardProps {
   shipment: Shipment
@@ -51,7 +52,7 @@ export function TransportReadinessCard({
     enabled
   )
   const { mutate: transfer, isPending } = useTransferShipmentStage(shipmentId, {
-    getSuccessMessage: () => 'تم التحويل إلى مرحلة النقل',
+    getSuccessMessage: () => t('تم التحويل إلى مرحلة النقل'),
   })
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [transferError, setTransferError] = useState<string | null>(null)
@@ -105,7 +106,7 @@ export function TransportReadinessCard({
             setTransferError(`متطلبات ناقصة: ${missingCodes.join('، ')}`)
             return
           }
-          setTransferError(getErrorMessage(err, 'فشل التحويل إلى النقل'))
+          setTransferError(getErrorMessage(err, t('فشل التحويل إلى النقل')))
         },
       }
     )
@@ -123,10 +124,11 @@ export function TransportReadinessCard({
     return (
       <section className="space-y-3 rounded-xl border border-red-200 bg-red-50/50 p-4">
         <p className="text-sm text-red-700">
-          {getErrorMessage(error, 'تعذر تحميل جاهزية النقل لهذه الشحنة.')}
+          {getErrorMessage(error, t('تعذر تحميل جاهزية النقل لهذه الشحنة.'))}
         </p>
         <Button type="button" variant="outline" size="sm" onClick={refresh}>
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </Button>
       </section>
     )
@@ -138,20 +140,20 @@ export function TransportReadinessCard({
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">حالة النقل لهذه المعاملة</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{t('حالة النقل لهذه المعاملة')}</h2>
               <span
                 className={cn(
                   'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset',
                   toneBadgeClass(status.tone)
                 )}
               >
-                {status.label}
+                {t(status.label)}
               </span>
             </div>
             <p className="text-xs text-slate-500">{status.hint}</p>
             <p className="font-mono text-[11px] text-slate-400" dir="ltr">
               #{shipmentId} · {formatShipmentNumber(shipment)} ·{' '}
-              {STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage}
+              {t(STAGE_LABELS[shipment.current_stage]) ?? shipment.current_stage}
             </p>
           </div>
 
@@ -169,7 +171,8 @@ export function TransportReadinessCard({
                 ) : (
                   <RefreshCw className="h-3.5 w-3.5" />
                 )}
-                تحديث
+                
+                {t('تحديث')}
               </Button>
             </Can>
             {canTransfer ? (
@@ -183,7 +186,8 @@ export function TransportReadinessCard({
                   }}
                 >
                   <Truck className="h-3.5 w-3.5" />
-                  تحويل إلى النقل
+                  
+                  {t('تحويل إلى النقل')}
                 </Button>
               </Can>
             ) : null}
@@ -192,22 +196,24 @@ export function TransportReadinessCard({
                 to={`/transport/orders/${order.id}`}
                 className="btn-secondary btn-sm"
               >
-                أمر النقل {order.order_number ?? `#${order.id}`}
+                
+                {t('أمر النقل')} {order.order_number ?? `#${order.id}`}
               </Link>
             ) : operational ? (
               <Link
                 to={`/transport/work-queue`}
                 className="btn-secondary btn-sm"
               >
-                قائمة عمل النقل
+                
+                {t('قائمة عمل النقل')}
               </Link>
             ) : null}
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-px border-b border-slate-100 bg-slate-100 sm:grid-cols-5">
-          <MetaCell label="العميل" value={entityName(shipment.client, shipment.client_id)} />
-          <MetaCell label="البوليصة" value={shipment.bl_number?.trim() || '—'} mono />
+          <MetaCell label={t('العميل')} value={entityName(shipment.client, shipment.client_id)} />
+          <MetaCell label={t('البوليصة')} value={shipment.bl_number?.trim() || '—'} mono />
           {showsHouseBl(shipment.cargo_form) ? (
             <MetaCell
               label={HOUSE_BL_LABEL}
@@ -216,7 +222,7 @@ export function TransportReadinessCard({
             />
           ) : null}
           <MetaCell
-            label="أمر النقل"
+            label={t('أمر النقل')}
             value={
               order
                 ? `${order.order_number ?? `#${order.id}`}${
@@ -227,7 +233,7 @@ export function TransportReadinessCard({
             mono={Boolean(order)}
           />
           <MetaCell
-            label="آخر حالة رحلة"
+            label={t('آخر حالة رحلة')}
             value={
               summary?.latest_trip_status_label ??
               summary?.latest_trip_client_status_label ??
@@ -241,14 +247,14 @@ export function TransportReadinessCard({
             {unmet.length === 0 && met.length === 0 ? (
               <p className="text-sm text-slate-500">
                 {ready
-                  ? 'لا توجد متطلبات ناقصة من تقييم الجاهزية.'
-                  : 'لم تُرجع واجهة الجاهزية بنوداً تفصيلية بعد.'}
+                  ? t('لا توجد متطلبات ناقصة من تقييم الجاهزية.')
+                  : t('لم تُرجع واجهة الجاهزية بنوداً تفصيلية بعد.')}
               </p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 <ChecklistColumn
                   title={`ناقص (${unmet.length})`}
-                  empty="لا نواقص"
+                  empty={t('لا نواقص')}
                   items={unmet}
                   unmet
                   onNavigateTab={onNavigateTab}
@@ -264,28 +270,31 @@ export function TransportReadinessCard({
           </div>
         ) : (
           <div className="px-4 py-3 text-sm text-slate-600">
-            الجاهزية اكتملت سابقاً. تفاصيل التنفيذ مرتبطة بأمر النقل والرحلات أدناه لنفس الشحنة #
+            
+            {t('الجاهزية اكتملت سابقاً. تفاصيل التنفيذ مرتبطة بأمر النقل والرحلات أدناه لنفس الشحنة #')}
             {shipmentId}.
           </div>
         )}
       </section>
 
       <Dialog open={confirmOpen} onOpenChange={(open) => !isPending && setConfirmOpen(open)}>
-        <DialogContent dir="rtl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>تأكيد التحويل إلى النقل</DialogTitle>
+            <DialogTitle>{t('تأكيد التحويل إلى النقل')}</DialogTitle>
             <DialogDescription>
-              التحويل يدوي بعد اكتمال الجاهزية، ولا يُنشئ أمر نقل أو رحلة تلقائياً.
+              
+              {t('التحويل يدوي بعد اكتمال الجاهزية، ولا يُنشئ أمر نقل أو رحلة تلقائياً.')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm text-slate-700">
             <p>
-              المعاملة:{' '}
+              
+              {t('المعاملة:')}{' '}
               <span className="font-mono font-medium">{formatShipmentNumber(shipment)}</span>
             </p>
-            <p>العميل: {entityName(shipment.client, shipment.client_id)}</p>
-            <p>مسؤولية السداد: {getPaymentResponsibilityLabel(shipment)}</p>
-            <p>حالة الجاهزية: {ready ? 'جاهزة' : 'غير جاهزة'}</p>
+            <p>{t('العميل:')} {entityName(shipment.client, shipment.client_id)}</p>
+            <p>{t('مسؤولية السداد:')} {getPaymentResponsibilityLabel(shipment)}</p>
+            <p>{t('حالة الجاهزية:')} {ready ? t('جاهزة') : t('غير جاهزة')}</p>
             {transferError ? (
               <p className="rounded-md border border-red-200 bg-red-50 p-2 text-sm text-red-700">
                 {transferError}
@@ -299,10 +308,11 @@ export function TransportReadinessCard({
               disabled={isPending}
               onClick={() => setConfirmOpen(false)}
             >
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
             <Button type="button" className="btn-primary" disabled={isPending} onClick={submitTransfer}>
-              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد التحويل'}
+              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('تأكيد التحويل')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -364,12 +374,12 @@ function ChecklistColumn({
                 ) : (
                   <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 )}
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
               </>
             )
             if (unmet && onNavigateTab) {
               return (
-                <li key={`${item.code}-${item.label}`}>
+                <li key={`${item.code}-${t(item.label)}`}>
                   <button
                     type="button"
                     onClick={() => onNavigateTab(item.fixTab)}
@@ -382,7 +392,7 @@ function ChecklistColumn({
             }
             return (
               <li
-                key={`${item.code}-${item.label}`}
+                key={`${item.code}-${t(item.label)}`}
                 className={cn(
                   'flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm',
                   unmet ? 'text-amber-900' : 'text-emerald-900'

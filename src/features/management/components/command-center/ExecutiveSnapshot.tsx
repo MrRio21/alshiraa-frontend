@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { Can } from '@/components/shared/Can'
 import { MANAGEMENT_EXCEPTIONS_VIEW } from '../../constants/permissions'
 import type { CommandCenterShipments } from '../../types/management.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface ExecutiveSnapshotProps {
   shipments: CommandCenterShipments
@@ -28,7 +30,7 @@ function Metric({
             : 'text-lg font-semibold tabular-nums text-slate-800'
         }
       >
-        {value.toLocaleString('ar-SA')}
+        {value.toLocaleString(getDateLocale())}
       </p>
       <p className="mt-0.5 text-xs text-slate-500">{label}</p>
     </div>
@@ -46,15 +48,15 @@ export function ExecutiveSnapshot({ shipments, openExceptions }: ExecutiveSnapsh
   return (
     <section className="card p-5">
       <div className="flex flex-wrap items-end gap-8">
-        <Metric label="الشحنات النشطة" value={shipments.total_active} emphasis="primary" />
+        <Metric label={t('الشحنات النشطة')} value={shipments.total_active} emphasis="primary" />
         <Metric
-          label="بدون موظف مسؤول"
+          label={t('بدون موظف مسؤول')}
           value={shipments.currently_unassigned}
           emphasis="primary"
         />
         <Can permission={MANAGEMENT_EXCEPTIONS_VIEW}>
           <Metric
-            label="حالات تحتاج تدخلاً"
+            label={t('حالات تحتاج تدخلاً')}
             value={openExceptions ?? 0}
             emphasis="primary"
             href="/management/exceptions"
@@ -64,21 +66,24 @@ export function ExecutiveSnapshot({ shipments, openExceptions }: ExecutiveSnapsh
 
       <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
         <span>
-          شحنات اليوم{' '}
+          
+          {t('شحنات اليوم')}{' '}
           <strong className="tabular-nums text-slate-800">
-            {shipments.created_today.toLocaleString('ar-SA')}
+            {shipments.created_today.toLocaleString(getDateLocale())}
           </strong>
         </span>
         <span>
-          المكتملة اليوم{' '}
+          
+          {t('المكتملة اليوم')}{' '}
           <strong className="tabular-nums text-slate-800">
-            {shipments.completed_today.toLocaleString('ar-SA')}
+            {shipments.completed_today.toLocaleString(getDateLocale())}
           </strong>
         </span>
         <span>
-          المحولة للنقل اليوم{' '}
+          
+          {t('المحولة للنقل اليوم')}{' '}
           <strong className="tabular-nums text-slate-800">
-            {shipments.transferred_to_transport_today.toLocaleString('ar-SA')}
+            {shipments.transferred_to_transport_today.toLocaleString(getDateLocale())}
           </strong>
         </span>
       </div>

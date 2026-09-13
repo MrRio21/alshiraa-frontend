@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 const CREATE_DEFAULTS: AttachmentNameFormInput = {
   name_ar: '',
@@ -83,7 +84,7 @@ export function AttachmentNameFormPage() {
   }
 
   if (isEdit && !isLoadingItem && !item) {
-    return <div className="p-8 text-center text-slate-500">نوع المرفق غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('نوع المرفق غير موجود')}</div>
   }
 
   return (
@@ -92,17 +93,18 @@ export function AttachmentNameFormPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/attachment-names" className="hover:text-navy-700 transition-colors">
-              أسماء المرفقات
+              
+              {t('أسماء المرفقات')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل' : 'إضافة جديد'}</span>
+            <span>{isEdit ? t('تعديل') : t('إضافة جديد')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${item?.name_ar}` : 'إضافة نوع مرفق'}
+            {isEdit ? `تعديل: ${item?.name_ar}` : t('إضافة نوع مرفق')}
           </h1>
         </div>
         <Link to="/attachment-names">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
@@ -110,26 +112,27 @@ export function AttachmentNameFormPage() {
         <div className="card overflow-hidden">
           <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
             <Paperclip className="h-5 w-5 text-navy-700" />
-            <h2 className="font-semibold text-slate-800">بيانات نوع المرفق</h2>
+            <h2 className="font-semibold text-slate-800">{t('بيانات نوع المرفق')}</h2>
           </div>
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                الاسم بالعربية <span className="text-red-500">*</span>
+                
+                {t('الاسم بالعربية')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('name_ar')} placeholder="بوليصة الشحن" />
+              <Input {...register('name_ar')} placeholder={t('بوليصة الشحن')} />
               {errors.name_ar && (
                 <p className="text-sm text-red-500">{errors.name_ar.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>الاسم بالإنجليزية</Label>
+              <Label>{t('الاسم بالإنجليزية')}</Label>
               <Input {...register('name_en')} placeholder="Bill of Lading" dir="ltr" />
             </div>
             <div className="space-y-2 md:col-span-2">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" {...register('is_required')} className="rounded" />
-                <span className="text-sm text-slate-700">مطلوب لكل شحنة</span>
+                <span className="text-sm text-slate-700">{t('مطلوب لكل شحنة')}</span>
               </label>
             </div>
           </div>
@@ -138,12 +141,13 @@ export function AttachmentNameFormPage() {
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/attachment-names">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[140px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('إنشاء')}
           </Button>
         </div>
       </form>

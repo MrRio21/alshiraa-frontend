@@ -10,6 +10,7 @@ import {
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { clientInvoiceService } from '../api/clientInvoiceService'
 import type { ClientInvoice, IssueTransportInvoicePayload } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 function invalidateAfterTransportInvoice(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -51,7 +52,7 @@ export function useIssueTransportInvoice() {
       toast.success(
         invoice.invoice_number
           ? `تم إصدار فاتورة النقل ${invoice.invoice_number}`
-          : 'تم إصدار فاتورة النقل'
+          : t('تم إصدار فاتورة النقل')
       )
     },
     onError: (error: unknown, { transportOrderId }) => {
@@ -59,12 +60,12 @@ export function useIssueTransportInvoice() {
       queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(transportOrderId) })
       queryClient.invalidateQueries({ queryKey: transportOrderKeys.billingReadiness(transportOrderId) })
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لإصدار فاتورة النقل')
+        toast.error(t('ليس لديك صلاحية لإصدار فاتورة النقل'))
         return
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر إصدار فاتورة النقل'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر إصدار فاتورة النقل')))
     },
   })
 }

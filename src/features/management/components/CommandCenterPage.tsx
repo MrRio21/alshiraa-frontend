@@ -14,6 +14,7 @@ import { ExecutiveSnapshot } from './command-center/ExecutiveSnapshot'
 import { StageFlow } from './command-center/StageFlow'
 import { ManagementSearch } from './search/ManagementSearch'
 import { ManagementErrorState, ManagementSkeleton } from './shared/ManagementState'
+import { t } from '@/i18n/t'
 
 const PREVIEW_PARAMS = { page: 1, per_page: 6 } as const
 
@@ -31,7 +32,7 @@ export function CommandCenterPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-5" dir="rtl">
+      <div className="space-y-5">
         <ManagementSkeleton rows={6} />
       </div>
     )
@@ -40,7 +41,7 @@ export function CommandCenterPage() {
   if (isError || !commandCenter.data) {
     return (
       <ManagementErrorState
-        message={getErrorMessage(commandCenter.error, 'تعذر تحميل مركز التحكم')}
+        message={getErrorMessage(commandCenter.error, t('تعذر تحميل مركز التحكم'))}
         onRetry={() => void commandCenter.refetch()}
       />
     )
@@ -49,15 +50,17 @@ export function CommandCenterPage() {
   const snapshot = commandCenter.data
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">مركز التحكم</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('مركز التحكم')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            نظرة مباشرة على حالة العمليات وما يحتاج إلى تدخل
+            
+            {t('نظرة مباشرة على حالة العمليات وما يحتاج إلى تدخل')}
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            آخر تحديث {formatGeneratedAt(snapshot.generated_at)}
+            
+            {t('آخر تحديث')} {formatGeneratedAt(snapshot.generated_at)}
           </p>
         </div>
         <button
@@ -67,7 +70,8 @@ export function CommandCenterPage() {
           disabled={commandCenter.isFetching}
         >
           <RefreshCw className={`h-3.5 w-3.5 ${commandCenter.isFetching ? 'animate-spin' : ''}`} />
-          تحديث
+          
+          {t('تحديث')}
         </button>
       </header>
 
@@ -85,7 +89,7 @@ export function CommandCenterPage() {
       <Can permission={MANAGEMENT_EXCEPTIONS_VIEW}>
         {exceptionsPreview.isError ? (
           <ManagementErrorState
-            message={getErrorMessage(exceptionsPreview.error, 'تعذر تحميل الحالات')}
+            message={getErrorMessage(exceptionsPreview.error, t('تعذر تحميل الحالات'))}
             onRetry={() => void exceptionsPreview.refetch()}
           />
         ) : exceptionsPreview.isLoading ? (

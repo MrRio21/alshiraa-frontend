@@ -33,6 +33,7 @@ import type {
   EmployeeAdvance,
   EmployeeAdvanceSettlementType,
 } from '../types/employeeAdvance.type'
+import { t } from '@/i18n/t'
 
 const SETTLEMENT_TYPE_LABELS: Record<EmployeeAdvanceSettlementType, string> = {
   return: 'رد للصندوق / البنك',
@@ -63,8 +64,8 @@ export function EmployeeAdvancesPage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لعرض عهدة الموظفين"
-        errorMessage="حدث خطأ في تحميل عهدة الموظفين"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض عهدة الموظفين')}
+        errorMessage={t('حدث خطأ في تحميل عهدة الموظفين')}
         onRetry={() => refetch()}
       />
     )
@@ -78,22 +79,24 @@ export function EmployeeAdvancesPage() {
             <Wallet className="h-5 w-5 text-navy-700" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">عهدة الموظفين</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('عهدة الموظفين')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              صرف عهدة من الصندوق أو البنك، ثم تسويتها برد نقدي أو تحويل لمصروف
+              
+              {t('صرف عهدة من الصندوق أو البنك، ثم تسويتها برد نقدي أو تحويل لمصروف')}
             </p>
           </div>
         </div>
         <Can permission={FINANCE_PERMISSIONS.employeeAdvancesStore}>
           <button type="button" className="btn-primary" onClick={() => setCreateOpen(true)}>
-            صرف عهدة
+            
+            {t('صرف عهدة')}
           </button>
         </Can>
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="card max-w-sm px-4 py-3">
-          <label className="mb-1 block text-xs text-slate-500">الموظف</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('الموظف')}</label>
           <EmployeeUserSelect
             value={userId}
             onChange={(id) => {
@@ -112,30 +115,31 @@ export function EmployeeAdvancesPage() {
               setPage(1)
             }}
           />
-          المفتوحة فقط
+          
+          {t('المفتوحة فقط')}
         </label>
       </div>
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead>
               <tr className="table-header">
-                <th className="table-cell">الرقم</th>
-                <th className="table-cell">الموظف</th>
-                <th className="table-cell">المبلغ</th>
-                <th className="table-cell">المتبقي</th>
-                <th className="table-cell">الحساب</th>
-                <th className="table-cell">التاريخ</th>
-                <th className="table-cell">المرجع</th>
-                <th className="table-cell">إجراء</th>
+                <th className="table-cell">{t('الرقم')}</th>
+                <th className="table-cell">{t('الموظف')}</th>
+                <th className="table-cell">{t('المبلغ')}</th>
+                <th className="table-cell">{t('المتبقي')}</th>
+                <th className="table-cell">{t('الحساب')}</th>
+                <th className="table-cell">{t('التاريخ')}</th>
+                <th className="table-cell">{t('المرجع')}</th>
+                <th className="table-cell">{t('إجراء')}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <TableSkeleton rows={8} cols={8} />
               ) : advances.length === 0 ? (
-                <EmptyState title="لا توجد عهد موظفين" colSpan={8} />
+                <EmptyState title={t('لا توجد عهد موظفين')} colSpan={8} />
               ) : (
                 advances.map((advance) => {
                   const outstanding = outstandingNumber(advance)
@@ -163,10 +167,11 @@ export function EmployeeAdvancesPage() {
                               className="btn-sm"
                               onClick={() => setSettleTarget(advance)}
                             >
-                              تسوية
+                              
+                              {t('تسوية')}
                             </Button>
                           ) : (
-                            <span className="text-xs text-slate-400">مُسوّاة</span>
+                            <span className="text-xs text-slate-400">{t('مُسوّاة')}</span>
                           )}
                         </Can>
                       </td>
@@ -268,16 +273,17 @@ function CreateEmployeeAdvanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>صرف عهدة موظف</DialogTitle>
+          <DialogTitle>{t('صرف عهدة موظف')}</DialogTitle>
           <DialogDescription>
-            يُخصم المبلغ من حساب الصندوق أو البنك ويُقيَّد كعهدة على الموظف.
+            
+            {t('يُخصم المبلغ من حساب الصندوق أو البنك ويُقيَّد كعهدة على الموظف.')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 py-1">
           <div>
-            <Label>الموظف</Label>
+            <Label>{t('الموظف')}</Label>
             <EmployeeUserSelect
               value={userId}
               onChange={setUserId}
@@ -286,7 +292,7 @@ function CreateEmployeeAdvanceDialog({
             />
           </div>
           <div>
-            <Label htmlFor="ea-amount">المبلغ</Label>
+            <Label htmlFor="ea-amount">{t('المبلغ')}</Label>
             <input
               id="ea-amount"
               type="number"
@@ -299,7 +305,7 @@ function CreateEmployeeAdvanceDialog({
             />
           </div>
           <div>
-            <Label htmlFor="ea-header">الحساب الرئيسي</Label>
+            <Label htmlFor="ea-header">{t('الحساب الرئيسي')}</Label>
             <select
               id="ea-header"
               className="input mt-1 w-full"
@@ -312,7 +318,7 @@ function CreateEmployeeAdvanceDialog({
               }}
             >
               <option value="">
-                {accountsLoading ? 'جاري التحميل...' : 'اختر الصندوق أو البنك'}
+                {accountsLoading ? t('جاري التحميل...') : t('اختر الصندوق أو البنك')}
               </option>
               {headers.map((header) => (
                 <option key={header.id} value={header.id}>
@@ -322,7 +328,7 @@ function CreateEmployeeAdvanceDialog({
             </select>
           </div>
           <div>
-            <Label htmlFor="ea-account">الحساب الفرعي (ترحيل)</Label>
+            <Label htmlFor="ea-account">{t('الحساب الفرعي (ترحيل)')}</Label>
             <select
               id="ea-account"
               className="input mt-1 w-full"
@@ -335,10 +341,10 @@ function CreateEmployeeAdvanceDialog({
             >
               <option value="">
                 {!selectedHeader
-                  ? 'اختر الحساب الرئيسي أولاً'
+                  ? t('اختر الحساب الرئيسي أولاً')
                   : children.length === 0
-                    ? 'لا توجد حسابات فرعية'
-                    : 'اختر حساب الترحيل'}
+                    ? t('لا توجد حسابات فرعية')
+                    : t('اختر حساب الترحيل')}
               </option>
               {children.map((child) => (
                 <option key={child.id} value={child.id}>
@@ -348,7 +354,7 @@ function CreateEmployeeAdvanceDialog({
             </select>
           </div>
           <div>
-            <Label htmlFor="ea-date">تاريخ الصرف</Label>
+            <Label htmlFor="ea-date">{t('تاريخ الصرف')}</Label>
             <input
               id="ea-date"
               type="date"
@@ -358,7 +364,7 @@ function CreateEmployeeAdvanceDialog({
             />
           </div>
           <div>
-            <Label htmlFor="ea-ref">المرجع</Label>
+            <Label htmlFor="ea-ref">{t('المرجع')}</Label>
             <input
               id="ea-ref"
               className="input mt-1 w-full"
@@ -367,7 +373,7 @@ function CreateEmployeeAdvanceDialog({
             />
           </div>
           <div>
-            <Label htmlFor="ea-notes">ملاحظات</Label>
+            <Label htmlFor="ea-notes">{t('ملاحظات')}</Label>
             <textarea
               id="ea-notes"
               className="input mt-1 min-h-[72px] w-full"
@@ -378,11 +384,13 @@ function CreateEmployeeAdvanceDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button type="button" className="btn-primary" disabled={!canSubmit} onClick={confirm}>
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            صرف
+            
+            {t('صرف')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -495,9 +503,9 @@ function SettleEmployeeAdvanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>تسوية عهدة</DialogTitle>
+          <DialogTitle>{t('تسوية عهدة')}</DialogTitle>
           <DialogDescription>
             {advance
               ? `${advance.advance_number} — متبقي ${formatInvoiceMoney(advance.outstanding_amount)}`
@@ -506,7 +514,7 @@ function SettleEmployeeAdvanceDialog({
         </DialogHeader>
         <div className="space-y-3 py-1">
           <div>
-            <Label htmlFor="ea-settle-type">نوع التسوية</Label>
+            <Label htmlFor="ea-settle-type">{t('نوع التسوية')}</Label>
             <select
               id="ea-settle-type"
               className="input mt-1 w-full"
@@ -522,14 +530,14 @@ function SettleEmployeeAdvanceDialog({
               {(Object.keys(SETTLEMENT_TYPE_LABELS) as EmployeeAdvanceSettlementType[]).map(
                 (type) => (
                   <option key={type} value={type}>
-                    {SETTLEMENT_TYPE_LABELS[type]}
+                    {t(SETTLEMENT_TYPE_LABELS[type])}
                   </option>
                 )
               )}
             </select>
           </div>
           <div>
-            <Label htmlFor="ea-settle-amount">المبلغ</Label>
+            <Label htmlFor="ea-settle-amount">{t('المبلغ')}</Label>
             <input
               id="ea-settle-amount"
               type="number"
@@ -544,7 +552,7 @@ function SettleEmployeeAdvanceDialog({
           {settlementType === 'return' ? (
             <>
               <div>
-                <Label htmlFor="ea-settle-header">الحساب الرئيسي</Label>
+                <Label htmlFor="ea-settle-header">{t('الحساب الرئيسي')}</Label>
                 <select
                   id="ea-settle-header"
                   className="input mt-1 w-full"
@@ -557,7 +565,7 @@ function SettleEmployeeAdvanceDialog({
                   }}
                 >
                   <option value="">
-                    {accountsLoading ? 'جاري التحميل...' : 'اختر الصندوق أو البنك'}
+                    {accountsLoading ? t('جاري التحميل...') : t('اختر الصندوق أو البنك')}
                   </option>
                   {headers.map((header) => (
                     <option key={header.id} value={header.id}>
@@ -567,7 +575,7 @@ function SettleEmployeeAdvanceDialog({
                 </select>
               </div>
               <div>
-                <Label htmlFor="ea-settle-account">الحساب الفرعي (ترحيل)</Label>
+                <Label htmlFor="ea-settle-account">{t('الحساب الفرعي (ترحيل)')}</Label>
                 <select
                   id="ea-settle-account"
                   className="input mt-1 w-full"
@@ -580,10 +588,10 @@ function SettleEmployeeAdvanceDialog({
                 >
                   <option value="">
                     {!selectedHeader
-                      ? 'اختر الحساب الرئيسي أولاً'
+                      ? t('اختر الحساب الرئيسي أولاً')
                       : children.length === 0
-                        ? 'لا توجد حسابات فرعية'
-                        : 'اختر حساب الترحيل'}
+                        ? t('لا توجد حسابات فرعية')
+                        : t('اختر حساب الترحيل')}
                   </option>
                   {children.map((child) => (
                     <option key={child.id} value={child.id}>
@@ -593,47 +601,48 @@ function SettleEmployeeAdvanceDialog({
                 </select>
               </div>
               <div>
-                <Label htmlFor="ea-settle-desc">الوصف</Label>
+                <Label htmlFor="ea-settle-desc">{t('الوصف')}</Label>
                 <input
                   id="ea-settle-desc"
                   className="input mt-1 w-full"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="اختياري"
+                  placeholder={t('اختياري')}
                 />
               </div>
             </>
           ) : (
             <>
               <div>
-                <Label htmlFor="ea-settle-category">التصنيف</Label>
+                <Label htmlFor="ea-settle-category">{t('التصنيف')}</Label>
                 <input
                   id="ea-settle-category"
                   className="input mt-1 w-full"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   maxLength={100}
-                  placeholder="مطلوب"
+                  placeholder={t('مطلوب')}
                 />
               </div>
               <div>
-                <Label htmlFor="ea-settle-desc">الوصف</Label>
+                <Label htmlFor="ea-settle-desc">{t('الوصف')}</Label>
                 <input
                   id="ea-settle-desc"
                   className="input mt-1 w-full"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   maxLength={255}
-                  placeholder="مطلوب"
+                  placeholder={t('مطلوب')}
                 />
               </div>
               <p className="text-xs text-slate-500">
-                يُرحَّل تلقائيًا على حساب المصروفات العامة (5400)
+                
+                {t('يُرحَّل تلقائيًا على حساب المصروفات العامة (5400)')}
               </p>
             </>
           )}
           <div>
-            <Label htmlFor="ea-settle-date">تاريخ التسوية</Label>
+            <Label htmlFor="ea-settle-date">{t('تاريخ التسوية')}</Label>
             <input
               id="ea-settle-date"
               type="date"
@@ -645,11 +654,13 @@ function SettleEmployeeAdvanceDialog({
         </div>
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button type="button" className="btn-primary" disabled={!canSubmit} onClick={confirm}>
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            تأكيد التسوية
+            
+            {t('تأكيد التسوية')}
           </Button>
         </DialogFooter>
       </DialogContent>

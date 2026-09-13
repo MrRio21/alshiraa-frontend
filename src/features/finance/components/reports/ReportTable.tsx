@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { formatInvoiceMoney } from '../../utils/clientInvoiceDisplay'
+import { t } from '@/i18n/t'
 
 interface Column {
   key: string
@@ -22,7 +23,7 @@ interface Props {
 export function ReportTable({
   columns,
   rows,
-  emptyMessage = 'لا توجد قيود',
+  emptyMessage = t('لا توجد قيود'),
   footer,
   maxHeightClassName = 'max-h-[min(52vh,30rem)]',
   title,
@@ -36,7 +37,7 @@ export function ReportTable({
       ) : null}
 
       <div className={`overflow-auto ${maxHeightClassName}`}>
-        <table className="w-full border-collapse text-sm" dir="rtl">
+        <table className="w-full border-collapse text-sm">
           <thead className="sticky top-0 z-10">
             <tr className="border-b-2 border-slate-800 bg-slate-100">
               {columns.map((column) => (

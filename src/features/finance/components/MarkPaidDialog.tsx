@@ -23,6 +23,7 @@ import {
   sumPaymentRequestAmounts,
 } from '../utils/paymentRequestDisplay'
 import type { PaymentRequest } from '../types/paymentRequest.type'
+import { t } from '@/i18n/t'
 
 interface MarkPaidDialogProps {
   /** One or more pending payment requests to mark paid. */
@@ -132,15 +133,15 @@ export function MarkPaidDialog({ requests, open, onOpenChange, onPaid }: MarkPai
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isBatch ? `تأكيد سداد ${count} طلبات؟` : 'تأكيد سداد الفاتورة؟'}
+            {isBatch ? `تأكيد سداد ${count} طلبات؟` : t('تأكيد سداد الفاتورة؟')}
           </DialogTitle>
           <DialogDescription>
             {isBatch
-              ? 'يُسدَّد كل طلب بمبلغ رسمه من حساب الصندوق/البنك المختار. الملاحظات والإيصال اختياريان.'
-              : 'أدخل مبلغ السداد واختر حساب الصندوق أو البنك. الملاحظات والإيصال اختياريان.'}
+              ? t('يُسدَّد كل طلب بمبلغ رسمه من حساب الصندوق/البنك المختار. الملاحظات والإيصال اختياريان.')
+              : t('أدخل مبلغ السداد واختر حساب الصندوق أو البنك. الملاحظات والإيصال اختياريان.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -148,7 +149,8 @@ export function MarkPaidDialog({ requests, open, onOpenChange, onPaid }: MarkPai
           {isBatch ? (
             <div className="max-h-36 space-y-1 overflow-y-auto rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm">
               <p className="font-medium text-slate-700">
-                الإجمالي: {sumPaymentRequestAmounts(requests) ?? '—'}
+                
+                {t('الإجمالي:')} {sumPaymentRequestAmounts(requests) ?? '—'}
               </p>
               {requests.map((request) => (
                 <div key={request.id} className="flex justify-between gap-2 text-slate-600">
@@ -157,32 +159,32 @@ export function MarkPaidDialog({ requests, open, onOpenChange, onPaid }: MarkPai
                 </div>
               ))}
               {!batchAmountsOk ? (
-                <p className="text-xs text-amber-800">بعض الطلبات بلا مبلغ صالح على الرسم.</p>
+                <p className="text-xs text-amber-800">{t('بعض الطلبات بلا مبلغ صالح على الرسم.')}</p>
               ) : null}
             </div>
           ) : requests[0] ? (
             <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm">
               <div className="flex justify-between gap-2">
-                <span className="text-slate-500">الرسم</span>
+                <span className="text-slate-500">{t('الرسم')}</span>
                 <span className="font-medium">
                   {chargeTypeDisplay(requests[0]) ?? `#${requests[0].id}`}
                 </span>
               </div>
               <div className="mt-1 flex justify-between gap-2">
-                <span className="text-slate-500">مبلغ الرسم</span>
+                <span className="text-slate-500">{t('مبلغ الرسم')}</span>
                 <span className="font-medium">{amountDisplay(requests[0]) ?? '—'}</span>
               </div>
             </div>
           ) : null}
 
           <div>
-            <Label>الحالة</Label>
-            <p className="mt-1 text-sm font-medium text-emerald-700">مسدد</p>
+            <Label>{t('الحالة')}</Label>
+            <p className="mt-1 text-sm font-medium text-emerald-700">{t('مسدد')}</p>
           </div>
 
           {!isBatch ? (
             <div>
-              <Label htmlFor="paid-amount">مبلغ السداد</Label>
+              <Label htmlFor="paid-amount">{t('مبلغ السداد')}</Label>
               <input
                 id="paid-amount"
                 type="number"
@@ -198,7 +200,7 @@ export function MarkPaidDialog({ requests, open, onOpenChange, onPaid }: MarkPai
           ) : null}
 
           <div>
-            <Label htmlFor="paid-account">حساب الصندوق / البنك</Label>
+            <Label htmlFor="paid-account">{t('حساب الصندوق / البنك')}</Label>
             <select
               id="paid-account"
               className="input mt-1 w-full"
@@ -210,7 +212,7 @@ export function MarkPaidDialog({ requests, open, onOpenChange, onPaid }: MarkPai
               disabled={chartLoading}
             >
               <option value="">
-                {chartLoading ? 'جاري تحميل الحسابات...' : 'اختر حساب ترحيل'}
+                {chartLoading ? t('جاري تحميل الحسابات...') : t('اختر حساب ترحيل')}
               </option>
               {cashBankAccounts.map((account) => (
                 <option key={account.id} value={account.id}>
@@ -220,40 +222,42 @@ export function MarkPaidDialog({ requests, open, onOpenChange, onPaid }: MarkPai
             </select>
             {!chartLoading && cashBankAccounts.length === 0 ? (
               <p className="mt-1 text-xs text-amber-800">
-                لا توجد حسابات صندوق/بنك ترحيلية. أضفها من دليل الحسابات أولاً.
+                
+                {t('لا توجد حسابات صندوق/بنك ترحيلية. أضفها من دليل الحسابات أولاً.')}
               </p>
             ) : null}
           </div>
 
           <div>
-            <Label htmlFor="paid-notes">ملاحظات</Label>
+            <Label htmlFor="paid-notes">{t('ملاحظات')}</Label>
             <textarea
               id="paid-notes"
               className="input mt-1 min-h-[80px] w-full"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="اختياري"
+              placeholder={t('اختياري')}
             />
           </div>
 
           <div>
-            <Label htmlFor="paid-receipt">إيصال السداد</Label>
+            <Label htmlFor="paid-receipt">{t('إيصال السداد')}</Label>
             <input
               id="paid-receipt"
               ref={fileRef}
               type="file"
               accept=".pdf,image/*"
-              className="mt-1 block w-full text-sm text-slate-600 file:ml-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+              className="mt-1 block w-full text-sm text-slate-600 file:ms-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
               onChange={(e) => setReceipt(e.target.files?.[0] ?? null)}
             />
-            <p className="mt-1 text-xs text-slate-500">اختياري — يمكن السداد بدون إيصال.</p>
+            <p className="mt-1 text-xs text-slate-500">{t('اختياري — يمكن السداد بدون إيصال.')}</p>
             {receipt && <p className="mt-1 text-xs text-slate-700">{receipt.name}</p>}
           </div>
         </div>
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
-            إغلاق
+            
+            {t('إغلاق')}
           </Button>
           <Button
             type="button"
@@ -262,7 +266,7 @@ export function MarkPaidDialog({ requests, open, onOpenChange, onPaid }: MarkPai
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {isBatch ? `تأكيد سداد ${count}` : 'تأكيد السداد'}
+            {isBatch ? `تأكيد سداد ${count}` : t('تأكيد السداد')}
           </Button>
         </DialogFooter>
       </DialogContent>

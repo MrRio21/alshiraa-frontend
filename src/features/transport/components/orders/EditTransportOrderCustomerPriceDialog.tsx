@@ -27,6 +27,7 @@ import {
 } from '../../utils/transportOrder.helpers'
 import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
 import type { TransportOrder } from '../../types/transportOrder.type'
+import { t } from '@/i18n/t'
 
 function toFormPrice(value: string | number | null | undefined): number | undefined {
   if (value == null || value === '') return undefined
@@ -88,7 +89,7 @@ export function EditTransportOrderCustomerPriceDialog({
             applyServerValidationErrors(validationErrors, setError)
             return
           }
-          setFormError(getErrorMessage(error, 'فشل تحديث سعر العميل'))
+          setFormError(getErrorMessage(error, t('فشل تحديث سعر العميل')))
         },
       }
     )
@@ -96,25 +97,27 @@ export function EditTransportOrderCustomerPriceDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent dir="rtl">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>
             {order.customer_price != null && order.customer_price !== ''
-              ? 'تعديل سعر العميل'
-              : 'تعيين سعر العميل'}
+              ? t('تعديل سعر العميل')
+              : t('تعيين سعر العميل')}
           </DialogTitle>
           <DialogDescription>
-            الأمر{' '}
+            
+            {t('الأمر')}{' '}
             <span dir="ltr" className="font-mono">
               {order.order_number}
             </span>
-            . الحد الأدنى من العقد يُطبَّق من النظام ولا يمكن تجاوزه.
+            
+            {t('. الحد الأدنى من العقد يُطبَّق من النظام ولا يمكن تجاوزه.')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="customer_price">سعر العميل</Label>
+            <Label htmlFor="customer_price">{t('سعر العميل')}</Label>
             <div className="flex items-center gap-2">
               <input
                 id="customer_price"
@@ -132,9 +135,10 @@ export function EditTransportOrderCustomerPriceDialog({
             )}
             {order.contract_minimum_price != null && order.contract_minimum_price !== '' && (
               <p className={`text-xs ${belowFloor ? 'text-red-600' : 'text-slate-500'}`}>
-                الحد الأدنى للعقد:{' '}
+                
+                {t('الحد الأدنى للعقد:')}{' '}
                 {formatTransportMoney(order.contract_minimum_price, order.currency_code)}
-                {belowFloor ? ' — السعر أقل من الحد الأدنى' : ''}
+                {belowFloor ? t(' — السعر أقل من الحد الأدنى') : ''}
               </p>
             )}
           </div>
@@ -143,10 +147,11 @@ export function EditTransportOrderCustomerPriceDialog({
 
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-              تراجع
+              
+              {t('تراجع')}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? 'جارٍ الحفظ...' : 'حفظ السعر'}
+              {isPending ? t('جارٍ الحفظ...') : t('حفظ السعر')}
             </Button>
           </DialogFooter>
         </form>
@@ -186,8 +191,8 @@ export function TransportOrderCustomerPriceAction({
         onClick={() => setOpen(true)}
       >
         {order.customer_price != null && order.customer_price !== ''
-          ? 'تعديل السعر'
-          : 'تعيين السعر'}
+          ? t('تعديل السعر')
+          : t('تعيين السعر')}
       </Button>
       <EditTransportOrderCustomerPriceDialog order={order} open={open} onOpenChange={setOpen} />
     </Can>
@@ -207,7 +212,7 @@ export function TransportOrderCustomerPriceBlock({
     <div className="inline-flex min-w-0 flex-wrap items-center gap-2">
       <span className={belowFloor ? 'font-semibold text-red-600' : 'font-semibold text-slate-900'}>
         {formatTransportMoney(order.customer_price, order.currency_code)}
-        {belowFloor ? ' (أقل من الحد الأدنى)' : ''}
+        {belowFloor ? t(' (أقل من الحد الأدنى)') : ''}
       </span>
       <TransportOrderCustomerPriceAction order={order} compact={compact} />
     </div>

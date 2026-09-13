@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      'react-router-dom': path.resolve(__dirname, './src/i18n/react-router-dom.ts'),
     },
   },
   server: {

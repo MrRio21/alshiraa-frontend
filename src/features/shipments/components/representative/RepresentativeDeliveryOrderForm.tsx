@@ -28,6 +28,7 @@ import {
   type RepresentativeStepState,
 } from '../../utils/representativeQueue'
 import { RepresentativeStepHeader } from './RepresentativeStepHeader'
+import { t } from '@/i18n/t'
 
 interface RepresentativeDeliveryOrderFormProps {
   shipment: Shipment
@@ -100,7 +101,7 @@ export function RepresentativeDeliveryOrderForm({
     setFormError(null)
     setFieldErrors(null)
     if (doStatus === 'linked' && !canLink) {
-      setFormError('أرفق فاتورة إذن التسليم أولاً قبل ربط الإذن.')
+      setFormError(t('أرفق فاتورة إذن التسليم أولاً قبل ربط الإذن.'))
       return
     }
 
@@ -119,11 +120,11 @@ export function RepresentativeDeliveryOrderForm({
         },
         onError: (err) => {
           if (isHttpStatus(err, 403)) {
-            setFormError('ليست لديك صلاحية لتحديث إذن التسليم')
+            setFormError(t('ليست لديك صلاحية لتحديث إذن التسليم'))
             return
           }
           setFieldErrors(getValidationErrors(err))
-          setFormError(followUpMutationError(err, 'فشل تحديث إذن التسليم'))
+          setFormError(followUpMutationError(err, t('فشل تحديث إذن التسليم')))
         },
       }
     )
@@ -132,37 +133,39 @@ export function RepresentativeDeliveryOrderForm({
   if (isError && isHttpStatus(error, 403)) {
     return (
       <section className="card space-y-2 p-4">
-        <h2 className="text-sm font-semibold text-slate-800">إذن التسليم</h2>
-        <p className="text-sm text-amber-800">ليست لديك صلاحية لعرض إذن التسليم</p>
+        <h2 className="text-sm font-semibold text-slate-800">{t('إذن التسليم')}</h2>
+        <p className="text-sm text-amber-800">{t('ليست لديك صلاحية لعرض إذن التسليم')}</p>
       </section>
     )
   }
 
   const loadWarning = isError
-    ? 'تعذر تحميل سجل إذن التسليم المخصص — تُعرض آخر بيانات الشحنة من النظام.'
+    ? t('تعذر تحميل سجل إذن التسليم المخصص — تُعرض آخر بيانات الشحنة من النظام.')
     : null
 
   return (
     <section id="do-link" className="card space-y-4 p-4">
       <RepresentativeStepHeader
         step={2}
-        title="ربط إذن التسليم"
+        title={t('ربط إذن التسليم')}
         state={stepState}
-        description="بعد إرفاق الفاتورة حدّث حالة الإذن ورقمَه ثم احفظ."
+        description={t('بعد إرفاق الفاتورة حدّث حالة الإذن ورقمَه ثم احفظ.')}
       />
 
       {loadWarning && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
           <span>{loadWarning}</span>
           <Button type="button" variant="outline" className="btn-sm" onClick={() => refetch()}>
-            إعادة المحاولة
+            
+            {t('إعادة المحاولة')}
           </Button>
         </div>
       )}
 
       {!hasInvoice && !alreadyLinked && (
         <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          أرفق فاتورة إذن التسليم من قائمة الفواتير قبل ربط إذن التسليم. يمكنك إدخال رقم الإذن الآن.
+          
+          {t('أرفق فاتورة إذن التسليم من قائمة الفواتير قبل ربط إذن التسليم. يمكنك إدخال رقم الإذن الآن.')}
         </p>
       )}
 
@@ -172,7 +175,7 @@ export function RepresentativeDeliveryOrderForm({
         <>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="min-w-0">
-              <Label>حالة إذن التسليم</Label>
+              <Label>{t('حالة إذن التسليم')}</Label>
               <select
                 className="input mt-1 w-full min-w-0 py-2"
                 value={doStatus}
@@ -180,16 +183,16 @@ export function RepresentativeDeliveryOrderForm({
                 onChange={(e) => {
                   const next = e.target.value as FollowUpDeliveryOrderStatusCode
                   if (next === 'linked' && !canLink) {
-                    setFormError('أرفق فاتورة إذن التسليم أولاً قبل ربط الإذن.')
+                    setFormError(t('أرفق فاتورة إذن التسليم أولاً قبل ربط الإذن.'))
                     return
                   }
                   setFormError(null)
                   setDoStatus(next)
                 }}
               >
-                <option value="not_linked">{FOLLOW_UP_DO_STATUS_LABELS.not_linked}</option>
+                <option value="not_linked">{t(FOLLOW_UP_DO_STATUS_LABELS.not_linked)}</option>
                 <option value="linked" disabled={!canLink}>
-                  {FOLLOW_UP_DO_STATUS_LABELS.linked}
+                  {t(FOLLOW_UP_DO_STATUS_LABELS.linked)}
                 </option>
               </select>
               {fieldError(fieldErrors, 'status') && (
@@ -197,13 +200,13 @@ export function RepresentativeDeliveryOrderForm({
               )}
             </div>
             <div className="min-w-0">
-              <Label>رقم إذن التسليم</Label>
+              <Label>{t('رقم إذن التسليم')}</Label>
               <input
                 className="input mt-1 w-full min-w-0 py-2"
                 value={doNumber}
                 disabled={!canWrite}
                 onChange={(e) => setDoNumber(e.target.value)}
-                placeholder="اختياري"
+                placeholder={t('اختياري')}
               />
               {fieldError(fieldErrors, 'delivery_order_number') && (
                 <p className="mt-1 text-xs text-red-600">
@@ -214,10 +217,10 @@ export function RepresentativeDeliveryOrderForm({
           </div>
 
           <details className="rounded-md border border-slate-200 bg-slate-50/60 p-3">
-            <summary className="cursor-pointer text-sm font-medium text-slate-700">تفاصيل إضافية</summary>
+            <summary className="cursor-pointer text-sm font-medium text-slate-700">{t('تفاصيل إضافية')}</summary>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="min-w-0">
-                <Label>الوكيل</Label>
+                <Label>{t('الوكيل')}</Label>
                 <Can
                   permission="agents.index"
                   fallback={
@@ -233,7 +236,7 @@ export function RepresentativeDeliveryOrderForm({
                 </Can>
               </div>
               <div className="min-w-0">
-                <Label>تاريخ الإصدار</Label>
+                <Label>{t('تاريخ الإصدار')}</Label>
                 <input
                   type="datetime-local"
                   dir="ltr"
@@ -244,7 +247,7 @@ export function RepresentativeDeliveryOrderForm({
                 />
               </div>
               <div className="min-w-0">
-                <Label>تاريخ الانتهاء</Label>
+                <Label>{t('تاريخ الانتهاء')}</Label>
                 <input
                   type="date"
                   className="input mt-1 w-full min-w-0 max-w-full py-2"
@@ -254,7 +257,7 @@ export function RepresentativeDeliveryOrderForm({
                 />
               </div>
               <div className="md:col-span-2">
-                <Label>ملاحظات</Label>
+                <Label>{t('ملاحظات')}</Label>
                 <textarea
                   className="input mt-1 min-h-[44px] w-full py-2"
                   value={doNotes}
@@ -267,12 +270,13 @@ export function RepresentativeDeliveryOrderForm({
 
           {formError && <p className="text-sm text-red-600">{formError}</p>}
           {!canWrite && (
-            <p className="text-sm text-slate-500">عرض فقط — التعديل متاح لقسم المندوب والصلاحيات العليا.</p>
+            <p className="text-sm text-slate-500">{t('عرض فقط — التعديل متاح لقسم المندوب والصلاحيات العليا.')}</p>
           )}
           {canWrite && (
             <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isPending} onClick={submit}>
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              حفظ إذن التسليم
+              
+              {t('حفظ إذن التسليم')}
             </Button>
           )}
         </>

@@ -4,6 +4,7 @@ import { statusLogsApi } from '../api/statusLogs.api'
 import { shipmentKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CreateStatusLogInput } from '../types/shipment.type'
+import { t } from '@/i18n/t'
 
 export function useStatusLogs(shipmentId: number | undefined) {
   return useQuery({
@@ -21,15 +22,15 @@ export function useAddStatusLog(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.statusLogs(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
-      toast.success('تم تسجيل الحالة بنجاح')
+      toast.success(t('تم تسجيل الحالة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تسجيل الحالة'))
+      toast.error(getErrorMessage(error, t('فشل تسجيل الحالة')))
     },
   })
 }

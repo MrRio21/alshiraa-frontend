@@ -11,6 +11,7 @@ import { Loader2 } from 'lucide-react'
 import { useGeneratePodPdf } from '../../hooks/useTransportPod'
 import type { TransportPod } from '../../types/transportPod.type'
 import { podContainerNumber } from '../../utils/transportPod.helpers'
+import { t } from '@/i18n/t'
 
 interface GeneratePodPdfDialogProps {
   pod: TransportPod
@@ -47,12 +48,12 @@ export function GeneratePodPdfDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>تنزيل POD</DialogTitle>
-          <DialogDescription className="text-right leading-relaxed">
-            سيتم تجهيز ملف PDF من أحدث بيانات إثبات التسليم. يمكن تعديل الإثبات بعد التنزيل
-            وإعادة التنزيل لاحقاً.
+          <DialogTitle>{t('تنزيل POD')}</DialogTitle>
+          <DialogDescription className="text-start leading-relaxed">
+            
+            {t('سيتم تجهيز ملف PDF من أحدث بيانات إثبات التسليم. يمكن تعديل الإثبات بعد التنزيل وإعادة التنزيل لاحقاً.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -65,7 +66,8 @@ export function GeneratePodPdfDialog({
           </p>
           {containerNumber ? (
             <p>
-              الحاوية{' '}
+              
+              {t('الحاوية')}{' '}
               <span dir="ltr" className="font-mono">
                 {containerNumber}
               </span>
@@ -75,16 +77,18 @@ export function GeneratePodPdfDialog({
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            تراجع
+            
+            {t('تراجع')}
           </Button>
           <Button type="button" disabled={isPending} onClick={handleConfirm}>
             {isPending ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
-                جارٍ التجهيز...
+                <Loader2 className="h-4 w-4 animate-spin ms-2" />
+                
+                {t('جارٍ التجهيز...')}
               </>
             ) : (
-              'تنزيل POD'
+              t('تنزيل POD')
             )}
           </Button>
         </DialogFooter>

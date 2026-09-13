@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useContainerReturnEir } from '../../hooks/useContainerReturnEir'
 import { CONTAINER_RETURN_EIR_ACCEPT } from '../../utils/representativeQueue'
+import { t } from '@/i18n/t'
 
 interface ContainerReturnEirFieldProps {
   shipmentId: number
@@ -45,7 +46,7 @@ export function ContainerReturnEirField({
             eir.hasImage ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
           }`}
         >
-          {eir.hasImage ? 'مرفقة' : 'غير مرفقة'}
+          {eir.hasImage ? t('مرفقة') : t('غير مرفقة')}
         </span>
         {canAttach && (
           <button
@@ -59,7 +60,7 @@ export function ContainerReturnEirField({
             ) : (
               <ImagePlus className="h-3 w-3" />
             )}
-            {eir.hasImage ? 'استبدال الصورة' : 'إرفاق صورة'}
+            {eir.hasImage ? t('استبدال الصورة') : t('إرفاق صورة')}
           </button>
         )}
         {eir.hasImage && (
@@ -68,7 +69,8 @@ export function ContainerReturnEirField({
             className="text-[11px] font-medium text-navy-700 hover:underline"
             onClick={eir.viewImage}
           >
-            عرض الصورة
+            
+            {t('عرض الصورة')}
           </button>
         )}
         {eir.actionError && <p className="text-[11px] text-red-600">{eir.actionError}</p>}
@@ -80,24 +82,24 @@ export function ContainerReturnEirField({
     <div className="space-y-2">
       {!hideLabel && (
         <div>
-          <Label>صورة رجوع الحاوية (EIR)</Label>
-          <p className="mt-0.5 text-xs text-slate-500">أرفق صورة فقط — JPG أو PNG أو WEBP أو GIF.</p>
+          <Label>{t('صورة رجوع الحاوية (EIR)')}</Label>
+          <p className="mt-0.5 text-xs text-slate-500">{t('أرفق صورة فقط — JPG أو PNG أو WEBP أو GIF.')}</p>
         </div>
       )}
       {hideLabel && (
-        <p className="text-xs text-slate-500">أرفق صورة فقط — JPG أو PNG أو WEBP أو GIF.</p>
+        <p className="text-xs text-slate-500">{t('أرفق صورة فقط — JPG أو PNG أو WEBP أو GIF.')}</p>
       )}
       {fileInput}
       {eir.imageUrl ? (
         <button type="button" className="block" onClick={eir.viewImage}>
           <img
             src={eir.imageUrl}
-            alt="صورة رجوع الحاوية"
+            alt={t('صورة رجوع الحاوية')}
             className="max-h-32 rounded-md border border-slate-200 object-contain"
           />
         </button>
       ) : (
-        <p className="text-sm text-slate-500">لم تُرفق صورة بعد.</p>
+        <p className="text-sm text-slate-500">{t('لم تُرفق صورة بعد.')}</p>
       )}
       <div className="flex flex-wrap gap-1.5">
         {canAttach && (
@@ -112,12 +114,13 @@ export function ContainerReturnEirField({
             ) : (
               <ImagePlus className="h-4 w-4" />
             )}
-            {eir.hasImage ? 'استبدال الصورة' : 'إرفاق صورة'}
+            {eir.hasImage ? t('استبدال الصورة') : t('إرفاق صورة')}
           </Button>
         )}
         {eir.hasImage && (
           <Button type="button" variant="outline" className="btn-sm" onClick={eir.viewImage}>
-            عرض الصورة
+            
+            {t('عرض الصورة')}
           </Button>
         )}
       </div>

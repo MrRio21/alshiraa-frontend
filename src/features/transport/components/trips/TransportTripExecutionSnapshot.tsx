@@ -17,6 +17,8 @@ import {
 import { TransportOrderCustomerPriceBlock } from '../orders/EditTransportOrderCustomerPriceDialog'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface TransportTripExecutionSnapshotProps {
   trip: TransportTrip
@@ -87,12 +89,12 @@ function meaningfulQty(value: number | string | null | undefined): string | null
   if (value == null || value === '') return null
   const numeric = typeof value === 'string' ? Number(value) : value
   if (Number.isNaN(numeric) || numeric === 0) return null
-  return numeric.toLocaleString('ar-SA')
+  return numeric.toLocaleString(getDateLocale())
 }
 
 function cargoFormLabel(form?: string | null): string | null {
   if (!form) return null
-  return CARGO_FORM_LABELS[form as CargoForm] ?? null
+  return t(CARGO_FORM_LABELS[form as CargoForm]) ?? null
 }
 
 export function TransportTripExecutionSnapshot({
@@ -133,23 +135,24 @@ export function TransportTripExecutionSnapshot({
     <section className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
       <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3 xl:grid-cols-6">
         <Fact
-          label="المسار"
+          label={t('المسار')}
           className="col-span-2 sm:col-span-1 xl:col-span-1"
           value={
             pickup || delivery ? (
               <span className="inline-flex flex-wrap items-center gap-1">
                 <span dir="ltr" className="inline-flex items-center gap-1 [unicode-bidi:isolate]">
-                  <span dir="rtl">{pickup || 'غير محدد'}</span>
+                  <span>{pickup || t('غير محدد')}</span>
                   <span aria-hidden className="text-slate-400">
                     →
                   </span>
-                  <span dir="rtl">{delivery || 'غير محدد'}</span>
+                  <span>{delivery || t('غير محدد')}</span>
                 </span>
                 {pickupUrl || deliveryUrl ? (
                   <span className="text-[11px] font-medium">
                     {pickupUrl ? (
                       <a href={pickupUrl} target="_blank" rel="noreferrer" className="text-navy-700 hover:underline">
-                        استلام
+                        
+                        {t('استلام')}
                       </a>
                     ) : null}
                     {pickupUrl && deliveryUrl ? <span className="text-slate-300"> · </span> : null}
@@ -160,28 +163,29 @@ export function TransportTripExecutionSnapshot({
                         rel="noreferrer"
                         className="text-navy-700 hover:underline"
                       >
-                        تسليم
+                        
+                        {t('تسليم')}
                       </a>
                     ) : null}
                   </span>
                 ) : null}
               </span>
             ) : (
-              'غير محدد'
+              t('غير محدد')
             )
           }
         />
 
         <Fact
-          label="السائق"
-          value={driverName ?? 'غير معيّن'}
+          label={t('السائق')}
+          value={driverName ?? t('غير معيّن')}
           hint={
             !trip.driver
               ? undefined
               : driverBusy
-                ? <span className="text-amber-700">مشغول برحلة أخرى</span>
+                ? <span className="text-amber-700">{t('مشغول برحلة أخرى')}</span>
                 : driverAvailable
-                  ? <span className="text-emerald-700">متاح</span>
+                  ? <span className="text-emerald-700">{t('متاح')}</span>
                   : trip.driver.phone
                     ? <Tech className="font-sans text-[11px] text-slate-500">{trip.driver.phone}</Tech>
                     : undefined
@@ -189,7 +193,7 @@ export function TransportTripExecutionSnapshot({
         />
 
         <Fact
-          label="المركبة"
+          label={t('المركبة')}
           value={
             trip.vehicle ? (
               <Tech>
@@ -199,17 +203,17 @@ export function TransportTripExecutionSnapshot({
                 })}
               </Tech>
             ) : (
-              'غير معيّنة'
+              t('غير معيّنة')
             )
           }
         />
 
         <Fact
-          label={seaContainer ? 'الحاوية' : 'البضاعة'}
+          label={seaContainer ? t('الحاوية') : t('البضاعة')}
           value={
             seaContainer ? (
               containers.length === 0 ? (
-                <span className="text-amber-800">بدون حاويات</span>
+                <span className="text-amber-800">{t('بدون حاويات')}</span>
               ) : containers.length === 1 ? (
                 <Tech className="text-[15px] tracking-wide">{tripContainerLabel(containers[0])}</Tech>
               ) : (
@@ -226,27 +230,27 @@ export function TransportTripExecutionSnapshot({
               )
             ) : (
               [cargoForm, quantity, weight ? `${weight} كجم` : null].filter(Boolean).join(' · ') ||
-              'بضاعة عامة / جوي / فرط'
+              t('بضاعة عامة / جوي / فرط')
             )
           }
         />
 
         <Fact
-          label="موعد المغادرة المتوقع"
+          label={t('موعد المغادرة المتوقع')}
           value={
             expectedLabel ? (
               <span dir="ltr" className="[unicode-bidi:isolate]">
                 {expectedLabel}
               </span>
             ) : (
-              'غير محدد'
+              t('غير محدد')
             )
           }
           hint={delay ? <span className={delayClass}>{delay.text}</span> : undefined}
         />
 
         <Fact
-          label="المغادرة الفعلية"
+          label={t('المغادرة الفعلية')}
           value={
             actualLabel ? (
               <span dir="ltr" className="[unicode-bidi:isolate]">
@@ -255,14 +259,14 @@ export function TransportTripExecutionSnapshot({
             ) : trip.status === 'planned' || trip.status === 'assigned' || trip.status === 'heading_to_pickup' ? (
               null
             ) : (
-              'غير محدد'
+              t('غير محدد')
             )
           }
         />
 
         {order ? (
           <Fact
-            label="سعر العميل"
+            label={t('سعر العميل')}
             value={<TransportOrderCustomerPriceBlock order={order} />}
             hint={
               order.contract_minimum_price != null && order.contract_minimum_price !== ''

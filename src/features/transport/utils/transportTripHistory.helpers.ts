@@ -21,6 +21,8 @@ import {
   getTransportTripStatusLabel,
   toActiveTripFlowStatus,
 } from '../constants/transportTrip.constants'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export interface TripHistoryGroup {
   key: string
@@ -108,9 +110,9 @@ export function normalizeHistoryModeToken(value?: string | null): string | null 
   if (!value) return null
   const raw = value.trim().toLowerCase()
   if (!raw) return null
-  if (raw === 'sea' || raw === 'بحري' || raw === 'marine') return 'sea'
-  if (raw === 'air' || raw === 'جوي' || raw === 'aviation') return 'air'
-  if (raw === 'land' || raw === 'بري' || raw === 'road') return 'land'
+  if (raw === 'sea' || raw === t('بحري') || raw === 'marine') return 'sea'
+  if (raw === 'air' || raw === t('جوي') || raw === 'aviation') return 'air'
+  if (raw === 'land' || raw === t('بري') || raw === 'road') return 'land'
   return raw
 }
 
@@ -118,11 +120,11 @@ export function normalizeHistoryCargoFormToken(value?: string | null): string | 
   if (!value) return null
   const raw = value.trim().toLowerCase()
   if (!raw) return null
-  if (raw === 'container' || raw === 'حاويات' || raw === 'containers') return 'container'
-  if (raw === 'bulk' || raw === 'فرط' || raw === 'سائب') return 'bulk'
-  if (raw === 'general_cargo' || raw === 'بضاعة عامة' || raw === 'general') return 'general_cargo'
-  if (raw === 'air_cargo' || raw === 'شحن جوي') return 'air_cargo'
-  if (raw === 'land_cargo' || raw === 'شحن بري') return 'land_cargo'
+  if (raw === 'container' || raw === t('حاويات') || raw === 'containers') return 'container'
+  if (raw === 'bulk' || raw === t('فرط') || raw === t('سائب')) return 'bulk'
+  if (raw === 'general_cargo' || raw === t('بضاعة عامة') || raw === 'general') return 'general_cargo'
+  if (raw === 'air_cargo' || raw === t('شحن جوي')) return 'air_cargo'
+  if (raw === 'land_cargo' || raw === t('شحن بري')) return 'land_cargo'
   return raw
 }
 
@@ -283,23 +285,23 @@ export function historyModeLabel(
   const normalizedMode = normalizeHistoryModeToken(mode)
   const normalizedForm = normalizeHistoryCargoFormToken(cargoForm)
 
-  if (normalizedMode === 'air' || normalizedForm === 'air_cargo') return 'جوي · بضائع عامة'
-  if (normalizedMode === 'sea' && normalizedForm === 'container') return 'بحري · حاويات'
-  if (normalizedMode === 'sea' && normalizedForm === 'bulk') return 'بحري · فرط'
-  if (normalizedMode === 'land' || normalizedForm === 'land_cargo') return 'بري'
-  if (normalizedForm === 'general_cargo') return 'بضائع عامة'
-  if (normalizedForm === 'bulk') return 'بحري · فرط'
+  if (normalizedMode === 'air' || normalizedForm === 'air_cargo') return t('جوي · بضائع عامة')
+  if (normalizedMode === 'sea' && normalizedForm === 'container') return t('بحري · حاويات')
+  if (normalizedMode === 'sea' && normalizedForm === 'bulk') return t('بحري · فرط')
+  if (normalizedMode === 'land' || normalizedForm === 'land_cargo') return t('بري')
+  if (normalizedForm === 'general_cargo') return t('بضائع عامة')
+  if (normalizedForm === 'bulk') return t('بحري · فرط')
   if (options?.seaContainer || (normalizedForm === 'container' && normalizedMode === 'sea')) {
-    return 'بحري · حاويات'
+    return t('بحري · حاويات')
   }
-  if (normalizedForm === 'container') return 'بحري · حاويات'
+  if (normalizedForm === 'container') return t('بحري · حاويات')
 
   const modeText = normalizedMode
-    ? (SHIPMENT_MODE_LABELS[normalizedMode as ShipmentMode] ?? null)
+    ? (t(SHIPMENT_MODE_LABELS[normalizedMode as ShipmentMode]) ?? null)
     : null
   const formText = normalizedForm
-    ? (HISTORY_CARGO_FORM_LABELS[normalizedForm] ??
-      CARGO_FORM_LABELS[normalizedForm as CargoForm] ??
+    ? (t(HISTORY_CARGO_FORM_LABELS[normalizedForm]) ??
+      t(CARGO_FORM_LABELS[normalizedForm as CargoForm]) ??
       normalizedForm)
     : null
   if (modeText && formText && formText !== modeText) return `${modeText} · ${formText}`
@@ -353,7 +355,7 @@ export function historyCargoSummary(trip: TransportTrip): string | null {
   const weight = trip.transport_order?.weight_kg
   if (weight != null && String(weight).trim() !== '') {
     const numeric = typeof weight === 'string' ? Number(weight) : weight
-    if (!Number.isNaN(numeric)) return `${numeric.toLocaleString('ar-SA')} كجم`
+    if (!Number.isNaN(numeric)) return `${numeric.toLocaleString(getDateLocale())} كجم`
     return `${weight} كجم`
   }
   const quantity = trip.transport_order?.quantity
@@ -490,11 +492,11 @@ export function seaParentSummary(rows: HistorySeaRow[]): HistorySummary | null {
   const cancelledCount = counts.get('cancelled') ?? 0
 
   return {
-    unitLabel: formatArabicCount(rows.length, 'حاوية', 'حاويتان', 'حاويات'),
+    unitLabel: formatArabicCount(rows.length, t('حاوية'), t('حاويتان'), t('حاويات')),
     parts: PARENT_TONE_ORDER.filter((tone) => (counts.get(tone) ?? 0) > 0).map((tone) => {
       const count = counts.get(tone) ?? 0
       if (tone === 'unplanned') return `${count} غير مخططة`
-      return `${count} ${PARENT_TONE_LABEL[tone]}`
+      return `${count} ${t(PARENT_TONE_LABEL[tone])}`
     }),
     total: rows.length,
     completedCount,
@@ -516,12 +518,12 @@ export function tripParentSummary(
   }
   const parts: string[] = []
   const preferred = [
-    'اكتمل النقل',
-    'تم التسليم',
-    'الشحنة في الطريق',
-    'جاري التوجه للاستلام',
-    'مخطط لها',
-    'ملغاة',
+    t('اكتمل النقل'),
+    t('تم التسليم'),
+    t('الشحنة في الطريق'),
+    t('جاري التوجه للاستلام'),
+    t('مخطط لها'),
+    t('ملغاة'),
   ]
   for (const label of preferred) {
     const count = counts.get(label)
@@ -532,12 +534,12 @@ export function tripParentSummary(
     parts.push(`${count} ${compactTripStatusLabel(label)}`)
   }
 
-  const completedCount = counts.get('اكتمل النقل') ?? 0
-  const deliveredCount = counts.get('تم التسليم') ?? 0
+  const completedCount = counts.get(t('اكتمل النقل')) ?? 0
+  const deliveredCount = counts.get(t('تم التسليم')) ?? 0
   const activeCount =
-    (counts.get('الشحنة في الطريق') ?? 0) + (counts.get('جاري التوجه للاستلام') ?? 0)
-  const pendingCount = counts.get('مخطط لها') ?? 0
-  const cancelledCount = counts.get('ملغاة') ?? 0
+    (counts.get(t('الشحنة في الطريق')) ?? 0) + (counts.get(t('جاري التوجه للاستلام')) ?? 0)
+  const pendingCount = counts.get(t('مخطط لها')) ?? 0
+  const cancelledCount = counts.get(t('ملغاة')) ?? 0
 
   return {
     unitLabel: historyNonContainerUnitLabel(trips.length, options?.cargoForm, options?.shipmentMode),
@@ -560,9 +562,9 @@ function historyNonContainerUnitLabel(
   const form = normalizeHistoryCargoFormToken(cargoForm)
   const mode = normalizeHistoryModeToken(shipmentMode)
   if (mode === 'air' || form === 'air_cargo' || form === 'general_cargo') {
-    return count <= 1 ? 'بضائع عامة' : formatArabicCount(count, 'وحدة', 'وحدتان', 'وحدات')
+    return count <= 1 ? t('بضائع عامة') : formatArabicCount(count, t('وحدة'), t('وحدتان'), t('وحدات'))
   }
-  return formatArabicCount(count, 'وحدة', 'وحدتان', 'وحدات')
+  return formatArabicCount(count, t('وحدة'), t('وحدتان'), t('وحدات'))
 }
 
 /** Compact progress line for parent registry columns. */
@@ -586,15 +588,15 @@ export function historyParentStatusText(summary: HistorySummary): string {
     cancelledCount,
   } = summary
   if (total <= 0) return '—'
-  if (cancelledCount === total) return 'ملغاة'
-  if (completedCount === total) return 'مكتملة'
-  if (completedCount + deliveredCount === total && deliveredCount > 0) return 'تم التسليم'
+  if (cancelledCount === total) return t('ملغاة')
+  if (completedCount === total) return t('مكتملة')
+  if (completedCount + deliveredCount === total && deliveredCount > 0) return t('تم التسليم')
   if (activeCount > 0 && completedCount === 0 && deliveredCount === 0 && pendingCount === 0) {
-    return 'في الطريق'
+    return t('في الطريق')
   }
-  if (activeCount > 0 || deliveredCount > 0 || completedCount > 0) return 'قيد التشغيل'
-  if (pendingCount === total || pendingCount > 0) return 'مضافة'
-  return 'مضافة'
+  if (activeCount > 0 || deliveredCount > 0 || completedCount > 0) return t('قيد التشغيل')
+  if (pendingCount === total || pendingCount > 0) return t('مضافة')
+  return t('مضافة')
 }
 
 export function historyTripStatusLabel(
@@ -603,7 +605,7 @@ export function historyTripStatusLabel(
 ): string {
   const active = toActiveTripFlowStatus(status)
   if (active) return getTransportTripStatusLabel(active)
-  if (status === 'cancelled') return 'ملغاة'
+  if (status === 'cancelled') return t('ملغاة')
   return statusLabel?.trim() || getTransportTripStatusLabel(status)
 }
 
@@ -615,20 +617,20 @@ export function historyContainerStatusLabel(
 }
 
 export function historyPodLabel(pod: TransportPod | null | undefined, hasTrip = true): string {
-  if (!hasTrip) return 'لا يوجد'
-  if (!pod) return 'لا يوجد'
-  if (isPodFinalized(pod)) return 'معتمد'
+  if (!hasTrip) return t('لا يوجد')
+  if (!pod) return t('لا يوجد')
+  if (isPodFinalized(pod)) return t('معتمد')
   const state = workspacePodState(pod)
-  if (state === 'awaiting_proof') return 'بانتظار الإثبات'
-  if (state === 'ready_to_print' || state === 'draft') return 'مسودة'
-  return 'لا يوجد'
+  if (state === 'awaiting_proof') return t('بانتظار الإثبات')
+  if (state === 'ready_to_print' || state === 'draft') return t('مسودة')
+  return t('لا يوجد')
 }
 
 export function historyPodVariant(
   label: string
 ): 'success' | 'warning' | 'neutral' {
-  if (label === 'معتمد') return 'success'
-  if (label === 'مسودة' || label === 'بانتظار الإثبات') return 'warning'
+  if (label === t('معتمد')) return 'success'
+  if (label === t('مسودة') || label === t('بانتظار الإثبات')) return 'warning'
   return 'neutral'
 }
 
@@ -666,10 +668,10 @@ export function isHistoryGroupDeliverySettled(group: TripHistoryGroup): boolean 
 
 function compactTripStatusLabel(label: string): string {
   switch (label) {
-    case 'اكتمل النقل':
-      return 'مكتملة'
-    case 'الشحنة في الطريق':
-      return 'في الطريق'
+    case t('اكتمل النقل'):
+      return t('مكتملة')
+    case t('الشحنة في الطريق'):
+      return t('في الطريق')
     default:
       return label
   }
@@ -687,7 +689,7 @@ function formatArabicCount(
 }
 
 export function formatHistoryGroupsCount(count: number): string {
-  if (count === 1) return 'معاملة واحدة'
-  if (count === 2) return 'معاملتان'
+  if (count === 1) return t('معاملة واحدة')
+  if (count === 2) return t('معاملتان')
   return `${count} معاملات`
 }

@@ -5,6 +5,7 @@ import { notificationKeys } from '@/lib/query-keys'
 import { useAuthStore } from '@/store/authStore'
 import { notificationService } from '../api/notificationService'
 import type { NotificationsListParams } from '../types/notification.type'
+import { t } from '@/i18n/t'
 
 export const NOTIFICATIONS_INDEX_PERMISSION = 'notifications.index'
 export const NOTIFICATIONS_READ_PERMISSION = 'notifications.read'
@@ -60,7 +61,7 @@ export function useMarkAllNotificationsRead() {
     onSuccess: () => {
       queryClient.setQueryData(notificationKeys.unreadCount(), 0)
       queryClient.invalidateQueries({ queryKey: notificationKeys.all })
-      toast.success('تم تعليم كل الإشعارات كمقروءة')
+      toast.success(t('تم تعليم كل الإشعارات كمقروءة'))
     },
   })
 }

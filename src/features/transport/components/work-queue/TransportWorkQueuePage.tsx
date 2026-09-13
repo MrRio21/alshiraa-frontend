@@ -23,6 +23,8 @@ import {
 } from './workQueuePresentation'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 const PER_PAGE = 20
 
@@ -110,7 +112,7 @@ export function TransportWorkQueuePage() {
     return (
       <div className="flex h-96 flex-col items-center justify-center gap-3 animate-slide-up">
         <AlertCircle className="h-12 w-12 text-amber-500" />
-        <p className="font-medium text-slate-800">ليست لديك صلاحية لعرض قائمة عمل النقل</p>
+        <p className="font-medium text-slate-800">{t('ليست لديك صلاحية لعرض قائمة عمل النقل')}</p>
       </div>
     )
   }
@@ -119,11 +121,12 @@ export function TransportWorkQueuePage() {
     return (
       <div className="flex h-96 flex-col items-center justify-center gap-4 animate-slide-up">
         <AlertCircle className="h-12 w-12 text-red-500" />
-        <p className="font-medium text-red-600">حدث خطأ في تحميل قائمة العمل</p>
+        <p className="font-medium text-red-600">{t('حدث خطأ في تحميل قائمة العمل')}</p>
         <p className="text-sm text-slate-500">{getErrorMessage(error)}</p>
         <Button type="button" onClick={() => refetch()} className="btn-primary">
-          <RotateCcw className="mr-2 h-4 w-4" />
-          إعادة المحاولة
+          <RotateCcw className="me-2 h-4 w-4" />
+          
+          {t('إعادة المحاولة')}
         </Button>
       </div>
     )
@@ -134,17 +137,18 @@ export function TransportWorkQueuePage() {
   return (
     <TransportListPageLayout contentClassName="space-y-2">
       <h1 className="text-lg font-bold text-slate-800">
-        قائمة عمل النقل
+        
+        {t('قائمة عمل النقل')}
         <span className="ms-2 text-sm font-normal text-slate-500">
-          {headingCount.toLocaleString('ar-SA')} شحنة
+          {headingCount.toLocaleString(getDateLocale())}  {t('شحنة')}
         </span>
       </h1>
 
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
-          className="input py-2.5 pr-10 text-sm"
-          placeholder="البحث برقم المعاملة أو البوليصة..."
+          className="input py-2.5 pe-10 text-sm"
+          placeholder={t('البحث برقم المعاملة أو البوليصة...')}
           value={search}
           onChange={(event) => updateParam('search', event.target.value)}
         />
@@ -164,7 +168,7 @@ export function TransportWorkQueuePage() {
                   active ? tabActiveClass(option.value) : 'text-slate-500 hover:text-slate-700'
                 )}
               >
-                {option.label}
+                {t(option.label)}
               </button>
             )
           })}
@@ -186,7 +190,7 @@ export function TransportWorkQueuePage() {
                     : 'text-slate-500 hover:text-slate-700'
                 )}
               >
-                {option.label}
+                {t(option.label)}
               </button>
             )
           })}
@@ -204,9 +208,10 @@ export function TransportWorkQueuePage() {
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100">
             <Inbox className="h-6 w-6 text-slate-300" />
           </div>
-          <h3 className="mb-1 font-semibold text-slate-600">لا توجد شحنات في قائمة العمل</h3>
+          <h3 className="mb-1 font-semibold text-slate-600">{t('لا توجد شحنات في قائمة العمل')}</h3>
           <p className="text-sm text-slate-400">
-            تظهر هنا الشحنات بعد تحويلها من المتابعة إلى النقل.
+            
+            {t('تظهر هنا الشحنات بعد تحويلها من المتابعة إلى النقل.')}
           </p>
         </div>
       ) : (
@@ -224,18 +229,18 @@ export function TransportWorkQueuePage() {
             ))}
           </div>
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full" dir="rtl">
+            <table className="w-full">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">رقم المعاملة</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">رقم البوليصة</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">العميل</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">نوع الشحنة</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">الميناء</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">الوجهة</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">عدد الحاويات</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">المرحلة</th>
-                  <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500">الإجراء</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('رقم المعاملة')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('رقم البوليصة')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('العميل')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('نوع الشحنة')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الميناء')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الوجهة')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('عدد الحاويات')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('المرحلة')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الإجراء')}</th>
                 </tr>
               </thead>
               <tbody>

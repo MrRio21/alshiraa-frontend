@@ -17,6 +17,7 @@ import {
 import { formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
 import type { GeneralExpense } from '../types/generalExpense.type'
+import { t } from '@/i18n/t'
 
 export function GeneralExpensesPage() {
   const [page, setPage] = useState(1)
@@ -27,8 +28,8 @@ export function GeneralExpensesPage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لعرض المصروفات العامة"
-        errorMessage="حدث خطأ في تحميل المصروفات العامة"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض المصروفات العامة')}
+        errorMessage={t('حدث خطأ في تحميل المصروفات العامة')}
         onRetry={() => refetch()}
       />
     )
@@ -42,38 +43,40 @@ export function GeneralExpensesPage() {
             <Receipt className="h-5 w-5 text-navy-700" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-800">المصروفات العامة</h1>
+            <h1 className="text-xl font-bold text-slate-800">{t('المصروفات العامة')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              مصروفات إدارية مدفوعة من حساب صندوق أو بنك ترحيلي
+              
+              {t('مصروفات إدارية مدفوعة من حساب صندوق أو بنك ترحيلي')}
             </p>
           </div>
         </div>
         <Can permission={FINANCE_PERMISSIONS.expensesStore}>
           <Link to="/finance/expenses/create" className="btn-primary">
-            تسجيل مصروف عام
+            
+            {t('تسجيل مصروف عام')}
           </Link>
         </Can>
       </div>
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead>
               <tr className="table-header">
-                <th className="table-cell">الرقم</th>
-                <th className="table-cell">الوصف</th>
-                <th className="table-cell">البنود</th>
-                <th className="table-cell">المبلغ</th>
-                <th className="table-cell">الحساب</th>
-                <th className="table-cell">التاريخ</th>
-                <th className="table-cell">طباعة</th>
+                <th className="table-cell">{t('الرقم')}</th>
+                <th className="table-cell">{t('الوصف')}</th>
+                <th className="table-cell">{t('البنود')}</th>
+                <th className="table-cell">{t('المبلغ')}</th>
+                <th className="table-cell">{t('الحساب')}</th>
+                <th className="table-cell">{t('التاريخ')}</th>
+                <th className="table-cell">{t('طباعة')}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <TableSkeleton rows={8} cols={7} />
               ) : expenses.length === 0 ? (
-                <EmptyState title="لا توجد مصروفات عامة" colSpan={7} />
+                <EmptyState title={t('لا توجد مصروفات عامة')} colSpan={7} />
               ) : (
                 expenses.map((expense) => (
                   <tr key={expense.id} className="table-row">
@@ -131,14 +134,15 @@ function PrintVoucherButton({ expense }: { expense: GeneralExpense }) {
               const blob = await generalExpenseService.print(expense.id)
               openBlobInNewTab(blob)
             } catch (err) {
-              setError(authorizedDownloadError(err, 'تعذر طباعة المصروف'))
+              setError(authorizedDownloadError(err, t('تعذر طباعة المصروف')))
             } finally {
               setLoading(false)
             }
           }}
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-          طباعة
+          
+          {t('طباعة')}
         </Button>
         {error ? <span className="text-xs text-red-600">{error}</span> : null}
       </div>

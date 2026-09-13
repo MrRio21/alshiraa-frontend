@@ -5,6 +5,7 @@ import { companySettingsService } from '../api/companySettingsService'
 import { companySettingsKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CompanySettings, UpdateCompanySettingsInput } from '../types/companySettings.type'
+import { t } from '@/i18n/t'
 
 export function useCompanySettings(options?: { enabled?: boolean }) {
   return useQuery({
@@ -23,7 +24,7 @@ export function useCompanyLogoPreview(settings: CompanySettings | undefined) {
     queryKey: companySettingsKeys.logo(),
     queryFn: async ({ signal }) => {
       if (!logoUrl) {
-        throw new Error('تعذر تحميل شعار الشركة')
+        throw new Error(t('تعذر تحميل شعار الشركة'))
       }
       const blob = await companySettingsService.getLogoBlob(logoUrl, signal)
       return URL.createObjectURL(blob)
@@ -58,15 +59,15 @@ export function useUpdateCompanySettings() {
       queryClient.setQueryData(companySettingsKeys.company(), settings)
       queryClient.removeQueries({ queryKey: companySettingsKeys.logo() })
       await queryClient.invalidateQueries({ queryKey: companySettingsKeys.all })
-      toast.success('تم حفظ بيانات الشركة بنجاح')
+      toast.success(t('تم حفظ بيانات الشركة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل حفظ بيانات الشركة'))
+      toast.error(getErrorMessage(error, t('فشل حفظ بيانات الشركة')))
     },
   })
 }

@@ -10,6 +10,8 @@ import {
   podTransactionNumber,
 } from '../../utils/transportPod.helpers'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
+
 
 interface PodPdfActionsProps {
   pod: TransportPod
@@ -53,11 +55,12 @@ export function PodPdfActions({
         }
       >
         {isDownloading ? (
-          <Loader2 className="h-4 w-4 animate-spin ml-2" />
+          <Loader2 className="h-4 w-4 animate-spin ms-2" />
         ) : (
-          <Download className="h-4 w-4 ml-2" />
+          <Download className="h-4 w-4 ms-2" />
         )}
-        تنزيل POD
+        
+        {t('تنزيل POD')}
       </Button>
     </Can>
   )

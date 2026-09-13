@@ -1,4 +1,8 @@
+
+import { t } from '@/i18n/t'
+
 /** Display-only stay duration. Fee amounts always come from the backend exit response. */
+import { getDateLocale } from '@/i18n/locale'
 export function formatYardStayDuration(
   enteredAt: string | null | undefined,
   exitedAt?: string | null
@@ -13,9 +17,9 @@ export function formatYardStayDuration(
   const days = Math.floor(totalHours / 24)
   const hours = totalHours % 24
 
-  if (days === 0 && hours === 0) return 'أقل من ساعة'
-  if (days === 0) return hours === 1 ? 'ساعة واحدة' : `${hours} ساعة`
-  if (hours === 0) return days === 1 ? 'يوم واحد' : `${days} يوم`
+  if (days === 0 && hours === 0) return t('أقل من ساعة')
+  if (days === 0) return hours === 1 ? t('ساعة واحدة') : `${hours} ساعة`
+  if (hours === 0) return days === 1 ? t('يوم واحد') : `${days} يوم`
   return `${days} يوم و ${hours} ساعة`
 }
 
@@ -23,19 +27,19 @@ export function formatYardDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('ar-SA')
+  return date.toLocaleString(getDateLocale())
 }
 
 export function formatYardDate(value: string | null | undefined): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString('ar-SA')
+  return date.toLocaleDateString(getDateLocale())
 }
 
 export function formatYardMoney(value: number | null | undefined): string {
   if (value == null || Number.isNaN(Number(value))) return '—'
-  return `${Number(value).toLocaleString('ar-SA')} ر.س`
+  return `${Number(value).toLocaleString(getDateLocale())} ر.س`
 }
 
 export function toDateTimeLocalValue(value?: string | null): string {

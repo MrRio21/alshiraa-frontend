@@ -12,6 +12,7 @@ import {
 } from '../hooks/useCompanySettings'
 import type { CompanySettings } from '../types/companySettings.type'
 import { COMPANY_LOGO_ACCEPT, validateCompanyLogoFile } from '../utils/companyLogo'
+import { t } from '@/i18n/t'
 
 const UPDATE_PERMISSION = 'company-settings.update'
 
@@ -36,11 +37,12 @@ export function CompanySettingsPage() {
   if (isError || !data) {
     return (
       <div className="mx-auto max-w-2xl space-y-4 animate-slide-up">
-        <h1 className="text-xl font-bold text-slate-800">بيانات الشركة</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('بيانات الشركة')}</h1>
         <div className="card p-6">
-          <p className="text-sm text-slate-500">تعذر تحميل بيانات الشركة.</p>
+          <p className="text-sm text-slate-500">{t('تعذر تحميل بيانات الشركة.')}</p>
           <Button type="button" variant="outline" className="mt-3" onClick={() => refetch()}>
-            إعادة المحاولة
+            
+            {t('إعادة المحاولة')}
           </Button>
         </div>
       </div>
@@ -160,19 +162,20 @@ function CompanySettingsForm({
   return (
     <div className="mx-auto max-w-2xl space-y-5 animate-slide-up">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">بيانات الشركة</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('بيانات الشركة')}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          البيانات المستخدمة في المستندات الرسمية مثل إثبات التسليم
+          
+          {t('البيانات المستخدمة في المستندات الرسمية مثل إثبات التسليم')}
         </p>
       </div>
 
       <section className="card space-y-3 p-5">
         <div className="flex items-center gap-2 text-navy-700">
           <Building2 className="h-4 w-4" />
-          <h2 className="text-sm font-semibold">معلومات الشركة</h2>
+          <h2 className="text-sm font-semibold">{t('معلومات الشركة')}</h2>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="company_name">اسم الشركة</Label>
+          <Label htmlFor="company_name">{t('اسم الشركة')}</Label>
           {canUpdate ? (
             <Input
               id="company_name"
@@ -193,13 +196,13 @@ function CompanySettingsForm({
       </section>
 
       <section className="card space-y-3 p-5">
-        <h2 className="text-sm font-semibold text-slate-800">شعار الشركة</h2>
+        <h2 className="text-sm font-semibold text-slate-800">{t('شعار الشركة')}</h2>
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex h-24 w-40 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
             {previewUrl ? (
               <img
                 src={previewUrl}
-                alt="شعار الشركة"
+                alt={t('شعار الشركة')}
                 className="max-h-full max-w-full object-contain"
               />
             ) : isSavedLogoLoading && hasPersistedLogo ? (
@@ -208,7 +211,7 @@ function CompanySettingsForm({
               <div className="px-3 text-center">
                 <ImagePlus className="mx-auto h-6 w-6 text-slate-300" />
                 <p className="mt-1 text-[11px] text-slate-400">
-                  {hasPersistedLogo && isSavedLogoError ? 'يوجد شعار محفوظ' : 'لا يوجد شعار'}
+                  {hasPersistedLogo && isSavedLogoError ? t('يوجد شعار محفوظ') : t('لا يوجد شعار')}
                 </p>
               </div>
             )}
@@ -232,7 +235,7 @@ function CompanySettingsForm({
                 onClick={openFilePicker}
               >
                 <ImagePlus className="h-4 w-4" />
-                {hasPersistedLogo || logoFile ? 'تغيير الشعار' : 'رفع شعار'}
+                {hasPersistedLogo || logoFile ? t('تغيير الشعار') : t('رفع شعار')}
               </Button>
               {(hasPersistedLogo || logoFile) && (
                 <Button
@@ -244,13 +247,14 @@ function CompanySettingsForm({
                   onClick={handleRemoveLogo}
                 >
                   <Trash2 className="h-4 w-4" />
-                  إزالة الشعار
+                  
+                  {t('إزالة الشعار')}
                 </Button>
               )}
             </div>
           )}
         </div>
-        <p className="text-xs text-slate-400">PNG / JPG / JPEG / WEBP — حد أقصى 2 ميغابايت</p>
+        <p className="text-xs text-slate-400">{t('PNG / JPG / JPEG / WEBP — حد أقصى 2 ميغابايت')}</p>
         {logoError && <p className="text-sm text-red-500">{logoError}</p>}
       </section>
 
@@ -258,7 +262,8 @@ function CompanySettingsForm({
         <div className="flex justify-end">
           <Button type="button" disabled={isPending} className="min-w-[140px]" onClick={handleSave}>
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            حفظ التغييرات
+            
+            {t('حفظ التغييرات')}
           </Button>
         </div>
       )}

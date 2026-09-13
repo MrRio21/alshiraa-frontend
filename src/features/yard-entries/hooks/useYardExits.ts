@@ -4,6 +4,7 @@ import { yardExitService } from '../api/yardExitService'
 import { yardEntryKeys, yardExitKeys, yardSlotKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
+import { t } from '@/i18n/t'
 
 export function useYardExits(params?: Record<string, unknown>, enabled = true) {
   return useQuery({
@@ -35,10 +36,10 @@ export function useCreateYardExit(entryId: number, yardId?: number) {
       if (yardId) {
         queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
       }
-      toast.success('تم تسجيل الخروج بنجاح')
+      toast.success(t('تم تسجيل الخروج بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'حدث خطأ أثناء تسجيل الخروج'))
+      toast.error(getErrorMessage(error, t('حدث خطأ أثناء تسجيل الخروج')))
     },
   })
 }
@@ -52,15 +53,15 @@ export function useUpdateYardExit(entryId: number) {
       queryClient.invalidateQueries({ queryKey: yardExitKeys.lists() })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
-      toast.success('تم تحديث بيانات الخروج بنجاح')
+      toast.success(t('تم تحديث بيانات الخروج بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'حدث خطأ أثناء تحديث بيانات الخروج'))
+      toast.error(getErrorMessage(error, t('حدث خطأ أثناء تحديث بيانات الخروج')))
     },
   })
 }
@@ -77,10 +78,10 @@ export function useDeleteYardExit(entryId: number, yardId?: number) {
       if (yardId) {
         queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
       }
-      toast.success('تم إلغاء الخروج — السجل عاد إلى "داخل الساحة"')
+      toast.success(t('تم إلغاء الخروج — السجل عاد إلى "داخل الساحة"'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل في إلغاء الخروج'))
+      toast.error(getErrorMessage(error, t('فشل في إلغاء الخروج')))
     },
   })
 }

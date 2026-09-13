@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { t } from '@/i18n/t'
 
 export const contractSchema = z
   .object({
@@ -38,7 +39,7 @@ export const clearanceRateSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['additional_container_price'],
-        message: 'سعر الحاويات الإضافية مسموح فقط لنوع الحاويات المختلطة',
+        message: t('سعر الحاويات الإضافية مسموح فقط لنوع الحاويات المختلطة'),
       })
     }
   })

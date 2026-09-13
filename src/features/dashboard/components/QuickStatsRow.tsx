@@ -1,6 +1,8 @@
 import type { LucideIcon } from 'lucide-react'
 import { Ship, Users, Package, Shield } from 'lucide-react'
 import type { DashboardStats } from '../hooks/useDashboardStats'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface QuickStatCardProps {
   title: string
@@ -24,7 +26,7 @@ function QuickStatCard({ title, value, icon: Icon, color, isLoading }: QuickStat
         {isLoading ? (
           <div className="mt-1 h-7 w-12 animate-pulse rounded bg-slate-100" />
         ) : (
-          <p className="text-2xl font-bold text-slate-800">{value.toLocaleString('ar-SA')}</p>
+          <p className="text-2xl font-bold text-slate-800">{value.toLocaleString(getDateLocale())}</p>
         )}
       </div>
     </div>
@@ -39,25 +41,25 @@ interface QuickStatsRowProps {
 export function QuickStatsRow({ stats, isLoading }: QuickStatsRowProps) {
   const cards = [
     {
-      title: 'الشحنات النشطة',
+      title: t('الشحنات النشطة'),
       value: stats?.active_shipments ?? 0,
       icon: Ship,
       color: '#1B4F9C',
     },
     {
-      title: 'العملاء',
+      title: t('العملاء'),
       value: stats?.total_clients ?? 0,
       icon: Users,
       color: '#3b82f6',
     },
     {
-      title: 'الحاويات',
+      title: t('الحاويات'),
       value: stats?.total_containers ?? 0,
       icon: Package,
       color: '#0ea5e9',
     },
     {
-      title: 'التخليص المعلق',
+      title: t('التخليص المعلق'),
       value: stats?.pending_clearance ?? 0,
       icon: Shield,
       color: '#f59e0b',

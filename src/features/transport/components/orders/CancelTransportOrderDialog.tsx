@@ -18,6 +18,7 @@ import {
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import { useCancelTransportOrder } from '../../hooks/useTransportOrders'
 import type { TransportOrder } from '../../types/transportOrder.type'
+import { t } from '@/i18n/t'
 
 interface CancelTransportOrderDialogProps {
   order: TransportOrder
@@ -62,25 +63,27 @@ export function CancelTransportOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir="rtl">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>إلغاء أمر النقل</DialogTitle>
+          <DialogTitle>{t('إلغاء أمر النقل')}</DialogTitle>
           <DialogDescription>
-            سيتم إلغاء الأمر{' '}
+            
+            {t('سيتم إلغاء الأمر')}{' '}
             <span dir="ltr" className="font-mono">
               {order.order_number}
             </span>{' '}
-            مع الاحتفاظ بسجل الأمر. لا يمكن التراجع عن هذا الإجراء.
+            
+            {t('مع الاحتفاظ بسجل الأمر. لا يمكن التراجع عن هذا الإجراء.')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="cancellation_reason">سبب الإلغاء</Label>
+            <Label htmlFor="cancellation_reason">{t('سبب الإلغاء')}</Label>
             <textarea
               id="cancellation_reason"
               className="input min-h-[100px]"
-              placeholder="اكتب سبب الإلغاء..."
+              placeholder={t('اكتب سبب الإلغاء...')}
               {...register('cancellation_reason')}
             />
             {errors.cancellation_reason && (
@@ -90,10 +93,11 @@ export function CancelTransportOrderDialog({
 
           <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              تراجع
+              
+              {t('تراجع')}
             </Button>
             <Button type="submit" variant="destructive" disabled={isPending}>
-              {isPending ? 'جارٍ الإلغاء...' : 'تأكيد الإلغاء'}
+              {isPending ? t('جارٍ الإلغاء...') : t('تأكيد الإلغاء')}
             </Button>
           </DialogFooter>
         </form>

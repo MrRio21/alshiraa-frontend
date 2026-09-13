@@ -2,6 +2,7 @@ import { shipmentDocumentService } from '../api/clearanceWorkflowServices'
 import { getErrorMessage } from '@/lib/axios'
 import { SHIPMENT_DOCUMENT_MAX_BYTES } from './clearanceWorkflowLabels'
 import type { ShipmentDocument } from '../types/clearanceWorkflow.type'
+import { t } from '@/i18n/t'
 
 export type WizardDocumentStatus = 'pending' | 'uploading' | 'uploaded' | 'failed'
 
@@ -42,9 +43,9 @@ export function existingDocumentToSlot(doc: ShipmentDocument): WizardDocumentSlo
 }
 
 export function validateWizardDocumentFile(file: File): string | null {
-  if (file.size <= 0) return 'الملف فارغ'
+  if (file.size <= 0) return t('الملف فارغ')
   if (file.size > SHIPMENT_DOCUMENT_MAX_BYTES) {
-    return 'حجم الملف يتجاوز 20 ميجابايت (حد Backend الحالي)'
+    return t('حجم الملف يتجاوز 20 ميجابايت (حد Backend الحالي)')
   }
   return null
 }
@@ -127,7 +128,7 @@ export async function uploadPendingWizardDocuments(
     } catch (error) {
       patch(slot.localId, {
         status: 'failed',
-        error: getErrorMessage(error, 'فشل رفع المستند'),
+        error: getErrorMessage(error, t('فشل رفع المستند')),
       })
     }
   }

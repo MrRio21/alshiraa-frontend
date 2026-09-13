@@ -2,6 +2,7 @@ import { PodSignatureUploader } from './PodSignatureUploader'
 import { PodStampUploader } from './PodStampUploader'
 import type { TransportPod } from '../../types/transportPod.type'
 import { isPodLocked } from '../../utils/transportPod.helpers'
+import { t } from '@/i18n/t'
 
 interface TransportPodAttachmentsProps {
   tripId: number
@@ -21,7 +22,7 @@ export function TransportPodAttachments({
 
   return (
     <div className="space-y-2">
-      <p className="text-[11px] text-slate-400">توقيع وختم المستلم — JPEG / PNG / WEBP حتى 5 ميجابايت</p>
+      <p className="text-[11px] text-slate-400">{t('توقيع وختم المستلم — JPEG / PNG / WEBP حتى 5 ميجابايت')}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <PodSignatureUploader
           tripId={tripId}

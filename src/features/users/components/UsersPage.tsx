@@ -16,6 +16,8 @@ import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
 import { useAuthStore } from '@/store/authStore'
 import type { User } from '../types/user.types'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'جميع الحالات' },
@@ -50,7 +52,7 @@ export function UsersPage() {
 
   const handleToggleStatus = (user: User) => {
     const nextStatus = user.status === 1 ? 0 : 1
-    const verb = nextStatus === 1 ? 'تفعيل' : 'إيقاف'
+    const verb = nextStatus === 1 ? t('تفعيل') : t('إيقاف')
     if (confirm(`هل تريد ${verb} حساب "${user.name}"؟`)) {
       changeStatus({ id: user.id, data: { status: nextStatus } })
     }
@@ -59,7 +61,7 @@ export function UsersPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -69,14 +71,15 @@ export function UsersPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-slate-800">المستخدمون</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة حسابات الموظفين — {total} مستخدم</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('المستخدمون')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة حسابات الموظفين —')} {total}  {t('مستخدم')}</p>
         </div>
         <Can permission="auth.register">
           <Link to="/users/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              إضافة مستخدم
+              
+              {t('إضافة مستخدم')}
             </button>
           </Link>
         </Can>
@@ -84,10 +87,10 @@ export function UsersPage() {
 
       <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث بالاسم أو البريد الإلكتروني..."
+            className="input pe-9"
+            placeholder={t('البحث بالاسم أو البريد الإلكتروني...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -105,7 +108,7 @@ export function UsersPage() {
         >
           {STATUS_FILTERS.map((f) => (
             <option key={f.value} value={f.value}>
-              {f.label}
+              {t(f.label)}
             </option>
           ))}
         </select>
@@ -113,17 +116,17 @@ export function UsersPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg', 3: 'lg', 4: 'lg', 6: 'xl', 7: 'xl' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg', 3: 'lg', 4: 'lg', 6: 'xl', 7: 'xl' })}`}>
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell w-16">#</th>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">البريد الإلكتروني</th>
-                <th className="table-header-cell">القسم</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell">الأدوار</th>
-                <th className="table-header-cell">تاريخ الإنشاء</th>
-                <th className="table-header-cell w-40">الإجراءات</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('البريد الإلكتروني')}</th>
+                <th className="table-header-cell">{t('القسم')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell">{t('الأدوار')}</th>
+                <th className="table-header-cell">{t('تاريخ الإنشاء')}</th>
+                <th className="table-header-cell w-40">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -131,13 +134,13 @@ export function UsersPage() {
                 <TableSkeleton rows={8} cols={8} />
               ) : users.length === 0 ? (
                 <EmptyState
-                  title="لا يوجد مستخدمون"
-                  description="أضف مستخدماً جديداً للبدء"
+                  title={t('لا يوجد مستخدمون')}
+                  description={t('أضف مستخدماً جديداً للبدء')}
                   icon={UserCog}
                   colSpan={8}
                   action={
                     hasPermission('auth.register')
-                      ? { label: 'إضافة مستخدم', onClick: () => navigate('/users/create') }
+                      ? { label: t('إضافة مستخدم'), onClick: () => navigate('/users/create') }
                       : undefined
                   }
                 />
@@ -162,14 +165,14 @@ export function UsersPage() {
                     <td className="table-cell">
                       <StatusBadge
                         variant={user.status === 1 ? 'success' : 'danger'}
-                        label={user.status_label || (user.status === 1 ? 'نشط' : 'غير نشط')}
+                        label={user.status_label || (user.status === 1 ? t('نشط') : t('غير نشط'))}
                       />
                     </td>
                     <td className="table-cell">
                       <UserRoleBadges roles={user.roles} />
                     </td>
                     <td className="table-cell text-sm text-slate-500">
-                      {new Date(user.created_at).toLocaleDateString('ar-SA')}
+                      {new Date(user.created_at).toLocaleDateString(getDateLocale())}
                     </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1">
@@ -178,7 +181,7 @@ export function UsersPage() {
                             <button
                               type="button"
                               className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-                              title="عرض"
+                              title={t('عرض')}
                             >
                               <Eye className="h-4 w-4" />
                             </button>
@@ -189,7 +192,7 @@ export function UsersPage() {
                             <button
                               type="button"
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                              title="تعديل"
+                              title={t('تعديل')}
                             >
                               <Pencil className="h-4 w-4" />
                             </button>
@@ -201,7 +204,7 @@ export function UsersPage() {
                             onClick={() => handleToggleStatus(user)}
                             disabled={isChangingStatus}
                             className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-md transition-colors disabled:opacity-50"
-                            title={user.status === 1 ? 'إيقاف الحساب' : 'تفعيل الحساب'}
+                            title={user.status === 1 ? t('إيقاف الحساب') : t('تفعيل الحساب')}
                           >
                             <Power className="h-4 w-4" />
                           </button>
@@ -211,7 +214,7 @@ export function UsersPage() {
                             <button
                               type="button"
                               className="p-1.5 text-navy-700 hover:bg-navy-50 rounded-md transition-colors"
-                              title="الأدوار والصلاحيات"
+                              title={t('الأدوار والصلاحيات')}
                             >
                               <ShieldCheck className="h-4 w-4" />
                             </button>

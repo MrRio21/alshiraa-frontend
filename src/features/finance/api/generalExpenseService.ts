@@ -11,6 +11,7 @@ import type {
   GeneralExpense,
   GeneralExpenseListParams,
 } from '../types/generalExpense.type'
+import { t } from '@/i18n/t'
 
 async function blobAsJsonErrorMessage(blob: Blob, fallback: string): Promise<string> {
   try {
@@ -67,7 +68,7 @@ export const generalExpenseService = {
       const blob = res.data
       const contentType = String(res.headers['content-type'] ?? blob.type ?? '')
       if (contentType.includes('application/json')) {
-        throw new Error(await blobAsJsonErrorMessage(blob, 'تعذر تسجيل المصروف العام'))
+        throw new Error(await blobAsJsonErrorMessage(blob, t('تعذر تسجيل المصروف العام')))
       }
       return { kind: 'voucher', voucher: blob }
     }

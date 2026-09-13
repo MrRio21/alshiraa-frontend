@@ -28,6 +28,8 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 const INVOICE_STYLES: Record<InvoiceType, string> = {
   [InvoiceType.TaxInvoice]: 'bg-blue-100 text-blue-800',
@@ -74,7 +76,7 @@ export function ClientsListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -84,14 +86,15 @@ export function ClientsListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-slate-800">قائمة العملاء</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة بيانات العملاء — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('قائمة العملاء')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة بيانات العملاء —')} {total}  {t('سجل')}</p>
         </div>
         <Can permission="clients.store">
           <Link to="/clients/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              عميل جديد
+              
+              {t('عميل جديد')}
             </button>
           </Link>
         </Can>
@@ -104,7 +107,7 @@ export function ClientsListPage() {
           </div>
           <div>
             <p className="text-2xl font-bold text-slate-800">{total}</p>
-            <p className="text-xs text-slate-500">إجمالي العملاء</p>
+            <p className="text-xs text-slate-500">{t('إجمالي العملاء')}</p>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-4">
@@ -115,7 +118,7 @@ export function ClientsListPage() {
             <p className="text-2xl font-bold text-slate-800">
               {clients.filter((c) => c.is_active).length}
             </p>
-            <p className="text-xs text-slate-500">نشطون (هذه الصفحة)</p>
+            <p className="text-xs text-slate-500">{t('نشطون (هذه الصفحة)')}</p>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-4">
@@ -126,7 +129,7 @@ export function ClientsListPage() {
             <p className="text-2xl font-bold text-slate-800">
               {clients.filter((c) => c.phone).length}
             </p>
-            <p className="text-xs text-slate-500">لديهم هاتف (هذه الصفحة)</p>
+            <p className="text-xs text-slate-500">{t('لديهم هاتف (هذه الصفحة)')}</p>
           </div>
         </div>
         <div className="card p-4 flex items-center gap-4">
@@ -137,17 +140,17 @@ export function ClientsListPage() {
             <p className="text-2xl font-bold text-slate-800">
               {clients.filter((c) => c.email).length}
             </p>
-            <p className="text-xs text-slate-500">لديهم بريد (هذه الصفحة)</p>
+            <p className="text-xs text-slate-500">{t('لديهم بريد (هذه الصفحة)')}</p>
           </div>
         </div>
       </div>
 
       <div className="card px-4 py-3 flex flex-col sm:flex-row gap-3">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9 w-full"
-            placeholder="البحث بالكود أو الاسم أو الهاتف..."
+            className="input pe-9 w-full"
+            placeholder={t('البحث بالكود أو الاسم أو الهاتف...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -163,25 +166,25 @@ export function ClientsListPage() {
             setPage(1)
           }}
         >
-          <option value="all">كل الحالات</option>
-          <option value="active">نشط</option>
-          <option value="inactive">غير نشط</option>
+          <option value="all">{t('كل الحالات')}</option>
+          <option value="active">{t('نشط')}</option>
+          <option value="inactive">{t('غير نشط')}</option>
         </select>
       </div>
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 5: 'xl', 6: 'xl', 7: 'xl' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 5: 'xl', 6: 'xl', 7: 'xl' })}`}>
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">كود العميل</th>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell">التواصل</th>
-                <th className="table-header-cell">الدولة</th>
-                <th className="table-header-cell">المالية</th>
-                <th className="table-header-cell">مسؤول المتابعة</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('كود العميل')}</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell">{t('التواصل')}</th>
+                <th className="table-header-cell">{t('الدولة')}</th>
+                <th className="table-header-cell">{t('المالية')}</th>
+                <th className="table-header-cell">{t('مسؤول المتابعة')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -189,12 +192,12 @@ export function ClientsListPage() {
                 <TableSkeleton rows={8} cols={8} />
               ) : clients.length === 0 ? (
                 <EmptyState
-                  title="لا يوجد عملاء"
-                  description="أضف عميلاً جديداً لبدء إدارة العلاقات التجارية"
+                  title={t('لا يوجد عملاء')}
+                  description={t('أضف عميلاً جديداً لبدء إدارة العلاقات التجارية')}
                   icon={Users}
                   colSpan={8}
                   action={{
-                    label: 'إضافة عميل جديد',
+                    label: t('إضافة عميل جديد'),
                     onClick: () => navigate('/clients/create'),
                   }}
                 />
@@ -256,15 +259,15 @@ export function ClientsListPage() {
                       <td className="table-cell align-top text-sm">
                         <div className="space-y-1">
                           <div className="flex justify-between gap-4">
-                            <span className="text-slate-500">حد الائتمان:</span>
+                            <span className="text-slate-500">{t('حد الائتمان:')}</span>
                             <span className="font-medium">
                               {creditLimit != null
-                                ? `${creditLimit.toLocaleString('ar-SA')} ر.س`
+                                ? `${creditLimit.toLocaleString(getDateLocale())} ر.س`
                                 : '—'}
                             </span>
                           </div>
                           <div className="flex justify-between gap-4">
-                            <span className="text-slate-500">أيام:</span>
+                            <span className="text-slate-500">{t('أيام:')}</span>
                             <span className="font-medium">{client.credit_days ?? '—'}</span>
                           </div>
                           {client.tax_number && (
@@ -288,7 +291,7 @@ export function ClientsListPage() {
                               <button
                                 type="button"
                                 className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-                                title="عرض"
+                                title={t('عرض')}
                               >
                                 <Eye className="h-4 w-4" />
                               </button>
@@ -299,7 +302,7 @@ export function ClientsListPage() {
                               <button
                                 type="button"
                                 className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
-                                title="تعديل"
+                                title={t('تعديل')}
                               >
                                 <Pencil className="h-4 w-4" />
                               </button>
@@ -312,7 +315,7 @@ export function ClientsListPage() {
                                 handleDelete(client.id, client.name || client.name_ar)
                               }
                               className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                              title="حذف"
+                              title={t('حذف')}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>

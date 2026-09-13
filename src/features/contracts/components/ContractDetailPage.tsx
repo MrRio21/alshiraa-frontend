@@ -10,6 +10,8 @@ import { ClearanceRatesSection } from './ClearanceRatesSection'
 import { TransportRatesSection } from './TransportRatesSection'
 import { ContractDocumentsSection } from './ContractDocumentsSection'
 import type { ContractStatus } from '../types/contract.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
@@ -24,7 +26,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value ?? '—'}</span>
+      <span className="font-medium text-slate-800 text-end">{value ?? '—'}</span>
     </div>
   )
 }
@@ -48,14 +50,14 @@ export function ContractDetailPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500">
-        <p>تعذر تحميل العقد</p>
+        <p>{t('تعذر تحميل العقد')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
   }
 
   if (!contract) {
-    return <div className="p-8 text-center text-slate-500">العقد غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('العقد غير موجود')}</div>
   }
 
   return (
@@ -63,7 +65,8 @@ export function ContractDetailPage() {
       <div>
         <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
           <Link to="/contracts" className="hover:text-navy-700">
-            العقود
+            
+            {t('العقود')}
           </Link>
           <ChevronLeft className="h-4 w-4" />
           <span>{contract.contract_number}</span>
@@ -84,8 +87,9 @@ export function ContractDetailPage() {
                 variant="outline"
                 onClick={() => navigate(`/contracts/${contract.id}/edit`)}
               >
-                <Pencil className="w-4 h-4 ml-1" />
-                تعديل
+                <Pencil className="w-4 h-4 ms-1" />
+                
+                {t('تعديل')}
               </Button>
             </Can>
             <Can permission="contracts.destroy">
@@ -101,8 +105,9 @@ export function ContractDetailPage() {
                   }
                 }}
               >
-                <Trash2 className="w-4 h-4 ml-1" />
-                حذف
+                <Trash2 className="w-4 h-4 ms-1" />
+                
+                {t('حذف')}
               </Button>
             </Can>
           </div>
@@ -110,47 +115,47 @@ export function ContractDetailPage() {
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-        {TABS.map((t) => (
+        {TABS.map((tabItem) => (
           <button
-            key={t.id}
+            key={tabItem.id}
             type="button"
             className={`px-3 py-1.5 text-sm rounded-md ${
-              tab === t.id
+              tab === tabItem.id
                 ? 'bg-navy-700 text-white'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
-            onClick={() => setTab(t.id)}
+            onClick={() => setTab(tabItem.id)}
           >
-            {t.label}
+            {t(tabItem.label)}
           </button>
         ))}
       </div>
 
       {tab === 'overview' && (
         <div className="card p-6 space-y-3 max-w-2xl">
-          <DetailRow label="رقم العقد" value={contract.contract_number} />
+          <DetailRow label={t('رقم العقد')} value={contract.contract_number} />
           <DetailRow
-            label="العميل"
+            label={t('العميل')}
             value={contract.client?.name_ar ?? `#${contract.client_id}`}
           />
-          <DetailRow label="تاريخ البداية" value={contract.start_date} />
-          <DetailRow label="تاريخ النهاية" value={contract.end_date} />
+          <DetailRow label={t('تاريخ البداية')} value={contract.start_date} />
+          <DetailRow label={t('تاريخ النهاية')} value={contract.end_date} />
           <DetailRow
-            label="الحالة"
+            label={t('الحالة')}
             value={
-              CONTRACT_STATUS_LABELS[contract.status as ContractStatus] ?? contract.status
+              t(CONTRACT_STATUS_LABELS[contract.status as ContractStatus]) ?? contract.status
             }
           />
-          <DetailRow label="شروط الدفع (أيام)" value={contract.payment_terms_days} />
+          <DetailRow label={t('شروط الدفع (أيام)')} value={contract.payment_terms_days} />
           <DetailRow
-            label="تاريخ الاعتماد"
+            label={t('تاريخ الاعتماد')}
             value={
               contract.approved_at
-                ? new Date(contract.approved_at).toLocaleString('ar-SA')
+                ? new Date(contract.approved_at).toLocaleString(getDateLocale())
                 : '—'
             }
           />
-          <DetailRow label="ملاحظات" value={contract.notes || '—'} />
+          <DetailRow label={t('ملاحظات')} value={contract.notes || '—'} />
         </div>
       )}
 

@@ -8,6 +8,7 @@ import { formatAuditDateTime, getAuditActionLabel, getAuditCategoryLabel } from 
 import { looksLikeIdentifier } from '../../utils/auditTarget'
 import { AuditSeverityBadge } from './AuditSeverityBadge'
 import { AuditTargetLink } from './AuditTargetLink'
+import { t } from '@/i18n/t'
 
 interface AuditTableProps {
   items: AuditLog[]
@@ -32,14 +33,14 @@ export function AuditTable({
         <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 7: 'xl' })}`}>
           <thead className="table-header">
             <tr>
-              <th className="table-header-cell">الوقت</th>
-              <th className="table-header-cell">المستخدم</th>
-              <th className="table-header-cell">الإجراء</th>
-              <th className="table-header-cell">القسم / الوحدة</th>
-              <th className="table-header-cell">العنصر المتأثر</th>
-              <th className="table-header-cell">مستوى الأهمية</th>
-              <th className="table-header-cell">التغيير</th>
-              <th className="table-header-cell">التفاصيل</th>
+              <th className="table-header-cell">{t('الوقت')}</th>
+              <th className="table-header-cell">{t('المستخدم')}</th>
+              <th className="table-header-cell">{t('الإجراء')}</th>
+              <th className="table-header-cell">{t('القسم / الوحدة')}</th>
+              <th className="table-header-cell">{t('العنصر المتأثر')}</th>
+              <th className="table-header-cell">{t('مستوى الأهمية')}</th>
+              <th className="table-header-cell">{t('التغيير')}</th>
+              <th className="table-header-cell">{t('التفاصيل')}</th>
             </tr>
           </thead>
           <tbody>
@@ -52,7 +53,7 @@ export function AuditTable({
                 colSpan={8}
                 action={
                   onResetFilters
-                    ? { label: 'مسح الفلاتر', onClick: onResetFilters }
+                    ? { label: t('مسح الفلاتر'), onClick: onResetFilters }
                     : undefined
                 }
               />
@@ -105,7 +106,8 @@ export function AuditTable({
                           onSelect(item)
                         }}
                       >
-                        عرض
+                        
+                        {t('عرض')}
                       </button>
                     </td>
                   </tr>

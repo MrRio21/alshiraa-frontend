@@ -1,3 +1,7 @@
+
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
+
 const MINUTES_PER_HOUR = 60
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 
@@ -10,28 +14,28 @@ function pluralizeAr(count: number, forms: { one: string; two: string; few: stri
 
 function formatDays(days: number) {
   return pluralizeAr(days, {
-    one: 'يوم واحد',
-    two: 'يومان',
-    few: 'أيام',
-    many: 'يوم',
+    one: t('يوم واحد'),
+    two: t('يومان'),
+    few: t('أيام'),
+    many: t('يوم'),
   })
 }
 
 function formatHours(hours: number) {
   return pluralizeAr(hours, {
-    one: 'ساعة واحدة',
-    two: 'ساعتان',
-    few: 'ساعات',
-    many: 'ساعة',
+    one: t('ساعة واحدة'),
+    two: t('ساعتان'),
+    few: t('ساعات'),
+    many: t('ساعة'),
   })
 }
 
 function formatMinutes(minutes: number) {
   return pluralizeAr(minutes, {
-    one: 'دقيقة واحدة',
-    two: 'دقيقتان',
-    few: 'دقائق',
-    many: 'دقيقة',
+    one: t('دقيقة واحدة'),
+    two: t('دقيقتان'),
+    few: t('دقائق'),
+    many: t('دقيقة'),
   })
 }
 
@@ -42,7 +46,7 @@ function formatMinutes(minutes: number) {
 export function formatAgeMinutes(minutes: number | null | undefined): string {
   if (minutes == null || Number.isNaN(minutes) || minutes < 0) return '—'
   const total = Math.round(minutes)
-  if (total < 1) return 'أقل من دقيقة'
+  if (total < 1) return t('أقل من دقيقة')
 
   const days = Math.floor(total / MINUTES_PER_DAY)
   const hours = Math.floor((total % MINUTES_PER_DAY) / MINUTES_PER_HOUR)
@@ -61,5 +65,5 @@ export function formatGeneratedAt(iso: string | null | undefined): string {
   if (!iso) return '—'
   const parsed = new Date(iso)
   if (Number.isNaN(parsed.getTime())) return '—'
-  return parsed.toLocaleString('ar-SA')
+  return parsed.toLocaleString(getDateLocale())
 }

@@ -10,6 +10,7 @@ import { TransportPodWorkspace } from '../pod/TransportPodSection'
 import { useTransportPod } from '../../hooks/useTransportPod'
 import { containerNumberLabel } from '../../utils/containerWorkspace.helpers'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface ContainerPodDialogProps {
   open: boolean
@@ -37,12 +38,13 @@ export function ContainerPodDialog({
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="break-all pe-8">
-            إثبات التسليم{' '}
+            
+            {t('إثبات التسليم')}{' '}
             <span className="font-mono font-semibold tracking-wide" dir="ltr">
               {titleNumber}
             </span>
           </DialogTitle>
-          <DialogDescription className="sr-only">إثبات تسليم الحاوية</DialogDescription>
+          <DialogDescription className="sr-only">{t('إثبات تسليم الحاوية')}</DialogDescription>
         </DialogHeader>
         {isLoading ? (
           <div className="flex justify-center py-10">

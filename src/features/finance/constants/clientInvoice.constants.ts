@@ -1,5 +1,7 @@
 import { TRANSPORT_ORDER_PERMISSIONS } from '@/features/transport/constants/transportOrder.constants'
 import type { ClientInvoiceStatus } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
+
 
 export const CLIENT_INVOICE_PERMISSIONS = {
   index: 'client-invoices.index',
@@ -25,7 +27,7 @@ export const CLIENT_INVOICE_STATUS_LABELS: Record<ClientInvoiceStatus, string> =
 
 export function getClientInvoiceStatusLabel(status: string | null | undefined): string {
   if (!status) return '—'
-  return CLIENT_INVOICE_STATUS_LABELS[status as ClientInvoiceStatus] ?? status
+  return t(CLIENT_INVOICE_STATUS_LABELS[status as ClientInvoiceStatus]) ?? status
 }
 
 export function getClientInvoiceStatusVariant(

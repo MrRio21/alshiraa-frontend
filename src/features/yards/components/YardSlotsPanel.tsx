@@ -12,6 +12,7 @@ import {
   getSlotLayoutLabel,
 } from '../types/yardSlot.type'
 import { Pagination } from '@/components/shared/Pagination'
+import { t } from '@/i18n/t'
 
 interface YardSlotsPanelProps {
   yardId: number
@@ -52,7 +53,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
       <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
         <div className="flex min-w-0 items-center gap-2">
           <LayoutGrid className="h-5 w-5 shrink-0 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">أماكن الساحة</h2>
+          <h2 className="font-semibold text-slate-800">{t('أماكن الساحة')}</h2>
           <span className="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">
             {data?.meta?.total ?? slots.length}
           </span>
@@ -66,10 +67,10 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
               setPage(1)
             }}
           >
-            <option value="">كل الحالات</option>
+            <option value="">{t('كل الحالات')}</option>
             {YARD_SLOT_STATUSES.map((status) => (
               <option key={status} value={status}>
-                {YARD_SLOT_STATUS_LABELS[status]}
+                {t(YARD_SLOT_STATUS_LABELS[status])}
               </option>
             ))}
           </select>
@@ -80,7 +81,8 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
               onClick={() => openModal('create')}
             >
               <Plus className="h-4 w-4" />
-              إضافة موقع
+              
+              {t('إضافة موقع')}
             </button>
           </Can>
         </div>
@@ -93,7 +95,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
       ) : slots.length === 0 ? (
         <div className="py-12 text-center text-slate-500">
           <LayoutGrid className="h-10 w-10 mx-auto mb-3 text-slate-300" />
-          <p className="font-medium">لا توجد مواقع بعد</p>
+          <p className="font-medium">{t('لا توجد مواقع بعد')}</p>
         </div>
       ) : (
         <div className="p-4 sm:p-6">
@@ -121,7 +123,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
                       YARD_SLOT_STATUS_COLORS[slot.status as YardSlotStatus]
                     }`}
                   >
-                    {YARD_SLOT_STATUS_LABELS[slot.status as YardSlotStatus] ?? slot.status}
+                    {t(YARD_SLOT_STATUS_LABELS[slot.status as YardSlotStatus]) ?? slot.status}
                   </span>
                 </div>
                 <div className="mt-2 flex items-center justify-center gap-1 md:absolute md:inset-0 md:mt-0 md:rounded-lg md:bg-white/85 md:opacity-0 md:transition-opacity md:group-hover:opacity-100">
@@ -130,7 +132,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
                       type="button"
                       onClick={() => openModal('view', slot)}
                       className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md"
-                      title="عرض"
+                      title={t('عرض')}
                     >
                       <Eye className="h-3.5 w-3.5" />
                     </button>
@@ -140,7 +142,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
                       type="button"
                       onClick={() => openModal('edit', slot)}
                       className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                      title="تعديل"
+                      title={t('تعديل')}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -150,7 +152,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
                       type="button"
                       onClick={() => handleDelete(slot)}
                       className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                      title="حذف"
+                      title={t('حذف')}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

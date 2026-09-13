@@ -18,6 +18,7 @@ import {
   UserCog,
   ShieldCheck,
 } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 export function Sidebar() {
   const { user, hasPermission } = useAuthStore()
@@ -26,18 +27,18 @@ export function Sidebar() {
   const { mutate: handleLogout, isPending: isLoggingOut } = useLogout()
 
   const navItems = [
-    { path: '/', label: 'الرئيسية', icon: LayoutDashboard, requiredPermission: null },
-    { path: '/shipments', label: 'جميع الشحنات', icon: Ship, requiredPermission: 'shipments.index' },
-    { path: '/shipments/my', label: 'معاملاتي', icon: Ship, requiredPermission: 'shipments.index' },
-    { path: '/clients', label: 'العملاء', icon: Users, requiredPermission: 'clients.index' },
-    { path: '/drivers', label: 'السائقين', icon: Truck, requiredPermission: 'drivers.index' },
-    { path: '/finance', label: 'المالية', icon: DollarSign, requiredPermission: 'finance.index' },
-    { path: '/suppliers', label: 'الموردون', icon: Building2, requiredPermission: 'suppliers.index' },
-    { path: '/ports', label: 'الموانئ', icon: Anchor, requiredPermission: 'ports.index' },
-    { path: '/terminals', label: 'المحطات', icon: Warehouse, requiredPermission: 'terminals.index' },
-    { path: '/shipping-lines', label: 'شركات الشحن', icon: Globe, requiredPermission: 'shipping-lines.index' },
-    { path: '/users', label: 'المستخدمون', icon: UserCog, requiredPermission: 'users.view' },
-    { path: '/roles', label: 'الأدوار', icon: ShieldCheck, requiredPermission: 'roles.view' },
+    { path: '/', label: t('الرئيسية'), icon: LayoutDashboard, requiredPermission: null },
+    { path: '/shipments', label: t('جميع الشحنات'), icon: Ship, requiredPermission: 'shipments.index' },
+    { path: '/shipments/my', label: t('معاملاتي'), icon: Ship, requiredPermission: 'shipments.index' },
+    { path: '/clients', label: t('العملاء'), icon: Users, requiredPermission: 'clients.index' },
+    { path: '/drivers', label: t('السائقين'), icon: Truck, requiredPermission: 'drivers.index' },
+    { path: '/finance', label: t('المالية'), icon: DollarSign, requiredPermission: 'finance.index' },
+    { path: '/suppliers', label: t('الموردون'), icon: Building2, requiredPermission: 'suppliers.index' },
+    { path: '/ports', label: t('الموانئ'), icon: Anchor, requiredPermission: 'ports.index' },
+    { path: '/terminals', label: t('المحطات'), icon: Warehouse, requiredPermission: 'terminals.index' },
+    { path: '/shipping-lines', label: t('شركات الشحن'), icon: Globe, requiredPermission: 'shipping-lines.index' },
+    { path: '/users', label: t('المستخدمون'), icon: UserCog, requiredPermission: 'users.view' },
+    { path: '/roles', label: t('الأدوار'), icon: ShieldCheck, requiredPermission: 'roles.view' },
   ]
 
   const filteredNav = navItems.filter((item) => {
@@ -78,7 +79,7 @@ export function Sidebar() {
             }`}
           >
             <item.icon className="h-5 w-5 flex-shrink-0" />
-            {sidebarOpen && <span className="text-sm">{item.label}</span>}
+            {sidebarOpen && <span className="text-sm">{t(item.label)}</span>}
           </Link>
         ))}
       </nav>
@@ -99,7 +100,7 @@ export function Sidebar() {
           <LogOut className="h-5 w-5" />
           {sidebarOpen && (
             <span className="text-sm">
-              {isLoggingOut ? 'جارٍ الخروج...' : 'تسجيل الخروج'}
+              {isLoggingOut ? t('جارٍ الخروج...') : t('تسجيل الخروج')}
             </span>
           )}
         </button>

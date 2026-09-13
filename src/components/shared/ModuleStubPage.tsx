@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 interface ModuleStubPageProps {
   title: string
@@ -14,8 +15,8 @@ export function ModuleStubPage({ title, icon: Icon }: ModuleStubPageProps) {
       <div className="card flex h-96 items-center justify-center">
         <div className="text-center">
           <Icon className="mx-auto h-16 w-16 text-slate-300" />
-          <p className="mt-4 text-lg text-slate-500">قيد التطوير</p>
-          <p className="text-sm text-slate-400">سيتم إطلاق هذه الوحدة قريباً</p>
+          <p className="mt-4 text-lg text-slate-500">{t('قيد التطوير')}</p>
+          <p className="text-sm text-slate-400">{t('سيتم إطلاق هذه الوحدة قريباً')}</p>
         </div>
       </div>
     </div>

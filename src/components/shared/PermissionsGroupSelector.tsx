@@ -6,6 +6,7 @@ import {
   getPermissionActionLabel,
 } from '@/features/permissions/utils/permissionGrouping'
 import type { PermissionGroup } from '@/features/permissions/types/permission.types'
+import { t } from '@/i18n/t'
 
 interface PermissionsGroupSelectorProps {
   groups: PermissionGroup[]
@@ -74,7 +75,7 @@ export function PermissionsGroupSelector({
     return (
       <div className="flex flex-col items-center justify-center py-10 text-center text-slate-400">
         <ShieldCheck className="w-10 h-10 mb-2" />
-        <p className="text-sm">لا توجد صلاحيات متاحة</p>
+        <p className="text-sm">{t('لا توجد صلاحيات متاحة')}</p>
       </div>
     )
   }
@@ -84,21 +85,22 @@ export function PermissionsGroupSelector({
       <div className="flex items-center justify-between gap-4">
         {searchable && (
           <div className="relative max-w-xs w-full">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
-              className="input pr-9"
-              placeholder="البحث في الصلاحيات..."
+              className="input pe-9"
+              placeholder={t('البحث في الصلاحيات...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
         )}
         <p className="text-sm font-medium text-navy-700 whitespace-nowrap">
-          الصلاحيات المحددة: <span className="font-bold">{selected.length}</span>
+          
+          {t('الصلاحيات المحددة:')} <span className="font-bold">{selected.length}</span>
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[28rem] overflow-y-auto pr-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[28rem] overflow-y-auto pe-1">
         {filteredGroups.map((group) => {
           const names = group.permissions.map((p) => p.name)
           const allSelected = names.length > 0 && names.every((n) => selectedSet.has(n))
@@ -118,7 +120,8 @@ export function PermissionsGroupSelector({
                     onClick={() => toggleGroup(group, true)}
                     className="text-xs text-navy-700 hover:underline disabled:opacity-40 disabled:no-underline px-1"
                   >
-                    تحديد الكل
+                    
+                    {t('تحديد الكل')}
                   </button>
                   <button
                     type="button"
@@ -126,7 +129,8 @@ export function PermissionsGroupSelector({
                     onClick={() => toggleGroup(group, false)}
                     className="text-xs text-red-600 hover:underline disabled:opacity-40 disabled:no-underline px-1"
                   >
-                    إلغاء التحديد
+                    
+                    {t('إلغاء التحديد')}
                   </button>
                 </div>
               </div>

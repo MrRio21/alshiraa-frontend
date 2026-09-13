@@ -1,5 +1,6 @@
 import { useShippingLines } from '../hooks/useShippingLines'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface ShippingLineSelectProps {
   value: number | null
@@ -15,7 +16,7 @@ export function ShippingLineSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر خط الشحن —',
+  emptyLabel = t('— اختر خط الشحن —'),
   className = 'input w-full',
 }: ShippingLineSelectProps) {
   const { data, isLoading } = useShippingLines({ per_page: 100, status: 'active' })

@@ -10,6 +10,7 @@ import {
 import { hasInvoiceFile } from '../utils/paymentRequestDisplay'
 import { SHIPMENT_CHARGES_SHOW_PERMISSION } from '../hooks/usePaymentRequests'
 import type { PaymentRequest } from '../types/paymentRequest.type'
+import { t } from '@/i18n/t'
 
 interface ViewInvoiceButtonProps {
   request: PaymentRequest
@@ -37,17 +38,18 @@ export function ViewInvoiceButton({ request, className }: ViewInvoiceButtonProps
               const blob = await paymentRequestService.downloadInvoice(request)
               openBlobInNewTab(blob)
             } catch (err) {
-              setError(authorizedDownloadError(err, 'تعذر عرض الفاتورة'))
+              setError(authorizedDownloadError(err, t('تعذر عرض الفاتورة')))
             } finally {
               setLoading(false)
             }
           }}
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-          عرض الفاتورة
+          
+          {t('عرض الفاتورة')}
         </Button>
         {!available && (
-          <span className="text-xs text-amber-700">لا توجد فاتورة مرفقة</span>
+          <span className="text-xs text-amber-700">{t('لا توجد فاتورة مرفقة')}</span>
         )}
         {error && <span className="text-xs text-red-600">{error}</span>}
       </div>

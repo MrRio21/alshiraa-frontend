@@ -23,6 +23,7 @@ import {
 } from '../../utils/entryDocuments'
 import { formatShipmentDate } from '../../utils/shipmentTableConstants'
 import type { ShipmentDocument } from '../../types/clearanceWorkflow.type'
+import { t } from '@/i18n/t'
 
 interface EntryDocumentsCardProps {
   shipmentId: number
@@ -58,7 +59,7 @@ function ExistingFile({ doc }: { doc: ShipmentDocument }) {
             target="_blank"
             rel="noreferrer"
             className="shrink-0 text-navy-700 hover:underline"
-            title="تنزيل"
+            title={t('تنزيل')}
           >
             <Download className="h-4 w-4" />
           </a>
@@ -107,15 +108,15 @@ function EntryDocumentSlot({
   const submit = () => {
     setError(null)
     if (!resolvedTypeId) {
-      setError('نوع المستند غير متاح في البيانات المرجعية')
+      setError(t('نوع المستند غير متاح في البيانات المرجعية'))
       return
     }
     if (!file) {
-      setError('اختر الملف أولاً')
+      setError(t('اختر الملف أولاً'))
       return
     }
     if (file.size > SHIPMENT_DOCUMENT_MAX_BYTES) {
-      setError('حجم الملف يتجاوز 20 ميجابايت')
+      setError(t('حجم الملف يتجاوز 20 ميجابايت'))
       return
     }
 
@@ -125,14 +126,14 @@ function EntryDocumentSlot({
         { documentId: document.id, data: payload },
         {
           onSuccess: onUploaded,
-          onError: (err) => setError(firstValidationError(err, 'فشل استبدال المستند')),
+          onError: (err) => setError(firstValidationError(err, t('فشل استبدال المستند'))),
         }
       )
       return
     }
     upload(payload, {
       onSuccess: onUploaded,
-      onError: (err) => setError(firstValidationError(err, 'فشل رفع المستند')),
+      onError: (err) => setError(firstValidationError(err, t('فشل رفع المستند'))),
     })
   }
 
@@ -142,13 +143,13 @@ function EntryDocumentSlot({
         <h3 className="font-semibold text-slate-800">{title}</h3>
         <p className="text-xs text-slate-500">{description}</p>
       </div>
-      {document ? <ExistingFile doc={document} /> : <p className="text-sm text-slate-500">لم يُرفق بعد</p>}
+      {document ? <ExistingFile doc={document} /> : <p className="text-sm text-slate-500">{t('لم يُرفق بعد')}</p>}
       {canWrite && (
         <Can permission="documents.store">
           <div className="space-y-2 border-t border-slate-100 pt-2">
             {typeMissing && (
               <div>
-                <Label htmlFor={`entry-doc-type-${kind}`}>نوع المستند</Label>
+                <Label htmlFor={`entry-doc-type-${kind}`}>{t('نوع المستند')}</Label>
                 <DocumentTypeSelect
                   value={fallbackTypeId}
                   onChange={setFallbackTypeId}
@@ -166,7 +167,7 @@ function EntryDocumentSlot({
             {error && <p className="text-sm text-red-600">{error}</p>}
             <Button type="button" className="btn-primary w-full sm:w-auto" disabled={busy} onClick={submit}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              {document ? 'استبدال الملف' : 'رفع الملف'}
+              {document ? t('استبدال الملف') : t('رفع الملف')}
             </Button>
           </div>
         </Can>
@@ -202,15 +203,16 @@ export function EntryDocumentsCard({ shipmentId, canWrite }: EntryDocumentsCardP
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[var(--shadow-xs)]">
       <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-        <h3 className="text-sm font-semibold text-slate-800">مستندات الإدخال</h3>
+        <h3 className="text-sm font-semibold text-slate-800">{t('مستندات الإدخال')}</h3>
         <p className="mt-0.5 text-xs text-slate-500">
-          ارفق البيان الجمركي والبوليصة من هنا. الأنواع الأخرى تُعرض للقراءة إن وُجدت.
+          
+          {t('ارفق البيان الجمركي والبوليصة من هنا. الأنواع الأخرى تُعرض للقراءة إن وُجدت.')}
         </p>
       </div>
       <div className="space-y-3 p-4">
         <Can
           permission="documents.index"
-          fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض المستندات.</p>}
+          fallback={<p className="text-sm text-slate-500">{t('لا تملك صلاحية عرض المستندات.')}</p>}
         >
           {isLoading || typesLoading ? (
             <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
@@ -233,7 +235,7 @@ export function EntryDocumentsCard({ shipmentId, canWrite }: EntryDocumentsCardP
           )}
           {otherDocuments.length > 0 && (
             <div className="space-y-2 border-t border-slate-100 pt-3">
-              <h3 className="text-sm font-medium text-slate-700">مستندات أخرى</h3>
+              <h3 className="text-sm font-medium text-slate-700">{t('مستندات أخرى')}</h3>
               {otherDocuments.map((doc) => (
                 <div key={doc.id} className="space-y-1">
                   <p className="text-xs text-slate-500">

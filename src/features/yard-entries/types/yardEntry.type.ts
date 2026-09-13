@@ -1,6 +1,7 @@
 import type { YardSlot } from '@/features/yards/types/yardSlot.type'
 import type { ShipmentContainer } from '@/features/shipments/types/shipment.type'
 import type { Yard } from '@/features/yards/types/yard.type'
+import { t } from '@/i18n/t'
 
 export type YardEntryType = 'shipment' | 'transport' | 'standalone'
 export type YardEntryStatus = 'active' | 'reserved' | 'exited' | 'cancelled'
@@ -128,17 +129,17 @@ export function getEntryCargoLabel(entry: YardEntry): string {
 
 export function getConditionStatusLabel(value: number | null | undefined): string {
   if (value == null) return '—'
-  return CONDITION_STATUS_OPTIONS.find((option) => option.value === value)?.label ?? String(value)
+  return t(CONDITION_STATUS_OPTIONS.find((option) => option.value === value)?.label ?? String(value))
 }
 
 export function getStorageTypeLabel(value: number | null | undefined): string {
   if (value == null) return '—'
-  return STORAGE_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? String(value)
+  return t(STORAGE_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? String(value))
 }
 
 export function getPricingBasisLabel(value: number | null | undefined): string {
   if (value == null) return '—'
-  return PRICING_BASIS_OPTIONS.find((option) => option.value === value)?.label ?? String(value)
+  return t(PRICING_BASIS_OPTIONS.find((option) => option.value === value)?.label ?? String(value))
 }
 
 export interface CreateYardEntryInput {

@@ -9,6 +9,7 @@ import type {
   CreateTerminalInput,
   UpdateTerminalInput,
 } from '../types/terminal.type'
+import { t } from '@/i18n/t'
 
 export function useTerminals(params?: TerminalListParams) {
   return useQuery({
@@ -32,15 +33,15 @@ export function useCreateTerminal() {
     mutationFn: (data: CreateTerminalInput) => terminalService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: terminalKeys.lists() })
-      toast.success('تم إضافة المحطة بنجاح')
+      toast.success(t('تم إضافة المحطة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة المحطة'))
+      toast.error(getErrorMessage(error, t('فشل إضافة المحطة')))
     },
   })
 }
@@ -53,15 +54,15 @@ export function useUpdateTerminal() {
     onSuccess: (terminal) => {
       queryClient.invalidateQueries({ queryKey: terminalKeys.lists() })
       queryClient.setQueryData(terminalKeys.detail(terminal.id), terminal)
-      toast.success('تم تحديث المحطة بنجاح')
+      toast.success(t('تم تحديث المحطة بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث المحطة'))
+      toast.error(getErrorMessage(error, t('فشل تحديث المحطة')))
     },
   })
 }
@@ -72,10 +73,10 @@ export function useDeleteTerminal() {
     mutationFn: (id: number) => terminalService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: terminalKeys.lists() })
-      toast.success('تم حذف المحطة بنجاح')
+      toast.success(t('تم حذف المحطة بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف المحطة'))
+      toast.error(getErrorMessage(error, t('فشل حذف المحطة')))
     },
   })
 }

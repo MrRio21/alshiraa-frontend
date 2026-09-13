@@ -27,6 +27,7 @@ import {
   getAuditModuleLabel,
   getAuditSeverityLabel,
 } from '../../utils/auditLabels'
+import { t } from '@/i18n/t'
 
 interface AuditFiltersProps {
   filters: AuditFilterState
@@ -53,7 +54,7 @@ function ActorFilter({
       disabled={isLoading}
       onChange={(event) => onChange(event.target.value)}
     >
-      <option value="">كل المستخدمين</option>
+      <option value="">{t('كل المستخدمين')}</option>
       {users.map((user) => (
         <option key={user.id} value={String(user.id)}>
           {user.name}
@@ -84,12 +85,12 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
     <div className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full min-w-0 flex-1">
-          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={filters.search}
             onChange={(event) => patch({ search: event.target.value })}
-            placeholder="بحث بالعنصر أو رقم السجل أو السبب"
-            className="input pr-10"
+            placeholder={t('بحث بالعنصر أو رقم السجل أو السبب')}
+            className="input pe-10"
           />
         </div>
         <select
@@ -97,7 +98,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           value={filters.severity}
           onChange={(event) => patch({ severity: event.target.value })}
         >
-          <option value="">كل الأهمية</option>
+          <option value="">{t('كل الأهمية')}</option>
           {AUDIT_SEVERITIES.map((severity) => (
             <option key={severity} value={severity}>
               {getAuditSeverityLabel(severity)}
@@ -109,7 +110,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           value={filters.category}
           onChange={(event) => patch({ category: event.target.value })}
         >
-          <option value="">كل الفئات</option>
+          <option value="">{t('كل الفئات')}</option>
           {AUDIT_CATEGORIES.map((category) => (
             <option key={category} value={category}>
               {getAuditCategoryLabel(category)}
@@ -123,7 +124,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
         >
           {AUDIT_DATE_PRESETS.map((preset) => (
             <option key={preset.id} value={preset.id}>
-              {preset.label}
+              {t(preset.label)}
             </option>
           ))}
         </select>
@@ -133,7 +134,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           onClick={() => setAdvancedOpen((open) => !open)}
         >
           <Filter className="h-3.5 w-3.5" />
-          فلاتر إضافية
+          
+          {t('فلاتر إضافية')}
           {activeCount > 0 && (
             <span className="rounded-full bg-navy-100 px-1.5 text-[10px] text-navy-800">
               {activeCount}
@@ -147,13 +149,14 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
             onClick={() => onChange({ ...EMPTY_AUDIT_FILTERS })}
           >
             <X className="h-3.5 w-3.5" />
-            مسح
+            
+            {t('مسح')}
           </button>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-slate-500">اختصارات</span>
+        <span className="text-xs text-slate-500">{t('اختصارات')}</span>
         <button
           type="button"
           className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
@@ -167,7 +170,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
             })
           }
         >
-          إجراءات حساسة
+          
+          {t('إجراءات حساسة')}
         </button>
         {isSensitiveSeverityFilter(filters.severity) && (
           <>
@@ -180,7 +184,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
               }`}
               onClick={() => patch({ severity: 'critical' })}
             >
-              حرج
+              
+              {t('حرج')}
             </button>
             <button
               type="button"
@@ -191,7 +196,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
               }`}
               onClick={() => patch({ severity: 'high' })}
             >
-              مرتفع
+              
+              {t('مرتفع')}
             </button>
           </>
         )}
@@ -208,7 +214,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
             })
           }
         >
-          تغييرات الأدوار الإدارية
+          
+          {t('تغييرات الأدوار الإدارية')}
         </button>
         {isPrivilegedRoleAction(filters.action) && (
           <>
@@ -221,7 +228,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
               }`}
               onClick={() => patch({ action: 'ROLE_PRIVILEGED_ASSIGNED' })}
             >
-              منح
+              
+              {t('منح')}
             </button>
             <button
               type="button"
@@ -232,7 +240,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
               }`}
               onClick={() => patch({ action: 'ROLE_PRIVILEGED_REMOVED' })}
             >
-              سحب
+              
+              {t('سحب')}
             </button>
           </>
         )}
@@ -241,7 +250,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
       {filters.date_preset === 'custom' && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="space-y-1 text-xs text-slate-500">
-            من تاريخ
+            
+            {t('من تاريخ')}
             <input
               type="date"
               dir="ltr"
@@ -251,7 +261,8 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
             />
           </label>
           <label className="space-y-1 text-xs text-slate-500">
-            إلى تاريخ
+            
+            {t('إلى تاريخ')}
             <input
               type="date"
               dir="ltr"
@@ -271,7 +282,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
               <input
                 className="input"
                 inputMode="numeric"
-                placeholder="رقم المستخدم المنفّذ"
+                placeholder={t('رقم المستخدم المنفّذ')}
                 value={filters.actor_id}
                 onChange={(event) => patch({ actor_id: event.target.value.replace(/\D/g, '') })}
               />
@@ -284,7 +295,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
             value={filters.action}
             onChange={(event) => patch({ action: event.target.value })}
           >
-            <option value="">كل الإجراءات</option>
+            <option value="">{t('كل الإجراءات')}</option>
             {AUDIT_ACTIONS.map((action) => (
               <option key={action} value={action}>
                 {getAuditActionLabel(action)}
@@ -296,7 +307,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
             value={filters.module}
             onChange={(event) => patch({ module: event.target.value })}
           >
-            <option value="">كل الوحدات</option>
+            <option value="">{t('كل الوحدات')}</option>
             {AUDIT_MODULES.map((module) => (
               <option key={module} value={module}>
                 {getAuditModuleLabel(module)}
@@ -308,7 +319,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
             value={filters.entity_type}
             onChange={(event) => patch({ entity_type: event.target.value })}
           >
-            <option value="">كل أنواع العناصر</option>
+            <option value="">{t('كل أنواع العناصر')}</option>
             {AUDIT_ENTITY_TYPES.map((entity) => (
               <option key={entity} value={entity}>
                 {getAuditEntityLabel(entity)}
@@ -318,14 +329,14 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           <input
             className="input"
             inputMode="numeric"
-            placeholder="رقم الشحنة"
+            placeholder={t('رقم الشحنة')}
             value={filters.shipment_id}
             onChange={(event) => patch({ shipment_id: event.target.value.replace(/\D/g, '') })}
           />
           <input
             className="input"
             inputMode="numeric"
-            placeholder="رقم المستخدم المتأثر"
+            placeholder={t('رقم المستخدم المتأثر')}
             value={filters.user_id}
             onChange={(event) => patch({ user_id: event.target.value.replace(/\D/g, '') })}
           />

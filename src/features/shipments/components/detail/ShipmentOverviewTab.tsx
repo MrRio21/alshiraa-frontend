@@ -21,6 +21,7 @@ import {
 import { ShipmentNextActionCard } from './ShipmentNextActionCard'
 import { ShipmentWorkflowStrip } from './ShipmentWorkflowStrip'
 import { ShipmentAssignForm } from '../workflow/ShipmentAssignForm'
+import { t } from '@/i18n/t'
 
 interface ShipmentOverviewTabProps {
   shipment: Shipment
@@ -40,25 +41,26 @@ export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOvervi
       <ShipmentWorkflowStrip shipment={shipment} />
       <ShipmentNextActionCard shipment={shipment} enabled={enabled} />
 
-      <DetailPanel title="المسؤولية التشغيلية" description="القسم والمسؤولون الحاليون">
+      <DetailPanel title={t('المسؤولية التشغيلية')} description={t('القسم والمسؤولون الحاليون')}>
         <DetailFieldGrid cols={3}>
           <DetailField
-            label="القسم المسؤول"
+            label={t('القسم المسؤول')}
             value={getResponsibleDepartmentLabel(shipment.current_stage as ShipmentStage)}
           />
           <DetailField
-            label="المسؤول الحالي"
-            value={shipment.current_assignee?.name ?? 'لا يوجد مسؤول معيّن'}
+            label={t('المسؤول الحالي')}
+            value={shipment.current_assignee?.name ?? t('لا يوجد مسؤول معيّن')}
           />
           <DetailField
-            label="مسؤول خدمة العملاء (من العميل)"
+            label={t('مسؤول خدمة العملاء (من العميل)')}
             value={shipment.client_follow_up_user?.name ?? '—'}
           />
         </DetailFieldGrid>
         {locked ? (
           <div className="mt-3">
             <DetailNotice>
-              بيانات التشغيل الأساسية والحاويات للقراءة فقط بعد مغادرة مرحلة العمليات.
+              
+              {t('بيانات التشغيل الأساسية والحاويات للقراءة فقط بعد مغادرة مرحلة العمليات.')}
             </DetailNotice>
           </div>
         ) : null}
@@ -71,10 +73,10 @@ export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOvervi
         </Can>
       </DetailPanel>
 
-      <DetailPanel title="مرجع سريع">
+      <DetailPanel title={t('مرجع سريع')}>
         <DetailFieldGrid cols={4}>
-          <DetailField label="رقم المعاملة" value={shipment.transaction_number} mono />
-          <DetailField label="البوليصة" value={shipment.bl_number?.trim() || '—'} mono />
+          <DetailField label={t('رقم المعاملة')} value={shipment.transaction_number} mono />
+          <DetailField label={t('البوليصة')} value={shipment.bl_number?.trim() || '—'} mono />
           {showsHouseBl(shipment.cargo_form) ? (
             <DetailField
               label={HOUSE_BL_LABEL}
@@ -82,9 +84,9 @@ export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOvervi
               mono
             />
           ) : null}
-          <DetailField label="العميل" value={entityName(shipment.client, shipment.client_id)} />
+          <DetailField label={t('العميل')} value={entityName(shipment.client, shipment.client_id)} />
           <DetailField
-            label="العقد"
+            label={t('العقد')}
             value={
               shipment.contract?.contract_number ??
               (shipment.client_contract_id ? `#${shipment.client_contract_id}` : '—')

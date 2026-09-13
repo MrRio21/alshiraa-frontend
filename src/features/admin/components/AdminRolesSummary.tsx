@@ -5,6 +5,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { useAuthStore } from '@/store/authStore'
 import type { AdminDashboardData } from '../hooks/useAdminDashboard'
+import { t } from '@/i18n/t'
 
 interface AdminRolesSummaryProps {
   data: AdminDashboardData
@@ -20,21 +21,22 @@ export function AdminRolesSummary({ data }: AdminRolesSummaryProps) {
   return (
     <section className="card overflow-hidden">
       <div className="px-4 py-3 border-b border-slate-100">
-        <h2 className="text-base font-semibold text-slate-800">ملخص الأدوار</h2>
+        <h2 className="text-base font-semibold text-slate-800">{t('ملخص الأدوار')}</h2>
         {!data.hasFullEmployeeList && data.canListUsers && !data.isLoadingRolesSummary && (
           <p className="text-xs text-slate-500 mt-0.5">
-            عدد المستخدمين غير متاح — يتطلب تحميل قائمة الموظفين كاملة (حد أقصى 200)
+            
+            {t('عدد المستخدمين غير متاح — يتطلب تحميل قائمة الموظفين كاملة (حد أقصى 200)')}
           </p>
         )}
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full" dir="rtl">
+        <table className="w-full">
           <thead className="table-header">
             <tr>
-              <th className="table-header-cell">الدور</th>
-              <th className="table-header-cell w-32">عدد المستخدمين</th>
-              <th className="table-header-cell w-32">عدد الصلاحيات</th>
+              <th className="table-header-cell">{t('الدور')}</th>
+              <th className="table-header-cell w-32">{t('عدد المستخدمين')}</th>
+              <th className="table-header-cell w-32">{t('عدد الصلاحيات')}</th>
             </tr>
           </thead>
           <tbody>
@@ -42,8 +44,8 @@ export function AdminRolesSummary({ data }: AdminRolesSummaryProps) {
               <TableSkeleton rows={6} cols={3} />
             ) : data.roles.length === 0 ? (
               <EmptyState
-                title="لا توجد أدوار"
-                description="لم يتم العثور على أدوار مسجّلة"
+                title={t('لا توجد أدوار')}
+                description={t('لم يتم العثور على أدوار مسجّلة')}
                 icon={ShieldCheck}
                 colSpan={3}
               />
@@ -71,7 +73,8 @@ export function AdminRolesSummary({ data }: AdminRolesSummaryProps) {
                         <span dir="ltr">{role.name}</span>
                         {isSystemRole(role.name) && (
                           <span className="text-[10px] bg-navy-700/10 text-navy-700 px-1.5 py-0.5 rounded font-medium">
-                            دور نظام
+                            
+                            {t('دور نظام')}
                           </span>
                         )}
                       </div>

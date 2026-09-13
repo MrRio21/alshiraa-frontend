@@ -18,6 +18,7 @@ import {
   groupTripsByTransaction,
 } from '../../utils/transportTripHistory.helpers'
 import type { TransportTripListParams, TransportTripStatus } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 const FILTER_CONTROL =
   'h-8 rounded border border-slate-200 bg-white px-2 text-[12px] text-slate-700 shadow-none focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
@@ -59,7 +60,7 @@ export function TransportTripsListPageLegacy() {
   if (error) {
     return (
       <div className="px-1 py-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="mt-2 text-sm text-slate-500">{getErrorMessage(error)}</p>
       </div>
     )
@@ -69,25 +70,26 @@ export function TransportTripsListPageLegacy() {
     <div className="animate-slide-up space-y-2 overflow-x-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
-          <h1 className="text-base font-bold leading-tight text-slate-900">سجل الرحلات</h1>
-          <p className="text-[11px] leading-4 text-slate-500">متابعة سجل تنفيذ النقل حسب المعاملة</p>
+          <h1 className="text-base font-bold leading-tight text-slate-900">{t('سجل الرحلات')}</h1>
+          <p className="text-[11px] leading-4 text-slate-500">{t('متابعة سجل تنفيذ النقل حسب المعاملة')}</p>
         </div>
         <Can permission="transport-trips.store">
           <Link
             to="/transport/trips/create"
             className="shrink-0 text-[11px] text-slate-400 hover:text-slate-600 hover:underline"
           >
-            إنشاء رحلة للشحن غير الحاويات
+            
+            {t('إنشاء رحلة للشحن غير الحاويات')}
           </Link>
         </Can>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 rounded border border-slate-200 bg-white px-2 py-1.5">
         <div className="relative min-w-[180px] max-w-md flex-1 basis-[200px]">
-          <Search className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute end-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             className={SEARCH_CONTROL}
-            placeholder="بحث برقم المعاملة أو البوليصة أو الرحلة..."
+            placeholder={t('بحث برقم المعاملة أو البوليصة أو الرحلة...')}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)
@@ -105,7 +107,7 @@ export function TransportTripsListPageLegacy() {
         >
           {TRANSPORT_TRIP_STATUS_FILTER_OPTIONS.map((filter) => (
             <option key={filter.value} value={filter.value}>
-              {filter.label}
+              {t(filter.label)}
             </option>
           ))}
         </select>
@@ -117,13 +119,13 @@ export function TransportTripsListPageLegacy() {
               setPage(1)
             }}
             allowEmpty
-            emptyLabel="كل العملاء"
+            emptyLabel={t('كل العملاء')}
             className={cn(FILTER_CONTROL, 'w-full')}
           />
         </div>
         <input
           type="date"
-          title="من تاريخ"
+          title={t('من تاريخ')}
           className={cn(FILTER_CONTROL, 'w-[124px]')}
           value={createdFrom}
           onChange={(event) => {
@@ -133,7 +135,7 @@ export function TransportTripsListPageLegacy() {
         />
         <input
           type="date"
-          title="إلى تاريخ"
+          title={t('إلى تاريخ')}
           className={cn(FILTER_CONTROL, 'w-[124px]')}
           value={createdTo}
           onChange={(event) => {
@@ -148,7 +150,7 @@ export function TransportTripsListPageLegacy() {
         >
           {TRANSPORT_TRIP_SORT_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.label)}
             </option>
           ))}
         </select>
@@ -157,8 +159,8 @@ export function TransportTripsListPageLegacy() {
           value={sortDir}
           onChange={(event) => setSortDir(event.target.value as 'asc' | 'desc')}
         >
-          <option value="desc">تنازلي</option>
-          <option value="asc">تصاعدي</option>
+          <option value="desc">{t('تنازلي')}</option>
+          <option value="asc">{t('تصاعدي')}</option>
         </select>
       </div>
 
@@ -175,13 +177,13 @@ export function TransportTripsListPageLegacy() {
                 'border-b border-slate-200 bg-slate-50/90 px-3 py-1.5 text-[10px] font-medium text-slate-400'
               )}
             >
-              <span>المعاملة / العميل</span>
-              <span>نوع النقل</span>
-              <span>رقم البوليصة</span>
-              <span>المسار</span>
-              <span>الوحدات</span>
-              <span>تقدم النقل</span>
-              <span>الحالة</span>
+              <span>{t('المعاملة / العميل')}</span>
+              <span>{t('نوع النقل')}</span>
+              <span>{t('رقم البوليصة')}</span>
+              <span>{t('المسار')}</span>
+              <span>{t('الوحدات')}</span>
+              <span>{t('تقدم النقل')}</span>
+              <span>{t('الحالة')}</span>
               <span />
             </div>
             {groups.map((group) => (
@@ -203,7 +205,7 @@ export function TransportTripsListPageLegacy() {
         {!isLoading && groups.length > 0 && (
           <div className="border-t border-slate-200 bg-slate-50/70 px-3 py-2">
             <div className="mb-1.5 text-[11px] text-slate-500">
-              {formatHistoryGroupsCount(groups.length)} في هذه الصفحة
+              {formatHistoryGroupsCount(groups.length)}  {t('في هذه الصفحة')}
               {total > 0 ? ` · ${total} رحلة في النتائج` : null}
             </div>
             <Pagination meta={data?.meta} onPageChange={setPage} />
@@ -217,8 +219,8 @@ export function TransportTripsListPageLegacy() {
 function HistoryEmptyState() {
   return (
     <div className="px-4 py-10 text-center">
-      <p className="text-sm font-semibold text-slate-700">لا يوجد سجل رحلات</p>
-      <p className="mt-1 text-[12px] text-slate-500">لم تُسجَّل رحلات مطابقة لخيارات البحث الحالية</p>
+      <p className="text-sm font-semibold text-slate-700">{t('لا يوجد سجل رحلات')}</p>
+      <p className="mt-1 text-[12px] text-slate-500">{t('لم تُسجَّل رحلات مطابقة لخيارات البحث الحالية')}</p>
     </div>
   )
 }

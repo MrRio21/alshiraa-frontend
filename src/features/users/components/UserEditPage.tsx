@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 function toFormValues(user: User): UpdateUserFormData {
   return {
@@ -116,7 +117,7 @@ export function UserEditPage() {
   }
 
   if (!user) {
-    return <div className="p-8 text-center text-slate-500">المستخدم غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('المستخدم غير موجود')}</div>
   }
 
   return (
@@ -125,16 +126,17 @@ export function UserEditPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/users" className="hover:text-navy-700 transition-colors">
-              المستخدمون
+              
+              {t('المستخدمون')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تعديل مستخدم</span>
+            <span>{t('تعديل مستخدم')}</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">تعديل: {user.name}</h1>
-          <p className="text-slate-500 text-sm mt-0.5">تحديث بيانات المستخدم في النظام</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('تعديل:')} {user.name}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('تحديث بيانات المستخدم في النظام')}</p>
         </div>
         <Link to={`/users/${userId}`}>
-          <Button variant="outline">العودة للتفاصيل</Button>
+          <Button variant="outline">{t('العودة للتفاصيل')}</Button>
         </Link>
       </div>
 
@@ -142,7 +144,7 @@ export function UserEditPage() {
         <div className="card overflow-hidden">
           <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
             <UserCog className="h-5 w-5 text-navy-700" />
-            <h2 className="font-semibold text-slate-800">بيانات المستخدم</h2>
+            <h2 className="font-semibold text-slate-800">{t('بيانات المستخدم')}</h2>
           </div>
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
@@ -167,21 +169,23 @@ export function UserEditPage() {
             </div>
             <div className="space-y-2">
               <Label>
-                الاسم الكامل <span className="text-red-500">*</span>
+                
+                {t('الاسم الكامل')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('name')} />
               {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
             </div>
             <div className="space-y-2">
               <Label>
-                البريد الإلكتروني <span className="text-red-500">*</span>
+                
+                {t('البريد الإلكتروني')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('email')} type="email" dir="ltr" />
               {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
             </div>
             {showDepartment && (
               <div className="space-y-2 md:col-span-2">
-                <Label>القسم</Label>
+                <Label>{t('القسم')}</Label>
                 <Controller
                   name="department_id"
                   control={control}
@@ -190,7 +194,7 @@ export function UserEditPage() {
                       value={field.value ?? null}
                       onChange={(id) => field.onChange(id)}
                       allowEmpty
-                      emptyLabel="غير محدد"
+                      emptyLabel={t('غير محدد')}
                       selectedLabel={getDepartmentDisplayName(user.department)}
                     />
                   )}
@@ -201,29 +205,30 @@ export function UserEditPage() {
               </div>
             )}
             <div className="space-y-2">
-              <Label>الحالة</Label>
+              <Label>{t('الحالة')}</Label>
               <select
                 {...register('status', { setValueAs: (v) => Number(v) })}
                 className="w-full border rounded-md px-3 py-2 text-sm bg-background h-10"
               >
-                <option value={1}>نشط</option>
-                <option value={0}>غير نشط</option>
+                <option value={1}>{t('نشط')}</option>
+                <option value={0}>{t('غير نشط')}</option>
               </select>
             </div>
             <div className="md:col-span-2 border-t border-slate-100 pt-4 mt-1">
               <p className="text-sm text-slate-500 mb-3">
-                اترك حقول كلمة المرور فارغة إذا لم ترغب في تغييرها
+                
+                {t('اترك حقول كلمة المرور فارغة إذا لم ترغب في تغييرها')}
               </p>
             </div>
             <div className="space-y-2">
-              <Label>كلمة المرور الجديدة</Label>
+              <Label>{t('كلمة المرور الجديدة')}</Label>
               <Input {...register('password')} type="password" dir="ltr" autoComplete="new-password" />
               {errors.password && (
                 <p className="text-sm text-red-500">{errors.password.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>تأكيد كلمة المرور الجديدة</Label>
+              <Label>{t('تأكيد كلمة المرور الجديدة')}</Label>
               <Input
                 {...register('password_confirmation')}
                 type="password"
@@ -240,12 +245,14 @@ export function UserEditPage() {
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to={`/users/${userId}`}>
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            حفظ التعديلات
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            
+            {t('حفظ التعديلات')}
           </Button>
         </div>
       </form>

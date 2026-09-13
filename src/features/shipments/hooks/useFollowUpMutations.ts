@@ -22,6 +22,7 @@ import type {
   UpdateShipmentChargeInput,
   UploadShipmentDocumentInput,
 } from '../types/clearanceWorkflow.type'
+import { t } from '@/i18n/t'
 
 function invalidateFollowUp(queryClient: ReturnType<typeof useQueryClient>, shipmentId: number) {
   queryClient.invalidateQueries({ queryKey: shipmentKeys.followUp(shipmentId) })
@@ -43,7 +44,7 @@ export function useFollowUpUpdateOperational(shipmentId: number) {
     mutationFn: (data: UpdateShipmentFollowUpInput) => followUpService.update(shipmentId, data),
     onSuccess: () => {
       invalidateFollowUp(queryClient, shipmentId)
-      toast.success('تم حفظ بيانات المتابعة')
+      toast.success(t('تم حفظ بيانات المتابعة'))
     },
   })
 }
@@ -64,7 +65,7 @@ export function useFollowUpUpdateDeliveryOrder(shipmentId: number) {
         queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] }),
       ])
       invalidateShipmentLists(queryClient)
-      toast.success('تم حفظ إذن التسليم')
+      toast.success(t('تم حفظ إذن التسليم'))
     },
   })
 }
@@ -78,7 +79,7 @@ export function useFollowUpCreateCharge(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
-      toast.success('تم إضافة الرسم')
+      toast.success(t('تم إضافة الرسم'))
     },
   })
 }
@@ -98,7 +99,7 @@ export function useFollowUpUpdateCharge(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
-      toast.success('تم تحديث حالة السداد')
+      toast.success(t('تم تحديث حالة السداد'))
     },
   })
 }
@@ -113,7 +114,7 @@ export function useFollowUpCreatePaymentRequest(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
       queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
-      toast.success('تم إرسال طلب السداد إلى الحسابات')
+      toast.success(t('تم إرسال طلب السداد إلى الحسابات'))
     },
   })
 }
@@ -136,7 +137,7 @@ export function useFollowUpUpdatePaymentRequest(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.charges(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
-      toast.success('تم تحديث طلب السداد')
+      toast.success(t('تم تحديث طلب السداد'))
     },
   })
 }
@@ -156,7 +157,7 @@ export function useFollowUpSaveDelivery(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.followUp(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
-      toast.success('تم حفظ مكان التسليم')
+      toast.success(t('تم حفظ مكان التسليم'))
     },
   })
 }
@@ -169,7 +170,7 @@ export function useFollowUpUploadDocument(shipmentId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.documents(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
-      toast.success('تم رفع المستند')
+      toast.success(t('تم رفع المستند'))
     },
   })
 }
@@ -184,7 +185,7 @@ export function useFollowUpUploadChargeInvoice(shipmentId: number) {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.paymentRequests(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       queryClient.invalidateQueries({ queryKey: ['shipments', shipmentId, 'activity'] })
-      toast.success('تم إرفاق الفاتورة')
+      toast.success(t('تم إرفاق الفاتورة'))
     },
   })
 }
@@ -193,15 +194,15 @@ export function followUpMutationError(error: unknown, fallback: string): string 
   const fields = getValidationErrors(error)
   if (fields) {
     if (fields.delivery_city_id?.length || fields.location_url?.length) {
-      return 'أدخل مدينة التسليم أو رابط موقع التسليم.'
+      return t('أدخل مدينة التسليم أو رابط موقع التسليم.')
     }
     if (fields.storage_start_date?.length) {
-      return 'تاريخ بداية الأرضيات مطلوب عند تفعيل الأرضيات.'
+      return t('تاريخ بداية الأرضيات مطلوب عند تفعيل الأرضيات.')
     }
     const first = Object.values(fields).flat()[0]
     if (first) {
       if (/delivery_city_id|location_url|field is required/i.test(first)) {
-        return 'أدخل مدينة التسليم أو رابط موقع التسليم.'
+        return t('أدخل مدينة التسليم أو رابط موقع التسليم.')
       }
       return first
     }

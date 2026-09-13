@@ -14,6 +14,7 @@ import { useCanViewShipmentActivity, useShipmentActivity } from '../../hooks/use
 import { Button } from '@/components/ui/button'
 import type { ShipmentActivityLog } from '../../types/activity.type'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
 
 interface ShipmentActivityTimelineProps {
   shipmentId: number
@@ -29,8 +30,8 @@ function actorName(item: {
 }): string {
   const named = item.actor?.name?.trim()
   if (named) return named
-  if (item.metadata?.actor_type === 'system' || item.actor_id == null) return 'النظام'
-  return 'مستخدم غير معروف'
+  if (item.metadata?.actor_type === 'system' || item.actor_id == null) return t('النظام')
+  return t('مستخدم غير معروف')
 }
 
 function useActivityItems(shipmentId: number) {
@@ -85,7 +86,7 @@ export function ShipmentActivityTimeline({
 
   if (!canView || (axios.isAxiosError(error) && error.response?.status === 403)) {
     if (variant === 'sidebar') {
-      return <p className="text-sm text-slate-500">ليست لديك صلاحية عرض سجل النشاط.</p>
+      return <p className="text-sm text-slate-500">{t('ليست لديك صلاحية عرض سجل النشاط.')}</p>
     }
     return null
   }
@@ -95,16 +96,16 @@ export function ShipmentActivityTimeline({
       {isLoading ? (
         <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
       ) : isError ? (
-        <p className="text-sm text-slate-500">تعذر تحميل سجل الشحنة</p>
+        <p className="text-sm text-slate-500">{t('تعذر تحميل سجل الشحنة')}</p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-slate-500">لا توجد أحداث بعد</p>
+        <p className="text-sm text-slate-500">{t('لا توجد أحداث بعد')}</p>
       ) : variant === 'sidebar' ? (
         <ol className="relative space-y-0">
           {items.map((item, index) => {
             const display = activityDisplay(item, cityNameById)
             const isLast = index === items.length - 1
             return (
-              <li key={item.id} className="relative pr-5">
+              <li key={item.id} className="relative pe-5">
                 {!isLast ? (
                   <span
                     className="absolute top-3 bottom-0 right-[5px] w-px bg-slate-200"
@@ -131,7 +132,7 @@ export function ShipmentActivityTimeline({
                     <ul className="mt-1 space-y-0.5 text-[11px] leading-relaxed text-slate-600">
                       {display.changes.map((change) => (
                         <li key={change.field}>
-                          <span className="text-slate-500">{change.label}:</span>{' '}
+                          <span className="text-slate-500">{t(change.label)}:</span>{' '}
                           <span className="text-slate-400">{change.oldValue}</span>
                           {' → '}
                           <span className="font-medium text-slate-700">{change.newValue}</span>
@@ -172,7 +173,7 @@ export function ShipmentActivityTimeline({
                   <ul className="mt-1 space-y-0.5 text-sm text-slate-600">
                     {display.changes.map((change) => (
                       <li key={change.field}>
-                        {change.label}: {change.oldValue} → {change.newValue}
+                        {t(change.label)}: {change.oldValue} → {change.newValue}
                       </li>
                     ))}
                   </ul>
@@ -182,11 +183,14 @@ export function ShipmentActivityTimeline({
                   </p>
                 ) : null}
                 <p className="mt-1 text-xs text-slate-500">
-                  بواسطة: <span className="font-medium text-slate-700">{display.actor}</span>
+                  
+                  {t('بواسطة:')} <span className="font-medium text-slate-700">{display.actor}</span>
                   {' · '}
-                  التاريخ: {formatShipmentDate(item.created_at)}
+                  
+                  {t('التاريخ:')} {formatShipmentDate(item.created_at)}
                   {' · '}
-                  الوقت: {formatShipmentTime(item.created_at)}
+                  
+                  {t('الوقت:')} {formatShipmentTime(item.created_at)}
                 </p>
               </li>
             )
@@ -201,7 +205,7 @@ export function ShipmentActivityTimeline({
           disabled={isFetchingNextPage}
           onClick={() => fetchNextPage()}
         >
-          {isFetchingNextPage ? <Loader2 className="h-4 w-4 animate-spin" /> : 'عرض المزيد'}
+          {isFetchingNextPage ? <Loader2 className="h-4 w-4 animate-spin" /> : t('عرض المزيد')}
         </Button>
       )}
     </>
@@ -224,10 +228,12 @@ export function ShipmentActivityTimeline({
     >
       <div>
         <h2 className={emphasized ? 'text-base font-bold text-slate-800' : 'text-sm font-semibold text-slate-800'}>
-          سجل الشحنة
+          
+          {t('سجل الشحنة')}
         </h2>
         <p className="text-xs text-slate-500">
-          الأحدث أولاً — يعرض من غيّر كل حقل والقيمة السابقة والجديدة
+          
+          {t('الأحدث أولاً — يعرض من غيّر كل حقل والقيمة السابقة والجديدة')}
         </p>
       </div>
       {body}

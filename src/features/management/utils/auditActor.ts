@@ -1,4 +1,5 @@
 import type { AuditActor, AuditValueMap } from '../types/audit.type'
+import { t } from '@/i18n/t'
 
 const SYSTEM_SOURCES = new Set(['console', 'cli', 'system', 'seeder', 'password_reset'])
 
@@ -21,17 +22,17 @@ export function getAuditActorLabel(
 
   const source = metadataText(metadata, 'source') ?? metadataText(metadata, 'actor_type')
   if (source === 'password_reset') {
-    return { name: 'عملية نظام', secondary: 'إعادة تعيين كلمة المرور', isSystem: true }
+    return { name: t('عملية نظام'), secondary: t('إعادة تعيين كلمة المرور'), isSystem: true }
   }
   if (source === 'console' || source === 'cli') {
-    return { name: 'عملية نظام', secondary: 'سطر الأوامر', isSystem: true }
+    return { name: t('عملية نظام'), secondary: t('سطر الأوامر'), isSystem: true }
   }
   if (source === 'seeder') {
-    return { name: 'النظام', secondary: 'تهيئة', isSystem: true }
+    return { name: t('النظام'), secondary: t('تهيئة'), isSystem: true }
   }
   if (source && SYSTEM_SOURCES.has(source)) {
-    return { name: 'النظام', isSystem: true }
+    return { name: t('النظام'), isSystem: true }
   }
 
-  return { name: 'النظام', isSystem: true }
+  return { name: t('النظام'), isSystem: true }
 }

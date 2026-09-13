@@ -13,13 +13,15 @@ import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transp
 import { pathForNotification } from '../utils/notificationNavigation'
 import type { AppNotification } from '../types/notification.type'
 import type { PaginatedResponse } from '@/types/api.type'
+import { t } from '@/i18n/t'
+
 
 const TOAST_DURATION_MS = 7000
 const seenRealtimeIds = new Set<string>()
 
 function notificationTitle(payload: AppNotification): string {
-  if (EVENT_TYPE_LABELS[payload.event_type]) {
-    return EVENT_TYPE_LABELS[payload.event_type]
+  if (t(EVENT_TYPE_LABELS[payload.event_type])) {
+    return t(EVENT_TYPE_LABELS[payload.event_type])
   }
   const title = payload.title_ar?.trim()
   if (title && title !== payload.event_type) return title
@@ -122,7 +124,7 @@ export function useRealtimeNotifications() {
         (toastId) => (
           <button
             type="button"
-            className="flex w-[360px] max-w-[calc(100vw-2rem)] items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-right shadow-lg"
+            className="flex w-[360px] max-w-[calc(100vw-2rem)] items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-start shadow-lg"
             onClick={() => {
               toast.dismiss(toastId)
               if (path) navigate(path)

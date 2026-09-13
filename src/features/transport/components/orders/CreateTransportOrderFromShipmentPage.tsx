@@ -37,6 +37,7 @@ import {
   useCreateOrderContractTransportPrice,
   type CreateOrderContractPriceState,
 } from './useCreateOrderContractTransportPrice'
+import { t } from '@/i18n/t'
 
 const EMPTY_FORM: CreateTransportOrderFromShipmentFormInput = {
   pickup_city_id: 0,
@@ -131,7 +132,7 @@ export function CreateTransportOrderFromShipmentPage() {
   }, [item, defaults.isReady, defaults.pickupCityId, defaults.pickupLocationId, reset])
 
   if (!shipmentId) {
-    return <div className="p-8 text-center text-slate-500">الشحنة غير محددة</div>
+    return <div className="p-8 text-center text-slate-500">{t('الشحنة غير محددة')}</div>
   }
 
   if (isItemLoading || (item && !defaults.isReady)) {
@@ -146,10 +147,11 @@ export function CreateTransportOrderFromShipmentPage() {
     return (
       <div className="flex h-80 flex-col items-center justify-center gap-3">
         <AlertCircle className="h-10 w-10 text-red-500" />
-        <p className="font-medium text-slate-800">تعذر تحميل بيانات الشحنة</p>
+        <p className="font-medium text-slate-800">{t('تعذر تحميل بيانات الشحنة')}</p>
         <p className="text-sm text-slate-500">{getErrorMessage(error)}</p>
         <Link to="/transport/work-queue" className="btn-primary btn-sm">
-          العودة إلى قائمة العمل
+          
+          {t('العودة إلى قائمة العمل')}
         </Link>
       </div>
     )
@@ -167,12 +169,13 @@ export function CreateTransportOrderFromShipmentPage() {
 
   if (activeOrder) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4" dir="rtl">
+      <div className="mx-auto max-w-6xl space-y-4">
         <CreateOrderPageHeader identity={identity} />
         <div className="max-w-xl rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-          <p className="text-sm font-semibold text-slate-800">يوجد أمر نقل قائم لهذه المعاملة</p>
+          <p className="text-sm font-semibold text-slate-800">{t('يوجد أمر نقل قائم لهذه المعاملة')}</p>
           <p className="mt-1 text-xs text-slate-600">
-            الرقم:{' '}
+            
+            {t('الرقم:')}{' '}
             <span dir="ltr" className="font-mono [unicode-bidi:isolate]">
               {activeOrder.order_number}
             </span>
@@ -181,14 +184,15 @@ export function CreateTransportOrderFromShipmentPage() {
             to={transportOrderDailyPath(activeOrder.id, seaContainer)}
             className="btn-primary btn-sm mt-3"
           >
-            {seaContainer ? 'تشغيل الحاويات' : 'فتح أمر النقل'}
+            {seaContainer ? t('تشغيل الحاويات') : t('فتح أمر النقل')}
           </Link>
           {seaContainer && (
             <Link
               to={`/transport/orders/${activeOrder.id}`}
               className="mt-2 block text-xs font-medium text-slate-500 hover:text-navy-700 hover:underline"
             >
-              تفاصيل الأمر
+              
+              {t('تفاصيل الأمر')}
             </Link>
           )}
         </div>
@@ -203,7 +207,7 @@ export function CreateTransportOrderFromShipmentPage() {
       onError: (err) => {
         const fieldErrors = getValidationErrors(err)
         if (fieldErrors) applyServerValidationErrors(fieldErrors, setError)
-        setSubmitError(getErrorMessage(err, 'فشل إنشاء أمر النقل'))
+        setSubmitError(getErrorMessage(err, t('فشل إنشاء أمر النقل')))
         if (axios.isAxiosError(err) && err.response?.status === 409) {
           void refetchActiveOrder()
         }
@@ -290,19 +294,19 @@ export function CreateTransportOrderFromShipmentPage() {
   )
 
   return (
-    <div className="mx-auto max-w-6xl" dir="rtl">
+    <div className="mx-auto max-w-6xl">
       <CreateOrderPageHeader identity={identity} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="mt-4">
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,11fr)_minmax(15rem,4fr)]">
           <div className="min-w-0 space-y-2.5">
             <section className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
-              <h2 className="text-sm font-semibold text-slate-900">المسار</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{t('المسار')}</h2>
               <div className="mt-2 grid grid-cols-1 gap-x-5 gap-y-2 md:grid-cols-2">
-                <div className="space-y-2 md:border-l md:border-slate-100 md:pl-5">
-                  <h3 className="text-xs font-semibold text-slate-600">الاستلام</h3>
+                <div className="space-y-2 md:border-l md:border-slate-100 md:ps-5">
+                  <h3 className="text-xs font-semibold text-slate-600">{t('الاستلام')}</h3>
                   <Field
-                    label="مدينة الاستلام"
+                    label={t('مدينة الاستلام')}
                     required
                     source={pickupCitySource}
                     error={errors.pickup_city_id?.message}
@@ -318,7 +322,7 @@ export function CreateTransportOrderFromShipmentPage() {
                             field.onChange(id ?? 0)
                           }}
                           allowEmpty
-                          emptyLabel="اختر المدينة"
+                          emptyLabel={t('اختر المدينة')}
                           className={cn(CITY_SELECT_CLASS, errors.pickup_city_id && 'input-error')}
                           selectedFallback={defaults.pickupCityFallback}
                           disabled={isPending}
@@ -326,7 +330,7 @@ export function CreateTransportOrderFromShipmentPage() {
                       )}
                     />
                   </Field>
-                  <Field label="الموقع" optional source={pickupLocationSource}>
+                  <Field label={t('الموقع')} optional source={pickupLocationSource}>
                     <Controller
                       name="pickup_location_id"
                       control={control}
@@ -342,7 +346,7 @@ export function CreateTransportOrderFromShipmentPage() {
                             }
                           }}
                           disabled={isPending}
-                          placeholder="اختر موقعًا محفوظًا..."
+                          placeholder={t('اختر موقعًا محفوظًا...')}
                           selectedFallback={defaults.pickupLocationFallback}
                         />
                       )}
@@ -357,7 +361,7 @@ export function CreateTransportOrderFromShipmentPage() {
                           dir="ltr"
                           placeholder="https://maps.google.com/..."
                           disabled={isPending}
-                          aria-label="موقع استلام يدوي"
+                          aria-label={t('موقع استلام يدوي')}
                           {...register('pickup_location_url')}
                         />
                         {errors.pickup_location_url?.message ? (
@@ -373,9 +377,9 @@ export function CreateTransportOrderFromShipmentPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-xs font-semibold text-slate-600">التسليم</h3>
+                  <h3 className="text-xs font-semibold text-slate-600">{t('التسليم')}</h3>
                   <Field
-                    label="مدينة التسليم"
+                    label={t('مدينة التسليم')}
                     required
                     source={deliveryCitySource}
                     error={errors.delivery_city_id?.message}
@@ -388,7 +392,7 @@ export function CreateTransportOrderFromShipmentPage() {
                           value={field.value || null}
                           onChange={(id) => field.onChange(id ?? 0)}
                           allowEmpty
-                          emptyLabel="اختر المدينة"
+                          emptyLabel={t('اختر المدينة')}
                           className={cn(CITY_SELECT_CLASS, errors.delivery_city_id && 'input-error')}
                           selectedFallback={deliveryFallback}
                           disabled={isPending}
@@ -396,7 +400,7 @@ export function CreateTransportOrderFromShipmentPage() {
                       )}
                     />
                   </Field>
-                  <Field label="الموقع" optional>
+                  <Field label={t('الموقع')} optional>
                     {deliveryCityId > 0 ? (
                       <Controller
                         name="delivery_location_id"
@@ -406,7 +410,7 @@ export function CreateTransportOrderFromShipmentPage() {
                             value={field.value}
                             onChange={field.onChange}
                             disabled={isPending}
-                            placeholder="اختر موقعًا محفوظًا..."
+                            placeholder={t('اختر موقعًا محفوظًا...')}
                           />
                         )}
                       />
@@ -421,7 +425,7 @@ export function CreateTransportOrderFromShipmentPage() {
                           dir="ltr"
                           placeholder="https://maps.google.com/..."
                           disabled={isPending}
-                          aria-label="موقع تسليم يدوي"
+                          aria-label={t('موقع تسليم يدوي')}
                           {...register('location_url')}
                         />
                         {errors.location_url?.message ? (
@@ -446,7 +450,7 @@ export function CreateTransportOrderFromShipmentPage() {
                   routeSummary.complete ? 'text-slate-800' : 'text-slate-400'
                 )}
               >
-                <span className="ml-2 text-xs font-medium text-slate-500">المسار</span>
+                <span className="ms-2 text-xs font-medium text-slate-500">{t('المسار')}</span>
                 {routeSummary.complete ? (
                   <RouteLabel value={routeSummary.text} />
                 ) : (
@@ -456,10 +460,10 @@ export function CreateTransportOrderFromShipmentPage() {
             </section>
 
             <section className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
-              <h2 className="text-sm font-semibold text-slate-900">سعر النقل</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{t('سعر النقل')}</h2>
               <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
                 <Field
-                  label="سعر العميل"
+                  label={t('سعر العميل')}
                   required
                   error={errors.customer_price?.message}
                   className="min-w-0 sm:max-w-sm sm:flex-1"
@@ -486,23 +490,24 @@ export function CreateTransportOrderFromShipmentPage() {
                     </span>
                   </div>
                 </Field>
-                <div className="shrink-0 space-y-0.5 text-right sm:min-w-[11rem]">
-                  <p className="text-sm text-slate-600">سعر العقد</p>
+                <div className="shrink-0 space-y-0.5 text-start sm:min-w-[11rem]">
+                  <p className="text-sm text-slate-600">{t('سعر العقد')}</p>
                   <ContractPriceValue state={contractPrice} />
                 </div>
               </div>
               {contractPrice.status === 'matched' ? (
                 <p className="mt-1.5 text-[11px] text-slate-400">
-                  لا يمكن أن يكون سعر العميل أقل من سعر العقد
+                  
+                  {t('لا يمكن أن يكون سعر العميل أقل من سعر العقد')}
                 </p>
               ) : null}
             </section>
 
             <section className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5">
-              <h2 className="text-sm font-medium text-slate-700">بيانات المستلم</h2>
+              <h2 className="text-sm font-medium text-slate-700">{t('بيانات المستلم')}</h2>
               <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Field
-                  label="اسم المستلم"
+                  label={t('اسم المستلم')}
                   optional
                   source={receiverNameSource}
                   error={errors.receiver_name?.message}
@@ -514,7 +519,7 @@ export function CreateTransportOrderFromShipmentPage() {
                   />
                 </Field>
                 <Field
-                  label="هاتف المستلم"
+                  label={t('هاتف المستلم')}
                   optional
                   source={receiverPhoneSource}
                   error={errors.receiver_phone?.message}
@@ -552,15 +557,17 @@ export function CreateTransportOrderFromShipmentPage() {
           >
             {missingRequired.length > 0
               ? `المطلوب قبل الإنشاء: ${missingRequired.join('، ')}`
-              : 'البيانات المطلوبة مكتملة'}
+              : t('البيانات المطلوبة مكتملة')}
           </p>
           <div className="flex justify-end gap-2">
             <Link to="/transport/work-queue" className="btn-secondary">
-              إلغاء
+              
+              {t('إلغاء')}
             </Link>
             <button type="submit" className="btn-primary" disabled={isPending}>
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              إنشاء أمر النقل
+              
+              {t('إنشاء أمر النقل')}
             </button>
           </div>
         </div>
@@ -571,13 +578,14 @@ export function CreateTransportOrderFromShipmentPage() {
 
 function ContractPriceValue({ state }: { state: CreateOrderContractPriceState }) {
   if (state.status === 'need-route') {
-    return <p className="text-xs text-slate-400">حدد المسار لعرض سعر العقد</p>
+    return <p className="text-xs text-slate-400">{t('حدد المسار لعرض سعر العقد')}</p>
   }
   if (state.status === 'loading') {
     return (
       <p className="flex items-center justify-end gap-1.5 text-xs text-slate-400">
         <Loader2 className="h-3 w-3 animate-spin" />
-        جارٍ التحميل
+        
+        {t('جارٍ التحميل')}
       </p>
     )
   }
@@ -591,7 +599,7 @@ function ContractPriceValue({ state }: { state: CreateOrderContractPriceState })
       </p>
     )
   }
-  return <p className="text-xs text-slate-400">لا يوجد سعر عقد مطابق</p>
+  return <p className="text-xs text-slate-400">{t('لا يوجد سعر عقد مطابق')}</p>
 }
 
 function CreateOrderSummarySidebar({
@@ -606,21 +614,21 @@ function CreateOrderSummarySidebar({
   return (
     <aside
       className="min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2.5 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto"
-      aria-label="ملخص أمر النقل"
+      aria-label={t('ملخص أمر النقل')}
     >
-      <h2 className="text-sm font-semibold text-slate-900">ملخص أمر النقل</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{t('ملخص أمر النقل')}</h2>
 
       <dl className="mt-2.5 space-y-1 text-sm">
         <SidebarRow
-          label="المعاملة"
+          label={t('المعاملة')}
           value={
             <span dir="ltr" className="font-mono font-semibold [unicode-bidi:isolate]">
               {identity.transactionNumber}
             </span>
           }
         />
-        {identity.clientName ? <SidebarRow label="العميل" value={identity.clientName} /> : null}
-        {identity.typeLine ? <SidebarRow label="النوع" value={identity.typeLine} /> : null}
+        {identity.clientName ? <SidebarRow label={t('العميل')} value={identity.clientName} /> : null}
+        {identity.typeLine ? <SidebarRow label={t('النوع')} value={identity.typeLine} /> : null}
         {identity.blNumber ? (
           <SidebarRow
             label="B/L"
@@ -632,11 +640,11 @@ function CreateOrderSummarySidebar({
           />
         ) : null}
         {identity.containerCountLabel ? (
-          <SidebarRow label="الحاويات" value={identity.containerCountLabel} />
+          <SidebarRow label={t('الحاويات')} value={identity.containerCountLabel} />
         ) : null}
         {identity.bayanNumber ? (
           <SidebarRow
-            label="البيان"
+            label={t('البيان')}
             value={
               <span dir="ltr" className="text-xs text-slate-500 [unicode-bidi:isolate]">
                 {identity.bayanNumber}
@@ -648,7 +656,7 @@ function CreateOrderSummarySidebar({
       </dl>
 
       <div className="mt-2.5 border-t border-slate-100 pt-2.5">
-        <p className="text-xs font-semibold text-slate-600">المسار</p>
+        <p className="text-xs font-semibold text-slate-600">{t('المسار')}</p>
         <p
           className={cn(
             'mt-1',
@@ -660,7 +668,7 @@ function CreateOrderSummarySidebar({
       </div>
 
       <div className="mt-2.5 border-t border-slate-100 pt-2.5">
-        <p className="text-xs font-semibold text-slate-600">جاهزية الإنشاء</p>
+        <p className="text-xs font-semibold text-slate-600">{t('جاهزية الإنشاء')}</p>
         <ul className="mt-1.5 space-y-0.5">
           {REQUIRED_CHECKS.map((check) => (
             <li
@@ -679,7 +687,7 @@ function CreateOrderSummarySidebar({
               >
                 {readiness[check.key] ? '✓' : '○'}
               </span>
-              {check.label}
+              {t(check.label)}
             </li>
           ))}
         </ul>
@@ -710,11 +718,11 @@ function RouteLabel({ value }: { value: string }) {
   if (parts.length !== 2) return <span>{value}</span>
   return (
     <span dir="ltr" className="inline-flex items-center gap-1.5 [unicode-bidi:isolate]">
-      <span dir="rtl">{parts[0]}</span>
+      <span>{parts[0]}</span>
       <span aria-hidden className="text-slate-400">
         →
       </span>
-      <span dir="rtl">{parts[1]}</span>
+      <span>{parts[1]}</span>
     </span>
   )
 }
@@ -743,9 +751,9 @@ function Field({
           className={cn('text-sm', required ? 'font-semibold text-slate-800' : 'text-slate-600')}
         >
           {label}
-          {required ? <span className="mr-1 text-navy-700">*</span> : null}
+          {required ? <span className="me-1 text-navy-700">*</span> : null}
           {optional ? (
-            <span className="mr-1.5 text-[11px] font-normal text-slate-400">اختياري</span>
+            <span className="me-1.5 text-[11px] font-normal text-slate-400">{t('اختياري')}</span>
           ) : null}
         </label>
         <SourceHint kind={source} />
@@ -763,7 +771,8 @@ function ManualLocationToggle({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="mt-0.5 text-xs font-medium text-navy-700 hover:underline"
     >
-      + إدخال موقع يدوي
+      
+      {t('+ إدخال موقع يدوي')}
     </button>
   )
 }
@@ -786,12 +795,12 @@ function SourceHint({ kind }: { kind?: SourceKind }) {
   if (!kind) return null
   const label =
     kind === 'shipment'
-      ? 'من الشحنة'
+      ? t('من الشحنة')
       : kind === 'port'
-        ? 'من منفذ الوصول'
+        ? t('من منفذ الوصول')
         : kind === 'location'
-          ? 'من الموقع'
-          : 'معدّل للأمر'
+          ? t('من الموقع')
+          : t('معدّل للأمر')
   return (
     <span
       className={cn('shrink-0 text-[11px]', kind === 'edited' ? 'text-amber-700' : 'text-slate-400')}
@@ -816,11 +825,11 @@ function getRouteSummary(
     if (pickupName && deliveryName) {
       return { complete: true, text: `${pickupName} → ${deliveryName}` }
     }
-    return { complete: true, text: `${pickupName ?? 'الاستلام'} → ${deliveryName ?? 'التسليم'}` }
+    return { complete: true, text: `${pickupName ?? t('الاستلام')} → ${deliveryName ?? t('التسليم')}` }
   }
-  if (pickupReady) return { complete: false, text: 'حدد مدينة التسليم' }
-  if (deliveryReady) return { complete: false, text: 'حدد مدينة الاستلام' }
-  return { complete: false, text: 'حدد مدينة الاستلام والتسليم' }
+  if (pickupReady) return { complete: false, text: t('حدد مدينة التسليم') }
+  if (deliveryReady) return { complete: false, text: t('حدد مدينة الاستلام') }
+  return { complete: false, text: t('حدد مدينة الاستلام والتسليم') }
 }
 
 function resolveCityName(

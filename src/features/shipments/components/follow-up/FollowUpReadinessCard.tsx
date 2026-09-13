@@ -23,6 +23,7 @@ import {
 } from '../../utils/paymentResponsibility'
 import { FOLLOW_UP_STAGE_TRANSFER_PERMISSION } from '../../utils/followUpWorkspace'
 import { isTransportNotRequired, TRANSPORT_NOT_REQUIRED_LABEL_AR } from '../../utils/shipmentTransportRequirement'
+import { t } from '@/i18n/t'
 
 export type FollowUpWorkspaceTab = 'clearance' | 'charges' | 'delivery' | 'transport'
 
@@ -73,7 +74,7 @@ function extractChargeCode(code: string, message = ''): string | null {
     if (haystack.includes(chargeCode)) return chargeCode
   }
   const quoted = haystack.match(/["']([a-z_]+)["']/)
-  if (quoted && CHARGE_LABELS[quoted[1]]) return quoted[1]
+  if (quoted && t(CHARGE_LABELS[quoted[1]])) return quoted[1]
   return null
 }
 
@@ -86,7 +87,7 @@ function isInvoiceRequirement(code: string, message = ''): boolean {
   const haystack = `${code} ${message}`.toLowerCase()
   return (
     haystack.includes('invoice') ||
-    haystack.includes('فاتورة') ||
+    haystack.includes(t('فاتورة')) ||
     haystack.includes('has_invoice') ||
     haystack.includes('missing_invoice')
   )
@@ -99,15 +100,15 @@ function containsLatin(value: string): boolean {
 function toEmployeeLabel(code: string, message: string, met: boolean): string {
   const chargeCode = extractChargeCode(code, message)
   if (chargeCode) {
-    const name = chargeTypeLabel(chargeCode, CHARGE_LABELS[chargeCode])
+    const name = chargeTypeLabel(chargeCode, t(CHARGE_LABELS[chargeCode]))
     if (met) return `${name}: مكتمل`
-    if (isUnpaidCharge(code, message)) return 'رسوم الشركة لم تُسدّد'
+    if (isUnpaidCharge(code, message)) return t('رسوم الشركة لم تُسدّد')
     return `${name}: غير مسجّل`
   }
 
-  const mapped = REQUIREMENT_CODE_LABELS[code] ?? readinessCodeLabel(code, message)
+  const mapped = t(REQUIREMENT_CODE_LABELS[code]) ?? readinessCodeLabel(code, message)
   if (mapped && mapped !== code) {
-    if (met && !mapped.includes('مكتمل') && !mapped.includes('موجود') && !mapped.includes('مسدد') && !mapped.includes('مربوط')) {
+    if (met && !mapped.includes(t('مكتمل')) && !mapped.includes(t('موجود')) && !mapped.includes(t('مسدد')) && !mapped.includes(t('مربوط'))) {
       return mapped
     }
     return mapped
@@ -115,30 +116,30 @@ function toEmployeeLabel(code: string, message: string, met: boolean): string {
 
   const haystack = `${code} ${message}`.toLowerCase()
 
-  if (haystack.includes('clearance') || haystack.includes('فسح') || haystack.includes('تخليص')) {
-    return met ? 'الشحنة جاهزة للفسح' : 'الشحنة لم تصبح جاهزة للفسح'
+  if (haystack.includes('clearance') || haystack.includes(t('فسح')) || haystack.includes(t('تخليص'))) {
+    return met ? t('الشحنة جاهزة للفسح') : t('الشحنة لم تصبح جاهزة للفسح')
   }
   if (haystack.includes('delivery_order') || haystack.includes('delivery order')) {
-    return met ? 'إذن التسليم مربوط' : 'إذن التسليم غير مربوط'
+    return met ? t('إذن التسليم مربوط') : t('إذن التسليم غير مربوط')
   }
   if (haystack.includes('phone') || haystack.includes('recipient') || haystack.includes('receiver')) {
-    return met ? 'رقم المستلم موجود' : 'رقم المستلم غير موجود'
+    return met ? t('رقم المستلم موجود') : t('رقم المستلم غير موجود')
   }
   if (haystack.includes('location') || haystack.includes('delivery_location') || haystack.includes('city')) {
-    return met ? 'تم تحديد مكان التسليم' : 'يجب تحديد مكان التسليم'
+    return met ? t('تم تحديد مكان التسليم') : t('يجب تحديد مكان التسليم')
   }
-  if (haystack.includes('cutting') || haystack.includes('قص')) {
-    return met ? 'بيانات التقطيع مكتملة' : 'بيانات التقطيع غير مكتملة'
+  if (haystack.includes('cutting') || haystack.includes(t('قص'))) {
+    return met ? t('بيانات التقطيع مكتملة') : t('بيانات التقطيع غير مكتملة')
   }
   if (haystack.includes('company_charge') || haystack.includes('not_paid') || haystack.includes('unpaid')) {
-    return met ? 'رسوم الشركة مسددة' : 'رسوم الشركة لم تُسدّد'
+    return met ? t('رسوم الشركة مسددة') : t('رسوم الشركة لم تُسدّد')
   }
-  if (haystack.includes('bayan') || haystack.includes('بيان')) {
-    return met ? 'تم إضافة البيان' : 'يجب إضافة البيان'
+  if (haystack.includes('bayan') || haystack.includes(t('بيان'))) {
+    return met ? t('تم إضافة البيان') : t('يجب إضافة البيان')
   }
 
   if (message && !containsLatin(message)) return message
-  return met ? 'مكتمل' : 'غير مكتمل'
+  return met ? t('مكتمل') : t('غير مكتمل')
 }
 
 function chargeCodesFromUnknown(value: unknown): string[] {
@@ -226,7 +227,7 @@ export function FollowUpReadinessCard({
   const navigate = useNavigate()
   const { data, isLoading } = useTransportReadiness(shipment.id)
   const { mutate: transfer, isPending } = useTransferShipmentStage(shipment.id, {
-    getSuccessMessage: () => 'تم إنهاء المتابعة والتحويل إلى النقل',
+    getSuccessMessage: () => t('تم إنهاء المتابعة والتحويل إلى النقل'),
   })
   const { mutate: finishWithoutTransport, isPending: finishing } = useFinishWithoutTransport(shipment.id)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -263,7 +264,7 @@ export function FollowUpReadinessCard({
             )
             return
           }
-          setTransferError(getErrorMessage(error, 'فشل التحويل إلى النقل'))
+          setTransferError(getErrorMessage(error, t('فشل التحويل إلى النقل')))
         },
       }
     )
@@ -276,7 +277,7 @@ export function FollowUpReadinessCard({
         setFinishOpen(false)
       },
       onError: (error) => {
-        setFinishError(getErrorMessage(error, 'فشل إنهاء التخليص بدون نقل'))
+        setFinishError(getErrorMessage(error, t('فشل إنهاء التخليص بدون نقل')))
       },
     })
   }
@@ -285,7 +286,7 @@ export function FollowUpReadinessCard({
     <section className="card px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold text-slate-800">جاهزية النقل</h2>
+          <h2 className="text-sm font-semibold text-slate-800">{t('جاهزية النقل')}</h2>
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
           ) : transportNotRequired ? (
@@ -298,7 +299,7 @@ export function FollowUpReadinessCard({
                 ready ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
               }`}
             >
-              {ready ? 'جاهزة للتحويل' : 'غير جاهزة'}
+              {ready ? t('جاهزة للتحويل') : t('غير جاهزة')}
             </span>
           )}
         </div>
@@ -311,7 +312,8 @@ export function FollowUpReadinessCard({
                 onClick={() => setFinishOpen(true)}
               >
                 <CircleOff className="h-4 w-4" />
-                إنهاء التخليص بدون نقل
+                
+                {t('إنهاء التخليص بدون نقل')}
               </Button>
             </Can>
           )}
@@ -319,7 +321,8 @@ export function FollowUpReadinessCard({
             <Can permission={FOLLOW_UP_STAGE_TRANSFER_PERMISSION}>
               <Button type="button" className="btn-primary w-full sm:w-auto" onClick={() => setConfirmOpen(true)}>
                 <Truck className="h-4 w-4" />
-                إنهاء المتابعة والتحويل إلى النقل
+                
+                {t('إنهاء المتابعة والتحويل إلى النقل')}
               </Button>
             </Can>
           )}
@@ -328,7 +331,8 @@ export function FollowUpReadinessCard({
 
       {transportNotRequired ? (
         <p className="mt-2 text-sm text-slate-600">
-          Clearance Only — Transport Not Required. لا يُطلب أمر نقل أو رحلة أو إثبات تسليم لهذه الشحنة.
+          
+          {t('Clearance Only — Transport Not Required. لا يُطلب أمر نقل أو رحلة أو إثبات تسليم لهذه الشحنة.')}
         </p>
       ) : null}
 
@@ -369,22 +373,25 @@ export function FollowUpReadinessCard({
       )}
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent dir="rtl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>تأكيد التحويل إلى النقل</DialogTitle>
+            <DialogTitle>{t('تأكيد التحويل إلى النقل')}</DialogTitle>
             <DialogDescription>
-              التحويل يدوي بعد اكتمال الجاهزية، ولا يُنشئ أمر نقل أو رحلة تلقائياً.
+              
+              {t('التحويل يدوي بعد اكتمال الجاهزية، ولا يُنشئ أمر نقل أو رحلة تلقائياً.')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm text-slate-700">
             <p>
-              رقم المعاملة: <span className="mono font-medium">{shipment.transaction_number}</span>
+              
+              {t('رقم المعاملة:')} <span className="mono font-medium">{shipment.transaction_number}</span>
             </p>
-            <p>العميل: {shipment.client?.name_ar ?? shipment.client?.name_en ?? '—'}</p>
-            <p>مسؤولية السداد: {getPaymentResponsibilityLabel(shipment)}</p>
-            <p>حالة الجاهزية: {ready ? 'جاهزة' : 'غير جاهزة'}</p>
+            <p>{t('العميل:')} {shipment.client?.name_ar ?? shipment.client?.name_en ?? '—'}</p>
+            <p>{t('مسؤولية السداد:')} {getPaymentResponsibilityLabel(shipment)}</p>
+            <p>{t('حالة الجاهزية:')} {ready ? t('جاهزة') : t('غير جاهزة')}</p>
             <p className="rounded-md border border-amber-100 bg-amber-50 p-2 text-amber-800">
-              بعد النجاح ستُغلق المعاملة من قائمة النشطة وتنتقل إلى تبويب «في النقل».
+              
+              {t('بعد النجاح ستُغلق المعاملة من قائمة النشطة وتنتقل إلى تبويب «في النقل».')}
             </p>
           </div>
           {transferError && (
@@ -392,29 +399,33 @@ export function FollowUpReadinessCard({
           )}
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" disabled={isPending} onClick={() => setConfirmOpen(false)}>
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
             <Button type="button" className="btn-primary" disabled={isPending} onClick={submitTransfer}>
-              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد التحويل'}
+              {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : t('تأكيد التحويل')}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={finishOpen} onOpenChange={(open) => !finishing && setFinishOpen(open)}>
-        <DialogContent dir="rtl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>إنهاء التخليص بدون نقل</DialogTitle>
+            <DialogTitle>{t('إنهاء التخليص بدون نقل')}</DialogTitle>
             <DialogDescription>
-              إكمال الشحنة كتخليص فقط دون التحويل إلى النقل.
+              
+              {t('إكمال الشحنة كتخليص فقط دون التحويل إلى النقل.')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm text-slate-700">
             <p>
-              رقم المعاملة: <span className="mono font-medium">{shipment.transaction_number}</span>
+              
+              {t('رقم المعاملة:')} <span className="mono font-medium">{shipment.transaction_number}</span>
             </p>
             <p className="rounded-md border border-amber-100 bg-amber-50 p-2 text-amber-900">
-              سيتم إكمال الشحنة كتخليص فقط، ولن تنتقل إلى النقل. لن يُنشأ أمر نقل أو رحلة أو إثبات تسليم.
+              
+              {t('سيتم إكمال الشحنة كتخليص فقط، ولن تنتقل إلى النقل. لن يُنشأ أمر نقل أو رحلة أو إثبات تسليم.')}
             </p>
           </div>
           {finishError && (
@@ -422,7 +433,8 @@ export function FollowUpReadinessCard({
           )}
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" disabled={finishing} onClick={() => setFinishOpen(false)}>
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
             <Button
               type="button"
@@ -430,7 +442,7 @@ export function FollowUpReadinessCard({
               disabled={finishing}
               onClick={submitFinishWithoutTransport}
             >
-              {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد الإنهاء بدون نقل'}
+              {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : t('تأكيد الإنهاء بدون نقل')}
             </Button>
           </DialogFooter>
         </DialogContent>

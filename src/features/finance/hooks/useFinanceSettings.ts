@@ -8,6 +8,7 @@ import { financeSettingService } from '../api/financeSettingService'
 import { fiscalYearService } from '../api/fiscalYearService'
 import { FINANCE_PERMISSIONS } from '../constants/finance.constants'
 import type { CloseFiscalYearPayload } from '../types/fiscalYear.type'
+import { t } from '@/i18n/t'
 
 export function useFinanceSettings(enabled = true) {
   const can = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.settingsIndex))
@@ -29,12 +30,12 @@ export function useUpdateFinanceSetting() {
       financeSettingService.update(key, value),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financeSettingKeys.all })
-      toast.success('تم حفظ الإعداد')
+      toast.success(t('تم حفظ الإعداد'))
     },
     onError: (error: unknown) => {
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر حفظ الإعداد'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر حفظ الإعداد')))
     },
   })
 }
@@ -45,10 +46,10 @@ export function useUploadCompanyLogo() {
     mutationFn: (file: File) => financeSettingService.uploadLogo(file),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financeSettingKeys.all })
-      toast.success('تم رفع الشعار')
+      toast.success(t('تم رفع الشعار'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'تعذر رفع الشعار'))
+      toast.error(getErrorMessage(error, t('تعذر رفع الشعار')))
     },
   })
 }
@@ -78,7 +79,7 @@ export function useCloseFiscalYear() {
       toast.success(`تم إقفال السنة المالية ${year}`)
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'تعذر إقفال السنة المالية'))
+      toast.error(getErrorMessage(error, t('تعذر إقفال السنة المالية')))
     },
   })
 }

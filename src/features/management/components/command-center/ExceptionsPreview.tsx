@@ -5,6 +5,8 @@ import { formatAgeMinutes } from '../../utils/aging'
 import { getExceptionTitle, getStageLabel } from '../../utils/managementLabels'
 import { SeverityBadge } from '../exceptions/SeverityBadge'
 import { ManagementEmptyState } from '../shared/ManagementState'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface ExceptionsPreviewProps {
   items: ManagementException[]
@@ -16,14 +18,15 @@ export function ExceptionsPreview({ items, total }: ExceptionsPreviewProps) {
     <section className="card p-5">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-800">حالات تحتاج تدخلاً</h2>
-          <p className="text-xs text-slate-500">أعلى الحالات أولوية حسب الخطورة والعمر</p>
+          <h2 className="text-base font-semibold text-slate-800">{t('حالات تحتاج تدخلاً')}</h2>
+          <p className="text-xs text-slate-500">{t('أعلى الحالات أولوية حسب الخطورة والعمر')}</p>
         </div>
         <Link
           to="/management/exceptions"
           className="inline-flex items-center gap-1 text-sm font-medium text-navy-700 hover:underline"
         >
-          عرض جميع الحالات
+          
+          {t('عرض جميع الحالات')}
           <ArrowLeft className="h-3.5 w-3.5" />
         </Link>
       </div>
@@ -31,8 +34,8 @@ export function ExceptionsPreview({ items, total }: ExceptionsPreviewProps) {
       {items.length === 0 ? (
         <ManagementEmptyState
           tone="positive"
-          title="لا توجد حالات تحتاج إلى تدخل حاليًا"
-          description="العمليات تسير دون تنبيهات مفتوحة في هذه اللحظة"
+          title={t('لا توجد حالات تحتاج إلى تدخل حاليًا')}
+          description={t('العمليات تسير دون تنبيهات مفتوحة في هذه اللحظة')}
         />
       ) : (
         <div className="divide-y divide-slate-100">
@@ -48,7 +51,7 @@ export function ExceptionsPreview({ items, total }: ExceptionsPreviewProps) {
                     item.shipment_reference || `شحنة #${item.shipment_id}`,
                     item.client?.name,
                     getStageLabel(item.current_stage),
-                    item.assignee?.name ?? 'بدون مسؤول',
+                    item.assignee?.name ?? t('بدون مسؤول'),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -61,14 +64,16 @@ export function ExceptionsPreview({ items, total }: ExceptionsPreviewProps) {
                   to={`/shipments/${item.shipment_id}`}
                   className="text-xs font-medium text-navy-700 hover:underline"
                 >
-                  فتح
+                  
+                  {t('فتح')}
                 </Link>
               </div>
             </div>
           ))}
           {total > items.length && (
             <p className="pt-3 text-xs text-slate-400">
-              يُعرض {items.length.toLocaleString('ar-SA')} من أصل {total.toLocaleString('ar-SA')} حالة
+              
+              {t('يُعرض')} {items.length.toLocaleString(getDateLocale())}  {t('من أصل')} {total.toLocaleString(getDateLocale())}  {t('حالة')}
             </p>
           )}
         </div>

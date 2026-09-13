@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Can } from '@/components/shared/Can'
 import type { Permission } from '../types/permission.types'
+import { t } from '@/i18n/t'
 
 export function PermissionsPage() {
   const [search, setSearch] = useState('')
@@ -77,7 +78,7 @@ export function PermissionsPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -87,25 +88,27 @@ export function PermissionsPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">الصلاحيات</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('الصلاحيات')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            عرض وإدارة صلاحيات النظام مجمعة حسب الموديول
+            
+            {t('عرض وإدارة صلاحيات النظام مجمعة حسب الموديول')}
           </p>
         </div>
         <Can permission="permissions.store">
           <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="w-4 h-4 ml-1" />
-            إضافة صلاحية مخصصة
+            <Plus className="w-4 h-4 ms-1" />
+            
+            {t('إضافة صلاحية مخصصة')}
           </Button>
         </Can>
       </div>
 
       <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث في الصلاحيات..."
+            className="input pe-9"
+            placeholder={t('البحث في الصلاحيات...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -115,7 +118,7 @@ export function PermissionsPage() {
           value={resource}
           onChange={(e) => setResource(e.target.value)}
         >
-          <option value="">جميع الموديولات</option>
+          <option value="">{t('جميع الموديولات')}</option>
           {resources.map((r) => (
             <option key={r} value={r}>
               {r}
@@ -133,7 +136,7 @@ export function PermissionsPage() {
       ) : filteredGroups.length === 0 ? (
         <div className="card p-12 flex flex-col items-center justify-center text-center text-slate-400">
           <ShieldQuestion className="w-10 h-10 mb-3" />
-          <p>لا توجد صلاحيات مطابقة</p>
+          <p>{t('لا توجد صلاحيات مطابقة')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -141,7 +144,7 @@ export function PermissionsPage() {
             <div key={group.resource} className="card overflow-hidden">
               <div className="bg-slate-50 px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                 <span className="font-semibold text-slate-800">{group.resource}</span>
-                <span className="text-xs text-slate-400">{group.permissions.length} صلاحية</span>
+                <span className="text-xs text-slate-400">{group.permissions.length}  {t('صلاحية')}</span>
               </div>
               <div className="p-3 space-y-1">
                 {group.permissions.map((permission) => (
@@ -166,7 +169,7 @@ export function PermissionsPage() {
                           type="button"
                           onClick={() => handleDelete(permission)}
                           className="p-1 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                          title="حذف"
+                          title={t('حذف')}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -183,22 +186,23 @@ export function PermissionsPage() {
       <Dialog open={createOpen} onOpenChange={(open) => (open ? setCreateOpen(true) : closeCreateDialog())}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>إضافة صلاحية مخصصة</DialogTitle>
+            <DialogTitle>{t('إضافة صلاحية مخصصة')}</DialogTitle>
             <DialogDescription>
-              الصلاحيات الأساسية يتم تعريفها وبذرها من الخادم. أضف صلاحية مخصصة فقط عند الحاجة
-              الفعلية.
+              
+              {t('الصلاحيات الأساسية يتم تعريفها وبذرها من الخادم. أضف صلاحية مخصصة فقط عند الحاجة الفعلية.')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
             <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-            <p>يفضل عدم إنشاء صلاحيات أساسية يدوياً — استخدم هذا الخيار فقط لصلاحيات مخصصة استثنائية.</p>
+            <p>{t('يفضل عدم إنشاء صلاحيات أساسية يدوياً — استخدم هذا الخيار فقط لصلاحيات مخصصة استثنائية.')}</p>
           </div>
 
           <form onSubmit={handleSubmit(onCreateSubmit)} className="space-y-4">
             <div className="space-y-2">
               <Label>
-                اسم الصلاحية <span className="text-red-500">*</span>
+                
+                {t('اسم الصلاحية')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('name')} placeholder="resource.action" dir="ltr" />
               {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
@@ -209,11 +213,13 @@ export function PermissionsPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={closeCreateDialog}>
-                إلغاء
+                
+                {t('إلغاء')}
               </Button>
               <Button type="submit" disabled={isCreating}>
-                {isCreating && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-                إضافة
+                {isCreating && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+                
+                {t('إضافة')}
               </Button>
             </DialogFooter>
           </form>

@@ -14,6 +14,7 @@ import type {
   UpdateShipmentFollowUpInput,
 } from '../types/followUp.type'
 import { isAirShipment, isBulkCargo, isCurrentShipmentAssignee, isSeaContainer } from './shipmentWorkflow'
+import { t } from '@/i18n/t'
 
 export const FOLLOW_UP_UPDATE_PERMISSION = 'daily-updates.update'
 export const FOLLOW_UP_DO_UPDATE_PERMISSION = 'daily-updates.update-delivery-order'
@@ -60,7 +61,7 @@ export function followUpReadOnlyReason(options: {
   listTab?: string | null
 }): string | null {
   if (options.listTab === 'transport' || options.stage === 'transport') {
-    return 'هذه المعاملة في مرحلة النقل .'
+    return t('هذه المعاملة في مرحلة النقل .')
   }
   if (
     options.listTab === 'completed' ||
@@ -68,10 +69,10 @@ export function followUpReadOnlyReason(options: {
     options.stage === 'closure' ||
     options.stage === 'yard'
   ) {
-    return 'هذه المعاملة مكتملة أو خرجت من المتابعة النشطة — يمكنك الاطلاع على السجل فقط'
+    return t('هذه المعاملة مكتملة أو خرجت من المتابعة النشطة — يمكنك الاطلاع على السجل فقط')
   }
   if (options.stage === 'follow_up' && !options.isCurrentAssignee) {
-    return 'هذه المعاملة مسندة إلى موظف متابعة آخر، ويمكنك الاطلاع عليها فقط'
+    return t('هذه المعاملة مسندة إلى موظف متابعة آخر، ويمكنك الاطلاع عليها فقط')
   }
   return null
 }
@@ -83,7 +84,7 @@ export function isRepresentativeSession(user: AuthUser | null | undefined): bool
   if (code === REPRESENTATIVE_DEPARTMENT_CODE || code === 'rep') return true
   const nameEn = department.name_en?.trim().toLowerCase() ?? ''
   const nameAr = department.name_ar?.trim() ?? ''
-  return nameEn.includes('representative') || nameAr.includes('مندوب')
+  return nameEn.includes('representative') || nameAr.includes(t('مندوب'))
 }
 
 export function canWriteFollowUpWorkspace(options: {

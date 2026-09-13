@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -36,7 +38,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value}</span>
+      <span className="font-medium text-slate-800 text-end">{value}</span>
     </div>
   )
 }
@@ -55,7 +57,7 @@ export function AgentDetailPage() {
   }
 
   if (!agent) {
-    return <div className="p-8 text-center text-slate-500">الوكيل غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('الوكيل غير موجود')}</div>
   }
 
   return (
@@ -64,10 +66,11 @@ export function AgentDetailPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/agents" className="hover:text-navy-700 transition-colors">
-              الوكلاء
+              
+              {t('الوكلاء')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تفاصيل الوكيل</span>
+            <span>{t('تفاصيل الوكيل')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{agent.name_ar}</h1>
           <p className="text-slate-500 text-sm mt-0.5" dir="ltr">
@@ -77,34 +80,35 @@ export function AgentDetailPage() {
         <Can permission="agents.update">
           <Link to={`/agents/${agent.id}/edit`}>
             <Button>
-              <Pencil className="h-4 w-4 ml-2" />
-              تعديل
+              <Pencil className="h-4 w-4 ms-2" />
+              
+              {t('تعديل')}
             </Button>
           </Link>
         </Can>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <DetailCard icon={<UserCheck className="h-5 w-5" />} title="المعلومات الأساسية">
+        <DetailCard icon={<UserCheck className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
           <div className="space-y-3">
-            <DetailRow label="الاسم (عربي):" value={agent.name_ar} />
-            <DetailRow label="الاسم (إنجليزي):" value={<span dir="ltr">{agent.name_en}</span>} />
+            <DetailRow label={t('الاسم (عربي):')} value={agent.name_ar} />
+            <DetailRow label={t('الاسم (إنجليزي):')} value={<span dir="ltr">{agent.name_en}</span>} />
             <DetailRow
-              label="الحالة:"
+              label={t('الحالة:')}
               value={
                 <StatusBadge
                   variant={isEntityActive(agent) ? 'success' : 'danger'}
-                  label={isEntityActive(agent) ? 'نشط' : 'غير نشط'}
+                  label={isEntityActive(agent) ? t('نشط') : t('غير نشط')}
                 />
               }
             />
           </div>
         </DetailCard>
 
-        <DetailCard icon={<Phone className="h-5 w-5" />} title="معلومات التواصل">
+        <DetailCard icon={<Phone className="h-5 w-5" />} title={t('معلومات التواصل')}>
           <div className="space-y-3">
             <DetailRow
-              label="الهاتف:"
+              label={t('الهاتف:')}
               value={
                 agent.phone ? (
                   <span dir="ltr">{agent.phone}</span>
@@ -114,7 +118,7 @@ export function AgentDetailPage() {
               }
             />
             <DetailRow
-              label="البريد:"
+              label={t('البريد:')}
               value={
                 agent.email ? (
                   <span dir="ltr">{agent.email}</span>
@@ -126,10 +130,10 @@ export function AgentDetailPage() {
           </div>
         </DetailCard>
 
-        <DetailCard icon={<Percent className="h-5 w-5" />} title="العمولة">
+        <DetailCard icon={<Percent className="h-5 w-5" />} title={t('العمولة')}>
           <div className="space-y-3">
             <DetailRow
-              label="نسبة العمولة:"
+              label={t('نسبة العمولة:')}
               value={
                 agent.commission_rate != null ? (
                   <span className="text-green-600 font-semibold">{agent.commission_rate}%</span>
@@ -144,9 +148,9 @@ export function AgentDetailPage() {
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />
-        <span>تم الإنشاء: {new Date(agent.created_at).toLocaleDateString('ar-SA')}</span>
+        <span>{t('تم الإنشاء:')} {new Date(agent.created_at).toLocaleDateString(getDateLocale())}</span>
         <span>•</span>
-        <span>آخر تحديث: {new Date(agent.updated_at).toLocaleDateString('ar-SA')}</span>
+        <span>{t('آخر تحديث:')} {new Date(agent.updated_at).toLocaleDateString(getDateLocale())}</span>
       </div>
     </div>
   )

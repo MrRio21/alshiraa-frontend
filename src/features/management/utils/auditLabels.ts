@@ -11,6 +11,8 @@ import {
   type AuditModule,
   type AuditSeverity,
 } from '../types/audit.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   USER_CREATED: 'إنشاء مستخدم',
@@ -198,7 +200,7 @@ function labelFromRecord<T extends string>(
   fallback?: string
 ): string {
   if (!value) return fallback ?? '—'
-  if (value in record) return record[value as T]
+  if (value in record) return t(record[value as T])
   return fallback ?? value
 }
 
@@ -213,7 +215,7 @@ export function humanizeCode(value: string): string {
 
 export function getAuditActionLabel(action: string | null | undefined): string {
   if (!action) return '—'
-  if (action in AUDIT_ACTION_LABELS) return AUDIT_ACTION_LABELS[action as AuditAction]
+  if (action in AUDIT_ACTION_LABELS) return t(AUDIT_ACTION_LABELS[action as AuditAction])
   return humanizeCode(action)
 }
 
@@ -223,24 +225,24 @@ export function getAuditSeverityLabel(severity: string | null | undefined): stri
 
 export function getAuditCategoryLabel(category: string | null | undefined): string {
   if (!category) return '—'
-  if (category in AUDIT_CATEGORY_LABELS) return AUDIT_CATEGORY_LABELS[category as AuditCategory]
+  if (category in AUDIT_CATEGORY_LABELS) return t(AUDIT_CATEGORY_LABELS[category as AuditCategory])
   return humanizeCode(category)
 }
 
 export function getAuditModuleLabel(module: string | null | undefined): string {
   if (!module) return '—'
-  if (module in AUDIT_MODULE_LABELS) return AUDIT_MODULE_LABELS[module as AuditModule]
+  if (module in AUDIT_MODULE_LABELS) return t(AUDIT_MODULE_LABELS[module as AuditModule])
   return humanizeCode(module)
 }
 
 export function getAuditEntityLabel(type: string | null | undefined): string {
-  if (!type) return 'عنصر'
-  if (type in AUDIT_ENTITY_LABELS) return AUDIT_ENTITY_LABELS[type as AuditEntityType]
+  if (!type) return t('عنصر')
+  if (type in AUDIT_ENTITY_LABELS) return t(AUDIT_ENTITY_LABELS[type as AuditEntityType])
   return humanizeCode(type)
 }
 
 export function getAuditFieldLabel(key: string): string {
-  if (key in AUDIT_FIELD_LABELS) return AUDIT_FIELD_LABELS[key]
+  if (key in AUDIT_FIELD_LABELS) return t(AUDIT_FIELD_LABELS[key])
   return humanizeCode(key)
 }
 
@@ -278,5 +280,5 @@ export function formatAuditDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return '—'
-  return parsed.toLocaleString('ar-SA')
+  return parsed.toLocaleString(getDateLocale())
 }

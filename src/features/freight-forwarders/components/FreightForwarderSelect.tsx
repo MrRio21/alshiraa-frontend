@@ -1,5 +1,6 @@
 import { useFreightForwarders } from '../hooks/useFreightForwarders'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface FreightForwarderSelectProps {
   value: number | null
@@ -15,7 +16,7 @@ export function FreightForwarderSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر وكيل الشحن —',
+  emptyLabel = t('— اختر وكيل الشحن —'),
   className = 'input w-full',
 }: FreightForwarderSelectProps) {
   const { data, isLoading } = useFreightForwarders({ per_page: 100, status: 'active' })

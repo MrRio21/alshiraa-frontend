@@ -5,6 +5,7 @@ import { permissionKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage, isGloballyHandledHttpError } from '@/lib/axios'
 import { normalizeGroupedPermissions, extractFlatPermissions } from '../utils/permissionGrouping'
 import type { CreatePermissionInput, PermissionListParams } from '../types/permission.types'
+import { t } from '@/i18n/t'
 
 function shouldSkipMutationToast(error: unknown): boolean {
   return (
@@ -52,11 +53,11 @@ export function useCreatePermission() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: permissionKeys.lists() })
       queryClient.invalidateQueries({ queryKey: ['permissions', 'all'] })
-      toast.success('تم إضافة الصلاحية بنجاح')
+      toast.success(t('تم إضافة الصلاحية بنجاح'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إضافة الصلاحية'))
+      toast.error(getErrorMessage(error, t('فشل إضافة الصلاحية')))
     },
   })
 }
@@ -69,11 +70,11 @@ export function useDeletePermission() {
       queryClient.invalidateQueries({ queryKey: permissionKeys.lists() })
       queryClient.invalidateQueries({ queryKey: ['permissions', 'all'] })
       queryClient.removeQueries({ queryKey: permissionKeys.detail(deletedId) })
-      toast.success('تم حذف الصلاحية بنجاح')
+      toast.success(t('تم حذف الصلاحية بنجاح'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف الصلاحية — قد تكون مرتبطة بأدوار أو مستخدمين'))
+      toast.error(getErrorMessage(error, t('فشل حذف الصلاحية — قد تكون مرتبطة بأدوار أو مستخدمين')))
     },
   })
 }

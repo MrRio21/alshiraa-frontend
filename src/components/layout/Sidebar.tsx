@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Ship, LogOut, Home } from 'lucide-react'
 import { SUPER_ROLES, useAuthStore } from '@/store/authStore'
 import { useUIStore } from '@/store/uiStore'
@@ -21,6 +22,8 @@ import { getDepartmentDisplayName } from '@/features/departments/utils/departmen
 import { cn } from '@/lib/utils'
 
 export function Sidebar() {
+  const { t } = useTranslation('shell')
+  const { t: tNav } = useTranslation('nav')
   const location = useLocation()
   const { user, hasPermission, hasAnyPermission, hasRole, isSessionReady } = useAuthStore()
   const { mutate: signOut, isPending: isLoggingOut } = useLogout()
@@ -29,7 +32,7 @@ export function Sidebar() {
   const sidebarOpen = useUIStore((state) => state.sidebarOpen)
   const closeSidebar = useUIStore((state) => state.closeSidebar)
   const [isDesktop, setIsDesktop] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches,
   )
 
   useEffect(() => {
@@ -69,8 +72,10 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'fixed right-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-[#0f2044] transition-transform duration-300 xl:z-30 xl:translate-x-0',
-        sidebarOpen ? 'translate-x-0' : 'translate-x-full'
+        'fixed start-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-[#0f2044] transition-transform duration-300 xl:z-30',
+        sidebarOpen
+          ? 'translate-x-0'
+          : 'max-xl:ltr:-translate-x-full max-xl:rtl:translate-x-full',
       )}
       aria-hidden={drawerHidden || undefined}
       inert={drawerHidden || undefined}
@@ -100,17 +105,17 @@ export function Sidebar() {
               'mb-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150',
               isActive
                 ? 'border border-white/10 bg-white/10 font-medium text-white'
-                : 'text-blue-200/70 hover:bg-white/5 hover:text-white'
+                : 'text-blue-200/70 hover:bg-white/5 hover:text-white',
             )
           }
         >
           <Home className="h-4 w-4 flex-shrink-0" />
-          الرئيسية
+          {t('home')}
         </NavLink>
 
         {moduleNav && visibleItems.length > 0 && (
           <div>
-            <p className="section-label px-3 py-2 text-blue-300/40">{moduleNav.title}</p>
+            <p className="section-label px-3 py-2 text-blue-300/40">{tNav(moduleNav.title)}</p>
             {visibleItems.map((item) => {
               const Icon = item.icon
               return (
@@ -124,12 +129,12 @@ export function Sidebar() {
                       'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150',
                       isActive
                         ? 'border border-white/10 bg-white/10 font-medium text-white'
-                        : 'text-blue-200/70 hover:bg-white/5 hover:text-white'
+                        : 'text-blue-200/70 hover:bg-white/5 hover:text-white',
                     )
                   }
                 >
                   <Icon className="h-4 w-4 flex-shrink-0" />
-                  {item.label}
+                  {tNav(item.label)}
                 </NavLink>
               )
             })}
@@ -163,9 +168,7 @@ export function Sidebar() {
           className="flex w-full items-center gap-3 rounded-xl bg-transparent px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          <span className="px-1">
-            {isLoggingOut ? 'جارٍ الخروج...' : 'تسجيل الخروج'}
-          </span>
+          <span className="px-1">{isLoggingOut ? t('loggingOut') : t('logout')}</span>
         </button>
       </div>
     </aside>

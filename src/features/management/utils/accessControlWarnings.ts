@@ -1,5 +1,6 @@
 import type { AccessWarning } from '../types/accessControl.type'
 import { getAccessWarningLabel, getRoleLabel } from './accessControlLabels'
+import { getDateLocale } from '@/i18n/locale'
 
 function asNumber(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value
@@ -39,14 +40,14 @@ export function getAccessWarningDescription(warning: AccessWarning): string {
     case 'INACTIVE_USER_WITH_ASSIGNMENTS': {
       const count = getWarningAssignmentCount(warning)
       if (count != null) {
-        return `هذا الموظف غير نشط وما زالت لديه ${count.toLocaleString('ar-SA')} معاملات مسندة`
+        return `هذا الموظف غير نشط وما زالت لديه ${count.toLocaleString(getDateLocale())} معاملات مسندة`
       }
       return getAccessWarningLabel(warning.code)
     }
     case 'DIRECT_PERMISSIONS_PRESENT': {
       const count = getWarningDirectCount(warning)
       if (count != null) {
-        return `الحساب لديه ${count.toLocaleString('ar-SA')} صلاحيات مباشرة`
+        return `الحساب لديه ${count.toLocaleString(getDateLocale())} صلاحيات مباشرة`
       }
       return getAccessWarningLabel(warning.code)
     }

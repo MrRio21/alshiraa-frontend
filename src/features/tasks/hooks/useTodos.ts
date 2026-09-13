@@ -11,6 +11,7 @@ import type {
   TodoListParams,
   UpdateTodoPayload,
 } from '../types/todo.type'
+import { t } from '@/i18n/t'
 
 export function useMyTodos(params?: TodoListParams, enabled = true) {
   const canMy = useAuthStore((state) => state.hasPermission(TODO_PERMISSIONS.my))
@@ -62,16 +63,16 @@ export function useCreateTodo() {
       todoService.create(payload, { skipGlobalErrorHandler: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: todoKeys.all })
-      toast.success('تم إنشاء المهمة')
+      toast.success(t('تم إنشاء المهمة'))
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لإنشاء مهمة')
+        toast.error(t('ليس لديك صلاحية لإنشاء مهمة'))
         return
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر إنشاء المهمة'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر إنشاء المهمة')))
     },
   })
 }
@@ -84,16 +85,16 @@ export function useUpdateTodo() {
     onSuccess: (todo) => {
       queryClient.invalidateQueries({ queryKey: todoKeys.all })
       queryClient.setQueryData(todoKeys.detail(todo.id), todo)
-      toast.success('تم تحديث المهمة')
+      toast.success(t('تم تحديث المهمة'))
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لتحديث المهمة')
+        toast.error(t('ليس لديك صلاحية لتحديث المهمة'))
         return
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر تحديث المهمة'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر تحديث المهمة')))
     },
   })
 }
@@ -104,14 +105,14 @@ export function useDeleteTodo() {
     mutationFn: (id: number) => todoService.remove(id, { skipGlobalErrorHandler: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: todoKeys.all })
-      toast.success('تم حذف المهمة')
+      toast.success(t('تم حذف المهمة'))
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لحذف المهمة')
+        toast.error(t('ليس لديك صلاحية لحذف المهمة'))
         return
       }
-      toast.error(getErrorMessage(error, 'تعذر حذف المهمة'))
+      toast.error(getErrorMessage(error, t('تعذر حذف المهمة')))
     },
   })
 }

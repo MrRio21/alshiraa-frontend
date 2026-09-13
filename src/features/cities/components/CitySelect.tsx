@@ -1,5 +1,6 @@
 import { useCities } from '../hooks/useCities'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface CitySelectFallback {
   id: number
@@ -26,7 +27,7 @@ export function CitySelect({
   countryId,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر المدينة —',
+  emptyLabel = t('— اختر المدينة —'),
   className = 'input w-full',
   selectedFallback,
 }: CitySelectProps) {
@@ -46,7 +47,8 @@ export function CitySelect({
   if (error) {
     return (
       <p className="mt-1 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-        تعذر تحميل المدن المسجلة — تأكد من صلاحية عرض المدن.
+        
+        {t('تعذر تحميل المدن المسجلة — تأكد من صلاحية عرض المدن.')}
       </p>
     )
   }
@@ -62,7 +64,7 @@ export function CitySelect({
       }}
     >
       {(allowEmpty || value == null) && (
-        <option value="">{isLoading ? 'جارٍ تحميل المدن...' : emptyLabel}</option>
+        <option value="">{isLoading ? t('جارٍ تحميل المدن...') : emptyLabel}</option>
       )}
       {hasFallback && (
         <option value={selectedFallback.id}>{selectedFallback.name}</option>

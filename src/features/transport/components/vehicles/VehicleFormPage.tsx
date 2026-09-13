@@ -28,6 +28,7 @@ import { TransportDriverSelect } from '../shared/TransportDriverSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 const CREATE_DEFAULTS: VehicleFormInput = {
   carrier_id: null,
@@ -119,7 +120,7 @@ export function VehicleFormPage() {
       if (validationErrors) {
         const mapped = applyServerValidationErrors(validationErrors, setError)
         if (!mapped) {
-          toast.error(getErrorMessage(error, isEdit ? 'فشل تحديث المركبة' : 'فشل إنشاء المركبة'))
+          toast.error(getErrorMessage(error, isEdit ? t('فشل تحديث المركبة') : t('فشل إنشاء المركبة')))
         }
       }
     }
@@ -146,7 +147,7 @@ export function VehicleFormPage() {
   }
 
   if (isEdit && !isLoadingVehicle && !vehicle) {
-    return <div className="p-8 text-center text-slate-500">المركبة غير موجودة</div>
+    return <div className="p-8 text-center text-slate-500">{t('المركبة غير موجودة')}</div>
   }
 
   return (
@@ -155,31 +156,33 @@ export function VehicleFormPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/transport/vehicles" className="hover:text-navy-700 transition-colors">
-              المركبات
+              
+              {t('المركبات')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل' : 'إضافة'}</span>
+            <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${vehicle?.vehicle_code}` : 'إضافة مركبة'}
+            {isEdit ? `تعديل: ${vehicle?.vehicle_code}` : t('إضافة مركبة')}
           </h1>
         </div>
         <Link to="/transport/vehicles">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
       <form
         onSubmit={handleSubmit(onSubmit, () => {
-          toast.error(isEdit ? 'تعذر الحفظ — تحقق من الحقول المطلوبة' : 'تعذر الإنشاء — تحقق من الحقول المطلوبة')
+          toast.error(isEdit ? t('تعذر الحفظ — تحقق من الحقول المطلوبة') : t('تعذر الإنشاء — تحقق من الحقول المطلوبة'))
         })}
         className="space-y-5"
       >
-        <FormSectionCard icon={<Truck className="h-5 w-5" />} title="بيانات المركبة">
+        <FormSectionCard icon={<Truck className="h-5 w-5" />} title={t('بيانات المركبة')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                رمز المركبة <span className="text-red-500">*</span>
+                
+                {t('رمز المركبة')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('vehicle_code')} dir="ltr" />
               {errors.vehicle_code && (
@@ -188,12 +191,13 @@ export function VehicleFormPage() {
             </div>
             <div className="space-y-2">
               <Label>
-                نوع الملكية <span className="text-red-500">*</span>
+                
+                {t('نوع الملكية')} <span className="text-red-500">*</span>
               </Label>
               <select {...register('ownership_type')} className={selectClassName}>
                 {TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {t(o.label)}
                   </option>
                 ))}
               </select>
@@ -203,7 +207,8 @@ export function VehicleFormPage() {
             </div>
             <div className="space-y-2">
               <Label>
-                رقم اللوحة <span className="text-red-500">*</span>
+                
+                {t('رقم اللوحة')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('plate_number')} dir="ltr" />
               {errors.plate_number && (
@@ -211,40 +216,40 @@ export function VehicleFormPage() {
               )}
             </div>
             <div className="space-y-2">
-              <Label>نوع اللوحة</Label>
+              <Label>{t('نوع اللوحة')}</Label>
               <Input {...register('plate_type')} />
             </div>
             <div className="space-y-2">
-              <Label>نوع المركبة</Label>
-              <Input {...register('vehicle_type')} placeholder="شاحنة / قاطرة / ..." />
+              <Label>{t('نوع المركبة')}</Label>
+              <Input {...register('vehicle_type')} placeholder={t('شاحنة / قاطرة / ...')} />
             </div>
             <div className="space-y-2">
-              <Label>الحالة</Label>
+              <Label>{t('الحالة')}</Label>
               <select {...register('is_active')} className={selectClassName}>
-                <option value="true">نشط</option>
-                <option value="false">غير نشط</option>
+                <option value="true">{t('نشط')}</option>
+                <option value="false">{t('غير نشط')}</option>
               </select>
               {errors.is_active && (
                 <p className="text-sm text-red-500">{errors.is_active.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>الصانع</Label>
+              <Label>{t('الصانع')}</Label>
               <Input {...register('make')} />
             </div>
             <div className="space-y-2">
-              <Label>الموديل</Label>
+              <Label>{t('الموديل')}</Label>
               <Input {...register('model')} />
             </div>
             <div className="space-y-2">
-              <Label>سنة الموديل</Label>
+              <Label>{t('سنة الموديل')}</Label>
               <Input type="number" {...register('model_year', nullableNumber)} />
               {errors.model_year && (
                 <p className="text-sm text-red-500">{errors.model_year.message}</p>
               )}
             </div>
             <div className="space-y-2">
-              <Label>سعة الوزن (كجم)</Label>
+              <Label>{t('سعة الوزن (كجم)')}</Label>
               <Input type="number" step="0.01" {...register('capacity_weight_kg', nullableNumber)} />
               {errors.capacity_weight_kg && (
                 <p className="text-sm text-red-500">{errors.capacity_weight_kg.message}</p>
@@ -253,7 +258,8 @@ export function VehicleFormPage() {
             {needsCarrier && (
               <div className="space-y-2 md:col-span-2">
                 <Label>
-                  شركة النقل <span className="text-red-500">*</span>
+                  
+                  {t('شركة النقل')} <span className="text-red-500">*</span>
                 </Label>
                 <Controller
                   name="carrier_id"
@@ -268,7 +274,7 @@ export function VehicleFormPage() {
               </div>
             )}
             <div className="space-y-2 md:col-span-2">
-              <Label>السائق الافتراضي</Label>
+              <Label>{t('السائق الافتراضي')}</Label>
               <Controller
                 name="default_driver_id"
                 control={control}
@@ -276,7 +282,7 @@ export function VehicleFormPage() {
                   <TransportDriverSelect
                     value={field.value}
                     onChange={field.onChange}
-                    placeholder="بدون سائق افتراضي"
+                    placeholder={t('بدون سائق افتراضي')}
                   />
                 )}
               />
@@ -290,12 +296,13 @@ export function VehicleFormPage() {
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/transport/vehicles">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('إنشاء')}
           </Button>
         </div>
       </form>

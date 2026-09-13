@@ -9,6 +9,7 @@ import type {
   CreateChargeTypeInput,
   UpdateChargeTypeInput,
 } from '../types/chargeType.type'
+import { t } from '@/i18n/t'
 
 export function useChargeTypes(params?: ChargeTypeListParams) {
   return useQuery({
@@ -32,15 +33,15 @@ export function useCreateChargeType() {
     mutationFn: (data: CreateChargeTypeInput) => chargeTypeService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: chargeTypeKeys.lists() })
-      toast.success('تم إضافة نوع الرسوم بنجاح')
+      toast.success(t('تم إضافة نوع الرسوم بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة نوع الرسوم'))
+      toast.error(getErrorMessage(error, t('فشل إضافة نوع الرسوم')))
     },
   })
 }
@@ -53,15 +54,15 @@ export function useUpdateChargeType() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: chargeTypeKeys.lists() })
       queryClient.setQueryData(chargeTypeKeys.detail(record.id), record)
-      toast.success('تم تحديث نوع الرسوم بنجاح')
+      toast.success(t('تم تحديث نوع الرسوم بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث نوع الرسوم'))
+      toast.error(getErrorMessage(error, t('فشل تحديث نوع الرسوم')))
     },
   })
 }
@@ -72,10 +73,10 @@ export function useDeleteChargeType() {
     mutationFn: (id: number) => chargeTypeService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: chargeTypeKeys.lists() })
-      toast.success('تم حذف نوع الرسوم بنجاح')
+      toast.success(t('تم حذف نوع الرسوم بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف نوع الرسوم'))
+      toast.error(getErrorMessage(error, t('فشل حذف نوع الرسوم')))
     },
   })
 }

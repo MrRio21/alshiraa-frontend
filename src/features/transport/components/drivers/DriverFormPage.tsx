@@ -22,6 +22,7 @@ import { CarrierSelect } from '../shared/CarrierSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 const CREATE_DEFAULTS: DriverFormInput = {
   carrier_id: null,
@@ -129,7 +130,7 @@ export function DriverFormPage() {
   }
 
   if (isEdit && !isLoadingDriver && !driver) {
-    return <div className="p-8 text-center text-slate-500">السائق غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('السائق غير موجود')}</div>
   }
 
   return (
@@ -138,26 +139,28 @@ export function DriverFormPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/transport/drivers" className="hover:text-navy-700 transition-colors">
-              السائقون
+              
+              {t('السائقون')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? 'تعديل' : 'إضافة'}</span>
+            <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${driver?.name_ar}` : 'إضافة سائق'}
+            {isEdit ? `تعديل: ${driver?.name_ar}` : t('إضافة سائق')}
           </h1>
         </div>
         <Link to="/transport/drivers">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<Users className="h-5 w-5" />} title="المعلومات الأساسية">
+        <FormSectionCard icon={<Users className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>
-                رمز السائق <span className="text-red-500">*</span>
+                
+                {t('رمز السائق')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('driver_code')} dir="ltr" />
               {errors.driver_code && (
@@ -166,47 +169,50 @@ export function DriverFormPage() {
             </div>
             <div className="space-y-2">
               <Label>
-                نوع السائق <span className="text-red-500">*</span>
+                
+                {t('نوع السائق')} <span className="text-red-500">*</span>
               </Label>
               <select {...register('driver_type')} className={selectClassName}>
                 {TRANSPORT_DRIVER_TYPE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
-                    {o.label}
+                    {t(o.label)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="space-y-2">
               <Label>
-                الاسم بالعربية <span className="text-red-500">*</span>
+                
+                {t('الاسم بالعربية')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('name_ar')} />
               {errors.name_ar && <p className="text-sm text-red-500">{errors.name_ar.message}</p>}
             </div>
             <div className="space-y-2">
-              <Label>الاسم بالإنجليزية</Label>
+              <Label>{t('الاسم بالإنجليزية')}</Label>
               <Input {...register('name_en')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>الهاتف</Label>
+              <Label>{t('الهاتف')}</Label>
               <Input {...register('phone')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>الحالة</Label>
+              <Label>{t('الحالة')}</Label>
               <select
                 {...register('is_active', {
                   setValueAs: (v) => v === true || v === 'true',
                 })}
                 className={selectClassName}
               >
-                <option value="true">نشط</option>
-                <option value="false">غير نشط</option>
+                <option value="true">{t('نشط')}</option>
+                <option value="false">{t('غير نشط')}</option>
               </select>
             </div>
             {needsCarrier && (
               <div className="space-y-2 md:col-span-2">
                 <Label>
-                  شركة النقل <span className="text-red-500">*</span>
+                  
+                  {t('شركة النقل')} <span className="text-red-500">*</span>
                 </Label>
                 <Controller
                   name="carrier_id"
@@ -223,18 +229,18 @@ export function DriverFormPage() {
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<IdCard className="h-5 w-5" />} title="الهوية والرخصة">
+        <FormSectionCard icon={<IdCard className="h-5 w-5" />} title={t('الهوية والرخصة')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>رقم الهوية</Label>
+              <Label>{t('رقم الهوية')}</Label>
               <Input {...register('identity_number')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>رقم الرخصة</Label>
+              <Label>{t('رقم الرخصة')}</Label>
               <Input {...register('license_number')} dir="ltr" />
             </div>
             <div className="space-y-2">
-              <Label>تاريخ انتهاء الرخصة</Label>
+              <Label>{t('تاريخ انتهاء الرخصة')}</Label>
               <Input type="date" {...register('license_expiry_date')} />
             </div>
           </div>
@@ -243,12 +249,13 @@ export function DriverFormPage() {
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/transport/drivers">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {isEdit ? 'حفظ التعديلات' : 'إنشاء'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {isEdit ? t('حفظ التعديلات') : t('إنشاء')}
           </Button>
         </div>
       </form>

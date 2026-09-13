@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { t } from '@/i18n/t'
 
 interface TablePaginationProps {
   currentPage: number
@@ -21,10 +22,12 @@ export function TablePagination({
         disabled={currentPage <= 1}
       >
         <ChevronRight className="h-4 w-4" />
-        السابق
+        
+        {t('السابق')}
       </Button>
       <span className="text-sm text-gray-600">
-        صفحة {currentPage} من {pageCount}
+        
+        {t('صفحة')} {currentPage}  {t('من')} {pageCount}
       </span>
       <Button
         variant="outline"
@@ -32,7 +35,8 @@ export function TablePagination({
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= pageCount}
       >
-        التالي
+        
+        {t('التالي')}
         <ChevronLeft className="h-4 w-4" />
       </Button>
     </div>

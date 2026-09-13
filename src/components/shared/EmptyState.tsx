@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { Inbox, Plus } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 interface EmptyStateProps {
   title: string
@@ -23,12 +24,12 @@ export function EmptyState({
           <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
             <Icon className="w-8 h-8 text-slate-300" />
           </div>
-          <h3 className="font-semibold text-slate-600 mb-1">{title}</h3>
-          {description && <p className="text-sm text-slate-400 mb-4">{description}</p>}
+          <h3 className="font-semibold text-slate-600 mb-1">{t(title)}</h3>
+          {description && <p className="text-sm text-slate-400 mb-4">{t(description)}</p>}
           {action && (
             <button type="button" onClick={action.onClick} className="btn-primary btn-sm">
               <Plus className="w-4 h-4" />
-              {action.label}
+              {t(action.label)}
             </button>
           )}
         </div>

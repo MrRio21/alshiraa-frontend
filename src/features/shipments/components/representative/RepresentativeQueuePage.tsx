@@ -20,6 +20,7 @@ import {
   REPRESENTATIVE_QUEUE_PAGE_LABEL,
 } from '../../utils/representativeQueue'
 import type { RepresentativeStatusFilter } from '../../types/shipment.type'
+import { t } from '@/i18n/t'
 
 const PER_PAGE = 15
 
@@ -115,7 +116,7 @@ export function RepresentativeQueuePage() {
     return (
       <div className="flex h-96 flex-col items-center justify-center gap-3 animate-slide-up">
         <AlertCircle className="h-12 w-12 text-amber-500" />
-        <p className="font-medium text-slate-800">ليست لديك صلاحية لعرض أذونات التسليم</p>
+        <p className="font-medium text-slate-800">{t('ليست لديك صلاحية لعرض أذونات التسليم')}</p>
       </div>
     )
   }
@@ -124,11 +125,12 @@ export function RepresentativeQueuePage() {
     return (
       <div className="flex h-96 flex-col items-center justify-center gap-4 animate-slide-up">
         <AlertCircle className="h-12 w-12 text-red-500" />
-        <p className="font-medium text-red-600">تعذر تحميل أذونات التسليم</p>
+        <p className="font-medium text-red-600">{t('تعذر تحميل أذونات التسليم')}</p>
         <p className="text-sm text-slate-500">{getErrorMessage(error)}</p>
         <Button type="button" onClick={() => refetch()} className="btn-primary">
-          <RotateCcw className="mr-2 h-4 w-4" />
-          إعادة المحاولة
+          <RotateCcw className="me-2 h-4 w-4" />
+          
+          {t('إعادة المحاولة')}
         </Button>
       </div>
     )
@@ -137,8 +139,8 @@ export function RepresentativeQueuePage() {
   return (
     <div className="min-w-0 space-y-5 animate-slide-up">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">{REPRESENTATIVE_QUEUE_PAGE_LABEL}</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{currentTab.description}</p>
+        <h1 className="text-xl font-bold text-slate-800">{t(REPRESENTATIVE_QUEUE_PAGE_LABEL)}</h1>
+        <p className="mt-0.5 text-sm text-slate-500">{t(currentTab.description)}</p>
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
@@ -155,7 +157,7 @@ export function RepresentativeQueuePage() {
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           )
         })}
@@ -163,10 +165,10 @@ export function RepresentativeQueuePage() {
 
       <div className="card px-4 py-3">
         <div className="list-filter-search max-w-none">
-          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            className="input pr-10"
-            placeholder="البحث برقم البوليصة أو البيان أو المعاملة أو اسم العميل"
+            className="input pe-10"
+            placeholder={t('البحث برقم البوليصة أو البيان أو المعاملة أو اسم العميل')}
             value={search}
             onChange={(e) => updateParam('search', e.target.value)}
           />
@@ -175,7 +177,7 @@ export function RepresentativeQueuePage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="table-sticky-actions w-full text-right" dir="rtl">
+          <table className="table-sticky-actions w-full text-start">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50/80">
@@ -198,8 +200,8 @@ export function RepresentativeQueuePage() {
                 <TableSkeleton rows={8} cols={columns.length - 1} />
               ) : table.getRowModel().rows.length === 0 ? (
                 <EmptyState
-                  title={currentTab.empty}
-                  description="ستظهر هنا الشحنات حسب التبويب والبحث الحالي فقط."
+                  title={t(currentTab.empty)}
+                  description={t('ستظهر هنا الشحنات حسب التبويب والبحث الحالي فقط.')}
                   icon={Inbox}
                   colSpan={columns.length}
                 />

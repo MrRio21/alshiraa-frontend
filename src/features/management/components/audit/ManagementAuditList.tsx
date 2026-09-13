@@ -6,6 +6,7 @@ import { summarizeAuditChange } from '../../utils/auditDiff'
 import { formatAuditDateTime, getAuditActionLabel } from '../../utils/auditLabels'
 import { AuditSeverityBadge } from './AuditSeverityBadge'
 import { ManagementErrorState, ManagementSkeleton } from '../shared/ManagementState'
+import { t } from '@/i18n/t'
 
 interface ManagementAuditListProps {
   items: AuditLog[]
@@ -28,7 +29,7 @@ export function ManagementAuditList({
   onSelect,
   emptyTitle,
   fullHistoryTo,
-  fullHistoryLabel = 'عرض في سجل النشاط',
+  fullHistoryLabel = t('عرض في سجل النشاط'),
 }: ManagementAuditListProps) {
   if (isLoading) {
     return <ManagementSkeleton rows={3} />
@@ -37,7 +38,7 @@ export function ManagementAuditList({
   if (isError) {
     return (
       <ManagementErrorState
-        message={getErrorMessage(error, 'تعذر تحميل سجل الإدارة')}
+        message={getErrorMessage(error, t('تعذر تحميل سجل الإدارة'))}
         onRetry={onRetry}
       />
     )
@@ -55,7 +56,7 @@ export function ManagementAuditList({
               <li key={item.id}>
                 <button
                   type="button"
-                  className="flex w-full flex-col gap-1 px-1 py-2.5 text-right hover:bg-slate-50"
+                  className="flex w-full flex-col gap-1 px-1 py-2.5 text-start hover:bg-slate-50"
                   onClick={() => onSelect?.(item)}
                 >
                   <div className="flex items-center justify-between gap-3">

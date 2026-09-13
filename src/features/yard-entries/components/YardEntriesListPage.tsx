@@ -22,6 +22,7 @@ import {
   type YardEntryStatus,
   type YardEntryType,
 } from '../types/yardEntry.type'
+import { t } from '@/i18n/t'
 
 const selectClassName = 'border rounded-md px-3 py-2 text-sm bg-background h-9'
 
@@ -78,24 +79,24 @@ export function YardEntriesListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
   }
 
   const tabs: { id: ListTab; label: string }[] = [
-    { id: 'active', label: 'داخل الساحة' },
-    { id: 'exited', label: 'خرجت' },
-    { id: 'all', label: 'الكل' },
+    { id: 'active', label: t('داخل الساحة') },
+    { id: 'exited', label: t('خرجت') },
+    { id: 'all', label: t('الكل') },
   ]
 
   return (
     <div className="space-y-6 animate-slide-up">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">سجلات الدخول والخروج</h1>
-          <p className="text-slate-500 text-sm mt-0.5">الحركة التشغيلية للساحات — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('سجلات الدخول والخروج')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('الحركة التشغيلية للساحات —')} {total}  {t('سجل')}</p>
         </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Can permission="yard-entries.store">
@@ -104,7 +105,8 @@ export function YardEntriesListPage() {
                 type="button"
                 className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50"
               >
-                دخول دفعة
+                
+                {t('دخول دفعة')}
               </button>
             </Link>
           </Can>
@@ -112,7 +114,8 @@ export function YardEntriesListPage() {
             <Link to="/yard-entries/new">
               <button type="button" className="btn-primary">
                 <Plus className="w-4 h-4" />
-                تسجيل دخول
+                
+                {t('تسجيل دخول')}
               </button>
             </Link>
           </Can>
@@ -129,7 +132,7 @@ export function YardEntriesListPage() {
               tab === item.id ? 'bg-navy-700 text-white' : 'bg-slate-100 text-slate-600'
             }`}
           >
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </div>
@@ -137,10 +140,10 @@ export function YardEntriesListPage() {
       <div className="card px-4 py-3">
         <div className="flex flex-wrap gap-3">
           <div className="relative w-full min-w-0 flex-1 sm:min-w-52">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
-              className="input pr-9 h-9 text-sm"
-              placeholder="البحث برقم الدخول أو المرجع أو وصف الحمولة..."
+              className="input pe-9 h-9 text-sm"
+              placeholder={t('البحث برقم الدخول أو المرجع أو وصف الحمولة...')}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
@@ -155,7 +158,7 @@ export function YardEntriesListPage() {
               setPage(1)
             }}
             allowEmpty
-            emptyLabel="كل الساحات"
+            emptyLabel={t('كل الساحات')}
             activeOnly={false}
             className={`${selectClassName} w-full min-w-0 sm:w-auto`}
           />
@@ -166,7 +169,7 @@ export function YardEntriesListPage() {
               setPage(1)
             }}
             allowEmpty
-            emptyLabel="كل العملاء"
+            emptyLabel={t('كل العملاء')}
             activeOnly={false}
             className={`${selectClassName} w-full min-w-0 sm:w-auto`}
           />
@@ -179,11 +182,11 @@ export function YardEntriesListPage() {
                 setPage(1)
               }}
             >
-              <option value="">كل الحالات</option>
+              <option value="">{t('كل الحالات')}</option>
               {(['active', 'reserved', 'exited', 'cancelled'] as YardEntryStatus[]).map(
                 (status) => (
                   <option key={status} value={status}>
-                    {ENTRY_STATUS_LABELS[status]}
+                    {t(ENTRY_STATUS_LABELS[status])}
                   </option>
                 )
               )}
@@ -197,10 +200,10 @@ export function YardEntriesListPage() {
               setPage(1)
             }}
           >
-            <option value="">كل الأنواع</option>
+            <option value="">{t('كل الأنواع')}</option>
             {ENTRY_TYPES.map((type) => (
               <option key={type} value={type}>
-                {ENTRY_TYPE_LABELS[type]}
+                {t(ENTRY_TYPE_LABELS[type])}
               </option>
             ))}
           </select>
@@ -209,19 +212,19 @@ export function YardEntriesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">رقم الدخول</th>
-                <th className="table-header-cell">الساحة</th>
-                <th className="table-header-cell">الحاوية / الحمولة</th>
-                <th className="table-header-cell">الشحنة</th>
-                <th className="table-header-cell">العميل</th>
-                <th className="table-header-cell">وقت الدخول</th>
-                <th className="table-header-cell">الموقع</th>
-                <th className="table-header-cell">المدة</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('رقم الدخول')}</th>
+                <th className="table-header-cell">{t('الساحة')}</th>
+                <th className="table-header-cell">{t('الحاوية / الحمولة')}</th>
+                <th className="table-header-cell">{t('الشحنة')}</th>
+                <th className="table-header-cell">{t('العميل')}</th>
+                <th className="table-header-cell">{t('وقت الدخول')}</th>
+                <th className="table-header-cell">{t('الموقع')}</th>
+                <th className="table-header-cell">{t('المدة')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -229,12 +232,12 @@ export function YardEntriesListPage() {
                 <TableSkeleton rows={8} cols={10} />
               ) : entries.length === 0 ? (
                 <EmptyState
-                  title="لا توجد سجلات"
-                  description="سجّل أول عملية دخول للبدء"
+                  title={t('لا توجد سجلات')}
+                  description={t('سجّل أول عملية دخول للبدء')}
                   icon={ClipboardList}
                   colSpan={10}
                   action={{
-                    label: 'تسجيل دخول',
+                    label: t('تسجيل دخول'),
                     onClick: () => navigate('/yard-entries/new'),
                   }}
                 />
@@ -271,7 +274,7 @@ export function YardEntriesListPage() {
                           ENTRY_STATUS_COLORS[entry.status as YardEntryStatus]
                         }`}
                       >
-                        {ENTRY_STATUS_LABELS[entry.status as YardEntryStatus]}
+                        {t(ENTRY_STATUS_LABELS[entry.status as YardEntryStatus])}
                       </span>
                     </td>
                     <td className="table-cell">
@@ -281,7 +284,7 @@ export function YardEntriesListPage() {
                             <button
                               type="button"
                               className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-md transition-colors"
-                              title="عرض"
+                              title={t('عرض')}
                             >
                               <Eye className="h-4 w-4" />
                             </button>
@@ -293,7 +296,7 @@ export function YardEntriesListPage() {
                               <button
                                 type="button"
                                 className="p-1.5 text-amber-700 hover:bg-amber-50 rounded-md transition-colors"
-                                title="تسجيل خروج"
+                                title={t('تسجيل خروج')}
                               >
                                 <LogOut className="h-4 w-4" />
                               </button>
@@ -305,7 +308,7 @@ export function YardEntriesListPage() {
                             type="button"
                             onClick={() => handleDelete(entry.id, entry.entry_number)}
                             className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                            title="حذف"
+                            title={t('حذف')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

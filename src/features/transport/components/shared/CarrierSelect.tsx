@@ -1,6 +1,7 @@
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useTransportCarriers } from '../../hooks/useTransportCarriers'
 import { selectClassName } from './formUtils'
+import { t } from '@/i18n/t'
 
 interface CarrierSelectProps {
   value: number | null | undefined
@@ -28,7 +29,8 @@ export function CarrierSelect({
   if (error) {
     return (
       <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-        تعذر تحميل شركات النقل — تحقق من صلاحية transport-carriers.index
+        
+        {t('تعذر تحميل شركات النقل — تحقق من صلاحية transport-carriers.index')}
       </p>
     )
   }
@@ -41,7 +43,7 @@ export function CarrierSelect({
       disabled={disabled || isLoading}
       required={required}
     >
-      <option value="">{isLoading ? 'جارٍ التحميل...' : 'اختر شركة النقل'}</option>
+      <option value="">{isLoading ? t('جارٍ التحميل...') : t('اختر شركة النقل')}</option>
       {carriers.map((carrier) => (
         <option key={carrier.id} value={carrier.id}>
           {carrier.name_ar} ({carrier.carrier_code})

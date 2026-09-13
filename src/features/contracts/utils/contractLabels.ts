@@ -3,6 +3,7 @@ import type {
   ContractDocumentStatus,
   ContractStatus,
 } from '../types/contract.type'
+import { getDateLocale } from '@/i18n/locale'
 
 export const CONTRACT_STATUS_LABELS: Record<ContractStatus, string> = {
   draft: 'مسودة',
@@ -52,5 +53,5 @@ export function formatMoney(value: number | string | null | undefined): string {
   if (value == null || value === '') return '—'
   const n = typeof value === 'string' ? Number(value) : value
   if (Number.isNaN(n)) return String(value)
-  return n.toLocaleString('ar-SA', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+  return n.toLocaleString(getDateLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 }

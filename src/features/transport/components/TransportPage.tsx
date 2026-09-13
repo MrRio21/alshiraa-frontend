@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
 
 interface HubCard {
   key: string
@@ -88,10 +89,10 @@ function HubCardItem({ card }: { card: HubCard }) {
         </div>
         <div className="min-w-0">
           {card.featured && (
-            <p className="mb-0.5 text-[11px] font-medium text-[#1B4F9C]">التشغيل اليومي</p>
+            <p className="mb-0.5 text-[11px] font-medium text-[#1B4F9C]">{t('التشغيل اليومي')}</p>
           )}
-          <p className="font-semibold text-slate-800">{card.title}</p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-500">{card.description}</p>
+          <p className="font-semibold text-slate-800">{t(card.title)}</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">{t(card.description)}</p>
         </div>
       </div>
     </Link>
@@ -100,14 +101,15 @@ function HubCardItem({ card }: { card: HubCard }) {
 
 export default function TransportPage() {
   return (
-    <div className="space-y-6 animate-slide-up" dir="rtl">
+    <div className="space-y-6 animate-slide-up">
       <div>
         <div className="flex items-center gap-2 mb-1">
           <LayoutDashboard className="w-5 h-5 text-navy-700" />
-          <h1 className="text-xl font-bold text-slate-800">النقل</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('النقل')}</h1>
         </div>
         <p className="text-sm text-slate-500">
-          قائمة العمل هي موضع التشغيل اليومي. أوامر النقل والرحلات سجلات للمتابعة المتقدمة.
+          
+          {t('قائمة العمل هي موضع التشغيل اليومي. أوامر النقل والرحلات سجلات للمتابعة المتقدمة.')}
         </p>
       </div>
 

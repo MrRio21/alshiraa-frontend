@@ -31,6 +31,7 @@ import { YardSlotsPanel } from './YardSlotsPanel'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
+import { t } from '@/i18n/t'
 
 type YardTab = 'overview' | 'slots' | 'present' | 'history' | 'rates'
 
@@ -58,7 +59,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="flex flex-wrap justify-between border-b border-slate-100 pb-2 text-sm gap-4">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="min-w-0 break-words font-medium text-slate-800 text-left">{value ?? '—'}</span>
+      <span className="min-w-0 break-words font-medium text-slate-800 text-end">{value ?? '—'}</span>
     </div>
   )
 }
@@ -96,7 +97,7 @@ export function YardDetailPage() {
   }
 
   if (!yard) {
-    return <div className="p-8 text-center text-slate-500">الساحة غير موجودة</div>
+    return <div className="p-8 text-center text-slate-500">{t('الساحة غير موجودة')}</div>
   }
 
   const cityName =
@@ -106,11 +107,11 @@ export function YardDetailPage() {
     '—'
 
   const tabs: { id: YardTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'نظرة عامة', icon: <LayoutGrid className="h-4 w-4" /> },
-    { id: 'slots', label: 'أماكن الساحة', icon: <MapPin className="h-4 w-4" /> },
-    { id: 'present', label: 'الموجود حالياً', icon: <ClipboardList className="h-4 w-4" /> },
-    { id: 'history', label: 'سجل الحركة', icon: <History className="h-4 w-4" /> },
-    { id: 'rates', label: 'الأسعار والخدمات', icon: <DollarSign className="h-4 w-4" /> },
+    { id: 'overview', label: t('نظرة عامة'), icon: <LayoutGrid className="h-4 w-4" /> },
+    { id: 'slots', label: t('أماكن الساحة'), icon: <MapPin className="h-4 w-4" /> },
+    { id: 'present', label: t('الموجود حالياً'), icon: <ClipboardList className="h-4 w-4" /> },
+    { id: 'history', label: t('سجل الحركة'), icon: <History className="h-4 w-4" /> },
+    { id: 'rates', label: t('الأسعار والخدمات'), icon: <DollarSign className="h-4 w-4" /> },
   ]
 
   return (
@@ -119,10 +120,11 @@ export function YardDetailPage() {
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/yards" className="hover:text-navy-700 transition-colors">
-              الساحات
+              
+              {t('الساحات')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تفاصيل الساحة</span>
+            <span>{t('تفاصيل الساحة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{getYardDisplayName(yard)}</h1>
           <div className="flex flex-wrap items-center gap-2 mt-2 text-sm text-slate-500">
@@ -134,7 +136,7 @@ export function YardDetailPage() {
             {yard.capacity != null && (
               <>
                 <span>•</span>
-                <span>السعة: {yard.capacity}</span>
+                <span>{t('السعة:')} {yard.capacity}</span>
               </>
             )}
             <span
@@ -144,30 +146,32 @@ export function YardDetailPage() {
                   : 'bg-slate-100 text-slate-600'
               }`}
             >
-              {yard.is_active ? 'نشط' : 'غير نشط'}
+              {yard.is_active ? t('نشط') : t('غير نشط')}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap justify-end">
           <Link to="/yards">
-            <Button variant="outline">العودة للقائمة</Button>
+            <Button variant="outline">{t('العودة للقائمة')}</Button>
           </Link>
           <Can permission="yards.update">
             <Link to={`/yards/${yard.id}/edit`}>
               <Button>
-                <Pencil className="h-4 w-4 ml-2" />
-                تعديل
+                <Pencil className="h-4 w-4 ms-2" />
+                
+                {t('تعديل')}
               </Button>
             </Link>
           </Can>
           <Can permission="yards.destroy">
             <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
               {isDeleting ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                <Loader2 className="h-4 w-4 animate-spin ms-2" />
               ) : (
-                <Trash2 className="h-4 w-4 ml-2" />
+                <Trash2 className="h-4 w-4 ms-2" />
               )}
-              حذف
+              
+              {t('حذف')}
             </Button>
           </Can>
         </div>
@@ -186,7 +190,7 @@ export function YardDetailPage() {
             }`}
           >
             {item.icon}
-            {item.label}
+            {t(item.label)}
           </button>
         ))}
       </div>
@@ -195,45 +199,45 @@ export function YardDetailPage() {
         <div className="space-y-5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="card p-4">
-              <p className="text-xs text-slate-500">المواقع</p>
+              <p className="text-xs text-slate-500">{t('المواقع')}</p>
               <p className="text-2xl font-bold text-slate-800 mt-1">{slotsTotal}</p>
             </div>
             <div className="card p-4">
-              <p className="text-xs text-slate-500">الموجود حالياً</p>
+              <p className="text-xs text-slate-500">{t('الموجود حالياً')}</p>
               <p className="text-2xl font-bold text-slate-800 mt-1">{activeEntriesTotal}</p>
             </div>
             <div className="card p-4">
-              <p className="text-xs text-slate-500">السعة</p>
+              <p className="text-xs text-slate-500">{t('السعة')}</p>
               <p className="text-2xl font-bold text-slate-800 mt-1">{yard.capacity ?? '—'}</p>
             </div>
             <div className="card p-4">
-              <p className="text-xs text-slate-500">الحالة</p>
+              <p className="text-xs text-slate-500">{t('الحالة')}</p>
               <p className="text-lg font-bold text-slate-800 mt-1">
-                {yard.is_active ? 'نشط' : 'غير نشط'}
+                {yard.is_active ? t('نشط') : t('غير نشط')}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <DetailCard icon={<Warehouse className="h-5 w-5" />} title="بيانات الساحة">
+            <DetailCard icon={<Warehouse className="h-5 w-5" />} title={t('بيانات الساحة')}>
               <div className="space-y-3">
-                <DetailRow label="الرمز:" value={<span dir="ltr">{yard.code}</span>} />
-                <DetailRow label="الاسم بالعربية:" value={yard.name_ar} />
+                <DetailRow label={t('الرمز:')} value={<span dir="ltr">{yard.code}</span>} />
+                <DetailRow label={t('الاسم بالعربية:')} value={yard.name_ar} />
                 <DetailRow
-                  label="الاسم بالإنجليزية:"
+                  label={t('الاسم بالإنجليزية:')}
                   value={yard.name_en ? <span dir="ltr">{yard.name_en}</span> : '—'}
                 />
-                <DetailRow label="المدينة:" value={cityName} />
-                <DetailRow label="الموقع:" value={yard.location ?? '—'} />
-                <DetailRow label="السعة:" value={yard.capacity ?? '—'} />
-                <DetailRow label="ملاحظات:" value={yard.notes ?? '—'} />
+                <DetailRow label={t('المدينة:')} value={cityName} />
+                <DetailRow label={t('الموقع:')} value={yard.location ?? '—'} />
+                <DetailRow label={t('السعة:')} value={yard.capacity ?? '—'} />
+                <DetailRow label={t('ملاحظات:')} value={yard.notes ?? '—'} />
               </div>
             </DetailCard>
 
-            <DetailCard icon={<Calendar className="h-5 w-5" />} title="التواريخ">
+            <DetailCard icon={<Calendar className="h-5 w-5" />} title={t('التواريخ')}>
               <div className="space-y-3">
-                <DetailRow label="تاريخ الإنشاء:" value={formatYardDateTime(yard.created_at)} />
-                <DetailRow label="آخر تحديث:" value={formatYardDateTime(yard.updated_at)} />
+                <DetailRow label={t('تاريخ الإنشاء:')} value={formatYardDateTime(yard.created_at)} />
+                <DetailRow label={t('آخر تحديث:')} value={formatYardDateTime(yard.updated_at)} />
               </div>
             </DetailCard>
           </div>
@@ -246,14 +250,14 @@ export function YardDetailPage() {
         <YardEntriesTab
           yardId={yard.id}
           status="active"
-          emptyLabel="لا توجد سجلات داخل هذه الساحة حالياً"
+          emptyLabel={t('لا توجد سجلات داخل هذه الساحة حالياً')}
         />
       )}
 
       {tab === 'history' && (
         <YardEntriesTab
           yardId={yard.id}
-          emptyLabel="لا يوجد سجل حركة لهذه الساحة بعد"
+          emptyLabel={t('لا يوجد سجل حركة لهذه الساحة بعد')}
         />
       )}
 
@@ -293,15 +297,15 @@ function YardEntriesTab({
 
   return (
       <div className="table-container">
-      <table className="w-full" dir="rtl">
+      <table className="w-full">
         <thead className="table-header">
           <tr>
-            <th className="table-header-cell">رقم الدخول</th>
-            <th className="table-header-cell">الحاوية / الحمولة</th>
-            <th className="table-header-cell">الموقع</th>
-            <th className="table-header-cell">المدة</th>
-            <th className="table-header-cell">الحالة</th>
-            <th className="table-header-cell">وقت الدخول</th>
+            <th className="table-header-cell">{t('رقم الدخول')}</th>
+            <th className="table-header-cell">{t('الحاوية / الحمولة')}</th>
+            <th className="table-header-cell">{t('الموقع')}</th>
+            <th className="table-header-cell">{t('المدة')}</th>
+            <th className="table-header-cell">{t('الحالة')}</th>
+            <th className="table-header-cell">{t('وقت الدخول')}</th>
           </tr>
         </thead>
         <tbody>
@@ -331,7 +335,7 @@ function YardEntriesTab({
                       ENTRY_STATUS_COLORS[entry.status as YardEntryStatus] ?? ''
                     }`}
                   >
-                    {ENTRY_STATUS_LABELS[entry.status as YardEntryStatus] ?? entry.status}
+                    {t(ENTRY_STATUS_LABELS[entry.status as YardEntryStatus]) ?? entry.status}
                   </span>
                 </td>
                 <td className="table-cell text-sm text-slate-600">

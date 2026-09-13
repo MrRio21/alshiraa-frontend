@@ -1,5 +1,6 @@
 import { FileImage, ImageOff } from 'lucide-react'
 import type { TransportPodEvidenceFile } from '../../types/transportPod.type'
+import { t } from '@/i18n/t'
 
 interface PodAttachmentPreviewProps {
   evidence: TransportPodEvidenceFile
@@ -40,9 +41,9 @@ export function PodAttachmentPreview({
         <div className="min-w-0 flex-1 space-y-1 text-sm">
           <p className="font-medium text-slate-800">{label}</p>
           {hasUrl ? (
-            <p className="text-xs text-slate-500">مرفق محفوظ</p>
+            <p className="text-xs text-slate-500">{t('مرفق محفوظ')}</p>
           ) : (
-            <p className="text-xs text-amber-700">المعاينة غير متاحة.</p>
+            <p className="text-xs text-amber-700">{t('المعاينة غير متاحة.')}</p>
           )}
         </div>
 

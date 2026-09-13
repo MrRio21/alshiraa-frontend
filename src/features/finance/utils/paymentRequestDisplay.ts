@@ -2,6 +2,7 @@ import { formatQty } from '@/features/shipments/utils/shipmentLabels'
 import { chargeHasInvoice } from '@/features/shipments/utils/followUpWorkspace'
 import type { Shipment } from '@/features/shipments/types/shipment.type'
 import type { PaymentRequest } from '../types/paymentRequest.type'
+import { t } from '@/i18n/t'
 
 export function paymentRequestShipmentId(request: PaymentRequest): number | null {
   const id = request.shipment_id ?? request.shipment_charge?.shipment_id
@@ -49,7 +50,7 @@ export function chargeTypeDisplay(request: PaymentRequest): string | null {
 export function amountDisplay(request: PaymentRequest): string | null {
   const amount = request.shipment_charge?.amount
   if (amount == null || amount === '') return null
-  const currency = request.shipment_charge?.currency_code?.trim() || 'ر.س'
+  const currency = request.shipment_charge?.currency_code?.trim() || t('ر.س')
   const formatted = formatQty(amount)
   if (formatted === '—') return null
   return `${formatted} ${currency}`
@@ -158,7 +159,7 @@ export function groupPaymentRequestsByShipment(
 
 export function sumPaymentRequestAmounts(requests: PaymentRequest[]): string | null {
   let total = 0
-  let currency = 'ر.س'
+  let currency = t('ر.س')
   let counted = 0
 
   for (const request of requests) {

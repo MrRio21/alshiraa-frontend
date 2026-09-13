@@ -4,6 +4,7 @@ import type { TransportPodFormInput } from '../../schemas/transportPod.schema'
 import type { TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import { resolveReceiverDisplay } from '../../utils/podReceiver.helpers'
+import { t } from '@/i18n/t'
 
 function Fact({ label, value, dir }: { label: string; value: string; dir?: 'ltr' }) {
   return (
@@ -39,16 +40,16 @@ export function PodReceiverSidebar({
 
   return (
     <aside className="border-t border-slate-100 bg-slate-50/60 px-4 py-3 lg:sticky lg:top-0 lg:self-start lg:border-t-0 lg:border-s lg:bg-transparent">
-      <h3 className="text-sm font-semibold text-slate-900">بيانات المستلم</h3>
-      <p className="mt-0.5 text-[11px] text-slate-400">ظاهرة طوال دورة الرحلة</p>
+      <h3 className="text-sm font-semibold text-slate-900">{t('بيانات المستلم')}</h3>
+      <p className="mt-0.5 text-[11px] text-slate-400">{t('ظاهرة طوال دورة الرحلة')}</p>
 
       {editable ? (
         <PodReceiverEditFields formId={formId} />
       ) : (
         <div className="mt-3 space-y-3">
-          <Fact label="اسم المستلم" value={display.name || '—'} />
-          <Fact label="الهاتف" value={display.phone || '—'} dir="ltr" />
-          <Fact label="المسمى الوظيفي" value={display.jobTitle || '—'} />
+          <Fact label={t('اسم المستلم')} value={display.name || '—'} />
+          <Fact label={t('الهاتف')} value={display.phone || '—'} dir="ltr" />
+          <Fact label={t('المسمى الوظيفي')} value={display.jobTitle || '—'} />
         </div>
       )}
     </aside>
@@ -66,7 +67,8 @@ function PodReceiverEditFields({ formId }: { formId: string }) {
     <div className="mt-3 space-y-2.5">
       <div className="space-y-1">
         <Label htmlFor={fieldId('receiver_name')} className="text-xs text-slate-600">
-          اسم المستلم <span className="text-red-600">*</span>
+          
+          {t('اسم المستلم')} <span className="text-red-600">*</span>
         </Label>
         <input id={fieldId('receiver_name')} className="input h-9" {...register('receiver_name')} />
         {errors.receiver_name && (
@@ -75,7 +77,8 @@ function PodReceiverEditFields({ formId }: { formId: string }) {
       </div>
       <div className="space-y-1">
         <Label htmlFor={fieldId('receiver_phone')} className="text-xs text-slate-600">
-          الهاتف
+          
+          {t('الهاتف')}
         </Label>
         <input
           id={fieldId('receiver_phone')}
@@ -86,7 +89,8 @@ function PodReceiverEditFields({ formId }: { formId: string }) {
       </div>
       <div className="space-y-1">
         <Label htmlFor={fieldId('receiver_job_title')} className="text-xs text-slate-600">
-          المسمى الوظيفي
+          
+          {t('المسمى الوظيفي')}
         </Label>
         <input
           id={fieldId('receiver_job_title')}

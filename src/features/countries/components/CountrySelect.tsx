@@ -1,5 +1,6 @@
 import { useCountries } from '../hooks/useCountries'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface CountrySelectProps {
   value: number | null
@@ -16,7 +17,7 @@ export function CountrySelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر الدولة —',
+  emptyLabel = t('— اختر الدولة —'),
   className = 'input w-full',
 }: CountrySelectProps) {
   const { data, isLoading } = useCountries({ per_page: 100, status: 'active' })

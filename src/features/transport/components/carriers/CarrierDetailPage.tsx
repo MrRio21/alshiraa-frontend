@@ -4,12 +4,13 @@ import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
 import { useTransportCarrier } from '../../hooks/useTransportCarriers'
 import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
+import { t } from '@/i18n/t'
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value}</span>
+      <span className="font-medium text-slate-800 text-end">{value}</span>
     </div>
   )
 }
@@ -28,7 +29,7 @@ export function CarrierDetailPage() {
   }
 
   if (!carrier) {
-    return <div className="p-8 text-center text-slate-500">شركة النقل غير موجودة</div>
+    return <div className="p-8 text-center text-slate-500">{t('شركة النقل غير موجودة')}</div>
   }
 
   return (
@@ -37,10 +38,11 @@ export function CarrierDetailPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/transport/carriers" className="hover:text-navy-700 transition-colors">
-              شركات النقل
+              
+              {t('شركات النقل')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>التفاصيل</span>
+            <span>{t('التفاصيل')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{carrier.name_ar}</h1>
           {carrier.name_en && (
@@ -52,8 +54,9 @@ export function CarrierDetailPage() {
         <Can permission="transport-carriers.update">
           <Link to={`/transport/carriers/${carrier.id}/edit`}>
             <Button>
-              <Pencil className="h-4 w-4 ml-2" />
-              تعديل
+              <Pencil className="h-4 w-4 ms-2" />
+              
+              {t('تعديل')}
             </Button>
           </Link>
         </Can>
@@ -63,32 +66,32 @@ export function CarrierDetailPage() {
         <div className="card p-6">
           <div className="flex items-center gap-2 mb-4 text-navy-700">
             <Building2 className="h-5 w-5" />
-            <h2 className="font-semibold text-slate-800">المعلومات الأساسية</h2>
+            <h2 className="font-semibold text-slate-800">{t('المعلومات الأساسية')}</h2>
           </div>
           <div className="space-y-3">
-            <DetailRow label="الرمز:" value={<span dir="ltr">{carrier.carrier_code}</span>} />
+            <DetailRow label={t('الرمز:')} value={<span dir="ltr">{carrier.carrier_code}</span>} />
             <DetailRow
-              label="الحالة:"
+              label={t('الحالة:')}
               value={<TransportEntityStatusBadge isActive={carrier.is_active} />}
             />
-            <DetailRow label="عدد السائقين:" value={carrier.drivers_count ?? '—'} />
-            <DetailRow label="عدد المركبات:" value={carrier.vehicles_count ?? '—'} />
+            <DetailRow label={t('عدد السائقين:')} value={carrier.drivers_count ?? '—'} />
+            <DetailRow label={t('عدد المركبات:')} value={carrier.vehicles_count ?? '—'} />
           </div>
         </div>
 
         <div className="card p-6">
           <div className="flex items-center gap-2 mb-4 text-navy-700">
             <Phone className="h-5 w-5" />
-            <h2 className="font-semibold text-slate-800">التواصل</h2>
+            <h2 className="font-semibold text-slate-800">{t('التواصل')}</h2>
           </div>
           <div className="space-y-3">
-            <DetailRow label="جهة الاتصال:" value={carrier.contact_person_name ?? '—'} />
+            <DetailRow label={t('جهة الاتصال:')} value={carrier.contact_person_name ?? '—'} />
             <DetailRow
-              label="الهاتف:"
+              label={t('الهاتف:')}
               value={carrier.phone ? <span dir="ltr">{carrier.phone}</span> : '—'}
             />
             <DetailRow
-              label="البريد:"
+              label={t('البريد:')}
               value={carrier.email ? <span dir="ltr">{carrier.email}</span> : '—'}
             />
           </div>
@@ -97,13 +100,13 @@ export function CarrierDetailPage() {
         <div className="card p-6 md:col-span-2">
           <div className="flex items-center gap-2 mb-4 text-navy-700">
             <MapPin className="h-5 w-5" />
-            <h2 className="font-semibold text-slate-800">القانوني والموقع</h2>
+            <h2 className="font-semibold text-slate-800">{t('القانوني والموقع')}</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <DetailRow label="السجل التجاري:" value={carrier.cr_number ?? '—'} />
-            <DetailRow label="الرقم الضريبي:" value={carrier.vat_number ?? '—'} />
+            <DetailRow label={t('السجل التجاري:')} value={carrier.cr_number ?? '—'} />
+            <DetailRow label={t('الرقم الضريبي:')} value={carrier.vat_number ?? '—'} />
             <DetailRow
-              label="المدينة:"
+              label={t('المدينة:')}
               value={carrier.city?.name_ar ?? (carrier.city_id ? `#${carrier.city_id}` : '—')}
             />
           </div>

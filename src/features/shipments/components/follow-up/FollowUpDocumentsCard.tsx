@@ -9,6 +9,7 @@ import { useShipmentDocuments } from '../../hooks/useClearanceWorkflow'
 import { followUpMutationError, useFollowUpUploadDocument } from '../../hooks/useFollowUpMutations'
 import { SHIPMENT_DOCUMENT_MAX_BYTES } from '../../utils/clearanceWorkflowLabels'
 import { formatShipmentDate } from '../../utils/shipmentTableConstants'
+import { t } from '@/i18n/t'
 
 interface FollowUpDocumentsCardProps {
   shipmentId: number
@@ -27,11 +28,11 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
   const submit = () => {
     setError(null)
     if (!documentTypeId || !file) {
-      setError('اختر نوع المستند والملف')
+      setError(t('اختر نوع المستند والملف'))
       return
     }
     if (file.size > SHIPMENT_DOCUMENT_MAX_BYTES) {
-      setError('حجم الملف يتجاوز 20 ميجابايت')
+      setError(t('حجم الملف يتجاوز 20 ميجابايت'))
       return
     }
     upload(
@@ -44,7 +45,7 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
         },
         onError: (err) => {
           const fields = getValidationErrors(err)
-          setError(fields ? Object.values(fields).flat()[0] ?? followUpMutationError(err, 'فشل الرفع') : followUpMutationError(err, 'فشل الرفع'))
+          setError(fields ? Object.values(fields).flat()[0] ?? followUpMutationError(err, t('فشل الرفع')) : followUpMutationError(err, t('فشل الرفع')))
         },
       }
     )
@@ -53,14 +54,14 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
   return (
     <section className="card space-y-3 p-4">
       <div>
-        <h2 className="font-semibold text-slate-800">المستندات</h2>
-        <p className="text-xs text-slate-500">رفع المستندات التشغيلية عند الحاجة.</p>
+        <h2 className="font-semibold text-slate-800">{t('المستندات')}</h2>
+        <p className="text-xs text-slate-500">{t('رفع المستندات التشغيلية عند الحاجة.')}</p>
       </div>
-      <Can permission="documents.index" fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض المستندات.</p>}>
+      <Can permission="documents.index" fallback={<p className="text-sm text-slate-500">{t('لا تملك صلاحية عرض المستندات.')}</p>}>
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
         ) : documents.length === 0 ? (
-          <p className="text-sm text-slate-500">لا توجد مستندات</p>
+          <p className="text-sm text-slate-500">{t('لا توجد مستندات')}</p>
         ) : (
           <ul className="space-y-2">
             {documents.map((doc) => (
@@ -68,8 +69,8 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
                 <div className="min-w-0">
                   <p className="break-words font-medium text-slate-800">{doc.original_name ?? '—'}</p>
                   <p className="text-xs text-slate-500">
-                    {doc.document_type?.name_ar ?? `#${doc.document_type_id}`} · ظاهر للعميل:{' '}
-                    {doc.is_client_visible ? 'نعم' : 'لا'} · {formatShipmentDate(doc.created_at)}
+                    {doc.document_type?.name_ar ?? `#${doc.document_type_id}`}  {t('· ظاهر للعميل:')}{' '}
+                    {doc.is_client_visible ? t('نعم') : t('لا')} · {formatShipmentDate(doc.created_at)}
                   </p>
                 </div>
                 <Can permission="documents.show">
@@ -91,12 +92,14 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
             <input type="file" className="input w-full max-w-full min-w-0" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={isClientVisible} onChange={(e) => setIsClientVisible(e.target.checked)} />
-              ظاهر للعميل
+              
+              {t('ظاهر للعميل')}
             </label>
             {error && <p className="text-sm text-red-600 md:col-span-3">{error}</p>}
             <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isPending} onClick={submit}>
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              رفع / تحديث
+              
+              {t('رفع / تحديث')}
             </Button>
           </div>
         </Can>

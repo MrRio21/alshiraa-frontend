@@ -7,6 +7,7 @@ import {
 } from '../../utils/shipmentDetailPresentation'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
 import { DetailNotice, DetailPanel } from './DetailLayout'
+import { t } from '@/i18n/t'
 
 interface ShipmentWorkflowStripProps {
   shipment: Shipment
@@ -17,8 +18,8 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
   const laterStage = isBeyondTransportStrip(current)
 
   return (
-    <DetailPanel title="مسار الشحنة" description="مراحل التشغيل من الاستقبال حتى النقل">
-      <div className="flex flex-wrap items-stretch gap-2" dir="rtl">
+    <DetailPanel title={t('مسار الشحنة')} description={t('مراحل التشغيل من الاستقبال حتى النقل')}>
+      <div className="flex flex-wrap items-stretch gap-2">
         {WORKFLOW_STRIP_STEPS.map((step, index) => {
           const state = getStripStepState(step.stage, current)
           const isCurrent = state === 'current'
@@ -45,12 +46,13 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
                           : 'text-slate-500'
                     }`}
                   >
-                    {step.label}
+                    {t(step.label)}
                   </span>
                 </div>
                 {isCurrent ? (
                   <p className="mt-1 break-words text-[11px] text-slate-500">
-                    المسؤول: {shipment.current_assignee?.name ?? 'غير معيّن'}
+                    
+                    {t('المسؤول:')} {shipment.current_assignee?.name ?? t('غير معيّن')}
                   </p>
                 ) : null}
               </div>
@@ -66,7 +68,8 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
       {laterStage ? (
         <div className="mt-3">
           <DetailNotice tone="slate">
-            اكتملت مراحل التشغيل حتى النقل. المرحلة الحالية:{' '}
+            
+            {t('اكتملت مراحل التشغيل حتى النقل. المرحلة الحالية:')}{' '}
             <span className="font-semibold">{getDetailStageLabel(current)}</span>
           </DetailNotice>
         </div>
@@ -74,7 +77,8 @@ export function ShipmentWorkflowStrip({ shipment }: ShipmentWorkflowStripProps) 
       {current === 'cancelled' ? (
         <div className="mt-3">
           <DetailNotice tone="red">
-            الشحنة ملغاة — المرحلة المعروضة أعلاه للمرجع فقط.
+            
+            {t('الشحنة ملغاة — المرحلة المعروضة أعلاه للمرجع فقط.')}
           </DetailNotice>
         </div>
       ) : null}

@@ -1,6 +1,8 @@
 import type { PaymentResponsibility } from '../types/clearanceWorkflow.type'
 import type { Shipment } from '../types/shipment.type'
 import { PAYMENT_RESPONSIBILITY_LABELS } from './clearanceWorkflowLabels'
+import { t } from '@/i18n/t'
+
 
 export type NormalizedPaymentResponsibility = PaymentResponsibility
 
@@ -24,7 +26,7 @@ export function getPaymentResponsibilityLabel(
   if (explicit) return explicit
   const code = normalizePaymentResponsibility(shipment?.payment_responsibility)
   if (!code) return '—'
-  return PAYMENT_RESPONSIBILITY_LABELS[code]
+  return t(PAYMENT_RESPONSIBILITY_LABELS[code])
 }
 
 export function getPaymentResponsibilityHeadline(

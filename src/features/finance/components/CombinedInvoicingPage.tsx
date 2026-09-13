@@ -13,6 +13,7 @@ import { CLIENT_INVOICE_PERMISSIONS } from '../constants/clientInvoice.constants
 import { formatFinancePartyName } from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
 import { IssueCombinedInvoiceDialog } from './IssueCombinedInvoiceDialog'
+import { t } from '@/i18n/t'
 
 export function CombinedInvoicingPage() {
   const [page, setPage] = useState(1)
@@ -38,8 +39,8 @@ export function CombinedInvoicingPage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لعرض الشحنات للفوترة المجمّعة"
-        errorMessage="حدث خطأ في تحميل الشحنات"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض الشحنات للفوترة المجمّعة')}
+        errorMessage={t('حدث خطأ في تحميل الشحنات')}
         onRetry={() => refetch()}
       />
     )
@@ -52,19 +53,20 @@ export function CombinedInvoicingPage() {
           <FileText className="h-5 w-5 text-navy-700" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">فاتورة الشحنة المجمّعة</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('فاتورة الشحنة المجمّعة')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            إصدار فاتورة واحدة للتخليص والنقل (والساحة اختيارياً) ثم طباعتها في PDF واحد
+            
+            {t('إصدار فاتورة واحدة للتخليص والنقل (والساحة اختيارياً) ثم طباعتها في PDF واحد')}
           </p>
         </div>
       </div>
 
       <div className="card px-4 py-3">
         <div className="list-filter-search max-w-md">
-          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="بحث برقم المعاملة أو العميل..."
+            className="input pe-9"
+            placeholder={t('بحث برقم المعاملة أو العميل...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -76,13 +78,13 @@ export function CombinedInvoicingPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full table-sticky-actions" dir="rtl">
+          <table className="w-full table-sticky-actions">
             <thead>
               <tr className="table-header">
-                <th className="table-cell">رقم المعاملة</th>
-                <th className="table-cell">العميل</th>
-                <th className="table-cell">المرحلة</th>
-                <th className="table-cell">الإجراء</th>
+                <th className="table-cell">{t('رقم المعاملة')}</th>
+                <th className="table-cell">{t('العميل')}</th>
+                <th className="table-cell">{t('المرحلة')}</th>
+                <th className="table-cell">{t('الإجراء')}</th>
               </tr>
             </thead>
             <tbody>
@@ -90,8 +92,8 @@ export function CombinedInvoicingPage() {
                 <TableSkeleton rows={8} cols={4} />
               ) : shipments.length === 0 ? (
                 <EmptyState
-                  title="لا توجد شحنات"
-                  description="جرّب تعديل البحث أو تأكد من صلاحية عرض الشحنات"
+                  title={t('لا توجد شحنات')}
+                  description={t('جرّب تعديل البحث أو تأكد من صلاحية عرض الشحنات')}
                   icon={FileText}
                   colSpan={4}
                 />
@@ -103,7 +105,7 @@ export function CombinedInvoicingPage() {
                     </td>
                     <td className="table-cell">{formatFinancePartyName(shipment.client)}</td>
                     <td className="table-cell text-sm text-slate-600">
-                      {STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage ?? '—'}
+                      {t(STAGE_LABELS[shipment.current_stage]) ?? shipment.current_stage ?? '—'}
                     </td>
                     <td className="table-cell">
                       <Can permission={CLIENT_INVOICE_PERMISSIONS.store}>
@@ -112,7 +114,8 @@ export function CombinedInvoicingPage() {
                           className="btn-primary btn-sm"
                           onClick={() => setTarget(shipment)}
                         >
-                          إصدار فاتورة مجمّعة
+                          
+                          {t('إصدار فاتورة مجمّعة')}
                         </button>
                       </Can>
                     </td>

@@ -37,6 +37,7 @@ import {
   type TripHistoryGroup,
 } from '../../utils/transportTripHistory.helpers'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface TransportTripHistoryGroupProps {
   group: TripHistoryGroup
@@ -144,7 +145,7 @@ export function TransportTripHistoryGroupLegacy({
         role="button"
         tabIndex={0}
         aria-expanded={expanded}
-        aria-label={`${expanded ? 'طي' : 'عرض'} معاملة ${group.transactionNumber}`}
+        aria-label={`${expanded ? t('طي') : t('عرض')} معاملة ${group.transactionNumber}`}
         className={cn(
           'flex cursor-pointer flex-col gap-1.5 px-3 py-2 transition-colors duration-100',
           'hover:bg-slate-50/80',
@@ -298,7 +299,7 @@ function BlFact({
       ) : null}
       {bayanNumber ? (
         <p className="truncate text-[11px] text-slate-500">
-          <span className="ml-1 text-[10px] text-slate-400">البيان</span>
+          <span className="ms-1 text-[10px] text-slate-400">{t('البيان')}</span>
           <LtrValue className="font-mono">{bayanNumber}</LtrValue>
         </p>
       ) : null}
@@ -337,7 +338,7 @@ function UnitsCell({
     return <div className="h-3.5 w-14 animate-pulse rounded bg-slate-100" />
   }
   if (seaPlaceholder) {
-    return <p className="text-[12px] font-medium text-slate-400">حاويات</p>
+    return <p className="text-[12px] font-medium text-slate-400">{t('حاويات')}</p>
   }
   if (!summary) return <span className="text-[12px] text-slate-300">—</span>
   return <p className="text-[12px] font-semibold tabular-nums text-slate-800">{summary.unitLabel}</p>
@@ -401,23 +402,23 @@ function SeaChildren({
   const { podsByTripId, isLoading: podsLoading } = useTransportPodsForTrips(tripIds, canViewPod)
 
   if (loading) {
-    return <ChildrenLoading label="جاري تحميل الحاويات" />
+    return <ChildrenLoading label={t('جاري تحميل الحاويات')} />
   }
 
   if (rows.length === 0) {
-    return <p className="px-4 py-3 text-[12px] text-slate-500">لا توجد حاويات مرتبطة بهذه المعاملة</p>
+    return <p className="px-4 py-3 text-[12px] text-slate-500">{t('لا توجد حاويات مرتبطة بهذه المعاملة')}</p>
   }
 
   return (
     <div className="border-t border-slate-200 bg-slate-50/70">
       <div className="hidden border-b border-slate-200/80 bg-slate-50 px-3 py-1.5 text-[10px] font-medium text-slate-400 lg:grid lg:grid-cols-[minmax(6.5rem,1fr)_minmax(5rem,0.8fr)_minmax(6rem,0.9fr)_minmax(5.5rem,0.85fr)_minmax(3.75rem,0.5fr)_minmax(5.5rem,0.8fr)_auto] lg:gap-x-3">
-        <span>الحاوية</span>
-        <span>السائق</span>
-        <span>المركبة</span>
-        <span>الحالة</span>
+        <span>{t('الحاوية')}</span>
+        <span>{t('السائق')}</span>
+        <span>{t('المركبة')}</span>
+        <span>{t('الحالة')}</span>
         <span>POD</span>
-        <span>الرحلة</span>
-        <span className="text-left">التفاصيل</span>
+        <span>{t('الرحلة')}</span>
+        <span className="text-end">{t('التفاصيل')}</span>
       </div>
       <div className="divide-y divide-slate-100 bg-white">
         {rows.map((row) => {
@@ -425,7 +426,7 @@ function SeaChildren({
           const driver = unplanned ? '—' : historyDriverName(null, row.trip?.driver?.name)
           const vehicle = unplanned ? '—' : historyVehicleLine(null, row.trip?.vehicle)
           const status = unplanned
-            ? 'لم يتم التخطيط'
+            ? t('لم يتم التخطيط')
             : historyContainerStatusLabel(row.progressStatus, row.trip?.trip_status)
           const tone = getContainerOperationalTone(
             row.progressStatus,
@@ -455,14 +456,14 @@ function SeaChildren({
 
               <div className="order-3 min-w-0 lg:order-2">
                 <p className="truncate text-[12px] text-slate-700">
-                  <span className="ml-1 text-[10px] text-slate-400 lg:hidden">السائق</span>
+                  <span className="ms-1 text-[10px] text-slate-400 lg:hidden">{t('السائق')}</span>
                   {driver}
                 </p>
               </div>
 
               <div className="order-4 min-w-0 lg:order-3">
                 <p className="truncate text-[12px] text-slate-600">
-                  <span className="ml-1 text-[10px] text-slate-400 lg:hidden">المركبة</span>
+                  <span className="ms-1 text-[10px] text-slate-400 lg:hidden">{t('المركبة')}</span>
                   <LtrValue>{vehicle}</LtrValue>
                 </p>
               </div>
@@ -490,14 +491,15 @@ function SeaChildren({
                 )}
               </div>
 
-              <div className="order-7 min-w-0 lg:order-7 lg:justify-self-end lg:text-left">
+              <div className="order-7 min-w-0 lg:order-7 lg:justify-self-end lg:text-end">
                 {row.trip?.trip_id ? (
                   <Link
                     to={`/transport/trips/${row.trip.trip_id}`}
                     className="text-[12px] font-medium text-slate-500 hover:text-slate-800 hover:underline"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    عرض
+                    
+                    {t('عرض')}
                   </Link>
                 ) : (
                   <Link
@@ -505,7 +507,8 @@ function SeaChildren({
                     className="text-[12px] font-medium text-slate-600 hover:text-slate-900 hover:underline"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    تشغيل
+                    
+                    {t('تشغيل')}
                   </Link>
                 )}
               </div>
@@ -525,17 +528,17 @@ function TripChildren({
   loading: boolean
 }) {
   if (loading) {
-    return <ChildrenLoading label="جاري تحميل الرحلات" />
+    return <ChildrenLoading label={t('جاري تحميل الرحلات')} />
   }
 
   return (
     <div className="border-t border-slate-200 bg-slate-50/70">
       <div className="hidden border-b border-slate-200/80 bg-slate-50 px-3 py-1.5 text-[10px] font-medium text-slate-400 lg:grid lg:grid-cols-[minmax(7.5rem,1.1fr)_minmax(5.5rem,0.85fr)_minmax(6.5rem,0.95fr)_minmax(5.5rem,0.85fr)_auto] lg:gap-x-3">
-        <span>الرحلة</span>
-        <span>السائق</span>
-        <span>المركبة</span>
-        <span>الحالة</span>
-        <span className="text-left">التفاصيل</span>
+        <span>{t('الرحلة')}</span>
+        <span>{t('السائق')}</span>
+        <span>{t('المركبة')}</span>
+        <span>{t('الحالة')}</span>
+        <span className="text-end">{t('التفاصيل')}</span>
       </div>
       <div className="divide-y divide-slate-100 bg-white">
         {trips.map((trip) => {
@@ -557,11 +560,11 @@ function TripChildren({
                 {cargo ? <p className="mt-px text-[11px] text-slate-400">{cargo}</p> : null}
               </div>
               <p className="truncate text-[12px] text-slate-700">
-                <span className="ml-1 text-[10px] text-slate-400 lg:hidden">السائق</span>
+                <span className="ms-1 text-[10px] text-slate-400 lg:hidden">{t('السائق')}</span>
                 {driver}
               </p>
               <p className="truncate text-[12px] text-slate-600">
-                <span className="ml-1 text-[10px] text-slate-400 lg:hidden">المركبة</span>
+                <span className="ms-1 text-[10px] text-slate-400 lg:hidden">{t('المركبة')}</span>
                 <LtrValue>{vehicle}</LtrValue>
               </p>
               <div className="flex items-center gap-1.5 text-[12px] text-slate-700">
@@ -574,7 +577,8 @@ function TripChildren({
                   className="text-[12px] font-medium text-slate-500 hover:text-slate-800 hover:underline"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  عرض
+                  
+                  {t('عرض')}
                 </Link>
               </div>
             </div>

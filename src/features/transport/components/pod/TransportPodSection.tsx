@@ -41,6 +41,7 @@ import { TransportPodForm, type TransportPodFormHandle } from './TransportPodFor
 import { PodPrintableSection } from './PodPrintableSection'
 import { PodSignedSection } from './PodSignedSection'
 import { PodReceiverSidebar } from './PodReceiverSidebar'
+import { t } from '@/i18n/t'
 
 interface TransportPodSectionProps {
   trip: TransportTrip
@@ -148,13 +149,14 @@ function PodIdentityHeader({
       <div className="min-w-0 space-y-0.5">
         {containerLabel ? (
           <h2 className="break-all text-[15px] font-semibold text-slate-900">
-            الحاوية{' '}
+            
+            {t('الحاوية')}{' '}
             <span className="font-mono tracking-wide" dir="ltr">
               {containerLabel}
             </span>
           </h2>
         ) : (
-          <h2 className="text-[15px] font-semibold text-slate-900">إثبات التسليم</h2>
+          <h2 className="text-[15px] font-semibold text-slate-900">{t('إثبات التسليم')}</h2>
         )}
         {(txn || bl || client) && (
           <p className="break-all text-[13px] text-slate-500 sm:truncate">
@@ -209,7 +211,7 @@ function LegacyExtras({
         className="flex h-12 w-full items-center justify-between px-4 text-sm text-slate-500 hover:text-slate-700"
         onClick={() => setOpen((value) => !value)}
       >
-        <span>خيارات إضافية</span>
+        <span>{t('خيارات إضافية')}</span>
         <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
@@ -252,11 +254,12 @@ function FinalizedBody({
       <div className="border-t border-slate-100 px-4 py-3">
         <div className="flex items-center gap-2 text-emerald-800">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <p className="text-sm font-semibold">تم إثبات التسليم</p>
+          <p className="text-sm font-semibold">{t('تم إثبات التسليم')}</p>
         </div>
         {summaryLine ? <p className="mt-1.5 text-sm text-slate-700">{summaryLine}</p> : null}
         <p className="mt-1 text-xs text-slate-500">
-          النسخة الموقعة: {hasSignedPod(pod) ? 'مرفوعة' : 'غير مرفوعة'}
+          
+          {t('النسخة الموقعة:')} {hasSignedPod(pod) ? t('مرفوعة') : t('غير مرفوعة')}
         </p>
       </div>
       <div className="border-t border-slate-100">
@@ -297,8 +300,8 @@ export function TransportPodSection({
   if (trip.status === 'cancelled') {
     return (
       <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
-        <p className="text-sm font-semibold text-slate-800">إثبات التسليم</p>
-        <p className="mt-1 text-sm text-slate-500">لا يمكن إثبات التسليم لرحلة ملغاة.</p>
+        <p className="text-sm font-semibold text-slate-800">{t('إثبات التسليم')}</p>
+        <p className="mt-1 text-sm text-slate-500">{t('لا يمكن إثبات التسليم لرحلة ملغاة.')}</p>
       </div>
     )
   }
@@ -333,7 +336,7 @@ function SeaContainerPodList({ trip, enabled }: { trip: TransportTrip; enabled: 
   if (error) {
     return (
       <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
-        <p className="text-sm text-red-600">تعذر تحميل إثباتات التسليم</p>
+        <p className="text-sm text-red-600">{t('تعذر تحميل إثباتات التسليم')}</p>
         <p className="mt-1 text-xs text-slate-500">{getErrorMessage(error)}</p>
         <Button
           type="button"
@@ -345,7 +348,8 @@ function SeaContainerPodList({ trip, enabled }: { trip: TransportTrip; enabled: 
             if (canViewContainers) void containersQuery.refetch()
           }}
         >
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </Button>
       </div>
     )
@@ -354,7 +358,8 @@ function SeaContainerPodList({ trip, enabled }: { trip: TransportTrip; enabled: 
   if (containers.length === 0) {
     return (
       <div className="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">
-        لا توجد حاويات مرفقة بهذه الرحلة بعد.
+        
+        {t('لا توجد حاويات مرفقة بهذه الرحلة بعد.')}
       </div>
     )
   }
@@ -375,7 +380,8 @@ function SeaContainerPodList({ trip, enabled }: { trip: TransportTrip; enabled: 
       ))}
       {historical.map((pod) => (
         <p key={pod.id} className="px-1 text-xs text-slate-400">
-          سجل تاريخي بدون حاوية —{' '}
+          
+          {t('سجل تاريخي بدون حاوية —')}{' '}
           <span className="font-mono" dir="ltr">
             {pod.pod_number}
           </span>
@@ -400,10 +406,11 @@ function TripLevelPodWorkspace({ trip, enabled }: { trip: TransportTrip; enabled
   if (error && !pod) {
     return (
       <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
-        <p className="text-sm text-red-600">تعذر تحميل إثبات التسليم</p>
+        <p className="text-sm text-red-600">{t('تعذر تحميل إثبات التسليم')}</p>
         <p className="mt-1 text-xs text-slate-500">{getErrorMessage(error)}</p>
         <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </Button>
       </div>
     )
@@ -457,7 +464,8 @@ export function TransportPodWorkspace({
         <div className="border-t border-slate-100 lg:grid lg:grid-cols-[minmax(0,1fr)_13.5rem]">
           <div className="px-4 py-3">
             <p className="text-sm text-slate-500">
-              قالب إثبات التسليم غير متوفر بعد. يمكن تجهيزه عند الحاجة.
+              
+              {t('قالب إثبات التسليم غير متوفر بعد. يمكن تجهيزه عند الحاجة.')}
             </p>
             <Can permission={TRANSPORT_POD_PERMISSIONS.store}>
               <Button
@@ -475,13 +483,14 @@ export function TransportPodWorkspace({
                       data: buildDraftCreatePayload(trip),
                     },
                     {
-                      onError: (err) => applyMutationError(err, 'فشل إنشاء إثبات التسليم'),
+                      onError: (err) => applyMutationError(err, t('فشل إنشاء إثبات التسليم')),
                     }
                   )
                 }}
               >
-                {isCreating ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : null}
-                تجهيز إثبات التسليم
+                {isCreating ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+                
+                {t('تجهيز إثبات التسليم')}
               </Button>
             </Can>
             {formError && <p className="mt-2 text-sm text-red-600">{formError}</p>}
@@ -529,7 +538,7 @@ export function TransportPodWorkspace({
         data: payload,
       },
       {
-        onError: (err) => applyMutationError(err, 'فشل إثبات التسليم'),
+        onError: (err) => applyMutationError(err, t('فشل إثبات التسليم')),
       }
     )
   }
@@ -558,12 +567,12 @@ export function TransportPodWorkspace({
                 />
 
                 <div className="border-t border-slate-100 px-4 py-3">
-                  <h3 className="text-sm font-semibold text-slate-900">إثبات التسليم</h3>
+                  <h3 className="text-sm font-semibold text-slate-900">{t('إثبات التسليم')}</h3>
                   <div className="mt-2.5 space-y-3">
                     <Can
                       permission={TRANSPORT_POD_PERMISSIONS.update}
                       fallback={
-                        <p className="text-sm text-slate-500">ليست لديك صلاحية إثبات التسليم.</p>
+                        <p className="text-sm text-slate-500">{t('ليست لديك صلاحية إثبات التسليم.')}</p>
                       }
                     >
                       {deliveryFields}
@@ -572,9 +581,10 @@ export function TransportPodWorkspace({
                       <div className="flex justify-end">
                         <Button type="button" className="w-full sm:w-auto" disabled={isFinalizing} onClick={handleFinalize}>
                           {isFinalizing ? (
-                            <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+                            <Loader2 className="ms-2 h-4 w-4 animate-spin" />
                           ) : null}
-                          إثبات التسليم
+                          
+                          {t('إثبات التسليم')}
                         </Button>
                       </div>
                     </Can>
@@ -612,16 +622,17 @@ export function TransportPodWorkspace({
             />
 
             <div className="border-t border-slate-100 px-4 py-3">
-              <h3 className="text-sm font-semibold text-slate-900">إثبات التسليم</h3>
+              <h3 className="text-sm font-semibold text-slate-900">{t('إثبات التسليم')}</h3>
               {!tripReadyForFinalize ? (
                 <div className="mt-1.5 space-y-1">
                   <p className="text-sm text-slate-600">
-                    سيصبح إثبات التسليم متاحًا بعد تسجيل &quot;تم التسليم&quot;.
+                    
+                    {t('سيصبح إثبات التسليم متاحًا بعد تسجيل &quot;تم التسليم&quot;.')}
                   </p>
-                  <p className="text-xs text-slate-400">الحالة الحالية: {statusLabel}</p>
+                  <p className="text-xs text-slate-400">{t('الحالة الحالية:')} {statusLabel}</p>
                 </div>
               ) : (
-                <p className="mt-1.5 text-sm text-slate-500">هذا السجل غير قابل للتعديل حالياً.</p>
+                <p className="mt-1.5 text-sm text-slate-500">{t('هذا السجل غير قابل للتعديل حالياً.')}</p>
               )}
             </div>
 

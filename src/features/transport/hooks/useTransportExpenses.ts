@@ -19,6 +19,7 @@ import type {
   TransportExpenseListParams,
   UpdateTransportExpensePayload,
 } from '../types/transportExpense.type'
+import { t } from '@/i18n/t'
 
 function shouldSkipMutationToast(error: unknown): boolean {
   return (
@@ -95,11 +96,11 @@ export function useCreateTransportExpense() {
         expense.id,
         variables.orderId
       )
-      toast.success('تم إنشاء المصروف قيد المراجعة')
+      toast.success(t('تم إنشاء المصروف قيد المراجعة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إنشاء المصروف'))
+      toast.error(getErrorMessage(error, t('فشل إنشاء المصروف')))
     },
   })
 }
@@ -124,11 +125,11 @@ export function useUpdateTransportExpense() {
         expense.id,
         variables.orderId
       )
-      toast.success('تم تحديث المصروف')
+      toast.success(t('تم تحديث المصروف'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل تحديث المصروف'))
+      toast.error(getErrorMessage(error, t('فشل تحديث المصروف')))
     },
   })
 }
@@ -151,11 +152,11 @@ export function useApproveTransportExpense() {
         expense.id,
         variables.orderId
       )
-      toast.success('تم اعتماد المصروف')
+      toast.success(t('تم اعتماد المصروف'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل اعتماد المصروف'))
+      toast.error(getErrorMessage(error, t('فشل اعتماد المصروف')))
     },
   })
 }
@@ -180,11 +181,11 @@ export function useCancelTransportExpense() {
         expense.id,
         variables.orderId
       )
-      toast.success('تم إلغاء المصروف')
+      toast.success(t('تم إلغاء المصروف'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل إلغاء المصروف'))
+      toast.error(getErrorMessage(error, t('فشل إلغاء المصروف')))
     },
   })
 }
@@ -207,11 +208,11 @@ export function useDeleteTransportExpense() {
         variables.expenseId,
         variables.orderId
       )
-      toast.success('تم حذف المصروف')
+      toast.success(t('تم حذف المصروف'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف المصروف'))
+      toast.error(getErrorMessage(error, t('فشل حذف المصروف')))
     },
   })
 }
@@ -236,11 +237,11 @@ export function useUploadTransportExpenseReceipt() {
         expense.id,
         variables.orderId
       )
-      toast.success('تم رفع إيصال المصروف')
+      toast.success(t('تم رفع إيصال المصروف'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل رفع الإيصال'))
+      toast.error(getErrorMessage(error, t('فشل رفع الإيصال')))
     },
   })
 }
@@ -263,11 +264,11 @@ export function useRemoveTransportExpenseReceipt() {
         expense.id,
         variables.orderId
       )
-      toast.success('تم حذف إيصال المصروف')
+      toast.success(t('تم حذف إيصال المصروف'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'فشل حذف الإيصال'))
+      toast.error(getErrorMessage(error, t('فشل حذف الإيصال')))
     },
   })
 }
@@ -285,7 +286,7 @@ export function useDownloadTransportExpenseReceipt() {
       triggerBlobDownload(result.blob, result.filename)
     },
     onError: async (error: unknown) => {
-      const message = await extractBlobErrorMessage(error, 'فشل تحميل الإيصال')
+      const message = await extractBlobErrorMessage(error, t('فشل تحميل الإيصال'))
       toast.error(message)
     },
   })
@@ -307,7 +308,7 @@ export function useViewTransportExpenseReceipt() {
       }
     },
     onError: async (error: unknown) => {
-      const message = await extractBlobErrorMessage(error, 'فشل عرض الإيصال')
+      const message = await extractBlobErrorMessage(error, t('فشل عرض الإيصال'))
       toast.error(message)
     },
   })

@@ -14,6 +14,7 @@ import {
 import { Can } from '@/components/shared/Can'
 import { canCorrectReception, canEditOperationShipment } from '../utils/shipmentWorkflow'
 import { useAuthStore } from '@/store/authStore'
+import { t } from '@/i18n/t'
 
 interface UseShipmentColumnsOptions {
   page: number
@@ -45,7 +46,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       },
       {
         accessorKey: 'transaction_number',
-        header: 'رقم المعاملة',
+        header: t('رقم المعاملة'),
         cell: ({ row }) => (
           <Link
             to={`/shipments/${row.original.id}`}
@@ -57,7 +58,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       },
       {
         accessorKey: 'operation_type',
-        header: 'نوع المعاملة',
+        header: t('نوع المعاملة'),
         meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => {
           const cfg = OPERATION_TYPE_COLORS[row.original.operation_type]
@@ -67,24 +68,24 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       },
       {
         id: 'arrival_port',
-        header: 'ميناء الوصول',
+        header: t('ميناء الوصول'),
         meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => row.original.port_of_entry?.name_ar ?? '—',
       },
       {
         accessorKey: 'client',
-        header: 'العميل',
+        header: t('العميل'),
         cell: ({ row }) => row.original.client?.name_ar ?? '—',
       },
       {
         id: 'sub_client',
-        header: 'العميل الفرعي',
+        header: t('العميل الفرعي'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => row.original.sub_client?.name_ar ?? '—',
       },
       {
         accessorKey: 'shipment_mode',
-        header: 'وسيلة الشحن',
+        header: t('وسيلة الشحن'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => {
           const cfg = SHIPMENT_MODE_COLORS[row.original.shipment_mode]
@@ -94,14 +95,14 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       },
       {
         accessorKey: 'bl_number',
-        header: 'رقم البوليصة',
+        header: t('رقم البوليصة'),
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">{row.original.bl_number ?? '—'}</span>
         ),
       },
       {
         accessorKey: 'bayan_number',
-        header: 'رقم البيان',
+        header: t('رقم البيان'),
         meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => (
           <span className="mono text-xs text-slate-700">{row.original.bayan_number ?? '—'}</span>
@@ -109,7 +110,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       },
       {
         accessorKey: 'containers_count',
-        header: 'عدد الحاويات',
+        header: t('عدد الحاويات'),
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
           <span className="text-sm font-medium text-slate-700">
@@ -119,12 +120,12 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       },
       {
         accessorKey: 'gross_weight',
-        header: 'الوزن الإجمالي',
+        header: t('الوزن الإجمالي'),
         meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) =>
           row.original.gross_weight != null ? (
             <span className="text-sm text-slate-700">
-              {formatQty(row.original.gross_weight)} كجم
+              {formatQty(row.original.gross_weight)}  {t('كجم')}
             </span>
           ) : (
             '—'
@@ -132,7 +133,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
       },
       {
         accessorKey: 'current_stage',
-        header: 'المرحلة',
+        header: t('المرحلة'),
         cell: ({ row }) => {
           const stage = row.original.current_stage as ShipmentStage
           const colors = STAGE_COLORS[stage]
@@ -140,14 +141,14 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${colors?.bg ?? 'bg-slate-100'} ${colors?.text ?? 'text-slate-700'}`}
             >
-              {STAGE_LABELS[stage] ?? stage}
+              {t(STAGE_LABELS[stage]) ?? stage}
             </span>
           )
         },
       },
       {
         id: 'actions',
-        header: 'الإجراءات',
+        header: t('الإجراءات'),
         cell: ({ row }) => (
           <div className="flex items-center justify-start gap-0.5">
             {onView && (
@@ -155,7 +156,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
                 type="button"
                 className="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-navy-700"
                 onClick={() => onView(row.original.id)}
-                title="عرض"
+                title={t('عرض')}
               >
                 <Eye className="h-3.5 w-3.5" />
               </button>
@@ -166,8 +167,8 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
                   type="button"
                   className="rounded-md p-1.5 text-blue-600 transition-colors hover:bg-blue-50"
                   onClick={() => onEdit(row.original.id)}
-                  title="تعديل"
-                  aria-label="تعديل"
+                  title={t('تعديل')}
+                  aria-label={t('تعديل')}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -179,8 +180,8 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
                   type="button"
                   className="rounded-md p-1.5 text-blue-600 transition-colors hover:bg-blue-50"
                   onClick={() => onEdit(row.original.id)}
-                  title="تصحيح بيانات الاستقبال"
-                  aria-label="تصحيح بيانات الاستقبال"
+                  title={t('تصحيح بيانات الاستقبال')}
+                  aria-label={t('تصحيح بيانات الاستقبال')}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -192,7 +193,7 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
                   type="button"
                   className="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
                   onClick={() => onDelete(row.original.id)}
-                  title="حذف"
+                  title={t('حذف')}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

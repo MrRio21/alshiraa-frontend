@@ -9,6 +9,7 @@ import {
   type AuditListDiff,
 } from '../../utils/auditDiff'
 import { REDACTED_VALUE_LABEL } from '../../utils/auditLabels'
+import { t } from '@/i18n/t'
 
 function Identifier({ value }: { value: unknown }) {
   const text = formatAuditScalar(value)
@@ -39,7 +40,8 @@ function ListSection({ title, items, tone }: { title: string; items: unknown[]; 
           className="mt-1 text-xs text-navy-700 hover:underline"
           onClick={() => setExpanded(true)}
         >
-          عرض {items.length} عنصرًا لم تتغير
+          
+          {t('عرض')} {items.length}  {t('عنصرًا لم تتغير')}
         </button>
       ) : (
         <ul className="mt-1 space-y-0.5">
@@ -56,7 +58,8 @@ function ListSection({ title, items, tone }: { title: string; items: unknown[]; 
           className="mt-1 text-xs text-slate-500 hover:underline"
           onClick={() => setExpanded(false)}
         >
-          إخفاء
+          
+          {t('إخفاء')}
         </button>
       )}
     </div>
@@ -66,9 +69,9 @@ function ListSection({ title, items, tone }: { title: string; items: unknown[]; 
 function ListDiff({ list }: { list: AuditListDiff }) {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <ListSection title="تمت الإضافة" items={list.added} tone="add" />
-      <ListSection title="تمت الإزالة" items={list.removed} tone="remove" />
-      <ListSection title="لم تتغير" items={list.retained} tone="keep" />
+      <ListSection title={t('تمت الإضافة')} items={list.added} tone="add" />
+      <ListSection title={t('تمت الإزالة')} items={list.removed} tone="remove" />
+      <ListSection title={t('لم تتغير')} items={list.retained} tone="keep" />
     </div>
   )
 }
@@ -77,7 +80,7 @@ function DiffEntry({ entry }: { entry: AuditDiffEntry }) {
   if (entry.kind === 'redacted') {
     return (
       <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-        <p className="text-xs font-medium text-slate-500">{entry.label}</p>
+        <p className="text-xs font-medium text-slate-500">{t(entry.label)}</p>
         <p className="mt-1 text-sm text-slate-600">{REDACTED_VALUE_LABEL}</p>
       </div>
     )
@@ -86,7 +89,7 @@ function DiffEntry({ entry }: { entry: AuditDiffEntry }) {
   if (entry.kind === 'list' && entry.list) {
     return (
       <div className="rounded-xl border border-slate-200 px-3 py-2.5">
-        <p className="mb-2 text-xs font-medium text-slate-500">{entry.label}</p>
+        <p className="mb-2 text-xs font-medium text-slate-500">{t(entry.label)}</p>
         <ListDiff list={entry.list} />
       </div>
     )
@@ -95,7 +98,7 @@ function DiffEntry({ entry }: { entry: AuditDiffEntry }) {
   if (entry.kind === 'object' && entry.children?.length) {
     return (
       <div className="space-y-2 rounded-xl border border-slate-200 px-3 py-2.5">
-        <p className="text-xs font-medium text-slate-500">{entry.label}</p>
+        <p className="text-xs font-medium text-slate-500">{t(entry.label)}</p>
         <div className="space-y-2">
           {entry.children.map((child) => (
             <DiffEntry key={child.key} entry={child} />
@@ -107,7 +110,7 @@ function DiffEntry({ entry }: { entry: AuditDiffEntry }) {
 
   return (
     <div className="rounded-xl border border-slate-200 px-3 py-2.5">
-      <p className="text-xs font-medium text-slate-500">{entry.label}</p>
+      <p className="text-xs font-medium text-slate-500">{t(entry.label)}</p>
       <p className="mt-1 text-sm text-slate-800">
         <Identifier value={entry.oldValue} />
         <span className="mx-2 text-slate-400">→</span>
@@ -125,7 +128,7 @@ export function AuditDiff({ item }: AuditDiffProps) {
   const { entries } = buildAuditDiff(item)
 
   if (entries.length === 0) {
-    return <p className="text-sm text-slate-500">لا توجد قيم قديمة أو جديدة لهذا الإجراء</p>
+    return <p className="text-sm text-slate-500">{t('لا توجد قيم قديمة أو جديدة لهذا الإجراء')}</p>
   }
 
   return (
@@ -156,5 +159,5 @@ export function AuditChangePreview({ item }: AuditDiffProps) {
       </span>
     )
   }
-  return <span>{first.label}</span>
+  return <span>{t(first.label)}</span>
 }

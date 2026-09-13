@@ -5,6 +5,7 @@ import {
   isSensitiveAuditField,
   REDACTED_VALUE_LABEL,
 } from './auditLabels'
+import { t } from '@/i18n/t'
 
 export const EMPTY_VALUE_LABEL = 'فارغ'
 export const RETAINED_COLLAPSE_THRESHOLD = 8
@@ -81,9 +82,9 @@ function normalizeComparable(value: unknown): string {
 export function formatAuditScalar(value: unknown, key?: string): string {
   if (key && isSensitiveAuditField(key)) return REDACTED_VALUE_LABEL
   if (value === undefined || value === null || value === '') return EMPTY_VALUE_LABEL
-  if (typeof value === 'boolean') return value ? 'نعم' : 'لا'
+  if (typeof value === 'boolean') return value ? t('نعم') : t('لا')
   if (key === 'status' && (value === 1 || value === 0 || value === '1' || value === '0')) {
-    return Number(value) === 1 ? 'نشط' : 'غير نشط'
+    return Number(value) === 1 ? t('نشط') : t('غير نشط')
   }
   if (typeof value === 'number') return String(value)
   if (typeof value === 'string') return value
@@ -172,7 +173,7 @@ export function buildAuditDiff(item: Pick<AuditLog, 'action' | 'old_values' | 'n
   const metadata = item.metadata ?? {}
 
   if (isPasswordAuditAction(item.action) && isEmptyAuditMap(oldValues) && isEmptyAuditMap(newValues)) {
-    return { entries: [{ key: 'secret', label: 'القيمة', kind: 'redacted' }], redacted: true }
+    return { entries: [{ key: 'secret', label: t('القيمة'), kind: 'redacted' }], redacted: true }
   }
 
   const entries: AuditDiffEntry[] = []
@@ -216,7 +217,7 @@ export function summarizeAuditChange(item: Pick<AuditLog, 'action' | 'old_values
     const parts: string[] = []
     if (first.list.added.length > 0) parts.push(`إضافة ${first.list.added.length}`)
     if (first.list.removed.length > 0) parts.push(`إزالة ${first.list.removed.length}`)
-    if (parts.length === 0) return 'بدون تغيير في القائمة'
+    if (parts.length === 0) return t('بدون تغيير في القائمة')
     return parts.join(' · ')
   }
 

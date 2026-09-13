@@ -58,7 +58,7 @@
     --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.06);
   }
 
-  * { font-family: 'Cairo', sans-serif; }
+  * { font-family: 'Cairo', 'Segoe UI', sans-serif; }
 
   html,
   body,
@@ -71,7 +71,6 @@
     background-color: var(--bg-page);
     color: var(--slate-800);
     font-feature-settings: "rlig" 1, "calt" 1;
-    direction: rtl;
   }
 
   ::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -144,7 +143,7 @@
   }
   .table-sticky-actions th:last-child,
   .table-sticky-actions td:last-child {
-    @apply sticky left-0 z-[1];
+    @apply sticky end-0 z-[1];
   }
   .table-sticky-actions th:last-child {
     @apply bg-slate-50;
@@ -163,7 +162,7 @@
     @apply bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600;
   }
   .table-header-cell {
-    @apply px-4 py-3 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap;
+    @apply px-4 py-3 text-start text-xs font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap;
   }
   .table-row {
     @apply border-b border-slate-100 transition-colors hover:bg-slate-50;

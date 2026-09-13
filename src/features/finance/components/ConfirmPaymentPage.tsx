@@ -16,6 +16,7 @@ import {
 } from '../utils/paymentRequestDisplay'
 import { formatQty } from '@/features/shipments/utils/shipmentLabels'
 import type { FinanceAccount } from '../types/financeAccount.type'
+import { t } from '@/i18n/t'
 
 function parseIds(raw: string | null): number[] {
   if (!raw?.trim()) return []
@@ -113,9 +114,10 @@ export function ConfirmPaymentPage() {
   if (ids.length === 0) {
     return (
       <div className="animate-slide-up space-y-4 py-16 text-center">
-        <p className="text-slate-600">لم يتم تحديد طلبات سداد.</p>
+        <p className="text-slate-600">{t('لم يتم تحديد طلبات سداد.')}</p>
         <Link to="/finance/payment-requests" className="btn-secondary inline-flex">
-          العودة للقائمة
+          
+          {t('العودة للقائمة')}
         </Link>
       </div>
     )
@@ -127,15 +129,17 @@ export function ConfirmPaymentPage() {
       <div className="animate-slide-up flex flex-col items-center justify-center gap-4 py-16">
         <p className={`font-medium ${isForbidden ? 'text-amber-800' : 'text-red-600'}`}>
           {isForbidden
-            ? 'ليس لديك صلاحية لتأكيد السداد'
-            : getErrorMessage(error, 'تعذر تحميل طلبات السداد للتأكيد')}
+            ? t('ليس لديك صلاحية لتأكيد السداد')
+            : getErrorMessage(error, t('تعذر تحميل طلبات السداد للتأكيد'))}
         </p>
         <div className="flex gap-2">
           <button type="button" className="btn-primary" onClick={() => refetch()}>
-            إعادة المحاولة
+            
+            {t('إعادة المحاولة')}
           </button>
           <Link to="/finance/payment-requests" className="btn-secondary">
-            العودة
+            
+            {t('العودة')}
           </Link>
         </div>
       </div>
@@ -151,11 +155,12 @@ export function ConfirmPaymentPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-800">
-              تأكيد سداد {ids.length} طلب{ids.length > 1 ? 'ات' : ''}؟
+              
+              {t('تأكيد سداد')} {ids.length}  {t('طلب')}{ids.length > 1 ? t('ات') : ''}{t('؟')}
             </h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              حدّد مبلغ كل رسم، ثم اختر حساب الصندوق أو البنك (رئيسي ثم فرعي). الدفعات المقدمة
-              تُطبَّق عند إصدار فاتورة العميل فقط. الملاحظات والإيصال اختياريان.
+              
+              {t('حدّد مبلغ كل رسم، ثم اختر حساب الصندوق أو البنك (رئيسي ثم فرعي). الدفعات المقدمة تُطبَّق عند إصدار فاتورة العميل فقط. الملاحظات والإيصال اختياريان.')}
             </p>
           </div>
         </div>
@@ -164,13 +169,15 @@ export function ConfirmPaymentPage() {
           className="btn-secondary btn-sm inline-flex items-center gap-1"
         >
           <ArrowRight className="h-4 w-4" />
-          رجوع
+          
+          {t('رجوع')}
         </Link>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-700">
-          الرسوم والمبالغ
+          
+          {t('الرسوم والمبالغ')}
         </div>
         {isLoading ? (
           <div className="flex justify-center py-12">
@@ -190,11 +197,12 @@ export function ConfirmPaymentPage() {
                   <p className="text-xs text-slate-500" dir="ltr">
                     {transactionNumberDisplay(request) ?? '—'}
                     {' · '}
-                    مبلغ الرسم: {amountDisplay(request) ?? '—'}
+                    
+                    {t('مبلغ الرسم:')} {amountDisplay(request) ?? '—'}
                   </p>
                 </div>
                 <div className="w-full sm:w-44">
-                  <Label htmlFor={`amount-${request.id}`}>مبلغ السداد</Label>
+                  <Label htmlFor={`amount-${request.id}`}>{t('مبلغ السداد')}</Label>
                   <input
                     id={`amount-${request.id}`}
                     type="number"
@@ -211,8 +219,8 @@ export function ConfirmPaymentPage() {
               </div>
             ))}
             <div className="flex justify-between bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800">
-              <span>الإجمالي</span>
-              <span dir="ltr">{formatQty(total)} ر.س</span>
+              <span>{t('الإجمالي')}</span>
+              <span dir="ltr">{formatQty(total)}  {t('ر.س')}</span>
             </div>
           </div>
         )}
@@ -221,7 +229,7 @@ export function ConfirmPaymentPage() {
       <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="pay-header">الحساب الرئيسي</Label>
+            <Label htmlFor="pay-header">{t('الحساب الرئيسي')}</Label>
             <select
               id="pay-header"
               className="input mt-1 w-full"
@@ -234,7 +242,7 @@ export function ConfirmPaymentPage() {
               }}
             >
               <option value="">
-                {accountsLoading ? 'جاري التحميل...' : 'اختر الصندوق أو البنك'}
+                {accountsLoading ? t('جاري التحميل...') : t('اختر الصندوق أو البنك')}
               </option>
               {headers.map((header) => (
                 <option key={header.id} value={header.id}>
@@ -244,7 +252,7 @@ export function ConfirmPaymentPage() {
             </select>
           </div>
           <div>
-            <Label htmlFor="pay-child">الحساب الفرعي (ترحيل)</Label>
+            <Label htmlFor="pay-child">{t('الحساب الفرعي (ترحيل)')}</Label>
             <select
               id="pay-child"
               className="input mt-1 w-full"
@@ -257,10 +265,10 @@ export function ConfirmPaymentPage() {
             >
               <option value="">
                 {!selectedHeader
-                  ? 'اختر الحساب الرئيسي أولاً'
+                  ? t('اختر الحساب الرئيسي أولاً')
                   : children.length === 0
-                    ? 'لا توجد حسابات فرعية'
-                    : 'اختر حساب الترحيل'}
+                    ? t('لا توجد حسابات فرعية')
+                    : t('اختر حساب الترحيل')}
               </option>
               {children.map((child) => (
                 <option key={child.id} value={child.id}>
@@ -272,28 +280,29 @@ export function ConfirmPaymentPage() {
         </div>
 
         <div>
-          <Label htmlFor="confirm-notes">ملاحظات</Label>
+          <Label htmlFor="confirm-notes">{t('ملاحظات')}</Label>
           <textarea
             id="confirm-notes"
             className="input mt-1 min-h-[80px] w-full"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="اختياري"
+            placeholder={t('اختياري')}
           />
         </div>
 
         <div>
-          <Label htmlFor="confirm-receipt">إيصال السداد</Label>
+          <Label htmlFor="confirm-receipt">{t('إيصال السداد')}</Label>
           <input
             id="confirm-receipt"
             ref={fileRef}
             type="file"
             accept=".pdf,image/*"
-            className="mt-1 block w-full text-sm text-slate-600 file:ml-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+            className="mt-1 block w-full text-sm text-slate-600 file:ms-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
             onChange={(e) => setReceipt(e.target.files?.[0] ?? null)}
           />
           <p className="mt-1 text-xs text-slate-500">
-            اختياري — إن وُجد يُرفق بأول رسم فقط.
+            
+            {t('اختياري — إن وُجد يُرفق بأول رسم فقط.')}
           </p>
           {receipt ? <p className="mt-1 text-xs text-slate-700">{receipt.name}</p> : null}
         </div>
@@ -305,7 +314,8 @@ export function ConfirmPaymentPage() {
             disabled={isPending}
             onClick={() => navigate('/finance/payment-requests')}
           >
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button
             type="button"
@@ -314,7 +324,8 @@ export function ConfirmPaymentPage() {
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            تأكيد سداد {requests.length || ids.length}
+            
+            {t('تأكيد سداد')} {requests.length || ids.length}
           </Button>
         </div>
       </div>

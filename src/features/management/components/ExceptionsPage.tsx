@@ -15,6 +15,8 @@ import { getSeverityLabel } from '../utils/managementLabels'
 import { ExceptionFilters } from './exceptions/ExceptionFilters'
 import { ExceptionTable } from './exceptions/ExceptionTable'
 import { ManagementErrorState } from './shared/ManagementState'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 const PER_PAGE = 25
 
@@ -37,20 +39,21 @@ export function ExceptionsPage() {
   const pagination = query.data?.pagination
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-slate-800">التنبيهات التشغيلية</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('التنبيهات التشغيلية')}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          الحالات التي تحتاج متابعة إدارية دون تقييم أداء الموظفين
+          
+          {t('الحالات التي تحتاج متابعة إدارية دون تقييم أداء الموظفين')}
         </p>
       </header>
 
       <section className="flex flex-wrap items-end gap-4">
         <div className="me-4">
           <p className="text-3xl font-bold tabular-nums text-navy-900">
-            {(pagination?.total ?? 0).toLocaleString('ar-SA')}
+            {(pagination?.total ?? 0).toLocaleString(getDateLocale())}
           </p>
-          <p className="text-xs text-slate-500">حالات مفتوحة</p>
+          <p className="text-xs text-slate-500">{t('حالات مفتوحة')}</p>
         </div>
         {MANAGEMENT_EXCEPTION_SEVERITIES.map((severity) => (
           <button
@@ -78,7 +81,7 @@ export function ExceptionsPage() {
 
       {query.isError ? (
         <ManagementErrorState
-          message={getErrorMessage(query.error, 'تعذر تحميل التنبيهات التشغيلية')}
+          message={getErrorMessage(query.error, t('تعذر تحميل التنبيهات التشغيلية'))}
           onRetry={() => void query.refetch()}
         />
       ) : (

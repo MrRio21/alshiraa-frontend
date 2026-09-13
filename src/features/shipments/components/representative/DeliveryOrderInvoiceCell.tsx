@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Loader2, Paperclip } from 'lucide-react'
 import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
 import type { Shipment } from '../../types/shipment.type'
+import { t } from '@/i18n/t'
 
 interface DeliveryOrderInvoiceCellProps {
   shipment: Shipment
@@ -19,7 +20,7 @@ export function DeliveryOrderInvoiceCell({ shipment, canAttach }: DeliveryOrderI
           invoice.paid ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
         }`}
       >
-        {invoice.paid ? 'مسدد' : 'غير مسدد'}
+        {invoice.paid ? t('مسدد') : t('غير مسدد')}
       </span>
       {canAttach && (
         <>
@@ -44,7 +45,7 @@ export function DeliveryOrderInvoiceCell({ shipment, canAttach }: DeliveryOrderI
             ) : (
               <Paperclip className="h-3 w-3" />
             )}
-            {invoice.hasInvoice ? 'استبدال الفاتورة' : 'إرفاق فاتورة'}
+            {invoice.hasInvoice ? t('استبدال الفاتورة') : t('إرفاق فاتورة')}
           </button>
         </>
       )}

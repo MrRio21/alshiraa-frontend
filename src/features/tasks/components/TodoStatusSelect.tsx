@@ -4,6 +4,8 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TODO_STATUS_LABELS } from '../constants/todo.constants'
 import type { Todo, TodoStatus } from '../types/todo.type'
+import { t } from '@/i18n/t'
+
 
 interface Props {
   todo: Todo
@@ -89,7 +91,6 @@ export function TodoStatusSelect({ todo, disabled, onChange }: Props) {
           <div
             ref={menuRef}
             role="listbox"
-            dir="rtl"
             data-todo-status-menu="true"
             className="rounded-lg border border-slate-200 bg-white py-0.5 shadow-md"
             style={{
@@ -118,7 +119,7 @@ export function TodoStatusSelect({ todo, disabled, onChange }: Props) {
                   onChange(value)
                 }}
               >
-                {TODO_STATUS_LABELS[value]}
+                {t(TODO_STATUS_LABELS[value])}
               </button>
             ))}
           </div>,
@@ -134,12 +135,12 @@ export function TodoStatusSelect({ todo, disabled, onChange }: Props) {
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`حالة المهمة: ${TODO_STATUS_LABELS[current]}`}
+        aria-label={`حالة المهمة: ${t(TODO_STATUS_LABELS[current])}`}
         onClick={() => setOpen((value) => !value)}
         className="inline-flex h-8 w-[7.25rem] items-center justify-between gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-[#1B4F9C] focus:ring-2 focus:ring-[#1B4F9C]/20"
       >
         <span className={cn('font-semibold', STATUS_TEXT_CLASS[current])}>
-          {TODO_STATUS_LABELS[current]}
+          {t(TODO_STATUS_LABELS[current])}
         </span>
         <ChevronDown className="h-3 w-3 shrink-0 text-slate-400" />
       </button>

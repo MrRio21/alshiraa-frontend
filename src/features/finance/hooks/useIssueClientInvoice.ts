@@ -17,10 +17,11 @@ import type {
   IssueClientInvoicePayload,
   IssueCombinedClientInvoicePayload,
 } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 function toastIssueError(error: unknown, fallback: string) {
   if (axios.isAxiosError(error) && error.response?.status === 403) {
-    toast.error('ليس لديك صلاحية لإصدار الفاتورة')
+    toast.error(t('ليس لديك صلاحية لإصدار الفاتورة'))
     return
   }
   const fields = getValidationErrors(error)
@@ -49,10 +50,10 @@ export function useIssueClearanceInvoice() {
       toast.success(
         invoice.invoice_number
           ? `تم إصدار فاتورة التخليص ${invoice.invoice_number}`
-          : 'تم إصدار فاتورة التخليص'
+          : t('تم إصدار فاتورة التخليص')
       )
     },
-    onError: (error: unknown) => toastIssueError(error, 'تعذر إصدار فاتورة التخليص'),
+    onError: (error: unknown) => toastIssueError(error, t('تعذر إصدار فاتورة التخليص')),
   })
 }
 
@@ -77,10 +78,10 @@ export function useIssueCombinedInvoice() {
       toast.success(
         invoice.invoice_number
           ? `تم إصدار الفاتورة المجمّعة ${invoice.invoice_number}`
-          : 'تم إصدار الفاتورة المجمّعة'
+          : t('تم إصدار الفاتورة المجمّعة')
       )
     },
-    onError: (error: unknown) => toastIssueError(error, 'تعذر إصدار الفاتورة المجمّعة'),
+    onError: (error: unknown) => toastIssueError(error, t('تعذر إصدار الفاتورة المجمّعة')),
   })
 }
 
@@ -105,10 +106,10 @@ export function useIssueYardInvoice() {
       toast.success(
         invoice.invoice_number
           ? `تم إصدار فاتورة الساحة ${invoice.invoice_number}`
-          : 'تم إصدار فاتورة الساحة'
+          : t('تم إصدار فاتورة الساحة')
       )
     },
-    onError: (error: unknown) => toastIssueError(error, 'تعذر إصدار فاتورة الساحة'),
+    onError: (error: unknown) => toastIssueError(error, t('تعذر إصدار فاتورة الساحة')),
   })
 }
 
@@ -130,12 +131,12 @@ export function useCollectClientInvoice() {
         toast.success(
           result.invoice.invoice_number
             ? `تم تحصيل الفاتورة ${result.invoice.invoice_number}`
-            : 'تم تحصيل الفاتورة'
+            : t('تم تحصيل الفاتورة')
         )
         return
       }
-      toast.success('تم تحصيل الفاتورة وطباعة الإيصال')
+      toast.success(t('تم تحصيل الفاتورة وطباعة الإيصال'))
     },
-    onError: (error: unknown) => toastIssueError(error, 'تعذر تحصيل الفاتورة'),
+    onError: (error: unknown) => toastIssueError(error, t('تعذر تحصيل الفاتورة')),
   })
 }

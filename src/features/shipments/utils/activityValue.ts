@@ -9,6 +9,7 @@ import {
 } from './followUpLabels'
 import { isEirImageAttachedMarker } from './representativeQueue'
 import type { ShipmentStage } from '../types/shipment.type'
+import { t } from '@/i18n/t'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
@@ -22,15 +23,15 @@ function isEmpty(value: unknown): boolean {
 
 function deliveryOrderStatusLabel(value: unknown): string | null {
   const normalized = String(value).trim().toLowerCase()
-  if (normalized === 'linked' || normalized === '1') return 'مربوط'
-  if (normalized === 'not_linked' || normalized === '0') return 'غير مربوط'
+  if (normalized === 'linked' || normalized === '1') return t('مربوط')
+  if (normalized === 'not_linked' || normalized === '0') return t('غير مربوط')
   return null
 }
 
 /** Prefer Arabic lookup names; never dump JSON to the employee. */
 export function formatActivityScalar(value: unknown, field?: string | null): string {
   if (isEmpty(value)) return '—'
-  if (typeof value === 'boolean') return value ? 'نعم' : 'لا'
+  if (typeof value === 'boolean') return value ? t('نعم') : t('لا')
   if (typeof value === 'number') {
     if (field === 'delivery_order_status' || field === 'status') {
       const doLabel = deliveryOrderStatusLabel(value)
@@ -47,7 +48,7 @@ export function formatActivityScalar(value: unknown, field?: string | null): str
       (field === 'container_return_email' || field === 'eir' || field === 'eir_email') &&
       isEirImageAttachedMarker(trimmed)
     ) {
-      return 'تم إرفاق الصورة'
+      return t('تم إرفاق الصورة')
     }
     if (field === 'delivery_order_status' || field === 'status') {
       const doLabel = deliveryOrderStatusLabel(trimmed)
@@ -61,7 +62,7 @@ export function formatActivityScalar(value: unknown, field?: string | null): str
       return doStatus
     }
     if (field === 'current_stage' && trimmed in STAGE_LABELS) {
-      return STAGE_LABELS[trimmed as ShipmentStage]
+      return t(STAGE_LABELS[trimmed as ShipmentStage])
     }
     if (field && field.includes('charge') && FOLLOW_UP_CODE_LIKE.test(trimmed)) {
       return chargeTypeLabel(trimmed)

@@ -2,11 +2,13 @@ import { StatusBadge } from './StatusBadge'
 import type { OperationType } from '@/features/shipments/types/shipment.type'
 import { OPERATION_TYPE_LABELS } from '@/features/shipments/utils/shipmentLabels'
 import { TransactionType } from '@/features/shipments/types/shipment.type'
+import { t } from '@/i18n/t'
+
 
 const STRING_VARIANTS: Record<OperationType, { label: string; variant: 'navy' | 'info' | 'warning' }> = {
-  import: { label: OPERATION_TYPE_LABELS.import, variant: 'navy' },
-  export: { label: OPERATION_TYPE_LABELS.export, variant: 'info' },
-  transit: { label: OPERATION_TYPE_LABELS.transit, variant: 'warning' },
+  import: { label: t(OPERATION_TYPE_LABELS.import), variant: 'navy' },
+  export: { label: t(OPERATION_TYPE_LABELS.export), variant: 'info' },
+  transit: { label: t(OPERATION_TYPE_LABELS.transit), variant: 'warning' },
 }
 
 const LEGACY_MAP: Record<number, OperationType> = {
@@ -31,5 +33,5 @@ export function TransactionBadge({ type }: TransactionBadgeProps) {
     ? STRING_VARIANTS[key]
     : { label: '—', variant: 'neutral' as const }
 
-  return <StatusBadge variant={config.variant} label={config.label} />
+  return <StatusBadge variant={config.variant} label={t(config.label)} />
 }

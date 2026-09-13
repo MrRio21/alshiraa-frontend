@@ -12,6 +12,7 @@ import type {
   TransportPodPdfFallbackContext,
 } from '../types/transportPod.type'
 import type { TransportPodFormValues } from '../schemas/transportPod.schema'
+import { t } from '@/i18n/t'
 
 /** Backend `editable` is the only lock. PDF generation does not lock the record. */
 export function isPodLocked(pod: Pick<TransportPod, 'editable'>): boolean {
@@ -112,11 +113,11 @@ export function podBusinessState(
 export function podBusinessStateLabel(state: PodBusinessState): string {
   switch (state) {
     case 'ready_to_print':
-      return 'جاهز للطباعة'
+      return t('جاهز للطباعة')
     case 'awaiting_proof':
-      return 'بانتظار إثبات التسليم'
+      return t('بانتظار إثبات التسليم')
     case 'confirmed':
-      return 'تم إثبات التسليم'
+      return t('تم إثبات التسليم')
     default:
       return '—'
   }

@@ -17,6 +17,7 @@ import {
   type ExceptionFilterState,
 } from '../../utils/exceptionFilters'
 import { getCategoryLabel, getSeverityLabel, getStageLabel } from '../../utils/managementLabels'
+import { t } from '@/i18n/t'
 
 interface ExceptionFiltersProps {
   filters: ExceptionFilterState
@@ -35,12 +36,12 @@ export function ExceptionFilters({ filters, onChange }: ExceptionFiltersProps) {
     <div className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full min-w-0 flex-1">
-          <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={filters.search}
             onChange={(event) => patch({ search: event.target.value })}
-            placeholder="رقم المعاملة أو البوليصة أو البيان"
-            className="input pr-10"
+            placeholder={t('رقم المعاملة أو البوليصة أو البيان')}
+            className="input pe-10"
           />
         </div>
         <select
@@ -48,7 +49,7 @@ export function ExceptionFilters({ filters, onChange }: ExceptionFiltersProps) {
           value={filters.severity}
           onChange={(event) => patch({ severity: event.target.value })}
         >
-          <option value="">كل الخطورة</option>
+          <option value="">{t('كل الخطورة')}</option>
           {MANAGEMENT_EXCEPTION_SEVERITIES.map((severity) => (
             <option key={severity} value={severity}>
               {getSeverityLabel(severity)}
@@ -60,7 +61,7 @@ export function ExceptionFilters({ filters, onChange }: ExceptionFiltersProps) {
           value={filters.stage}
           onChange={(event) => patch({ stage: event.target.value })}
         >
-          <option value="">كل المراحل</option>
+          <option value="">{t('كل المراحل')}</option>
           {SHIPMENT_STAGES.map((stage) => (
             <option key={stage} value={stage}>
               {getStageLabel(stage)}
@@ -73,7 +74,8 @@ export function ExceptionFilters({ filters, onChange }: ExceptionFiltersProps) {
           onClick={() => setAdvancedOpen((open) => !open)}
         >
           <Filter className="h-3.5 w-3.5" />
-          فلاتر إضافية
+          
+          {t('فلاتر إضافية')}
           {activeCount > 0 && (
             <span className="rounded-full bg-navy-100 px-1.5 text-[10px] text-navy-800">
               {activeCount}
@@ -87,7 +89,8 @@ export function ExceptionFilters({ filters, onChange }: ExceptionFiltersProps) {
             onClick={() => onChange({ ...EMPTY_EXCEPTION_FILTERS })}
           >
             <X className="h-3.5 w-3.5" />
-            مسح
+            
+            {t('مسح')}
           </button>
         )}
       </div>
@@ -99,7 +102,7 @@ export function ExceptionFilters({ filters, onChange }: ExceptionFiltersProps) {
             value={filters.category}
             onChange={(event) => patch({ category: event.target.value })}
           >
-            <option value="">كل الفئات</option>
+            <option value="">{t('كل الفئات')}</option>
             {MANAGEMENT_EXCEPTION_CATEGORIES.map((category) => (
               <option key={category} value={category}>
                 {getCategoryLabel(category)}
@@ -113,7 +116,7 @@ export function ExceptionFilters({ filters, onChange }: ExceptionFiltersProps) {
           >
             {AGE_RANGE_PRESETS.map((preset) => (
               <option key={preset.id} value={preset.id}>
-                {preset.label}
+                {t(preset.label)}
               </option>
             ))}
           </select>
@@ -130,14 +133,14 @@ export function ExceptionFilters({ filters, onChange }: ExceptionFiltersProps) {
               value={filters.department_id ? Number(filters.department_id) : null}
               onChange={(id) => patch({ department_id: id ? String(id) : '' })}
               allowEmpty
-              emptyLabel="كل الأقسام"
+              emptyLabel={t('كل الأقسام')}
             />
           </Can>
           <Can permission="clients.index">
             <ClientSelect
               value={filters.client_id ? Number(filters.client_id) : null}
               onChange={(id) => patch({ client_id: id ? String(id) : '' })}
-              emptyLabel="كل العملاء"
+              emptyLabel={t('كل العملاء')}
             />
           </Can>
         </div>

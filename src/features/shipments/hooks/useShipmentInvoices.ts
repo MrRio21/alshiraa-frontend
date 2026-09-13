@@ -8,6 +8,7 @@ import {
   shipmentInvoiceService,
   type UploadShipmentInvoiceInput,
 } from '../api/shipmentInvoiceService'
+import { t } from '@/i18n/t'
 
 function isForbidden(error: unknown): boolean {
   return axios.isAxiosError(error) && error.response?.status === 403
@@ -44,15 +45,15 @@ export function useUploadShipmentInvoice(shipmentId: number) {
       shipmentInvoiceService.upload(shipmentId, data, { skipGlobalErrorHandler: true }),
     onSuccess: () => {
       invalidateInvoiceQueries(queryClient, shipmentId)
-      toast.success('تم إرفاق الفاتورة')
+      toast.success(t('تم إرفاق الفاتورة'))
     },
     onError: (error: unknown) => {
       if (isForbidden(error)) {
-        toast.error('ليست لديك صلاحية رفع فاتورة لهذه الشحنة')
+        toast.error(t('ليست لديك صلاحية رفع فاتورة لهذه الشحنة'))
         return
       }
       if (isGloballyHandledHttpError(error, 409)) return
-      toast.error(getErrorMessage(error, 'فشل رفع الفاتورة'))
+      toast.error(getErrorMessage(error, t('فشل رفع الفاتورة')))
     },
   })
 }

@@ -5,6 +5,7 @@ import { portService } from '../api/portService'
 import { portKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { PortListParams, CreatePortInput, UpdatePortInput } from '../types/port.type'
+import { t } from '@/i18n/t'
 
 export function usePorts(params?: PortListParams) {
   return useQuery({
@@ -28,21 +29,21 @@ export function useCreatePort() {
     mutationFn: (data: CreatePortInput) => portService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: portKeys.lists() })
-      toast.success('تم إضافة الميناء بنجاح')
+      toast.success(t('تم إضافة الميناء بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
         const [field, messages] = Object.entries(fieldErrors)[0] ?? []
-        const raw = messages?.[0] ?? 'بيانات غير صالحة'
+        const raw = messages?.[0] ?? t('بيانات غير صالحة')
         const message =
           field === 'code' && /taken|unique|مستخدم|موجود/i.test(raw)
-            ? 'هذا الكود مستخدم مسبقاً. اختر كوداً مختلفاً.'
+            ? t('هذا الكود مستخدم مسبقاً. اختر كوداً مختلفاً.')
             : raw
         toast.error(message)
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة الميناء'))
+      toast.error(getErrorMessage(error, t('فشل إضافة الميناء')))
     },
   })
 }
@@ -55,15 +56,15 @@ export function useUpdatePort() {
     onSuccess: (port) => {
       queryClient.invalidateQueries({ queryKey: portKeys.lists() })
       queryClient.setQueryData(portKeys.detail(port.id), port)
-      toast.success('تم تحديث الميناء بنجاح')
+      toast.success(t('تم تحديث الميناء بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث الميناء'))
+      toast.error(getErrorMessage(error, t('فشل تحديث الميناء')))
     },
   })
 }
@@ -74,10 +75,10 @@ export function useDeletePort() {
     mutationFn: (id: number) => portService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: portKeys.lists() })
-      toast.success('تم حذف الميناء بنجاح')
+      toast.success(t('تم حذف الميناء بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف الميناء'))
+      toast.error(getErrorMessage(error, t('فشل حذف الميناء')))
     },
   })
 }

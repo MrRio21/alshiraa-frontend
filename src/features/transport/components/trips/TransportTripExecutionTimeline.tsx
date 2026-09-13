@@ -9,6 +9,7 @@ import {
 import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { isPickupPort } from '../../utils/transportTrip.helpers'
 import type { TransportTrip, TransportTripStatus } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface TransportTripExecutionTimelineProps {
   trip: TransportTrip
@@ -44,10 +45,11 @@ export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionT
   return (
     <section className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xs font-medium text-slate-500">مسار التنفيذ</h2>
+        <h2 className="text-xs font-medium text-slate-500">{t('مسار التنفيذ')}</h2>
         {historical ? (
           <p className="text-[11px] text-slate-500">
-            حالة تاريخية: {getTransportTripStatusLabel(trip.status, { pickupIsPort })}
+            
+            {t('حالة تاريخية:')} {getTransportTripStatusLabel(trip.status, { pickupIsPort })}
           </p>
         ) : null}
       </div>
@@ -99,7 +101,7 @@ export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionT
                     {stamp}
                   </p>
                 ) : current ? (
-                  <p className="mt-0.5 text-[10px] leading-4 text-navy-700">الآن</p>
+                  <p className="mt-0.5 text-[10px] leading-4 text-navy-700">{t('الآن')}</p>
                 ) : null}
               </div>
             </li>

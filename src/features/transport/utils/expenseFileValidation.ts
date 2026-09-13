@@ -3,6 +3,7 @@ import {
   EXPENSE_RECEIPT_ALLOWED_MIMES,
   EXPENSE_RECEIPT_MAX_BYTES,
 } from '../constants/transportExpense.constants'
+import { t } from '@/i18n/t'
 
 export interface ExpenseFileValidationResult {
   valid: boolean
@@ -24,14 +25,14 @@ export function validateExpenseReceiptFile(file: File): ExpenseFileValidationRes
   if (!typeOk) {
     return {
       valid: false,
-      message: 'نوع الملف غير مدعوم. استخدم PDF أو JPG أو JPEG أو PNG.',
+      message: t('نوع الملف غير مدعوم. استخدم PDF أو JPG أو JPEG أو PNG.'),
     }
   }
 
   if (file.size > EXPENSE_RECEIPT_MAX_BYTES) {
     return {
       valid: false,
-      message: 'حجم الملف يتجاوز الحد الأقصى 5 ميجابايت.',
+      message: t('حجم الملف يتجاوز الحد الأقصى 5 ميجابايت.'),
     }
   }
 

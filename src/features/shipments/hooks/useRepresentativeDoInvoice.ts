@@ -21,6 +21,7 @@ import {
   DELIVERY_ORDER_FEE_CODE,
   isDeliveryOrderInvoiceDocument,
 } from '../utils/representativeQueue'
+import { t } from '@/i18n/t'
 
 const DOCUMENT_TYPE_LIST_PARAMS = { per_page: 200, status: 'active' } as const
 
@@ -86,7 +87,7 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shipmentKeys.documents(shipment.id) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.followUp(shipment.id) })
-      toast.success('تم إرفاق فاتورة إذن التسليم')
+      toast.success(t('تم إرفاق فاتورة إذن التسليم'))
     },
   })
 
@@ -113,7 +114,7 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
 
   const attachAsDocument = async (file: File) => {
     if (!canStoreDocuments) {
-      setActionError('ليست لديك صلاحية رفع المستندات.')
+      setActionError(t('ليست لديك صلاحية رفع المستندات.'))
       return
     }
     setAttachingDocument(true)
@@ -150,14 +151,14 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
       }
 
       if (!documentTypeId) {
-        setActionError('تعذر تحديد نوع المستند.')
+        setActionError(t('تعذر تحديد نوع المستند.'))
         return
       }
 
       try {
         await uploadDocument.mutateAsync({ document_type_id: documentTypeId, file })
       } catch (error) {
-        setActionError(followUpMutationError(error, 'فشل إرفاق فاتورة إذن التسليم'))
+        setActionError(followUpMutationError(error, t('فشل إرفاق فاتورة إذن التسليم')))
       }
     } finally {
       setAttachingDocument(false)
@@ -169,7 +170,7 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
     setActionError(null)
 
     if (!canStoreDocuments && !canManageChargeAttachments) {
-      setActionError('ليست لديك صلاحية رفع المستندات.')
+      setActionError(t('ليست لديك صلاحية رفع المستندات.'))
       return
     }
 
@@ -182,7 +183,7 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
               void attachAsDocument(file)
               return
             }
-            setActionError(followUpMutationError(error, 'فشل إرفاق فاتورة إذن التسليم'))
+            setActionError(followUpMutationError(error, t('فشل إرفاق فاتورة إذن التسليم')))
           },
         }
       )
@@ -201,7 +202,7 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
           const url = URL.createObjectURL(blob)
           window.open(url, '_blank', 'noopener')
         })
-        .catch((error) => setActionError(followUpMutationError(error, 'تعذر عرض الفاتورة')))
+        .catch((error) => setActionError(followUpMutationError(error, t('تعذر عرض الفاتورة'))))
       return
     }
     if (invoiceDocument?.file_url) {

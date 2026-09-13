@@ -9,6 +9,7 @@ import type {
   CreateSupplierInput,
   UpdateSupplierInput,
 } from '../types/supplier.type'
+import { t } from '@/i18n/t'
 
 export function useSuppliers(params?: SupplierListParams) {
   return useQuery({
@@ -32,15 +33,15 @@ export function useCreateSupplier() {
     mutationFn: (data: CreateSupplierInput) => supplierService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: supplierKeys.lists() })
-      toast.success('تم إضافة المورد بنجاح')
+      toast.success(t('تم إضافة المورد بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة المورد'))
+      toast.error(getErrorMessage(error, t('فشل إضافة المورد')))
     },
   })
 }
@@ -53,15 +54,15 @@ export function useUpdateSupplier() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: supplierKeys.lists() })
       queryClient.setQueryData(supplierKeys.detail(record.id), record)
-      toast.success('تم تحديث المورد بنجاح')
+      toast.success(t('تم تحديث المورد بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث المورد'))
+      toast.error(getErrorMessage(error, t('فشل تحديث المورد')))
     },
   })
 }
@@ -72,10 +73,10 @@ export function useDeleteSupplier() {
     mutationFn: (id: number) => supplierService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: supplierKeys.lists() })
-      toast.success('تم حذف المورد بنجاح')
+      toast.success(t('تم حذف المورد بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف المورد'))
+      toast.error(getErrorMessage(error, t('فشل حذف المورد')))
     },
   })
 }

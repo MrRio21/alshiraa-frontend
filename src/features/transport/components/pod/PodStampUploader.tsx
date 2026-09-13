@@ -8,6 +8,7 @@ import { useDeletePodStamp, useUploadPodStamp } from '../../hooks/useTransportPo
 import { validatePodImageFile } from '../../utils/podFileValidation'
 import type { TransportPodEvidenceFile } from '../../types/transportPod.type'
 import { PodAttachmentPreview } from './PodAttachmentPreview'
+import { t } from '@/i18n/t'
 
 interface PodStampUploaderProps {
   tripId: number
@@ -44,7 +45,7 @@ export function PodStampUploader({
 
     const validation = validatePodImageFile(file)
     if (!validation.valid) {
-      setLocalError(validation.message ?? 'ملف غير صالح')
+      setLocalError(validation.message ?? t('ملف غير صالح'))
       return
     }
 
@@ -65,7 +66,7 @@ export function PodStampUploader({
   }
 
   const handleRemove = () => {
-    if (!window.confirm('هل تريد حذف ختم المستلم؟')) return
+    if (!window.confirm(t('هل تريد حذف ختم المستلم؟'))) return
     remove({ tripId, orderId, shipmentContainerId })
   }
 
@@ -74,18 +75,18 @@ export function PodStampUploader({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <Label>ختم المستلم</Label>
+        <Label>{t('ختم المستلم')}</Label>
         <span className="text-xs text-slate-500">{POD_FILE_LIMITS_LABEL}</span>
       </div>
 
       {stamp?.url ? (
-        <PodAttachmentPreview evidence={stamp} label="ختم المستلم" />
+        <PodAttachmentPreview evidence={stamp} label={t('ختم المستلم')} />
       ) : pendingPreview ? (
         <div className="rounded-md border border-dashed border-slate-300 p-3">
-          <img src={pendingPreview} alt="معاينة الختم" className="max-h-32 rounded" />
+          <img src={pendingPreview} alt={t('معاينة الختم')} className="max-h-32 rounded" />
         </div>
       ) : (
-        <p className="text-sm text-slate-500">لم يتم رفع ختم بعد.</p>
+        <p className="text-sm text-slate-500">{t('لم يتم رفع ختم بعد.')}</p>
       )}
 
       <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
@@ -107,11 +108,11 @@ export function PodStampUploader({
               onClick={() => inputRef.current?.click()}
             >
               {isUploading ? (
-                <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                <Loader2 className="h-4 w-4 animate-spin ms-2" />
               ) : (
-                <Upload className="h-4 w-4 ml-2" />
+                <Upload className="h-4 w-4 ms-2" />
               )}
-              {stamp?.url ? 'استبدال الختم' : 'رفع الختم'}
+              {stamp?.url ? t('استبدال الختم') : t('رفع الختم')}
             </Button>
 
             {stamp?.url && (
@@ -123,11 +124,12 @@ export function PodStampUploader({
                 onClick={handleRemove}
               >
                 {isRemoving ? (
-                  <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                  <Loader2 className="h-4 w-4 animate-spin ms-2" />
                 ) : (
-                  <Trash2 className="h-4 w-4 ml-2" />
+                  <Trash2 className="h-4 w-4 ms-2" />
                 )}
-                حذف الختم
+                
+                {t('حذف الختم')}
               </Button>
             )}
           </div>

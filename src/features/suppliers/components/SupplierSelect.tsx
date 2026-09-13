@@ -1,5 +1,6 @@
 import { useSuppliers } from '../hooks/useSuppliers'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface SupplierSelectProps {
   value: number | null
@@ -15,7 +16,7 @@ export function SupplierSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر المورد —',
+  emptyLabel = t('— اختر المورد —'),
   className = 'input w-full',
 }: SupplierSelectProps) {
   const { data, isLoading } = useSuppliers({ per_page: 100, status: 'active' })

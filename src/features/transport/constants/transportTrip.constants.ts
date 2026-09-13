@@ -1,4 +1,5 @@
 import type { TransportTripStatus } from '../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 
@@ -92,9 +93,9 @@ export function getTransportTripStatusLabel(
   options?: { pickupIsPort?: boolean }
 ): string {
   if (status === 'port_exited' && options?.pickupIsPort) {
-    return 'خرجت الشحنة من الميناء'
+    return t('خرجت الشحنة من الميناء')
   }
-  return TRANSPORT_TRIP_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? String(status)
+  return t(TRANSPORT_TRIP_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? String(status))
 }
 
 export function getTransportTripStatusVariant(status: TransportTripStatus | string): BadgeVariant {
@@ -222,13 +223,13 @@ export function getTripTransitionActionLabel(
 ): string {
   switch (nextStatus) {
     case 'heading_to_pickup':
-      return 'بدء التوجه للاستلام'
+      return t('بدء التوجه للاستلام')
     case 'in_transit':
-      return 'تأكيد أن الشحنة في الطريق'
+      return t('تأكيد أن الشحنة في الطريق')
     case 'delivered':
-      return 'تأكيد التسليم'
+      return t('تأكيد التسليم')
     case 'completed':
-      return 'إكمال النقل'
+      return t('إكمال النقل')
     default:
       return getTransportTripStatusLabel(nextStatus, options)
   }
@@ -238,13 +239,13 @@ export function getTripTransitionActionLabel(
 export function getTripTransitionHint(nextStatus: TransportTripStatus | string): string | null {
   switch (nextStatus) {
     case 'heading_to_pickup':
-      return 'سجّل بدء توجّه السائق إلى موقع الاستلام'
+      return t('سجّل بدء توجّه السائق إلى موقع الاستلام')
     case 'in_transit':
-      return 'سجل وقت مغادرة الشحنة من موقع الاستلام'
+      return t('سجل وقت مغادرة الشحنة من موقع الاستلام')
     case 'delivered':
-      return 'أكد تسليم الشحنة في موقع التسليم'
+      return t('أكد تسليم الشحنة في موقع التسليم')
     case 'completed':
-      return 'أكمل النقل بعد إثبات تسليم الشحنة'
+      return t('أكمل النقل بعد إثبات تسليم الشحنة')
     default:
       return null
   }

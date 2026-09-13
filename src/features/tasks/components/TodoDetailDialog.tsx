@@ -27,6 +27,7 @@ import {
 import { useUpdateTodo } from '../hooks/useTodos'
 import { TodoStatusSelect } from './TodoStatusSelect'
 import type { Todo, TodoStatus } from '../types/todo.type'
+import { t } from '@/i18n/t'
 
 interface Props {
   todo: Todo | null
@@ -58,24 +59,24 @@ export function TodoDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg" dir="rtl">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{todo.name}</DialogTitle>
           <DialogDescription>
-            {isPublicTodo(todo) ? 'مهمة عامة مستقلة' : 'مهمة مرتبطة بشحنة'}
+            {isPublicTodo(todo) ? t('مهمة عامة مستقلة') : t('مهمة مرتبطة بشحنة')}
           </DialogDescription>
         </DialogHeader>
 
         {overdue && overdueLabel ? (
           <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            {overdueLabel} — الاستحقاق {formatTodoDate(todo.due_at)}
+            {overdueLabel}  {t('— الاستحقاق')} {formatTodoDate(todo.due_at)}
           </div>
         ) : null}
 
         <div className="space-y-3 text-sm">
           <DetailRow
-            label="الحالة"
+            label={t('الحالة')}
             value={
               canChangeStatus ? (
                 <Can
@@ -104,14 +105,14 @@ export function TodoDetailDialog({
               )
             }
           />
-          <DetailRow label="المكلّف" value={todo.assigned_to_user?.name ?? `#${todo.assigned_to}`} />
+          <DetailRow label={t('المكلّف')} value={todo.assigned_to_user?.name ?? `#${todo.assigned_to}`} />
           <DetailRow
-            label="أنشأها"
+            label={t('أنشأها')}
             value={todo.created_by_user?.name ?? (todo.created_by ? `#${todo.created_by}` : '—')}
           />
-          <DetailRow label="الاستحقاق" value={formatTodoDate(todo.due_at)} />
-          <DetailRow label="اكتملت" value={formatTodoDate(todo.completed_at)} />
-          <DetailRow label="الوصف" value={todo.description?.trim() ? todo.description : '—'} />
+          <DetailRow label={t('الاستحقاق')} value={formatTodoDate(todo.due_at)} />
+          <DetailRow label={t('اكتملت')} value={formatTodoDate(todo.completed_at)} />
+          <DetailRow label={t('الوصف')} value={todo.description?.trim() ? todo.description : '—'} />
         </div>
 
         <DialogFooter className="gap-2">
@@ -125,7 +126,8 @@ export function TodoDetailDialog({
                 onClick={() => onDelete(todo)}
               >
                 <Trash2 className="h-4 w-4" />
-                حذف
+                
+                {t('حذف')}
               </Button>
             </Can>
           ) : null}
@@ -133,7 +135,8 @@ export function TodoDetailDialog({
             <Can permission={TODO_PERMISSIONS.update}>
               <Button type="button" className="btn-primary" onClick={() => onEdit(todo)}>
                 <Pencil className="h-4 w-4" />
-                تعديل
+                
+                {t('تعديل')}
               </Button>
             </Can>
           ) : null}
@@ -147,7 +150,7 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex flex-wrap justify-between gap-4 border-b border-slate-100 pb-2 last:border-0 last:pb-0">
       <span className="shrink-0 text-slate-500">{label}</span>
-      <span className="min-w-0 break-words text-left font-medium text-slate-800">{value}</span>
+      <span className="min-w-0 break-words text-end font-medium text-slate-800">{value}</span>
     </div>
   )
 }

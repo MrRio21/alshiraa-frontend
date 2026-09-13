@@ -18,6 +18,7 @@ import type {
   ShipmentInvoiceBoardParams,
   UnexportedClearanceInvoiceParams,
 } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 async function blobAsJsonErrorMessage(blob: Blob, fallback: string): Promise<string> {
   try {
@@ -174,7 +175,7 @@ export const clientInvoiceService = {
       const blob = res.data
       const contentType = String(res.headers['content-type'] ?? blob.type ?? '')
       if (contentType.includes('application/json')) {
-        throw new Error(await blobAsJsonErrorMessage(blob, 'تعذر تحصيل الفاتورة'))
+        throw new Error(await blobAsJsonErrorMessage(blob, t('تعذر تحصيل الفاتورة')))
       }
       return { kind: 'receipt', receipt: blob }
     }

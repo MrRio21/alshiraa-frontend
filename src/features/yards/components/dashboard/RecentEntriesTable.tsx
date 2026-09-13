@@ -9,6 +9,7 @@ import {
   type YardEntryStatus,
 } from '@/features/yard-entries/types/yardEntry.type'
 import { formatYardDateTime } from '@/features/yard-entries/utils/yardStay'
+import { t } from '@/i18n/t'
 
 export function RecentEntriesTable({ entries }: { entries: YardEntry[] }) {
   return (
@@ -16,28 +17,30 @@ export function RecentEntriesTable({ entries }: { entries: YardEntry[] }) {
       <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ClipboardList className="h-5 w-5 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">أحدث سجلات الدخول</h2>
+          <h2 className="font-semibold text-slate-800">{t('أحدث سجلات الدخول')}</h2>
         </div>
         <Link to="/yard-entries" className="text-sm text-navy-700 hover:underline">
-          عرض الكل
+          
+          {t('عرض الكل')}
         </Link>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm" dir="rtl">
+        <table className="w-full text-sm">
           <thead className="table-header">
             <tr>
-              <th className="table-header-cell">رقم الدخول</th>
-              <th className="table-header-cell">الساحة</th>
-              <th className="table-header-cell">الحاوية / الحمولة</th>
-              <th className="table-header-cell">الحالة</th>
-              <th className="table-header-cell">وقت الدخول</th>
+              <th className="table-header-cell">{t('رقم الدخول')}</th>
+              <th className="table-header-cell">{t('الساحة')}</th>
+              <th className="table-header-cell">{t('الحاوية / الحمولة')}</th>
+              <th className="table-header-cell">{t('الحالة')}</th>
+              <th className="table-header-cell">{t('وقت الدخول')}</th>
             </tr>
           </thead>
           <tbody>
             {entries.length === 0 ? (
               <tr>
                 <td colSpan={5} className="py-10 text-center text-slate-400">
-                  لا توجد عمليات دخول حتى الآن
+                  
+                  {t('لا توجد عمليات دخول حتى الآن')}
                 </td>
               </tr>
             ) : (
@@ -62,7 +65,7 @@ export function RecentEntriesTable({ entries }: { entries: YardEntry[] }) {
                         ENTRY_STATUS_COLORS[entry.status as YardEntryStatus] ?? ''
                       }`}
                     >
-                      {ENTRY_STATUS_LABELS[entry.status as YardEntryStatus] ?? entry.status}
+                      {t(ENTRY_STATUS_LABELS[entry.status as YardEntryStatus]) ?? entry.status}
                     </span>
                   </td>
                   <td className="table-cell text-slate-500" dir="ltr">

@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
 
 interface ColoredBadgeProps {
   bg: string
@@ -15,7 +16,7 @@ export function ColoredBadge({ bg, text, label }: ColoredBadgeProps) {
         text
       )}
     >
-      {label}
+      {t(label)}
     </span>
   )
 }

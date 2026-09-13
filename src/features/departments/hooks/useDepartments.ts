@@ -9,6 +9,7 @@ import {
   type DepartmentListParams,
   type UpdateDepartmentInput,
 } from '../types/department.type'
+import { t } from '@/i18n/t'
 
 export function useDepartments(
   params?: DepartmentListParams,
@@ -33,7 +34,7 @@ export function useDepartment(id: number | undefined) {
 function toastOrValidation(error: unknown, fallback: string) {
   const fieldErrors = getValidationErrors(error)
   if (fieldErrors) {
-    toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+    toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
     return
   }
   toast.error(getErrorMessage(error, fallback))
@@ -45,9 +46,9 @@ export function useCreateDepartment() {
     mutationFn: (data: CreateDepartmentInput) => departmentService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: departmentKeys.lists() })
-      toast.success('تم إضافة القسم بنجاح')
+      toast.success(t('تم إضافة القسم بنجاح'))
     },
-    onError: (error: unknown) => toastOrValidation(error, 'فشل إضافة القسم'),
+    onError: (error: unknown) => toastOrValidation(error, t('فشل إضافة القسم')),
   })
 }
 
@@ -59,9 +60,9 @@ export function useUpdateDepartment() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: departmentKeys.lists() })
       queryClient.setQueryData(departmentKeys.detail(record.id), record)
-      toast.success('تم تحديث القسم بنجاح')
+      toast.success(t('تم تحديث القسم بنجاح'))
     },
-    onError: (error: unknown) => toastOrValidation(error, 'فشل تحديث القسم'),
+    onError: (error: unknown) => toastOrValidation(error, t('فشل تحديث القسم')),
   })
 }
 
@@ -73,8 +74,8 @@ export function useChangeDepartmentStatus() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: departmentKeys.lists() })
       queryClient.setQueryData(departmentKeys.detail(record.id), record)
-      toast.success(record.is_active ? 'تم تفعيل القسم' : 'تم إيقاف القسم')
+      toast.success(record.is_active ? t('تم تفعيل القسم') : t('تم إيقاف القسم'))
     },
-    onError: (error: unknown) => toastOrValidation(error, 'فشل تحديث حالة القسم'),
+    onError: (error: unknown) => toastOrValidation(error, t('فشل تحديث حالة القسم')),
   })
 }

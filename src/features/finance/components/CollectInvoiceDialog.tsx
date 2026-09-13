@@ -17,6 +17,7 @@ import { openBlobInNewTab } from '../utils/authorizedDownload'
 import { formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import type { ClientInvoice } from '../types/clientInvoice.type'
 import type { FinanceAccount } from '../types/financeAccount.type'
+import { t } from '@/i18n/t'
 
 interface Props {
   invoice: ClientInvoice | null
@@ -101,24 +102,25 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-w-md" dir="rtl">
+      <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>تحصيل الفاتورة</DialogTitle>
+          <DialogTitle>{t('تحصيل الفاتورة')}</DialogTitle>
           <DialogDescription>
-            اختر حساب الصندوق أو البنك (رئيسي ثم فرعي). اترك المبلغ فارغاً لتحصيل المتبقي كاملاً.
+            
+            {t('اختر حساب الصندوق أو البنك (رئيسي ثم فرعي). اترك المبلغ فارغاً لتحصيل المتبقي كاملاً.')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-1 text-sm">
           <div className="space-y-1 rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
             <div className="flex justify-between gap-3">
-              <span className="text-slate-500">رقم الفاتورة</span>
+              <span className="text-slate-500">{t('رقم الفاتورة')}</span>
               <span className="font-mono font-medium" dir="ltr">
                 {invoice?.invoice_number ?? '—'}
               </span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-slate-500">المتبقي</span>
+              <span className="text-slate-500">{t('المتبقي')}</span>
               <span className="font-medium">
                 {formatInvoiceMoney(invoice?.remaining_amount, invoice?.currency_code)}
               </span>
@@ -126,7 +128,7 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
           </div>
 
           <div>
-            <Label htmlFor="collect-header">الحساب الرئيسي</Label>
+            <Label htmlFor="collect-header">{t('الحساب الرئيسي')}</Label>
             <select
               id="collect-header"
               className="input mt-1 w-full"
@@ -139,7 +141,7 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
               }}
             >
               <option value="">
-                {accountsLoading ? 'جاري التحميل...' : 'اختر الصندوق أو البنك'}
+                {accountsLoading ? t('جاري التحميل...') : t('اختر الصندوق أو البنك')}
               </option>
               {headers.map((header) => (
                 <option key={header.id} value={header.id}>
@@ -150,7 +152,7 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
           </div>
 
           <div>
-            <Label htmlFor="collect-account">الحساب الفرعي (ترحيل)</Label>
+            <Label htmlFor="collect-account">{t('الحساب الفرعي (ترحيل)')}</Label>
             <select
               id="collect-account"
               className="input mt-1 w-full"
@@ -163,10 +165,10 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
             >
               <option value="">
                 {!selectedHeader
-                  ? 'اختر الحساب الرئيسي أولاً'
+                  ? t('اختر الحساب الرئيسي أولاً')
                   : children.length === 0
-                    ? 'لا توجد حسابات فرعية'
-                    : 'اختر حساب الترحيل'}
+                    ? t('لا توجد حسابات فرعية')
+                    : t('اختر حساب الترحيل')}
               </option>
               {children.map((child) => (
                 <option key={child.id} value={child.id}>
@@ -177,7 +179,7 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
           </div>
 
           <div>
-            <Label htmlFor="collect-amount">المبلغ</Label>
+            <Label htmlFor="collect-amount">{t('المبلغ')}</Label>
             <input
               id="collect-amount"
               type="number"
@@ -187,12 +189,12 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
               dir="ltr"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="المتبقي بالكامل إن تُرك فارغاً"
+              placeholder={t('المتبقي بالكامل إن تُرك فارغاً')}
             />
           </div>
 
           <div>
-            <Label htmlFor="collect-paid-at">تاريخ التحصيل</Label>
+            <Label htmlFor="collect-paid-at">{t('تاريخ التحصيل')}</Label>
             <input
               id="collect-paid-at"
               type="date"
@@ -203,13 +205,13 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
           </div>
 
           <div>
-            <Label htmlFor="collect-notes">ملاحظات</Label>
+            <Label htmlFor="collect-notes">{t('ملاحظات')}</Label>
             <textarea
               id="collect-notes"
               className="input mt-1 min-h-[80px] w-full"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="اختياري"
+              placeholder={t('اختياري')}
             />
           </div>
 
@@ -219,13 +221,15 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
               checked={printReceipt}
               onChange={(e) => setPrintReceipt(e.target.checked)}
             />
-            طباعة إيصال التحصيل بعد التأكيد
+            
+            {t('طباعة إيصال التحصيل بعد التأكيد')}
           </label>
         </div>
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={isPending} onClick={close}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button
             type="button"
@@ -234,7 +238,8 @@ export function CollectInvoiceDialog({ invoice, open, onOpenChange, onCollected 
             onClick={confirm}
           >
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            تأكيد التحصيل
+            
+            {t('تأكيد التحصيل')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/shared/ActiveStatusFilter'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
+import { t } from '@/i18n/t'
 
 export function CountriesListPage() {
   const navigate = useNavigate()
@@ -30,7 +31,7 @@ export function CountriesListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -40,14 +41,15 @@ export function CountriesListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-slate-800">الدول</h1>
-          <p className="text-slate-500 text-sm mt-0.5">إدارة الدول — {total} سجل</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('الدول')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة الدول —')} {total}  {t('سجل')}</p>
         </div>
         <Can permission="countries.store">
           <Link to="/countries/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              إضافة دولة
+              
+              {t('إضافة دولة')}
             </button>
           </Link>
         </Can>
@@ -55,10 +57,10 @@ export function CountriesListPage() {
 
       <div className="card px-4 py-3 flex flex-wrap gap-3 items-center">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
-            className="input pr-9"
-            placeholder="البحث بالاسم أو الرمز..."
+            className="input pe-9"
+            placeholder={t('البحث بالاسم أو الرمز...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -77,14 +79,14 @@ export function CountriesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg' })}`}>
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">ISO2</th>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">رمز الهاتف</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('رمز الهاتف')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -92,12 +94,12 @@ export function CountriesListPage() {
                 <TableSkeleton rows={8} cols={5} />
               ) : countries.length === 0 ? (
                 <EmptyState
-                  title="لا توجد دول"
-                  description="أضف دولة جديدة للبدء"
+                  title={t('لا توجد دول')}
+                  description={t('أضف دولة جديدة للبدء')}
                   icon={Globe}
                   colSpan={5}
                   action={{
-                    label: 'إضافة دولة',
+                    label: t('إضافة دولة'),
                     onClick: () => navigate('/countries/create'),
                   }}
                 />
@@ -119,7 +121,7 @@ export function CountriesListPage() {
                     <td className="table-cell">
                       <StatusBadge
                         variant={country.is_active ? 'success' : 'danger'}
-                        label={country.is_active ? 'نشط' : 'غير نشط'}
+                        label={country.is_active ? t('نشط') : t('غير نشط')}
                       />
                     </td>
                     <td className="table-cell">
@@ -129,7 +131,7 @@ export function CountriesListPage() {
                             <button
                               type="button"
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
-                              title="تعديل"
+                              title={t('تعديل')}
                             >
                               <Pencil className="h-4 w-4" />
                             </button>
@@ -139,7 +141,7 @@ export function CountriesListPage() {
                           <button
                             type="button"
                             className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                            title="حذف"
+                            title={t('حذف')}
                             onClick={() => {
                               if (confirm(`حذف الدولة "${country.name_ar}"؟`)) {
                                 deleteCountry(country.id)

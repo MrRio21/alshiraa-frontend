@@ -7,6 +7,7 @@ import {
   getSearchGroupLabel,
 } from '../../utils/managementLabels'
 import { flattenSearchResults, formatSearchContext } from '../../utils/searchRoutes'
+import { t } from '@/i18n/t'
 
 export function SearchResultRow({
   hit,
@@ -22,7 +23,7 @@ export function SearchResultRow({
     <button
       type="button"
       onClick={onSelect}
-      className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-right transition-colors ${
+      className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-start transition-colors ${
         active ? 'bg-navy-50' : 'hover:bg-slate-50'
       }`}
     >
@@ -68,30 +69,32 @@ export function ManagementSearchResults({
   if (!hasTyped) {
     return (
       <p className="px-3 py-8 text-center text-sm text-slate-400">
-        اكتب رقم معاملة أو بوليصة أو اسم عميل للانتقال مباشرة
+        
+        {t('اكتب رقم معاملة أو بوليصة أو اسم عميل للانتقال مباشرة')}
       </p>
     )
   }
 
   if (!isSearchable) {
-    return <p className="px-3 py-8 text-center text-sm text-slate-400">أكمل الكتابة لبدء البحث</p>
+    return <p className="px-3 py-8 text-center text-sm text-slate-400">{t('أكمل الكتابة لبدء البحث')}</p>
   }
 
   if ((isFetching || waitingForDebounce) && rows.length === 0) {
     return (
       <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
         <Loader2 className="h-4 w-4 animate-spin" />
-        جارٍ البحث...
+        
+        {t('جارٍ البحث...')}
       </div>
     )
   }
 
   if (isError) {
-    return <p className="px-3 py-8 text-center text-sm text-slate-500">تعذر تنفيذ البحث. حاول مرة أخرى.</p>
+    return <p className="px-3 py-8 text-center text-sm text-slate-500">{t('تعذر تنفيذ البحث. حاول مرة أخرى.')}</p>
   }
 
   if (rows.length === 0) {
-    return <p className="px-3 py-8 text-center text-sm text-slate-500">لا توجد نتائج مطابقة</p>
+    return <p className="px-3 py-8 text-center text-sm text-slate-500">{t('لا توجد نتائج مطابقة')}</p>
   }
 
   return (

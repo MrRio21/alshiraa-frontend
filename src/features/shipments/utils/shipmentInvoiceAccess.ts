@@ -2,6 +2,8 @@ import type { AuthUser } from '@/features/auth/types/auth.type'
 import type { ShipmentCharge } from '../types/clearanceWorkflow.type'
 import { CHARGE_PAYMENT_STATUS_LABELS } from './clearanceWorkflowLabels'
 import { DELIVERY_ORDER_FEE_CODE } from './representativeQueue'
+import { t } from '@/i18n/t'
+
 
 export const SHIPMENT_INVOICES_INDEX_PERMISSION = 'shipment-invoices.index'
 export const SHIPMENT_INVOICES_STORE_PERMISSION = 'shipment-invoices.store'
@@ -60,12 +62,12 @@ export function invoiceUploaderLabel(invoice: ShipmentCharge): string {
 
 export function invoicePaymentStatusLabel(invoice: ShipmentCharge): string {
   const requestStatus = invoice.payment_request?.status
-  if (requestStatus === 'paid') return CHARGE_PAYMENT_STATUS_LABELS.paid
+  if (requestStatus === 'paid') return t(CHARGE_PAYMENT_STATUS_LABELS.paid)
   if (requestStatus === 'pending' || requestStatus === 'payment_requested') {
-    return CHARGE_PAYMENT_STATUS_LABELS.payment_requested
+    return t(CHARGE_PAYMENT_STATUS_LABELS.payment_requested)
   }
-  if (requestStatus === 'cancelled') return CHARGE_PAYMENT_STATUS_LABELS.cancelled
-  return CHARGE_PAYMENT_STATUS_LABELS[invoice.payment_status] ?? invoice.payment_status ?? '—'
+  if (requestStatus === 'cancelled') return t(CHARGE_PAYMENT_STATUS_LABELS.cancelled)
+  return t(CHARGE_PAYMENT_STATUS_LABELS[invoice.payment_status]) ?? invoice.payment_status ?? '—'
 }
 
 export function invoicePaymentStatusTone(

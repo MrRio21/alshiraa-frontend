@@ -1,4 +1,5 @@
 import type { DailyUpdateDoStatus, DailyUpdateFilterState } from '../types/dailyUpdate.type'
+import { getDateLocale, localizedName } from '@/i18n/locale'
 
 export const CUSTOMS_PAYMENT_STATUS_BADGES: Record<
   number,
@@ -24,7 +25,7 @@ export function deliveryOrderStatusBadge(value: DailyUpdateDoStatus | null | und
 
 export function formatDailyUpdateDate(date: string | null | undefined): string {
   if (!date) return '—'
-  return new Date(date).toLocaleDateString('ar-SA')
+  return new Date(date).toLocaleDateString(getDateLocale())
 }
 
 export function resolveIntermediaryName(
@@ -41,15 +42,13 @@ export function resolveIntermediaryName(
 export function resolveLookupName(
   status?: { name_ar?: string; name_en?: string | null; name?: string } | null
 ): string {
-  if (!status) return '—'
-  return status.name_ar ?? status.name_en ?? status.name ?? '—'
+  return localizedName(status)
 }
 
 export function resolveClientName(
   client?: { name_ar?: string; name_en?: string | null; name?: string } | null
 ): string {
-  if (!client) return '—'
-  return client.name_ar ?? client.name ?? client.name_en ?? '—'
+  return localizedName(client)
 }
 
 export function countActiveFilters(filters: DailyUpdateFilterState): number {

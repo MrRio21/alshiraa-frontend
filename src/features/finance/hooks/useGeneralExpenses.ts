@@ -12,6 +12,7 @@ import type {
   CreateGeneralExpenseResult,
   GeneralExpenseListParams,
 } from '../types/generalExpense.type'
+import { t } from '@/i18n/t'
 
 export function useGeneralExpenses(params?: GeneralExpenseListParams, enabled = true) {
   const canIndex = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.expensesIndex))
@@ -38,20 +39,20 @@ export function useCreateGeneralExpense() {
         toast.success(
           result.expense.expense_number || result.expense.voucher_number
             ? `تم تسجيل المصروف ${result.expense.voucher_number ?? result.expense.expense_number}`
-            : 'تم تسجيل المصروف العام'
+            : t('تم تسجيل المصروف العام')
         )
         return
       }
-      toast.success('تم تسجيل المصروف العام وطباعة القسيمة')
+      toast.success(t('تم تسجيل المصروف العام وطباعة القسيمة'))
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لتسجيل مصروف عام')
+        toast.error(t('ليس لديك صلاحية لتسجيل مصروف عام'))
         return
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر تسجيل المصروف العام'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر تسجيل المصروف العام')))
     },
   })
 }

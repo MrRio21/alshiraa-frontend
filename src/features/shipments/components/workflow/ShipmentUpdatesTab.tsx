@@ -12,6 +12,8 @@ import {
   useShipmentUpdates,
   useUpdateShipmentUpdateRecord,
 } from '../../hooks/useClearanceWorkflow'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface ShipmentUpdatesTabProps {
   shipmentId: number
@@ -52,13 +54,13 @@ export function ShipmentUpdatesTab({ shipmentId }: ShipmentUpdatesTabProps) {
     <div className="space-y-6">
       <Can permission="shipment-updates.store">
         <div className="card p-6 space-y-3">
-          <h2 className="font-semibold text-slate-800">إضافة تحديث</h2>
+          <h2 className="font-semibold text-slate-800">{t('إضافة تحديث')}</h2>
           <div>
-            <Label>حالة التحديث</Label>
+            <Label>{t('حالة التحديث')}</Label>
             <ShipmentUpdateStatusSelect value={statusId} onChange={setStatusId} />
           </div>
           <div>
-            <Label>نص التحديث (للعميل)</Label>
+            <Label>{t('نص التحديث (للعميل)')}</Label>
             <textarea
               className="input w-full mt-1 min-h-[80px]"
               value={updateText}
@@ -66,7 +68,7 @@ export function ShipmentUpdatesTab({ shipmentId }: ShipmentUpdatesTabProps) {
             />
           </div>
           <div>
-            <Label>ملاحظة داخلية</Label>
+            <Label>{t('ملاحظة داخلية')}</Label>
             <textarea
               className="input w-full mt-1 min-h-[60px]"
               value={internalNote}
@@ -80,31 +82,32 @@ export function ShipmentUpdatesTab({ shipmentId }: ShipmentUpdatesTabProps) {
             onClick={handleCreate}
           >
             {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            إضافة
+            
+            {t('إضافة')}
           </Button>
         </div>
       </Can>
 
       <div className="card p-6">
-        <h2 className="font-semibold text-slate-800 mb-4">سجل تحديثات الشحنة</h2>
+        <h2 className="font-semibold text-slate-800 mb-4">{t('سجل تحديثات الشحنة')}</h2>
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className="w-full" dir="rtl">
+            <table className="w-full">
               <thead className="table-header">
                 <tr>
-                  <th className="table-header-cell">الحالة</th>
-                  <th className="table-header-cell">النص</th>
-                  <th className="table-header-cell">ملاحظة داخلية</th>
-                  <th className="table-header-cell">بواسطة</th>
-                  <th className="table-header-cell">التاريخ</th>
-                  <th className="table-header-cell w-24">تعديل</th>
+                  <th className="table-header-cell">{t('الحالة')}</th>
+                  <th className="table-header-cell">{t('النص')}</th>
+                  <th className="table-header-cell">{t('ملاحظة داخلية')}</th>
+                  <th className="table-header-cell">{t('بواسطة')}</th>
+                  <th className="table-header-cell">{t('التاريخ')}</th>
+                  <th className="table-header-cell w-24">{t('تعديل')}</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading ? (
                   <TableSkeleton rows={4} cols={6} />
                 ) : updates.length === 0 ? (
-                <EmptyState title="لا توجد تحديثات في السجل" description="أضف أول سجل زمني للشحنة" />
+                <EmptyState title={t('لا توجد تحديثات في السجل')} description={t('أضف أول سجل زمني للشحنة')} />
                 ) : (
                   updates.map((item) => (
                     <tr key={item.id} className="table-row">
@@ -139,7 +142,7 @@ export function ShipmentUpdatesTab({ shipmentId }: ShipmentUpdatesTabProps) {
                       </td>
                       <td className="table-cell text-sm">
                         {item.created_at
-                          ? new Date(item.created_at).toLocaleString('ar-SA')
+                          ? new Date(item.created_at).toLocaleString(getDateLocale())
                           : '—'}
                       </td>
                       <td className="table-cell">
@@ -156,7 +159,8 @@ export function ShipmentUpdatesTab({ shipmentId }: ShipmentUpdatesTabProps) {
                                 )
                               }
                             >
-                              حفظ
+                              
+                              {t('حفظ')}
                             </Button>
                           ) : (
                             <Button
@@ -168,7 +172,8 @@ export function ShipmentUpdatesTab({ shipmentId }: ShipmentUpdatesTabProps) {
                                 setEditText(item.update_text)
                               }}
                             >
-                              تعديل
+                              
+                              {t('تعديل')}
                             </Button>
                           )}
                         </Can>

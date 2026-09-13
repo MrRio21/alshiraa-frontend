@@ -1,3 +1,6 @@
+
+import { t } from '@/i18n/t'
+
 /**
  * Normalizes single-entity API responses after the axios envelope unwrap.
  * Handles cases where the entity is nested under `data`.
@@ -19,14 +22,14 @@ export function extractApiEntity<T extends { id?: number }>(raw: unknown): T {
     return raw.data as T
   }
 
-  throw new Error('استجابة غير متوقعة من الخادم')
+  throw new Error(t('استجابة غير متوقعة من الخادم'))
 }
 
 export function extractApiEntityId(raw: unknown): number {
   const entity = extractApiEntity<{ id: number }>(raw)
   const id = Number(entity.id)
   if (!Number.isFinite(id) || id < 1) {
-    throw new Error('معرّف السجل غير صالح في استجابة الخادم')
+    throw new Error(t('معرّف السجل غير صالح في استجابة الخادم'))
   }
   return id
 }

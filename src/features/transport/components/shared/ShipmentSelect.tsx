@@ -3,6 +3,7 @@ import { useShipment, useShipments } from '@/features/shipments/hooks/useShipmen
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getErrorMessage } from '@/lib/axios'
 import { SearchableSelect } from './SearchableSelect'
+import { t } from '@/i18n/t'
 
 interface ShipmentSelectProps {
   value: number | null | undefined
@@ -66,8 +67,8 @@ export function ShipmentSelect({ value, onChange, onShipmentSelected, disabled }
       onSearchChange={setSearch}
       isLoading={isLoading}
       disabled={disabled}
-      placeholder="اختر الشحنة"
-      emptyLabel="لا توجد شحنات"
+      placeholder={t('اختر الشحنة')}
+      emptyLabel={t('لا توجد شحنات')}
       selectedFallback={selectedFallback}
       errorMessage={error ? `تعذر تحميل الشحنات — ${getErrorMessage(error)}` : undefined}
     />

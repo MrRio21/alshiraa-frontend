@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { UserPlus, ShieldPlus, KeyRound, UserSearch } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
 
 interface QuickAction {
   key: string
@@ -72,9 +73,9 @@ function QuickActionCard({ action }: { action: QuickAction }) {
         <Icon className="w-5 h-5" />
       </div>
       <div className="min-w-0">
-        <p className="font-medium text-slate-800 text-sm">{action.title}</p>
+        <p className="font-medium text-slate-800 text-sm">{t(action.title)}</p>
         <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-          {action.disabledNote ?? action.description}
+          {t(action.disabledNote ?? action.description)}
         </p>
       </div>
     </div>
@@ -94,7 +95,7 @@ function QuickActionCard({ action }: { action: QuickAction }) {
 export function AdminQuickActions() {
   return (
     <section className="space-y-3">
-      <h2 className="text-base font-semibold text-slate-800">إجراءات سريعة</h2>
+      <h2 className="text-base font-semibold text-slate-800">{t('إجراءات سريعة')}</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {QUICK_ACTIONS.map((action) =>
           action.permission ? (

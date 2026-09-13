@@ -27,6 +27,7 @@ import {
   canViewShipmentInvoices,
   hasDeliveryOrderInvoice,
 } from '../../utils/shipmentInvoiceAccess'
+import { t } from '@/i18n/t'
 
 export function RepresentativeShipmentPage() {
   const { id } = useParams()
@@ -59,60 +60,63 @@ export function RepresentativeShipmentPage() {
   if (error && isHttpStatus(error, 403)) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-medium text-slate-800">ليست لديك صلاحية لعرض هذه الشحنة</p>
+        <p className="font-medium text-slate-800">{t('ليست لديك صلاحية لعرض هذه الشحنة')}</p>
       </div>
     )
   }
 
   if (error && isHttpStatus(error, 404)) {
-    return <div className="card p-6 text-center text-slate-600">الشحنة غير موجودة</div>
+    return <div className="card p-6 text-center text-slate-600">{t('الشحنة غير موجودة')}</div>
   }
 
   if (error) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-medium text-red-600">تعذر تحميل بيانات الشحنة</p>
+        <p className="font-medium text-red-600">{t('تعذر تحميل بيانات الشحنة')}</p>
         <p className="mt-2 text-sm text-slate-500">{getErrorMessage(error)}</p>
       </div>
     )
   }
 
   if (!shipment) {
-    return <div className="card p-6 text-center text-slate-600">الشحنة غير موجودة</div>
+    return <div className="card p-6 text-center text-slate-600">{t('الشحنة غير موجودة')}</div>
   }
 
   const containers = shipmentContainerCount(shipment)
-  const stageLabel = STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage
+  const stageLabel = t(STAGE_LABELS[shipment.current_stage]) ?? shipment.current_stage
   const stageColor = STAGE_COLORS[shipment.current_stage]
 
   return (
     <div className="min-w-0 space-y-3 animate-slide-up">
       <header className="card space-y-2 p-4">
         <Link to="/shipments/representative" className="text-sm font-medium text-navy-700 hover:underline">
-          العودة إلى {REPRESENTATIVE_QUEUE_PAGE_LABEL}
+          
+          {t('العودة إلى')} {t(REPRESENTATIVE_QUEUE_PAGE_LABEL)}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-mono text-lg font-bold text-slate-800">{shipment.transaction_number}</h1>
           <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-            {SHIPMENT_MODE_LABELS[shipment.shipment_mode] ?? shipment.shipment_mode}
+            {t(SHIPMENT_MODE_LABELS[shipment.shipment_mode]) ?? shipment.shipment_mode}
           </span>
           <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-            {CARGO_FORM_LABELS[shipment.cargo_form] ?? shipment.cargo_form}
+            {t(CARGO_FORM_LABELS[shipment.cargo_form]) ?? shipment.cargo_form}
           </span>
           <span
             className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
               stageColor ? `${stageColor.bg} ${stageColor.text}` : 'bg-slate-100 text-slate-700'
             }`}
           >
-            المرحلة: {stageLabel}
+            
+            {t('المرحلة:')} {stageLabel}
           </span>
         </div>
         <p className="text-xs text-slate-500">
-          ارفع الفواتير المطلوبة، ثم اربط إذن التسليم، وبعد الربط أرفق صورة رجوع الحاوية. يمكن لأكثر من مندوب العمل على نفس الشحنة.
+          
+          {t('ارفع الفواتير المطلوبة، ثم اربط إذن التسليم، وبعد الربط أرفق صورة رجوع الحاوية. يمكن لأكثر من مندوب العمل على نفس الشحنة.')}
         </p>
         <div className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-slate-100 pt-2 text-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">رقم البوليصة</p>
+            <p className="text-[11px] text-slate-500">{t('رقم البوليصة')}</p>
             <p className="break-all font-mono font-semibold text-slate-800">
               {shipment.bl_number?.trim() || '—'}
             </p>
@@ -126,25 +130,25 @@ export function RepresentativeShipmentPage() {
             </div>
           ) : null}
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">رقم البيان</p>
+            <p className="text-[11px] text-slate-500">{t('رقم البيان')}</p>
             <p className="break-all font-mono font-medium text-slate-800">
               {shipment.bayan_number?.trim() || '—'}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">ميناء الوصول</p>
+            <p className="text-[11px] text-slate-500">{t('ميناء الوصول')}</p>
             <p className="break-words font-medium text-slate-800">
               {shipmentArrivalPortName(shipment) || '—'}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">العميل</p>
+            <p className="text-[11px] text-slate-500">{t('العميل')}</p>
             <p className="break-words font-medium text-slate-800">
               {entityName(shipment.client, shipment.client_id)}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">عدد الحاويات</p>
+            <p className="text-[11px] text-slate-500">{t('عدد الحاويات')}</p>
             <p className="font-medium text-slate-800">{containers == null ? '—' : containers}</p>
           </div>
         </div>

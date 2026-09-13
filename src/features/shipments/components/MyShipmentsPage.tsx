@@ -20,6 +20,7 @@ import { useMyShipmentColumns } from '../hooks/useMyShipmentColumns'
 import { SHIPMENT_MODE_LABELS, SHIPMENT_MODES } from '../utils/shipmentLabels'
 import type { MyShipmentBucket, ShipmentMode } from '../types/shipment.type'
 import type { MyShipmentListTab } from '../utils/shipmentWorkflow'
+import { t } from '@/i18n/t'
 
 const TABS: { id: MyShipmentListTab; bucket: MyShipmentBucket; label: string; empty: string }[] = [
   { id: 'active', bucket: 'active', label: 'النشطة', empty: 'لا توجد معاملات نشطة مسندة إليك' },
@@ -100,11 +101,12 @@ export function MyShipmentsPage() {
     return (
       <div className="flex h-96 flex-col items-center justify-center gap-4 animate-slide-up">
         <AlertCircle className="h-12 w-12 text-red-500" />
-        <p className="font-medium text-red-600">حدث خطأ في تحميل البيانات</p>
+        <p className="font-medium text-red-600">{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500">{getErrorMessage(error)}</p>
         <Button type="button" onClick={() => refetch()} className="btn-primary">
-          <RotateCcw className="mr-2 h-4 w-4" />
-          إعادة المحاولة
+          <RotateCcw className="me-2 h-4 w-4" />
+          
+          {t('إعادة المحاولة')}
         </Button>
       </div>
     )
@@ -113,7 +115,7 @@ export function MyShipmentsPage() {
   return (
     <div className="space-y-5 animate-slide-up">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">معاملاتي</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('معاملاتي')}</h1>
           {/* <p className="text-slate-500 text-sm mt-0.5">
             المعاملات المعيّنة إليك حسب التبويب الحالي — النشطة، في النقل، والمكتملة
           </p> */}
@@ -137,9 +139,9 @@ export function MyShipmentsPage() {
                   : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >
-              {item.label}
+              {t(item.label)}
               {typeof count === 'number' ? (
-                <span className="mr-1 text-xs text-slate-400">({count})</span>
+                <span className="me-1 text-xs text-slate-400">({count})</span>
               ) : null}
             </button>
           )
@@ -149,10 +151,10 @@ export function MyShipmentsPage() {
       <div className="card px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="list-filter-search">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
-              className="input pr-10"
-              placeholder="البحث برقم المعاملة أو البوليصة أو اسم العميل"
+              className="input pe-10"
+              placeholder={t('البحث برقم المعاملة أو البوليصة أو اسم العميل')}
               value={search}
               onChange={(e) => updateParam('search', e.target.value)}
             />
@@ -163,10 +165,10 @@ export function MyShipmentsPage() {
             onChange={(e) => updateParam('shipment_mode', e.target.value)}
             className="input w-full min-w-0 sm:w-[150px]"
           >
-            <option value="">وسيلة الشحن</option>
+            <option value="">{t('وسيلة الشحن')}</option>
             {SHIPMENT_MODES.map((mode) => (
               <option key={mode} value={mode}>
-                {SHIPMENT_MODE_LABELS[mode]}
+                {t(SHIPMENT_MODE_LABELS[mode])}
               </option>
             ))}
           </select>
@@ -175,7 +177,7 @@ export function MyShipmentsPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="table-sticky-actions w-full text-right" dir="rtl">
+          <table className="table-sticky-actions w-full text-start">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50/80">
@@ -199,7 +201,7 @@ export function MyShipmentsPage() {
               ) : table.getRowModel().rows.length === 0 ? (
                 <EmptyState
                   title={currentTab.empty}
-                  description="ستظهر هنا المعاملات حسب التبويب المفتوح فقط."
+                  description={t('ستظهر هنا المعاملات حسب التبويب المفتوح فقط.')}
                   icon={Inbox}
                   colSpan={columns.length}
                 />

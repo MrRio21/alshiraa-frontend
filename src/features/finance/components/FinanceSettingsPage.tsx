@@ -19,6 +19,7 @@ import {
 import { formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
 import type { FinanceSetting } from '../types/financeSetting.type'
+import { t } from '@/i18n/t'
 
 function settingsMap(list: FinanceSetting[] | undefined): Record<string, string> {
   const map: Record<string, string> = {}
@@ -47,8 +48,8 @@ export function FinanceSettingsPage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لعرض إعدادات الحسابات"
-        errorMessage="تعذر تحميل الإعدادات"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض إعدادات الحسابات')}
+        errorMessage={t('تعذر تحميل الإعدادات')}
         onRetry={() => refetch()}
       />
     )
@@ -63,8 +64,8 @@ export function FinanceSettingsPage() {
           <Settings className="h-5 w-5 text-navy-700" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">إعدادات الحسابات</h1>
-          <p className="mt-0.5 text-sm text-slate-500">بيانات الشركة والضريبة وإقفال السنة المالية</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('إعدادات الحسابات')}</h1>
+          <p className="mt-0.5 text-sm text-slate-500">{t('بيانات الشركة والضريبة وإقفال السنة المالية')}</p>
         </div>
       </div>
 
@@ -74,15 +75,16 @@ export function FinanceSettingsPage() {
         </div>
       ) : (
         <div className="card space-y-4 p-6">
-          <h2 className="font-semibold text-slate-800">بيانات الشركة والفترة</h2>
+          <h2 className="font-semibold text-slate-800">{t('بيانات الشركة والفترة')}</h2>
           {map.last_closed_fiscal_year ? (
             <p className="text-sm text-slate-600">
-              آخر سنة مقفلة: <span className="font-medium">{map.last_closed_fiscal_year}</span>
+              
+              {t('آخر سنة مقفلة:')} <span className="font-medium">{map.last_closed_fiscal_year}</span>
             </p>
           ) : null}
           <Can permission={FINANCE_PERMISSIONS.settingsUpdate}>
             <div>
-              <Label htmlFor="company-logo">شعار الشركة</Label>
+              <Label htmlFor="company-logo">{t('شعار الشركة')}</Label>
               <input
                 id="company-logo"
                 type="file"
@@ -101,7 +103,7 @@ export function FinanceSettingsPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {EDITABLE_SETTING_KEYS.map((key) => (
               <div key={key}>
-                <Label htmlFor={`setting-${key}`}>{SETTING_LABELS[key] ?? key}</Label>
+                <Label htmlFor={`setting-${key}`}>{t(SETTING_LABELS[key]) ?? key}</Label>
                 <div className="mt-1 flex gap-2">
                   <input
                     id={`setting-${key}`}
@@ -129,7 +131,8 @@ export function FinanceSettingsPage() {
                         )
                       }
                     >
-                      حفظ
+                      
+                      {t('حفظ')}
                     </Button>
                   </Can>
                 </div>
@@ -141,10 +144,10 @@ export function FinanceSettingsPage() {
 
       <Can anyOf={[FINANCE_PERMISSIONS.fiscalPreview, FINANCE_PERMISSIONS.fiscalClose]}>
         <div className="card space-y-4 p-6">
-          <h2 className="font-semibold text-slate-800">إقفال السنة المالية</h2>
+          <h2 className="font-semibold text-slate-800">{t('إقفال السنة المالية')}</h2>
           <div className="flex flex-wrap items-end gap-3">
             <div>
-              <Label htmlFor="fiscal-year">السنة</Label>
+              <Label htmlFor="fiscal-year">{t('السنة')}</Label>
               <input
                 id="fiscal-year"
                 type="number"
@@ -155,7 +158,8 @@ export function FinanceSettingsPage() {
             </div>
             <Can permission={FINANCE_PERMISSIONS.fiscalPreview}>
               <Button type="button" variant="outline" onClick={() => setPreviewYear(year)}>
-                معاينة الإقفال
+                
+                {t('معاينة الإقفال')}
               </Button>
             </Can>
           </div>
@@ -165,27 +169,29 @@ export function FinanceSettingsPage() {
           ) : preview.data ? (
             <div className="space-y-3 text-sm">
               <p>
-                الفترة: {preview.data.period_start ?? '—'} → {preview.data.period_end ?? '—'}
+                
+                {t('الفترة:')} {preview.data.period_start ?? '—'} → {preview.data.period_end ?? '—'}
               </p>
-              <p>الإيرادات: {formatInvoiceMoney(preview.data.revenue_total)}</p>
-              <p>المصروفات: {formatInvoiceMoney(preview.data.expenses_total)}</p>
-              <p className="font-medium">صافي الربح: {formatInvoiceMoney(preview.data.net_profit)}</p>
+              <p>{t('الإيرادات:')} {formatInvoiceMoney(preview.data.revenue_total)}</p>
+              <p>{t('المصروفات:')} {formatInvoiceMoney(preview.data.expenses_total)}</p>
+              <p className="font-medium">{t('صافي الربح:')} {formatInvoiceMoney(preview.data.net_profit)}</p>
               {preview.data.already_closed ? (
-                <p className="text-amber-700">هذه السنة مقفلة مسبقاً.</p>
+                <p className="text-amber-700">{t('هذه السنة مقفلة مسبقاً.')}</p>
               ) : null}
               {(preview.data.warnings ?? []).length > 0 ? (
                 <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
                   <p className="mb-2 font-medium text-amber-900">
-                    تحذيرات ({preview.data.warning_count ?? preview.data.warnings?.length})
+                    
+                    {t('تحذيرات (')}{preview.data.warning_count ?? preview.data.warnings?.length})
                   </p>
-                  <ul className="list-disc space-y-1 pr-5 text-amber-900">
+                  <ul className="list-disc space-y-1 pe-5 text-amber-900">
                     {preview.data.warnings?.map((warning, index) => (
-                      <li key={index}>{warning.message || warning.type || 'تحذير'}</li>
+                      <li key={index}>{warning.message || warning.type || t('تحذير')}</li>
                     ))}
                   </ul>
                 </div>
               ) : (
-                <p className="text-emerald-700">لا توجد تحذيرات تشغيل مفتوحة.</p>
+                <p className="text-emerald-700">{t('لا توجد تحذيرات تشغيل مفتوحة.')}</p>
               )}
               <Can permission={FINANCE_PERMISSIONS.fiscalClose}>
                 {!preview.data.already_closed ? (
@@ -197,11 +203,11 @@ export function FinanceSettingsPage() {
                           checked={acceptWarnings}
                           onChange={(e) => setAcceptWarnings(e.target.checked)}
                         />
-                        <span>أقر بوجود العمليات المفتوحة وأتحمل مسؤولية الإقفال</span>
+                        <span>{t('أقر بوجود العمليات المفتوحة وأتحمل مسؤولية الإقفال')}</span>
                       </label>
                     ) : null}
                     <div>
-                      <Label htmlFor="ack-notes">ملاحظات الإقرار</Label>
+                      <Label htmlFor="ack-notes">{t('ملاحظات الإقرار')}</Label>
                       <textarea
                         id="ack-notes"
                         className="input mt-1 min-h-[72px] w-full"
@@ -229,7 +235,8 @@ export function FinanceSettingsPage() {
                       }
                     >
                       {closeYear.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                      إقفال السنة {preview.data.year}
+                      
+                      {t('إقفال السنة')} {preview.data.year}
                     </Button>
                   </div>
                 ) : null}

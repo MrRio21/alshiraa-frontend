@@ -11,6 +11,7 @@ import {
 import { Can } from '@/components/shared/Can'
 import { FINANCE_PERMISSIONS } from '../constants/finance.constants'
 import { CLIENT_INVOICE_PERMISSIONS } from '../constants/clientInvoice.constants'
+import { t } from '@/i18n/t'
 
 const CARDS = [
   {
@@ -106,8 +107,8 @@ export function FinancePage() {
           <Wallet className="h-5 w-5 text-navy-700" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">الحسابات</h1>
-          <p className="mt-0.5 text-sm text-slate-500">الفوترة والتحصيل والدفعات والتقارير المالية</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('الحسابات')}</h1>
+          <p className="mt-0.5 text-sm text-slate-500">{t('الفوترة والتحصيل والدفعات والتقارير المالية')}</p>
         </div>
       </div>
 
@@ -124,8 +125,8 @@ export function FinancePage() {
                   <card.icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-slate-800 group-hover:text-navy-700">{card.title}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{card.description}</p>
+                  <h2 className="font-semibold text-slate-800 group-hover:text-navy-700">{t(card.title)}</h2>
+                  <p className="mt-1 text-sm text-slate-500">{t(card.description)}</p>
                 </div>
               </div>
             </Link>

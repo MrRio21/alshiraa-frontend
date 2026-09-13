@@ -1,4 +1,5 @@
 import { BarChart3 } from 'lucide-react'
+import { t } from '@/i18n/t'
 
 interface DistributionItem {
   label: string
@@ -22,9 +23,9 @@ export function ShipmentDistribution({
   isLoading,
 }: ShipmentDistributionProps) {
   const items: DistributionItem[] = [
-    { label: 'استيراد', value: importCount, color: 'bg-navy-700' },
-    { label: 'تصدير', value: exportCount, color: 'bg-blue-400' },
-    { label: 'ترانزيت', value: transitCount, color: 'bg-cyan-400' },
+    { label: t('استيراد'), value: importCount, color: 'bg-navy-700' },
+    { label: t('تصدير'), value: exportCount, color: 'bg-blue-400' },
+    { label: t('ترانزيت'), value: transitCount, color: 'bg-cyan-400' },
   ]
 
   return (
@@ -33,7 +34,7 @@ export function ShipmentDistribution({
         <div className="w-8 h-8 rounded-lg bg-navy-50 flex items-center justify-center">
           <BarChart3 className="w-4 h-4 text-navy-700" />
         </div>
-        <h3 className="font-semibold text-slate-800 text-sm">توزيع المعاملات</h3>
+        <h3 className="font-semibold text-slate-800 text-sm">{t('توزيع المعاملات')}</h3>
       </div>
 
       {isLoading ? (
@@ -51,9 +52,9 @@ export function ShipmentDistribution({
             const percent = totalShipments > 0 ? Math.round((item.value / totalShipments) * 100) : 0
 
             return (
-              <div key={item.label}>
+              <div key={t(item.label)}>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-sm text-slate-600">{item.label}</span>
+                  <span className="text-sm text-slate-600">{t(item.label)}</span>
                   <div className="flex items-center gap-2">
                     <span className="mono text-sm font-semibold text-slate-800">{item.value}</span>
                     <span className="text-xs text-slate-400">{percent}%</span>

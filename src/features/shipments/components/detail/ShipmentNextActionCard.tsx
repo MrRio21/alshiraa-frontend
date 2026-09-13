@@ -5,6 +5,7 @@ import { OperationToEntryTransfer } from './OperationToEntryTransfer'
 import { DetailPanel } from './DetailLayout'
 import { useAuthStore } from '@/store/authStore'
 import { isCurrentShipmentAssignee } from '../../utils/shipmentWorkflow'
+import { t } from '@/i18n/t'
 
 interface ShipmentNextActionCardProps {
   shipment: Shipment
@@ -22,11 +23,11 @@ export function ShipmentNextActionCard({
 
   return (
     <DetailPanel
-      title="الإجراء التالي"
+      title={t('الإجراء التالي')}
       tone="accent"
       description={
         showTransfer
-          ? 'إنهاء مرحلة العمليات والتحويل إلى قسم الإدخال'
+          ? t('إنهاء مرحلة العمليات والتحويل إلى قسم الإدخال')
           : undefined
       }
     >

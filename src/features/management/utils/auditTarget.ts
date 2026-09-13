@@ -1,9 +1,10 @@
 import type { AuditLog, AuditTarget } from '../types/audit.type'
 import { getAuditEntityLabel } from './auditLabels'
 import { getAuditShipmentPath, getAuditTargetPath } from './auditRoutes'
+import { t } from '@/i18n/t'
 
 export function getAuditTargetTitle(target: AuditTarget | null | undefined): string {
-  if (!target) return 'عنصر غير محدد'
+  if (!target) return t('عنصر غير محدد')
   if (target.label?.trim()) return target.label.trim()
   if (target.id) return `${getAuditEntityLabel(target.type)} #${target.id}`
   return getAuditEntityLabel(target.type)

@@ -21,6 +21,7 @@ import { fromDatetimeLocalValue } from '../../utils/transportOrder.helpers'
 import { extractAssignmentFormError } from '../../utils/transportTrip.helpers'
 import { containerNumberLabel } from '../../utils/containerWorkspace.helpers'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface ContainerAssignDialogProps {
   open: boolean
@@ -79,7 +80,7 @@ export function ContainerAssignDialog({
       {
         onSuccess: onDone,
         onError: (error) => {
-          setFormError(getErrorMessage(error, 'تم التعيين لكن فشل ربط الحاوية'))
+          setFormError(getErrorMessage(error, t('تم التعيين لكن فشل ربط الحاوية')))
         },
       }
     )
@@ -88,7 +89,7 @@ export function ContainerAssignDialog({
   const handleSubmit = () => {
     setFormError(null)
     if (!driverId || !vehicleId) {
-      setFormError('اختر السائق والمركبة قبل حفظ التعيين')
+      setFormError(t('اختر السائق والمركبة قبل حفظ التعيين'))
       return
     }
 
@@ -101,7 +102,7 @@ export function ContainerAssignDialog({
         {
           onSuccess: () => onOpenChange(false),
           onError: (error) => {
-            setFormError(extractAssignmentFormError(error) ?? getErrorMessage(error, 'فشل التعيين'))
+            setFormError(extractAssignmentFormError(error) ?? getErrorMessage(error, t('فشل التعيين')))
           },
         }
       )
@@ -125,11 +126,11 @@ export function ContainerAssignDialog({
           const fields = getValidationErrors(error)
           if (fields) {
             const first = Object.values(fields).flat()[0]
-            setFormError(first ?? 'تعذر تعيين النقل')
+            setFormError(first ?? t('تعذر تعيين النقل'))
             return
           }
-          setFormError(getErrorMessage(error, 'فشل تعيين النقل'))
-          toast.error(getErrorMessage(error, 'فشل تعيين النقل'))
+          setFormError(getErrorMessage(error, t('فشل تعيين النقل')))
+          toast.error(getErrorMessage(error, t('فشل تعيين النقل')))
         },
       }
     )
@@ -140,7 +141,7 @@ export function ContainerAssignDialog({
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="break-all pe-8">
-            {isUpdate ? 'تعديل التعيين للحاوية' : 'تعيين النقل للحاوية'}{' '}
+            {isUpdate ? t('تعديل التعيين للحاوية') : t('تعيين النقل للحاوية')}{' '}
             <span className="font-mono font-bold tracking-wide" dir="ltr">
               {titleNumber}
             </span>
@@ -148,7 +149,7 @@ export function ContainerAssignDialog({
         </DialogHeader>
 
         <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
-          <p className="text-[11px] text-slate-400">رقم الحاوية</p>
+          <p className="text-[11px] text-slate-400">{t('رقم الحاوية')}</p>
           <p className="break-all text-base font-bold tracking-wide text-slate-900" dir="ltr">
             {titleNumber}
           </p>
@@ -167,7 +168,7 @@ export function ContainerAssignDialog({
         {!isUpdate && (
           <div className="grid grid-cols-1 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs text-slate-600">موعد البدء المخطط (اختياري)</Label>
+              <Label className="text-xs text-slate-600">{t('موعد البدء المخطط (اختياري)')}</Label>
               <input
                 type="datetime-local"
                 className="input py-2 text-sm"
@@ -177,7 +178,7 @@ export function ContainerAssignDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-slate-600">ملاحظات (اختياري)</Label>
+              <Label className="text-xs text-slate-600">{t('ملاحظات (اختياري)')}</Label>
               <textarea
                 className="input min-h-[64px] py-2 text-sm"
                 value={notes}
@@ -191,11 +192,12 @@ export function ContainerAssignDialog({
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            إلغاء
+            
+            {t('إلغاء')}
           </Button>
           <Button type="button" onClick={handleSubmit} disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isUpdate ? 'حفظ التعيين' : 'تعيين النقل'}
+            {isUpdate ? t('حفظ التعيين') : t('تعيين النقل')}
           </Button>
         </DialogFooter>
       </DialogContent>

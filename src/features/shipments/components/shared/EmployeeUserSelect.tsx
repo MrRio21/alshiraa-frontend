@@ -1,5 +1,6 @@
 import { useUsers } from '@/features/users/hooks/useUsers'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface EmployeeUserSelectProps {
   value: number | null
@@ -47,7 +48,7 @@ export function EmployeeUserSelect({
         onChange(raw === '' ? null : Number(raw))
       }}
     >
-      <option value="">— اختر الموظف —</option>
+      <option value="">{t('— اختر الموظف —')}</option>
       {!hasSelected && value != null && selectedLabel && (
         <option value={value}>{selectedLabel}</option>
       )}

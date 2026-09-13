@@ -12,6 +12,7 @@ import type {
   MarkPaymentRequestPaidInput,
   PaymentRequest,
 } from '../types/paymentRequest.type'
+import { t } from '@/i18n/t'
 
 function humanPaymentError(error: unknown, fallback: string): string {
   const fields = getValidationErrors(error)
@@ -49,14 +50,14 @@ export function useMarkPaymentRequestPaid() {
     }) => paymentRequestService.markPaid(id, data, { skipGlobalErrorHandler: true }),
     onSuccess: (request) => {
       invalidateAfterPaid(queryClient, request)
-      toast.success('تم تسجيل السداد بنجاح')
+      toast.success(t('تم تسجيل السداد بنجاح'))
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لتسجيل السداد')
+        toast.error(t('ليس لديك صلاحية لتسجيل السداد'))
         return
       }
-      toast.error(humanPaymentError(error, 'تعذر تسجيل السداد'))
+      toast.error(humanPaymentError(error, t('تعذر تسجيل السداد')))
     },
   })
 }
@@ -86,16 +87,16 @@ export function useMarkPaymentRequestsPaidBatch() {
       toast.success(
         requests.length > 1
           ? `تم تسجيل سداد ${requests.length} طلبات بنجاح`
-          : 'تم تسجيل السداد بنجاح'
+          : t('تم تسجيل السداد بنجاح')
       )
     },
     onError: (error: unknown) => {
       queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لتسجيل السداد')
+        toast.error(t('ليس لديك صلاحية لتسجيل السداد'))
         return
       }
-      toast.error(humanPaymentError(error, 'تعذر تسجيل سداد بعض الطلبات — حدّث القائمة'))
+      toast.error(humanPaymentError(error, t('تعذر تسجيل سداد بعض الطلبات — حدّث القائمة')))
     },
   })
 }
@@ -112,16 +113,16 @@ export function useConfirmPayment() {
       toast.success(
         requests.length > 1
           ? `تم تسجيل سداد ${requests.length} طلبات بنجاح`
-          : 'تم تسجيل السداد بنجاح'
+          : t('تم تسجيل السداد بنجاح')
       )
     },
     onError: (error: unknown) => {
       queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لتسجيل السداد')
+        toast.error(t('ليس لديك صلاحية لتسجيل السداد'))
         return
       }
-      toast.error(humanPaymentError(error, 'تعذر تأكيد السداد'))
+      toast.error(humanPaymentError(error, t('تعذر تأكيد السداد')))
     },
   })
 }

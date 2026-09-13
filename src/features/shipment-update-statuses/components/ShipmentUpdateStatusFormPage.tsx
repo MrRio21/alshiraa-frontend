@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -113,25 +114,27 @@ export function ShipmentUpdateStatusFormPage() {
       <div>
         <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
           <Link to="/shipment-update-statuses" className="hover:text-navy-700">
-            حالات تحديث الشحنة
+            
+            {t('حالات تحديث الشحنة')}
           </Link>
           <ChevronLeft className="h-4 w-4" />
-          <span>{isEdit ? 'تعديل' : 'إضافة'}</span>
+          <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
         </div>
         <h1 className="text-xl font-bold text-slate-800">
-          {isEdit ? `تعديل: ${record?.name_ar}` : 'إضافة حالة تحديث'}
+          {isEdit ? `تعديل: ${record?.name_ar}` : t('إضافة حالة تحديث')}
         </h1>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-6">
         <div className="mb-2 flex items-center gap-2 text-navy-700">
           <Tags className="h-5 w-5" />
-          <h2 className="font-semibold">بيانات الحالة</h2>
+          <h2 className="font-semibold">{t('بيانات الحالة')}</h2>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label>
-              الاسم بالعربية <span className="text-red-500">*</span>
+              
+              {t('الاسم بالعربية')} <span className="text-red-500">*</span>
             </Label>
             <Input {...register('name_ar')} />
             {errors.name_ar && (
@@ -139,36 +142,37 @@ export function ShipmentUpdateStatusFormPage() {
             )}
           </div>
           <div className="space-y-2">
-            <Label>الاسم بالإنجليزية</Label>
+            <Label>{t('الاسم بالإنجليزية')}</Label>
             <Input {...register('name_en')} dir="ltr" />
           </div>
           <div className="space-y-2">
-            <Label>اللون</Label>
+            <Label>{t('اللون')}</Label>
             <Input {...register('color')} dir="ltr" placeholder="#FFAA00" />
             {errors.color && <p className="text-sm text-red-500">{errors.color.message}</p>}
           </div>
           <div className="space-y-2">
-            <Label>الحالة</Label>
+            <Label>{t('الحالة')}</Label>
             <select
               className={selectClassName}
               {...register('is_active', {
                 setValueAs: (v: string) => v === 'true',
               })}
             >
-              <option value="true">نشط</option>
-              <option value="false">غير نشط</option>
+              <option value="true">{t('نشط')}</option>
+              <option value="false">{t('غير نشط')}</option>
             </select>
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-2">
           <Link to="/shipment-update-statuses">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[140px]">
-            {isPending && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
-            {isEdit ? 'حفظ' : 'إنشاء'}
+            {isPending && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
+            {isEdit ? t('حفظ') : t('إنشاء')}
           </Button>
         </div>
       </form>

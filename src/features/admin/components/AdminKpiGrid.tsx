@@ -9,6 +9,7 @@ import {
 import { KpiCard } from '@/features/dashboard/components/KpiCard'
 import { Can } from '@/components/shared/Can'
 import type { AdminDashboardData } from '../hooks/useAdminDashboard'
+import { t } from '@/i18n/t'
 
 interface KpiDefinition {
   key: string
@@ -48,7 +49,7 @@ export function AdminKpiGrid({ data }: AdminKpiGridProps) {
   const kpis: KpiDefinition[] = [
     {
       key: 'total',
-      title: 'إجمالي الموظفين',
+      title: t('إجمالي الموظفين'),
       value: data.employeeTotal,
       icon: Users,
       variant: 'navy' as const,
@@ -58,7 +59,7 @@ export function AdminKpiGrid({ data }: AdminKpiGridProps) {
     },
     {
       key: 'active',
-      title: 'المستخدمون النشطون',
+      title: t('المستخدمون النشطون'),
       value: data.activeEmployees,
       icon: UserCheck,
       variant: 'success' as const,
@@ -68,7 +69,7 @@ export function AdminKpiGrid({ data }: AdminKpiGridProps) {
     },
     {
       key: 'inactive',
-      title: 'المستخدمون غير النشطين',
+      title: t('المستخدمون غير النشطين'),
       value: data.inactiveEmployees,
       icon: UserX,
       variant: 'warning' as const,
@@ -78,7 +79,7 @@ export function AdminKpiGrid({ data }: AdminKpiGridProps) {
     },
     {
       key: 'roles',
-      title: 'عدد الأدوار',
+      title: t('عدد الأدوار'),
       value: data.rolesCount,
       icon: Shield,
       variant: 'blue' as const,
@@ -88,7 +89,7 @@ export function AdminKpiGrid({ data }: AdminKpiGridProps) {
     },
     {
       key: 'permissions',
-      title: 'عدد الصلاحيات',
+      title: t('عدد الصلاحيات'),
       value: data.permissionsCount,
       icon: KeyRound,
       variant: 'info' as const,

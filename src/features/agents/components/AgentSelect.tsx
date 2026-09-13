@@ -1,5 +1,6 @@
 import { useAgents } from '../hooks/useAgents'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface AgentSelectProps {
   value: number | null
@@ -15,7 +16,7 @@ export function AgentSelect({
   onChange,
   disabled,
   allowEmpty = false,
-  emptyLabel = '— اختر الوكيل —',
+  emptyLabel = t('— اختر الوكيل —'),
   className = 'input w-full',
 }: AgentSelectProps) {
   const { data, isLoading } = useAgents({ per_page: 100, status: 'active' })

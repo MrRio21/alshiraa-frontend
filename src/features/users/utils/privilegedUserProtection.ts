@@ -1,5 +1,6 @@
 import { getErrorMessage } from '@/lib/axios'
 import type { UserRole } from '../types/user.types'
+import { t } from '@/i18n/t'
 
 /**
  * Roles that Backend forbids newly assigning to the current user's own account.
@@ -158,7 +159,7 @@ export function getDeleteUserErrorMessage(error: unknown): string {
       ? USER_PROTECTION_COPY.cannotDeleteSuperAdmin
       : isHttpStatus(error, 403)
         ? USER_PROTECTION_COPY.cannotDeleteSelf
-        : 'فشل حذف المستخدم'
+        : t('فشل حذف المستخدم')
   return localizeAuthProtectionMessage(apiMessage, fallback)
 }
 
@@ -166,7 +167,7 @@ export function getSyncRolesErrorMessage(error: unknown): string {
   const apiMessage = getErrorMessage(error, '')
   const fallback = isHttpStatus(error, 403)
     ? USER_PROTECTION_COPY.cannotSelfAssignPrivilegedRole
-    : 'فشل تحديث الأدوار'
+    : t('فشل تحديث الأدوار')
   return localizeAuthProtectionMessage(apiMessage, fallback)
 }
 

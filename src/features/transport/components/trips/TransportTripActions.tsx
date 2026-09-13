@@ -6,6 +6,7 @@ import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.consta
 import { canCancelTrip } from '../../utils/transportTrip.helpers'
 import { CancelTransportTripDialog } from './CancelTransportTripDialog'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface TransportTripActionsProps {
   trip: TransportTrip
@@ -45,7 +46,7 @@ export function TransportTripActions({ trip }: TransportTripActionsProps) {
           className="h-8 w-8 text-slate-500 hover:text-slate-800"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          aria-label="إجراءات إضافية"
+          aria-label={t('إجراءات إضافية')}
           onClick={() => setMenuOpen((open) => !open)}
         >
           <MoreHorizontal className="h-4 w-4" />
@@ -61,13 +62,14 @@ export function TransportTripActions({ trip }: TransportTripActionsProps) {
             <button
               type="button"
               role="menuitem"
-              className="flex w-full px-3 py-1.5 text-right text-sm text-red-700 hover:bg-red-50"
+              className="flex w-full px-3 py-1.5 text-start text-sm text-red-700 hover:bg-red-50"
               onClick={() => {
                 setMenuOpen(false)
                 setCancelOpen(true)
               }}
             >
-              إلغاء الرحلة
+              
+              {t('إلغاء الرحلة')}
             </button>
           </Can>
         </div>

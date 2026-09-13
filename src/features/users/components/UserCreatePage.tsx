@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
+import { t } from '@/i18n/t'
 
 const DEFAULTS: CreateUserFormData = {
   name: '',
@@ -75,18 +76,20 @@ export function UserCreatePage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/users" className="hover:text-navy-700 transition-colors">
-              المستخدمون
+              
+              {t('المستخدمون')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>إضافة مستخدم</span>
+            <span>{t('إضافة مستخدم')}</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-800">إضافة مستخدم جديد</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('إضافة مستخدم جديد')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            يتم إنشاء المستخدم عبر نقطة تسجيل الحسابات الداخلية
+            
+            {t('يتم إنشاء المستخدم عبر نقطة تسجيل الحسابات الداخلية')}
           </p>
         </div>
         <Link to="/users">
-          <Button variant="outline">العودة للقائمة</Button>
+          <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
 
@@ -94,26 +97,29 @@ export function UserCreatePage() {
         <div className="card overflow-hidden">
           <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
             <UserCog className="h-5 w-5 text-navy-700" />
-            <h2 className="font-semibold text-slate-800">بيانات المستخدم</h2>
+            <h2 className="font-semibold text-slate-800">{t('بيانات المستخدم')}</h2>
           </div>
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2 md:col-span-2">
               <Label>
-                الاسم الكامل <span className="text-red-500">*</span>
+                
+                {t('الاسم الكامل')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('name')} placeholder="محمد أحمد" />
+              <Input {...register('name')} placeholder={t('محمد أحمد')} />
               {errors.name && <p className="text-sm text-red-500">{errors.name.message}</p>}
             </div>
             <div className="space-y-2 md:col-span-2">
               <Label>
-                البريد الإلكتروني <span className="text-red-500">*</span>
+                
+                {t('البريد الإلكتروني')} <span className="text-red-500">*</span>
               </Label>
               <Input {...register('email')} type="email" placeholder="user@example.com" dir="ltr" />
               {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
             </div>
             <div className="space-y-2 md:col-span-2">
               <Label>
-                القسم <span className="text-red-500">*</span>
+                
+                {t('القسم')} <span className="text-red-500">*</span>
               </Label>
               <Controller
                 name="department_id"
@@ -123,7 +129,7 @@ export function UserCreatePage() {
                     value={field.value || null}
                     onChange={(id) => field.onChange(id ?? 0)}
                     allowEmpty
-                    emptyLabel="— اختر القسم —"
+                    emptyLabel={t('— اختر القسم —')}
                   />
                 )}
               />
@@ -133,7 +139,8 @@ export function UserCreatePage() {
             </div>
             <div className="space-y-2">
               <Label>
-                كلمة المرور <span className="text-red-500">*</span>
+                
+                {t('كلمة المرور')} <span className="text-red-500">*</span>
               </Label>
               <div className="relative">
                 <Input
@@ -141,13 +148,13 @@ export function UserCreatePage() {
                   type={showPassword ? 'text' : 'password'}
                   dir="ltr"
                   autoComplete="new-password"
-                  className="pl-10"
+                  className="ps-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((visible) => !visible)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label={showPassword ? t('إخفاء كلمة المرور') : t('إظهار كلمة المرور')}
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
@@ -158,7 +165,8 @@ export function UserCreatePage() {
             </div>
             <div className="space-y-2">
               <Label>
-                تأكيد كلمة المرور <span className="text-red-500">*</span>
+                
+                {t('تأكيد كلمة المرور')} <span className="text-red-500">*</span>
               </Label>
               <div className="relative">
                 <Input
@@ -166,14 +174,14 @@ export function UserCreatePage() {
                   type={showPasswordConfirmation ? 'text' : 'password'}
                   dir="ltr"
                   autoComplete="new-password"
-                  className="pl-10"
+                  className="ps-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPasswordConfirmation((visible) => !visible)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   aria-label={
-                    showPasswordConfirmation ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'
+                    showPasswordConfirmation ? t('إخفاء تأكيد كلمة المرور') : t('إظهار تأكيد كلمة المرور')
                   }
                 >
                   {showPasswordConfirmation ? (
@@ -207,12 +215,14 @@ export function UserCreatePage() {
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/users">
             <Button type="button" variant="outline">
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
           </Link>
           <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            إنشاء مستخدم
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            
+            {t('إنشاء مستخدم')}
           </Button>
         </div>
       </form>

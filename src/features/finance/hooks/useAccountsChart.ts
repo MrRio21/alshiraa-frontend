@@ -10,6 +10,7 @@ import type {
   CreatePostingAccountPayload,
   PostingAccountKind,
 } from '../types/financeAccount.type'
+import { t } from '@/i18n/t'
 
 export function useAccountsChart(enabled = true) {
   const canIndex = useAuthStore((state) =>
@@ -56,19 +57,19 @@ export function useCreatePostingAccount() {
         : accountChartService.createBank(payload, { skipGlobalErrorHandler: true }),
     onSuccess: (account, variables) => {
       queryClient.invalidateQueries({ queryKey: financeAccountKeys.all })
-      const label = variables.kind === 'treasury' ? 'خزينة' : 'حساب بنكي'
+      const label = variables.kind === 'treasury' ? t('خزينة') : t('حساب بنكي')
       toast.success(
         account.code ? `تم إنشاء ${label} ${account.code}` : `تم إنشاء ${label}`
       )
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لإضافة حساب في دليل الحسابات')
+        toast.error(t('ليس لديك صلاحية لإضافة حساب في دليل الحسابات'))
         return
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر إنشاء الحساب'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر إنشاء الحساب')))
     },
   })
 }

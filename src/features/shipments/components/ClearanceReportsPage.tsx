@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { useShipments } from '../hooks/useShipments'
 import { ShipmentStatsCards } from './ShipmentStatsCards'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
 
 interface StatCardProps {
   title: string
@@ -66,54 +67,57 @@ export function ClearanceReportsPage() {
   return (
     <div className="animate-slide-up space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">تقارير التخليص</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('تقارير التخليص')}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          إحصاءات الشحنات ومراحل التخليص
+          
+          {t('إحصاءات الشحنات ومراحل التخليص')}
         </p>
       </div>
 
       {isLoading ? (
-        <div className="card p-8 text-center text-slate-500">جاري تحميل الإحصاءات...</div>
+        <div className="card p-8 text-center text-slate-500">{t('جاري تحميل الإحصاءات...')}</div>
       ) : isError ? (
         <div className="card space-y-3 p-8 text-center">
-          <p className="font-medium text-red-600">تعذر تحميل إحصاءات التخليص</p>
+          <p className="font-medium text-red-600">{t('تعذر تحميل إحصاءات التخليص')}</p>
           <p className="text-sm text-slate-500">{getErrorMessage(error)}</p>
           <Button type="button" className="btn-primary" onClick={() => refetch()}>
-            إعادة المحاولة
+            
+            {t('إعادة المحاولة')}
           </Button>
         </div>
       ) : (
         <div className="space-y-5">
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-700">إحصاءات الشحنات</h2>
+            <h2 className="text-sm font-semibold text-slate-700">{t('إحصاءات الشحنات')}</h2>
             <ShipmentStatsCards shipments={shipments} totalCount={totalCount} />
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold text-slate-700">مراحل التخليص والحالات</h2>
+            <h2 className="text-sm font-semibold text-slate-700">{t('مراحل التخليص والحالات')}</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-              <StatCard title="غير مدفوع" value={unpaidCount} icon={AlertCircle} color="bg-red-600" />
+              <StatCard title={t('غير مدفوع')} value={unpaidCount} icon={AlertCircle} color="bg-red-600" />
               <StatCard
-                title="التشغيل"
+                title={t('التشغيل')}
                 value={operationCount}
                 icon={ClipboardList}
                 color="bg-gray-600"
               />
-              <StatCard title="الإدخال" value={entryCount} icon={UserCheck} color="bg-blue-600" />
+              <StatCard title={t('الإدخال')} value={entryCount} icon={UserCheck} color="bg-blue-600" />
               <StatCard
-                title="المتابعة"
+                title={t('المتابعة')}
                 value={followUpCount}
                 icon={Headphones}
                 color="bg-indigo-600"
               />
-              <StatCard title="النقل" value={transportCount} icon={Truck} color="bg-yellow-600" />
-              <StatCard title="مغلق" value={closedCount} icon={Lock} color="bg-slate-600" />
-              <StatCard title="ملغى" value={cancelledCount} icon={XCircle} color="bg-red-600" />
+              <StatCard title={t('النقل')} value={transportCount} icon={Truck} color="bg-yellow-600" />
+              <StatCard title={t('مغلق')} value={closedCount} icon={Lock} color="bg-slate-600" />
+              <StatCard title={t('ملغى')} value={cancelledCount} icon={XCircle} color="bg-red-600" />
             </div>
           </section>
 
           <p className="text-xs text-slate-400">
-            الإحصاءات مبنية على أحدث 100 شحنة يعيدها نظام الشحنات.
+            
+            {t('الإحصاءات مبنية على أحدث 100 شحنة يعيدها نظام الشحنات.')}
           </p>
         </div>
       )}

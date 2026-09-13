@@ -29,6 +29,7 @@ import type {
   ShipmentDailyUpdate,
 } from '../types/dailyUpdate.type'
 import { resolveClientName } from '../utils/dailyUpdateConstants'
+import { t } from '@/i18n/t'
 
 interface DailyUpdateFormDialogProps {
   open: boolean
@@ -132,7 +133,7 @@ export function DailyUpdateFormDialog({
     try {
       if (mode === 'create') {
         if (!data.shipment_id) {
-          setError('shipment_id', { message: 'الشحنة مطلوبة' })
+          setError('shipment_id', { message: t('الشحنة مطلوبة') })
           return
         }
         await createMutation.mutateAsync({ shipmentId: data.shipment_id, data: payload })
@@ -187,25 +188,27 @@ export function DailyUpdateFormDialog({
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {mode === 'create' ? 'إضافة تحديث يومي' : 'تعديل تحديث يومي'}
+            {mode === 'create' ? t('إضافة تحديث يومي') : t('تعديل تحديث يومي')}
           </DialogTitle>
         </DialogHeader>
 
         {mode === 'edit' && isLoadingRecord ? (
           <div className="flex items-center justify-center py-12 text-slate-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            جاري تحميل بيانات التحديث...
+            <Loader2 className="me-2 h-5 w-5 animate-spin" />
+            
+            {t('جاري تحميل بيانات التحديث...')}
           </div>
         ) : (
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
               <label className="mb-1 block text-sm font-medium text-slate-700">
-                الشحنة {mode === 'create' && <span className="text-red-500">*</span>}
+                
+                {t('الشحنة')} {mode === 'create' && <span className="text-red-500">*</span>}
               </label>
               {mode === 'create' && (
                 <input
                   className="input mb-2 w-full"
-                  placeholder="بحث برقم المعاملة أو البيان أو البوليصة..."
+                  placeholder={t('بحث برقم المعاملة أو البيان أو البوليصة...')}
                   value={shipmentSearch}
                   onChange={(e) => setShipmentSearch(e.target.value)}
                 />
@@ -217,15 +220,15 @@ export function DailyUpdateFormDialog({
                   setValueAs: (v) => (v === '' || v === '0' ? undefined : Number(v)),
                 })}
               >
-                <option value={0}>اختر الشحنة</option>
+                <option value={0}>{t('اختر الشحنة')}</option>
                 {shipmentOptions.map((opt) => (
                   <option key={opt.id} value={opt.id}>
-                    {opt.label}
+                    {t(opt.label)}
                   </option>
                 ))}
               </select>
               {mode === 'create' && isLoadingShipments && (
-                <p className="mt-1 text-xs text-slate-400">جاري البحث...</p>
+                <p className="mt-1 text-xs text-slate-400">{t('جاري البحث...')}</p>
               )}
               {errors.shipment_id && (
                 <p className="mt-1 text-sm text-red-500">{errors.shipment_id.message}</p>
@@ -235,7 +238,8 @@ export function DailyUpdateFormDialog({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  تاريخ التحديث <span className="text-red-500">*</span>
+                  
+                  {t('تاريخ التحديث')} <span className="text-red-500">*</span>
                 </label>
                 <input type="date" className="input w-full" {...register('update_date')} />
                 {errors.update_date && (
@@ -245,7 +249,8 @@ export function DailyUpdateFormDialog({
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  التاريخ الهجري
+                  
+                  {t('التاريخ الهجري')}
                 </label>
                 <HijriDatePicker
                   value={watch('update_date_hijri')}
@@ -255,14 +260,15 @@ export function DailyUpdateFormDialog({
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  حالة إذن التسليم <span className="text-red-500">*</span>
+                  
+                  {t('حالة إذن التسليم')} <span className="text-red-500">*</span>
                 </label>
                 <select
                   className="input w-full"
                   {...register('delivery_order_status', { valueAsNumber: true })}
                 >
-                  <option value={0}>غير مربوط</option>
-                  <option value={1}>مربوط</option>
+                  <option value={0}>{t('غير مربوط')}</option>
+                  <option value={1}>{t('مربوط')}</option>
                 </select>
                 {errors.delivery_order_status && (
                   <p className="mt-1 text-sm text-red-500">
@@ -273,7 +279,8 @@ export function DailyUpdateFormDialog({
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  تاريخ انتهاء إذن التسليم
+                  
+                  {t('تاريخ انتهاء إذن التسليم')}
                 </label>
                 <input
                   type="date"
@@ -284,7 +291,8 @@ export function DailyUpdateFormDialog({
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  حالة الباخرة
+                  
+                  {t('حالة الباخرة')}
                 </label>
                 <select
                   className="input w-full"
@@ -303,7 +311,8 @@ export function DailyUpdateFormDialog({
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  حالة التخليص
+                  
+                  {t('حالة التخليص')}
                 </label>
                 <select
                   className="input w-full"
@@ -322,7 +331,8 @@ export function DailyUpdateFormDialog({
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  حالة الرسوم الجمركية
+                  
+                  {t('حالة الرسوم الجمركية')}
                 </label>
                 <select
                   className="input w-full"
@@ -331,15 +341,16 @@ export function DailyUpdateFormDialog({
                   })}
                 >
                   <option value="">—</option>
-                  <option value={0}>غير مسدد</option>
-                  <option value={1}>مسدد جزئيًا</option>
-                  <option value={2}>مسدد</option>
+                  <option value={0}>{t('غير مسدد')}</option>
+                  <option value={1}>{t('مسدد جزئيًا')}</option>
+                  <option value={2}>{t('مسدد')}</option>
                 </select>
               </div>
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  قيمة الرسوم الجمركية
+                  
+                  {t('قيمة الرسوم الجمركية')}
                 </label>
                 <input
                   type="number"
@@ -365,14 +376,16 @@ export function DailyUpdateFormDialog({
                   {...register('has_ground_rent')}
                 />
                 <label htmlFor="has_ground_rent" className="text-sm text-slate-700">
-                  هل توجد رسوم أرضيات؟
+                  
+                  {t('هل توجد رسوم أرضيات؟')}
                 </label>
               </div>
 
               {hasGroundRent && (
                 <div>
                   <label className="mb-1 block text-sm font-medium text-slate-700">
-                    قيمة رسوم الأرضيات
+                    
+                    {t('قيمة رسوم الأرضيات')}
                   </label>
                   <input
                     type="number"
@@ -393,17 +406,18 @@ export function DailyUpdateFormDialog({
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">ملاحظات</label>
+              <label className="mb-1 block text-sm font-medium text-slate-700">{t('ملاحظات')}</label>
               <textarea className="input min-h-[80px] w-full" {...register('notes')} />
             </div>
 
             <DialogFooter className="gap-2">
               <button type="button" className="btn-secondary" onClick={onClose}>
-                إلغاء
+                
+                {t('إلغاء')}
               </button>
               <button type="submit" className="btn-primary" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {mode === 'create' ? 'حفظ التحديث' : 'تحديث'}
+                {isSubmitting && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+                {mode === 'create' ? t('حفظ التحديث') : t('تحديث')}
               </button>
             </DialogFooter>
           </form>

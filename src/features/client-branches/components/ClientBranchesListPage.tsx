@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { EnglishNameCell } from '@/components/shared/EnglishNameCell'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
+import { t } from '@/i18n/t'
 
 export function ClientBranchesListPage() {
   const navigate = useNavigate()
@@ -50,7 +51,7 @@ export function ClientBranchesListPage() {
   if (error) {
     return (
       <div className="p-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
       </div>
     )
@@ -60,16 +61,18 @@ export function ClientBranchesListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">العميل الفرعي</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('العميل الفرعي')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            إدارة العملاء الفرعيين — {total} سجل
+            
+            {t('إدارة العملاء الفرعيين —')} {total}  {t('سجل')}
           </p>
         </div>
         <Can permission="sub-clients.store">
           <Link to="/client-branches/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              إضافة عميل فرعي
+              
+              {t('إضافة عميل فرعي')}
             </button>
           </Link>
         </Can>
@@ -77,10 +80,10 @@ export function ClientBranchesListPage() {
 
       <div className="card flex flex-col gap-3 px-4 py-3 sm:flex-row">
         <div className="list-filter-search">
-          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            className="input w-full pr-9"
-            placeholder="البحث بالاسم أو العميل..."
+            className="input w-full pe-9"
+            placeholder={t('البحث بالاسم أو العميل...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -96,7 +99,7 @@ export function ClientBranchesListPage() {
             setPage(1)
           }}
         >
-          <option value="">كل العملاء</option>
+          <option value="">{t('كل العملاء')}</option>
           {clients.map((client) => (
             <option key={client.id} value={client.id}>
               {client.name || client.name_ar}
@@ -108,15 +111,15 @@ export function ClientBranchesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg', 4: 'lg', 5: 'xl' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 1: 'lg', 4: 'lg', 5: 'xl' })}`}>
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell w-16">#</th>
-                <th className="table-header-cell">العميل الرئيسي</th>
-                <th className="table-header-cell">الاسم</th>
-                <th className="table-header-cell">الاسم بالعربية</th>
-                <th className="table-header-cell">الاسم بالإنجليزية</th>
-                <th className="table-header-cell w-28">الإجراءات</th>
+                <th className="table-header-cell">{t('العميل الرئيسي')}</th>
+                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('الاسم بالعربية')}</th>
+                <th className="table-header-cell">{t('الاسم بالإنجليزية')}</th>
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -124,12 +127,12 @@ export function ClientBranchesListPage() {
                 <TableSkeleton rows={8} cols={6} />
               ) : branches.length === 0 ? (
                 <EmptyState
-                  title="لا توجد فروع"
-                  description="أضف عميلاً فرعياً جديداً للبدء"
+                  title={t('لا توجد فروع')}
+                  description={t('أضف عميلاً فرعياً جديداً للبدء')}
                   icon={GitBranch}
                   colSpan={6}
                   action={{
-                    label: 'إضافة فرع جديد',
+                    label: t('إضافة فرع جديد'),
                     onClick: () => navigate('/client-branches/create'),
                   }}
                 />
@@ -157,7 +160,7 @@ export function ClientBranchesListPage() {
                             <button
                               type="button"
                               className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
-                              title="عرض"
+                              title={t('عرض')}
                             >
                               <Eye className="h-4 w-4" />
                             </button>
@@ -168,7 +171,7 @@ export function ClientBranchesListPage() {
                             <button
                               type="button"
                               className="rounded-md p-1.5 text-blue-600 hover:bg-blue-50"
-                              title="تعديل"
+                              title={t('تعديل')}
                             >
                               <Pencil className="h-4 w-4" />
                             </button>
@@ -181,7 +184,7 @@ export function ClientBranchesListPage() {
                               handleDelete(branch.id, branch.name || branch.name_ar)
                             }
                             className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
-                            title="حذف"
+                            title={t('حذف')}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

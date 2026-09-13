@@ -78,6 +78,8 @@ import {
 import { ShipmentWizardDocumentsStep } from './ShipmentWizardDocumentsStep'
 import { ShipmentWizardContainersStep } from './wizard/ShipmentWizardContainersStep'
 import { ShipmentWizardReviewStep } from './wizard/ShipmentWizardReviewStep'
+import { t } from '@/i18n/t'
+import { localizedName } from '@/i18n/locale'
 
 type OperationWizardStepKey = 'details' | 'attachments' | 'review'
 
@@ -90,20 +92,20 @@ function getVisibleWizardSteps(containerCargo: boolean): Array<{
   return [
     {
       key: 'details',
-      label: 'بيانات الشحنة',
-      hint: 'التشغيل والأطراف والشحن',
+      label: t('بيانات الشحنة'),
+      hint: t('التشغيل والأطراف والشحن'),
       icon: Package,
     },
     {
       key: 'attachments',
-      label: containerCargo ? 'الحاويات والمستندات' : 'المستندات',
-      hint: containerCargo ? 'بطاقات الحاويات والمرفقات' : 'مرفقات اختيارية',
+      label: containerCargo ? t('الحاويات والمستندات') : t('المستندات'),
+      hint: containerCargo ? t('بطاقات الحاويات والمرفقات') : t('مرفقات اختيارية'),
       icon: containerCargo ? Container : FileText,
     },
     {
       key: 'review',
-      label: 'المراجعة',
-      hint: 'تأكيد ثم حفظ',
+      label: t('المراجعة'),
+      hint: t('تأكيد ثم حفظ'),
       icon: ClipboardCheck,
     },
   ]
@@ -146,12 +148,14 @@ function findFirstErrorStep(
 }
 
 function entityName(
-  items: Array<{ id: number; name_ar?: string; name?: string | null }> | undefined,
+  items: Array<{ id: number; name_ar?: string; name_en?: string; name?: string | null }> | undefined,
   id: number | null | undefined
 ): string | undefined {
   if (!id) return undefined
   const item = items?.find((entry) => entry.id === id)
-  return item?.name_ar || item?.name || undefined
+  if (!item) return undefined
+  const name = localizedName(item)
+  return name === '—' ? undefined : name
 }
 
 export function ShipmentFormPage() {
@@ -296,8 +300,8 @@ export function ShipmentFormPage() {
     if (canAccessForm) return
     toast.error(
       isOperationStage(shipment)
-        ? 'ليست لديك صلاحية تعديل بيانات الشحنة'
-        : 'لا يمكن تعديل بيانات التشغيل بعد مغادرة مرحلة التشغيل'
+        ? t('ليست لديك صلاحية تعديل بيانات الشحنة')
+        : t('لا يمكن تعديل بيانات التشغيل بعد مغادرة مرحلة التشغيل')
     )
     navigate(`/shipments/${shipment.id}`, { replace: true })
   }, [canAccessForm, isRouteEdit, shipment, navigate])
@@ -305,7 +309,7 @@ export function ShipmentFormPage() {
   const applyServerErrors = (error: unknown) => {
     const fieldErrors = getValidationErrors(error)
     if (!fieldErrors) {
-      const message = userFacingError(error, getErrorMessage(error, 'تعذر حفظ الشحنة'))
+      const message = userFacingError(error, getErrorMessage(error, t('تعذر حفظ الشحنة')))
       setSubmitError(message)
       toast.error(message)
       return
@@ -328,19 +332,19 @@ export function ShipmentFormPage() {
     if (targetStep === 'attachments' && showContainersSection) {
       const items = watch('containers') ?? []
       if (items.some((item) => !item.container_number?.trim())) {
-        toast.error('رقم الحاوية مطلوب في كل بطاقة')
+        toast.error(t('رقم الحاوية مطلوب في كل بطاقة'))
         return false
       }
       const valid = getValidContainers(items)
       const numbers = valid.map((item) => item.container_number.trim().toLowerCase())
       if (new Set(numbers).size !== numbers.length) {
-        toast.error('يوجد رقم حاوية مكرر داخل النموذج')
+        toast.error(t('يوجد رقم حاوية مكرر داخل النموذج'))
         return false
       }
     }
     if (targetStep === 'attachments') {
       if (wizardDocumentsMissingType(docSlots)) {
-        toast.error('نوع المستند مطلوب لكل ملف')
+        toast.error(t('نوع المستند مطلوب لكل ملف'))
         return false
       }
     }
@@ -372,7 +376,7 @@ export function ShipmentFormPage() {
     submitIntentRef.current = false
     if (wizardDocumentsMissingType(docSlots)) {
       setStepKey('attachments')
-      toast.error('نوع المستند مطلوب لكل ملف مختار')
+      toast.error(t('نوع المستند مطلوب لكل ملف مختار'))
       return
     }
 
@@ -397,7 +401,7 @@ export function ShipmentFormPage() {
         try {
           await syncContainersForShipment(nextId, data.containers)
         } catch (error) {
-          const detail = userFacingError(error, getErrorMessage(error, 'تعذر حفظ الحاويات'))
+          const detail = userFacingError(error, getErrorMessage(error, t('تعذر حفظ الحاويات')))
           const message = `تم حفظ الشحنة رقم ${nextId} لكن تعذر حفظ الحاويات: ${detail}. أعد المحاولة دون إنشاء شحنة جديدة.`
           setSubmitError(message)
           toast.error(message)
@@ -431,10 +435,10 @@ export function ShipmentFormPage() {
       await queryClient.invalidateQueries({ queryKey: shipmentKeys.lists() })
       await queryClient.invalidateQueries({ queryKey: shipmentKeys.myLists() })
       const successMessage = isCorrection
-        ? 'تم تصحيح بيانات الاستقبال بنجاح دون تغيير مرحلة الشحنة'
+        ? t('تم تصحيح بيانات الاستقبال بنجاح دون تغيير مرحلة الشحنة')
         : isRouteEdit && !createdInSessionRef.current
-          ? 'تم حفظ التعديلات'
-          : 'تم إنشاء الشحنة بنجاح'
+          ? t('تم حفظ التعديلات')
+          : t('تم إنشاء الشحنة بنجاح')
       toast.success(successMessage)
       navigate(`/shipments/${nextId}`)
     } catch (error) {
@@ -455,9 +459,10 @@ export function ShipmentFormPage() {
   if (isRouteEdit && (isError || !shipment)) {
     return (
       <div className="max-w-4xl mx-auto card p-6 text-center space-y-3">
-        <p className="text-slate-700">تعذر تحميل الشحنة</p>
+        <p className="text-slate-700">{t('تعذر تحميل الشحنة')}</p>
         <Link to="/shipments" className="text-navy-700 text-sm">
-          العودة إلى الشحنات
+          
+          {t('العودة إلى الشحنات')}
         </Link>
       </div>
     )
@@ -466,7 +471,8 @@ export function ShipmentFormPage() {
   if (isRouteEdit && stageLocked) {
     return (
       <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        جارٍ فتح صفحة التفاصيل
+        
+        {t('جارٍ فتح صفحة التفاصيل')}
       </div>
     )
   }
@@ -474,12 +480,12 @@ export function ShipmentFormPage() {
   const values = watch()
   const failedDocs = docSlots.filter((slot) => slot.status === 'failed')
   const submitLabel = failedDocs.length
-    ? 'إعادة رفع المستندات'
+    ? t('إعادة رفع المستندات')
     : isCorrection
-      ? 'حفظ تصحيح بيانات الاستقبال'
+      ? t('حفظ تصحيح بيانات الاستقبال')
       : isExisting && isRouteEdit && !createdInSessionRef.current
-        ? 'حفظ التعديلات'
-        : 'إنشاء الشحنة'
+        ? t('حفظ التعديلات')
+        : t('إنشاء الشحنة')
   const cancelTarget =
     isExisting && savedId > 0 ? `/shipments/${savedId}` : '/shipments'
   const currentStepIndex = visibleSteps.findIndex((item) => item.key === stepKey)
@@ -490,33 +496,36 @@ export function ShipmentFormPage() {
         <div className="min-w-0">
           <div className="mb-1 flex min-w-0 flex-wrap items-center gap-2 text-sm text-slate-500">
             <Link to="/shipments" className="hover:text-navy-700">
-              الشحنات
+              
+              {t('الشحنات')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
             <span>
-              {isCorrection ? 'تصحيح بيانات الاستقبال' : isExisting && isRouteEdit ? 'تعديل' : 'إضافة'}
+              {isCorrection ? t('تصحيح بيانات الاستقبال') : isExisting && isRouteEdit ? t('تعديل') : t('إضافة')}
             </span>
           </div>
           <h1 className="break-words text-xl font-bold text-slate-800">
             {isCorrection
-              ? 'تصحيح بيانات الاستقبال بعد التحويل'
+              ? t('تصحيح بيانات الاستقبال بعد التحويل')
               : isExisting && shipment
                 ? `تعديل: ${shipment.transaction_number}`
-                : 'إضافة شحنة جديدة'}
+                : t('إضافة شحنة جديدة')}
           </h1>
           {isCorrection ? (
             <p className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-md p-3 mt-2">
-              هذه الشحنة غادرت مرحلة العمليات. يمكنك تصحيح بيانات الاستقبال فقط دون تغيير
-              المرحلة الحالية أو الموظف المسؤول أو بيانات البيان.
+              
+              {t('هذه الشحنة غادرت مرحلة العمليات. يمكنك تصحيح بيانات الاستقبال فقط دون تغيير المرحلة الحالية أو الموظف المسؤول أو بيانات البيان.')}
             </p>
           ) : (
             <p className="text-sm text-slate-500 mt-1">
-              ثلاث خطوات فقط: البيانات، المرفقات، ثم المراجعة والحفظ
+              
+              {t('ثلاث خطوات فقط: البيانات، المرفقات، ثم المراجعة والحفظ')}
             </p>
           )}
         </div>
         <p className="text-xs text-slate-400">
-          الخطوة {currentStepIndex + 1} من {visibleSteps.length}
+          
+          {t('الخطوة')} {currentStepIndex + 1}  {t('من')} {visibleSteps.length}
         </p>
       </div>
 
@@ -552,7 +561,7 @@ export function ShipmentFormPage() {
                   <span className="min-w-0">
                     <span className="flex items-start gap-1 text-[11px] font-semibold leading-4 sm:items-center sm:text-sm sm:leading-5">
                       <Icon className="hidden h-3.5 w-3.5 shrink-0 lg:block" />
-                      <span className="break-words">{item.label}</span>
+                      <span className="break-words">{t(item.label)}</span>
                     </span>
                     <span
                       className={cn(
@@ -591,7 +600,8 @@ export function ShipmentFormPage() {
                 <p>{submitError}</p>
                 {createdId ? (
                   <p className="text-xs mt-1">
-                    رقم الشحنة المحفوظة: {createdId} — لن يتم إنشاء شحنة أخرى عند إعادة المحاولة.
+                    
+                    {t('رقم الشحنة المحفوظة:')} {createdId}  {t('— لن يتم إنشاء شحنة أخرى عند إعادة المحاولة.')}
                   </p>
                 ) : null}
               </div>
@@ -602,10 +612,10 @@ export function ShipmentFormPage() {
             <div className="space-y-4">
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                 <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
-                  <FormSection title="البيانات الأساسية" icon={Package} />
+                  <FormSection title={t('البيانات الأساسية')} icon={Package} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label>رقم المعاملة (تلقائي) *</Label>
+                      <Label>{t('رقم المعاملة (تلقائي) *')}</Label>
                       <input type="hidden" {...register('transaction_number')} />
                       <div
                         dir="ltr"
@@ -619,47 +629,47 @@ export function ShipmentFormPage() {
                       )}
                     </div>
                     <div className="space-y-1.5">
-                      <Label>نوع المعاملة *</Label>
+                      <Label>{t('نوع المعاملة *')}</Label>
                       <select className="input w-full" {...register('operation_type')}>
                         {OPERATION_TYPES.map((type) => (
                           <option key={type} value={type}>
-                            {OPERATION_TYPE_LABELS[type]}
+                            {t(OPERATION_TYPE_LABELS[type])}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="space-y-1.5">
-                      <Label>وسيلة الشحن *</Label>
+                      <Label>{t('وسيلة الشحن *')}</Label>
                       <select className="input w-full" {...register('shipment_mode')}>
                         {SHIPMENT_MODES.map((mode) => (
                           <option key={mode} value={mode}>
-                            {SHIPMENT_MODE_LABELS[mode]}
+                            {t(SHIPMENT_MODE_LABELS[mode])}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="space-y-1.5">
-                      <Label>شكل الحمولة *</Label>
+                      <Label>{t('شكل الحمولة *')}</Label>
                       <select className="input w-full" {...register('cargo_form')}>
                         {CARGO_FORMS.map((form) => (
                           <option key={form} value={form}>
-                            {CARGO_FORM_LABELS[form]}
+                            {t(CARGO_FORM_LABELS[form])}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="space-y-1.5 sm:col-span-2">
-                      <Label>تاريخ المعاملة</Label>
+                      <Label>{t('تاريخ المعاملة')}</Label>
                       <Input type="date" {...register('transaction_date')} dir="ltr" />
                     </div>
                   </div>
                 </section>
 
                 <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
-                  <FormSection title="الموانئ والمحطات" icon={Anchor} />
+                  <FormSection title={t('الموانئ والمحطات')} icon={Anchor} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <Label>ميناء التحميل</Label>
+                      <Label>{t('ميناء التحميل')}</Label>
                       <Controller
                         name="port_of_loading_id"
                         control={control}
@@ -669,7 +679,7 @@ export function ShipmentFormPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <Label>ميناء الوصول</Label>
+                      <Label>{t('ميناء الوصول')}</Label>
                       <Controller
                         name="port_of_entry_id"
                         control={control}
@@ -686,7 +696,7 @@ export function ShipmentFormPage() {
                       />
                     </div>
                     <div className="space-y-1.5 sm:col-span-2">
-                      <Label>المحطة</Label>
+                      <Label>{t('المحطة')}</Label>
                       <Controller
                         name="terminal_id"
                         control={control}
@@ -705,10 +715,10 @@ export function ShipmentFormPage() {
               </div>
 
               <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
-                <FormSection title="العميل والأطراف" icon={Users} />
+                <FormSection title={t('العميل والأطراف')} icon={Users} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label>العميل *</Label>
+                    <Label>{t('العميل *')}</Label>
                     <Controller
                       name="client_id"
                       control={control}
@@ -727,7 +737,7 @@ export function ShipmentFormPage() {
                     )}
                   </div>
                   <div className="space-y-1.5">
-                    <Label>العميل الفرعي</Label>
+                    <Label>{t('العميل الفرعي')}</Label>
                     <Controller
                       name="sub_client_id"
                       control={control}
@@ -742,14 +752,14 @@ export function ShipmentFormPage() {
                   </div>
                   {selectedClient?.default_follow_up_user && (
                     <div className="md:col-span-2 rounded-lg bg-white border border-slate-200 p-3 text-sm">
-                      <span className="text-slate-500">موظف خدمة العملاء: </span>
+                      <span className="text-slate-500">{t('موظف خدمة العملاء:')} </span>
                       <span className="font-medium text-slate-800">
                         {selectedClient.default_follow_up_user.name}
                       </span>
                     </div>
                   )}
                   <div className="space-y-1.5">
-                    <Label>الوكيل الملاحي المحلي</Label>
+                    <Label>{t('الوكيل الملاحي المحلي')}</Label>
                     <Controller
                       name="agent_id"
                       control={control}
@@ -759,7 +769,7 @@ export function ShipmentFormPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>شركة / خط الشحن</Label>
+                    <Label>{t('شركة / خط الشحن')}</Label>
                     <Controller
                       name="shipping_line_id"
                       control={control}
@@ -773,7 +783,7 @@ export function ShipmentFormPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>وكيل الشحن</Label>
+                    <Label>{t('وكيل الشحن')}</Label>
                     <Controller
                       name="freight_forwarder_id"
                       control={control}
@@ -788,7 +798,7 @@ export function ShipmentFormPage() {
                   </div>
                   {isRouteEdit ? (
                   <div className="space-y-1.5">
-                    <Label>المورد</Label>
+                    <Label>{t('المورد')}</Label>
                     <Controller
                       name="supplier_id"
                       control={control}
@@ -806,10 +816,10 @@ export function ShipmentFormPage() {
               </section>
 
               <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
-                <FormSection title="بيانات الشحن" icon={Ship} />
+                <FormSection title={t('بيانات الشحن')} icon={Ship} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <div className="space-y-1.5">
-                    <Label>رقم البوليصة (B/L) *</Label>
+                    <Label>{t('رقم البوليصة (B/L) *')}</Label>
                     <Input {...register('bl_number')} dir="ltr" />
                     {errors.bl_number && (
                       <p className="text-sm text-red-500">{errors.bl_number.message}</p>
@@ -825,45 +835,45 @@ export function ShipmentFormPage() {
                     </div>
                   ) : null}
                   <div className="space-y-1.5">
-                    <Label>رقم البيان</Label>
+                    <Label>{t('رقم البيان')}</Label>
                     <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800" dir="ltr">
                       {formatBayanNumberDisplay(shipment?.bayan_number)}
                     </p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>تاريخ الوصول المتوقع</Label>
+                    <Label>{t('تاريخ الوصول المتوقع')}</Label>
                     <Input type="date" {...register('expected_arrival_date')} dir="ltr" />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>تاريخ الشحن</Label>
+                    <Label>{t('تاريخ الشحن')}</Label>
                     <Input type="date" {...register('shipping_date')} dir="ltr" />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>الوزن الإجمالي (kg)</Label>
+                    <Label>{t('الوزن الإجمالي (kg)')}</Label>
                     <Input type="number" step="0.01" min={0} dir="ltr" {...register('gross_weight', optionalNumber)} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>الوزن الصافي (kg)</Label>
+                    <Label>{t('الوزن الصافي (kg)')}</Label>
                     <Input type="number" step="0.01" min={0} dir="ltr" {...register('net_weight', optionalNumber)} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label>الحجم (CBM)</Label>
+                    <Label>{t('الحجم (CBM)')}</Label>
                     <Input type="number" step="0.01" min={0} dir="ltr" {...register('volume_cbm', optionalNumber)} />
                   </div>
                   {containerCargo && (
                     <div className="space-y-1.5">
-                      <Label>عدد الحاويات</Label>
+                      <Label>{t('عدد الحاويات')}</Label>
                       <Input
                         type="number"
                         min={0}
                         dir="ltr"
                         {...register('containers_count', optionalNumber)}
                       />
-                      <p className="text-xs text-slate-400">يُنشئ بطاقات الحاويات في الخطوة التالية</p>
+                      <p className="text-xs text-slate-400">{t('يُنشئ بطاقات الحاويات في الخطوة التالية')}</p>
                     </div>
                   )}
                   <div className="space-y-1.5">
-                    <Label>عدد الطرود</Label>
+                    <Label>{t('عدد الطرود')}</Label>
                     <Input type="number" min={0} dir="ltr" {...register('packages_count', optionalNumber)} />
                   </div>
                 </div>
@@ -881,12 +891,12 @@ export function ShipmentFormPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-slate-700">الحاويات</h3>
+                        <h3 className="text-sm font-semibold text-slate-700">{t('الحاويات')}</h3>
                         <span className="inline-flex items-center rounded-full bg-navy-700 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
                           {containers.length}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-400">أدخل بيانات كل حاوية مباشرة دون نافذة منبثقة.</p>
+                      <p className="text-xs text-slate-400">{t('أدخل بيانات كل حاوية مباشرة دون نافذة منبثقة.')}</p>
                     </div>
                   </div>
                   <ShipmentWizardContainersStep
@@ -898,15 +908,15 @@ export function ShipmentFormPage() {
                     }}
                   />
                   {errors.containers && (
-                    <p className="text-sm text-red-500">تحقق من أرقام الحاويات المدخلة</p>
+                    <p className="text-sm text-red-500">{t('تحقق من أرقام الحاويات المدخلة')}</p>
                   )}
                 </section>
               )}
               <section className="space-y-3">
                 <FormSection
-                  title="المستندات — اختياري"
+                  title={t('المستندات — اختياري')}
                   icon={FileText}
-                  description="يمكن إنشاء الشحنة دون مستندات. إذا رُفع ملف فيجب تحديد نوع المستند."
+                  description={t('يمكن إنشاء الشحنة دون مستندات. إذا رُفع ملف فيجب تحديد نوع المستند.')}
                 />
                 <ShipmentWizardDocumentsStep
                   slots={docSlots}
@@ -922,7 +932,7 @@ export function ShipmentFormPage() {
 
           {stepKey === 'review' && (
             <>
-              <FormSection title="المراجعة والحفظ" icon={ClipboardCheck} />
+              <FormSection title={t('المراجعة والحفظ')} icon={ClipboardCheck} />
               <ShipmentWizardReviewStep
                 values={values}
                 bayanNumber={shipment?.bayan_number}
@@ -964,7 +974,7 @@ export function ShipmentFormPage() {
             }}
           >
             <ChevronRight className="w-4 h-4" />
-            {stepKey === 'details' ? 'إلغاء' : 'السابق'}
+            {stepKey === 'details' ? t('إلغاء') : t('السابق')}
           </Button>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
             <Button
@@ -973,7 +983,8 @@ export function ShipmentFormPage() {
               onClick={() => void goNext()}
               disabled={isSubmitting}
             >
-              التالي
+              
+              {t('التالي')}
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <Button
@@ -984,7 +995,7 @@ export function ShipmentFormPage() {
                 submitIntentRef.current = true
               }}
             >
-              {isSubmitting && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
               {submitLabel}
             </Button>
             {stepKey === 'review' && (
@@ -995,7 +1006,8 @@ export function ShipmentFormPage() {
                 disabled={isSubmitting}
                 onClick={() => navigate(cancelTarget)}
               >
-                إلغاء
+                
+                {t('إلغاء')}
               </Button>
             )}
           </div>

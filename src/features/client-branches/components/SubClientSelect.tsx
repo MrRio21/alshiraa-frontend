@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { clientBranchService } from '../api/clientBranchService'
 import { clientBranchKeys } from '@/lib/query-keys'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { t } from '@/i18n/t'
 
 interface SubClientSelectProps {
   clientId: number | null | undefined
@@ -19,7 +20,7 @@ export function SubClientSelect({
   onChange,
   disabled,
   allowEmpty = true,
-  emptyLabel = '— بدون عميل فرعي —',
+  emptyLabel = t('— بدون عميل فرعي —'),
   className = 'input w-full',
 }: SubClientSelectProps) {
   const params = clientId
@@ -35,7 +36,7 @@ export function SubClientSelect({
   if (!clientId) {
     return (
       <select className={className} disabled>
-        <option value="">اختر العميل أولاً</option>
+        <option value="">{t('اختر العميل أولاً')}</option>
       </select>
     )
   }
@@ -43,7 +44,8 @@ export function SubClientSelect({
   if (error) {
     return (
       <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-        تعذر تحميل العملاء الفرعيين — تحقق من صلاحية sub-clients.index
+        
+        {t('تعذر تحميل العملاء الفرعيين — تحقق من صلاحية sub-clients.index')}
       </p>
     )
   }
@@ -59,7 +61,7 @@ export function SubClientSelect({
       }}
     >
       {(allowEmpty || value == null) && (
-        <option value="">{isLoading ? 'جارٍ التحميل...' : emptyLabel}</option>
+        <option value="">{isLoading ? t('جارٍ التحميل...') : emptyLabel}</option>
       )}
       {branches.map((branch) => (
         <option key={branch.id} value={branch.id}>

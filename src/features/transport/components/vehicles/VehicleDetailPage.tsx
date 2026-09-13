@@ -9,12 +9,13 @@ import {
   formatVehicleDefaultDriverName,
   getTransportVehicleOwnershipLabel,
 } from '../../utils/transportEnums'
+import { t } from '@/i18n/t'
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value}</span>
+      <span className="font-medium text-slate-800 text-end">{value}</span>
     </div>
   )
 }
@@ -33,7 +34,7 @@ export function VehicleDetailPage() {
   }
 
   if (!vehicle) {
-    return <div className="p-8 text-center text-slate-500">المركبة غير موجودة</div>
+    return <div className="p-8 text-center text-slate-500">{t('المركبة غير موجودة')}</div>
   }
 
   return (
@@ -42,10 +43,11 @@ export function VehicleDetailPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/transport/vehicles" className="hover:text-navy-700 transition-colors">
-              المركبات
+              
+              {t('المركبات')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>التفاصيل</span>
+            <span>{t('التفاصيل')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800" dir="ltr">
             {formatVehiclePlate(vehicle)}
@@ -57,8 +59,9 @@ export function VehicleDetailPage() {
         <Can permission="transport-vehicles.update">
           <Link to={`/transport/vehicles/${vehicle.id}/edit`}>
             <Button>
-              <Pencil className="h-4 w-4 ml-2" />
-              تعديل
+              <Pencil className="h-4 w-4 ms-2" />
+              
+              {t('تعديل')}
             </Button>
           </Link>
         </Can>
@@ -67,11 +70,11 @@ export function VehicleDetailPage() {
       <div className="card p-6">
         <div className="flex items-center gap-2 mb-4 text-navy-700">
           <Truck className="h-5 w-5" />
-          <h2 className="font-semibold text-slate-800">المعلومات الأساسية</h2>
+          <h2 className="font-semibold text-slate-800">{t('المعلومات الأساسية')}</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <DetailRow
-            label="المركبة:"
+            label={t('المركبة:')}
             value={
               <span dir="ltr" className="font-mono">
                 {vehicle.vehicle_code}
@@ -79,28 +82,28 @@ export function VehicleDetailPage() {
             }
           />
           <DetailRow
-            label="اللوحة:"
+            label={t('اللوحة:')}
             value={
               <span dir="ltr">{formatVehiclePlate(vehicle)}</span>
             }
           />
-          <DetailRow label="نوع المركبة:" value={vehicle.vehicle_type ?? '—'} />
+          <DetailRow label={t('نوع المركبة:')} value={vehicle.vehicle_type ?? '—'} />
           <DetailRow
-            label="الملكية:"
+            label={t('الملكية:')}
             value={getTransportVehicleOwnershipLabel(vehicle.ownership_type)}
           />
-          <DetailRow label="نوع اللوحة:" value={vehicle.plate_type ?? '—'} />
-          <DetailRow label="الناقل:" value={vehicle.carrier?.name_ar ?? '—'} />
-          <DetailRow label="الصانع:" value={vehicle.make ?? '—'} />
-          <DetailRow label="الموديل:" value={vehicle.model ?? '—'} />
-          <DetailRow label="سنة الموديل:" value={vehicle.model_year ?? '—'} />
-          <DetailRow label="سعة الوزن:" value={vehicle.capacity_weight_kg ?? '—'} />
+          <DetailRow label={t('نوع اللوحة:')} value={vehicle.plate_type ?? '—'} />
+          <DetailRow label={t('الناقل:')} value={vehicle.carrier?.name_ar ?? '—'} />
+          <DetailRow label={t('الصانع:')} value={vehicle.make ?? '—'} />
+          <DetailRow label={t('الموديل:')} value={vehicle.model ?? '—'} />
+          <DetailRow label={t('سنة الموديل:')} value={vehicle.model_year ?? '—'} />
+          <DetailRow label={t('سعة الوزن:')} value={vehicle.capacity_weight_kg ?? '—'} />
           <DetailRow
-            label="الحالة:"
+            label={t('الحالة:')}
             value={<TransportEntityStatusBadge isActive={vehicle.is_active} />}
           />
           <DetailRow
-            label="السائق الافتراضي:"
+            label={t('السائق الافتراضي:')}
             value={formatVehicleDefaultDriverName(vehicle.default_driver)}
           />
         </div>

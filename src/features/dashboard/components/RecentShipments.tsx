@@ -4,10 +4,12 @@ import type { Shipment } from '@/features/shipments/types/shipment.type'
 import { TransactionBadge } from '@/components/shared/TransactionBadge'
 import { STAGE_LABELS, formatShipmentNumber } from '@/features/shipments/utils/shipmentLabels'
 import type { ShipmentStage } from '@/features/shipments/types/shipment.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 function formatDate(date: string | null | undefined): string {
   if (!date) return '—'
-  return new Date(date).toLocaleDateString('ar-SA')
+  return new Date(date).toLocaleDateString(getDateLocale())
 }
 
 interface RecentShipmentsProps {
@@ -23,13 +25,14 @@ export function RecentShipments({ shipments, isLoading }: RecentShipmentsProps) 
           <div className="w-8 h-8 rounded-lg bg-navy-50 flex items-center justify-center">
             <Ship className="w-4 h-4 text-navy-700" />
           </div>
-          <h3 className="font-semibold text-slate-800 text-sm">آخر الشحنات</h3>
+          <h3 className="font-semibold text-slate-800 text-sm">{t('آخر الشحنات')}</h3>
         </div>
         <Link
           to="/shipments"
           className="text-xs text-navy-700 hover:text-navy-900 font-medium flex items-center gap-1"
         >
-          عرض الكل
+          
+          {t('عرض الكل')}
           <ChevronLeft className="w-3 h-3" />
         </Link>
       </div>
@@ -46,7 +49,8 @@ export function RecentShipments({ shipments, isLoading }: RecentShipmentsProps) 
           ))
         ) : shipments.length === 0 ? (
           <div className="px-5 py-12 text-center text-sm text-slate-400">
-            لا توجد شحنات حديثة
+            
+            {t('لا توجد شحنات حديثة')}
           </div>
         ) : (
           shipments.map((shipment) => (
@@ -63,7 +67,7 @@ export function RecentShipments({ shipments, isLoading }: RecentShipmentsProps) 
               </span>
               <TransactionBadge type={shipment.operation_type} />
               <span className="badge badge-secondary text-xs">
-                {STAGE_LABELS[shipment.current_stage as ShipmentStage] ??
+                {t(STAGE_LABELS[shipment.current_stage as ShipmentStage]) ??
                   shipment.current_stage}
               </span>
               <span className="text-xs text-slate-400 w-20 flex-shrink-0">

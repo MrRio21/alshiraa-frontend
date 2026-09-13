@@ -10,6 +10,7 @@ import type {
   UpdateYardEntryInput,
   YardEntryListParams,
 } from '../types/yardEntry.type'
+import { t } from '@/i18n/t'
 
 export function useYardEntries(params?: YardEntryListParams, enabled = true) {
   return useQuery({
@@ -39,15 +40,15 @@ export function useCreateYardEntry() {
       if (yardId) {
         queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
       }
-      toast.success('تم تسجيل الدخول بنجاح')
+      toast.success(t('تم تسجيل الدخول بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'حدث خطأ أثناء تسجيل الدخول'))
+      toast.error(getErrorMessage(error, t('حدث خطأ أثناء تسجيل الدخول')))
     },
   })
 }
@@ -60,15 +61,15 @@ export function useUpdateYardEntry() {
     onSuccess: (updatedEntry) => {
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       queryClient.setQueryData(yardEntryKeys.detail(updatedEntry.id), updatedEntry)
-      toast.success('تم تحديث السجل بنجاح')
+      toast.success(t('تم تحديث السجل بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'حدث خطأ أثناء تحديث السجل'))
+      toast.error(getErrorMessage(error, t('حدث خطأ أثناء تحديث السجل')))
     },
   })
 }
@@ -83,10 +84,10 @@ export function useDeleteYardEntry() {
       if (yardId) {
         queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
       }
-      toast.success('تم حذف السجل بنجاح')
+      toast.success(t('تم حذف السجل بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل في حذف السجل'))
+      toast.error(getErrorMessage(error, t('فشل في حذف السجل')))
     },
   })
 }
@@ -111,7 +112,7 @@ export function useCreateYardEntryBatch(yardId?: number) {
         }
         return
       }
-      toast.error(getErrorMessage(error, 'حدث خطأ أثناء تسجيل دخول الدفعة'))
+      toast.error(getErrorMessage(error, t('حدث خطأ أثناء تسجيل دخول الدفعة')))
     },
   })
 }

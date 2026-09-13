@@ -18,6 +18,7 @@ import { formatFinancePartyName, formatInvoiceDate, formatInvoiceMoney } from '.
 import { CollectInvoiceDialog } from './CollectInvoiceDialog'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
 import type { ClientInvoicePayment, ClientInvoiceSource } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
@@ -51,7 +52,7 @@ export function ClientInvoiceDetailPage() {
       const blob = await clientInvoiceService.printPayment(invoice.id, payment.id)
       openBlobInNewTab(blob)
     } catch (err) {
-      setPaymentPrintError(authorizedDownloadError(err, 'تعذر طباعة إيصال التحصيل'))
+      setPaymentPrintError(authorizedDownloadError(err, t('تعذر طباعة إيصال التحصيل')))
     } finally {
       setPrintingPaymentId(null)
     }
@@ -70,13 +71,14 @@ export function ClientInvoiceDetailPage() {
     return (
       <div className="p-8 text-center text-slate-500">
         <p className={isForbidden ? 'font-medium text-amber-800' : ''}>
-          {isForbidden ? 'ليس لديك صلاحية لعرض هذه الفاتورة' : 'الفاتورة غير موجودة'}
+          {isForbidden ? t('ليس لديك صلاحية لعرض هذه الفاتورة') : t('الفاتورة غير موجودة')}
         </p>
         {error && !isForbidden ? (
-          <p className="mt-2 text-sm">{getErrorMessage(error, 'تعذر تحميل الفاتورة')}</p>
+          <p className="mt-2 text-sm">{getErrorMessage(error, t('تعذر تحميل الفاتورة'))}</p>
         ) : null}
         <button type="button" className="btn-secondary mt-4" onClick={() => refetch()}>
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </button>
       </div>
     )
@@ -84,7 +86,7 @@ export function ClientInvoiceDetailPage() {
 
   const canCollect = invoice.status === 'issued' || invoice.status === 'partially_paid'
   const sourceLabel =
-    CLIENT_INVOICE_SOURCE_LABELS[invoice.source as ClientInvoiceSource] ?? invoice.source ?? '—'
+    t(CLIENT_INVOICE_SOURCE_LABELS[invoice.source as ClientInvoiceSource]) ?? invoice.source ?? '—'
   const payments = invoice.payments ?? []
 
   return (
@@ -93,10 +95,11 @@ export function ClientInvoiceDetailPage() {
         <div>
           <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
             <Link to="/finance/invoices" className="hover:text-navy-700">
-              سجل الفواتير
+              
+              {t('سجل الفواتير')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تفاصيل الفاتورة</span>
+            <span>{t('تفاصيل الفاتورة')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="break-all font-mono text-xl font-bold text-slate-800" dir="ltr">
@@ -110,13 +113,15 @@ export function ClientInvoiceDetailPage() {
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Link to="/finance/invoices" className="btn-secondary btn-sm">
-            العودة للقائمة
+            
+            {t('العودة للقائمة')}
           </Link>
           <ViewClientInvoiceButton invoice={invoice} />
           <Can permission={CLIENT_INVOICE_PERMISSIONS.collect}>
             {canCollect ? (
               <button type="button" className="btn-primary btn-sm" onClick={() => setCollectOpen(true)}>
-                تحصيل
+                
+                {t('تحصيل')}
               </button>
             ) : null}
           </Can>
@@ -125,14 +130,14 @@ export function ClientInvoiceDetailPage() {
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="card space-y-3 p-6">
-          <h2 className="font-semibold text-slate-800">بيانات الفاتورة</h2>
-          <DetailRow label="العميل" value={formatFinancePartyName(invoice.client)} />
-          <DetailRow label="المصدر" value={sourceLabel} />
-          <DetailRow label="تاريخ الإصدار" value={formatInvoiceDate(invoice.issue_date)} />
-          <DetailRow label="تاريخ الاستحقاق" value={formatInvoiceDate(invoice.due_date)} />
+          <h2 className="font-semibold text-slate-800">{t('بيانات الفاتورة')}</h2>
+          <DetailRow label={t('العميل')} value={formatFinancePartyName(invoice.client)} />
+          <DetailRow label={t('المصدر')} value={sourceLabel} />
+          <DetailRow label={t('تاريخ الإصدار')} value={formatInvoiceDate(invoice.issue_date)} />
+          <DetailRow label={t('تاريخ الاستحقاق')} value={formatInvoiceDate(invoice.due_date)} />
           {invoice.shipment_id ? (
             <DetailRow
-              label="الشحنة"
+              label={t('الشحنة')}
               value={
                 <Link to={`/shipments/${invoice.shipment_id}`} className="text-navy-700 hover:underline">
                   #{invoice.shipment_id}
@@ -142,7 +147,7 @@ export function ClientInvoiceDetailPage() {
           ) : null}
           {invoice.transport_order_id ? (
             <DetailRow
-              label="أمر النقل"
+              label={t('أمر النقل')}
               value={
                 <Link
                   to={`/finance/transport-invoices/${invoice.transport_order_id}`}
@@ -153,29 +158,29 @@ export function ClientInvoiceDetailPage() {
               }
             />
           ) : null}
-          {invoice.notes ? <DetailRow label="ملاحظات" value={invoice.notes} /> : null}
+          {invoice.notes ? <DetailRow label={t('ملاحظات')} value={invoice.notes} /> : null}
         </div>
 
         <div className="card space-y-3 p-6">
-          <h2 className="font-semibold text-slate-800">المبالغ</h2>
+          <h2 className="font-semibold text-slate-800">{t('المبالغ')}</h2>
           <DetailRow
-            label="خدمات"
+            label={t('خدمات')}
             value={formatInvoiceMoney(invoice.subtotal_service, invoice.currency_code)}
           />
           <DetailRow
-            label="مصاريف مستردة"
+            label={t('مصاريف مستردة')}
             value={formatInvoiceMoney(invoice.subtotal_reimbursement, invoice.currency_code)}
           />
-          <DetailRow label="قبل الضريبة" value={formatInvoiceMoney(invoice.subtotal, invoice.currency_code)} />
-          <DetailRow label="الضريبة" value={formatInvoiceMoney(invoice.tax_amount, invoice.currency_code)} />
-          <DetailRow label="الإجمالي" value={formatInvoiceMoney(invoice.total, invoice.currency_code)} />
+          <DetailRow label={t('قبل الضريبة')} value={formatInvoiceMoney(invoice.subtotal, invoice.currency_code)} />
+          <DetailRow label={t('الضريبة')} value={formatInvoiceMoney(invoice.tax_amount, invoice.currency_code)} />
+          <DetailRow label={t('الإجمالي')} value={formatInvoiceMoney(invoice.total, invoice.currency_code)} />
           <DetailRow
-            label="دفعات مقدمة مطبقة"
+            label={t('دفعات مقدمة مطبقة')}
             value={formatInvoiceMoney(invoice.advance_applied_amount, invoice.currency_code)}
           />
-          <DetailRow label="المحصل" value={formatInvoiceMoney(invoice.paid_amount, invoice.currency_code)} />
+          <DetailRow label={t('المحصل')} value={formatInvoiceMoney(invoice.paid_amount, invoice.currency_code)} />
           <DetailRow
-            label="المتبقي"
+            label={t('المتبقي')}
             value={formatInvoiceMoney(invoice.remaining_amount, invoice.currency_code)}
           />
         </div>
@@ -184,23 +189,24 @@ export function ClientInvoiceDetailPage() {
       <div className="table-container">
         <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-6 py-3">
           <FileText className="h-4 w-4 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">بنود الفاتورة</h2>
+          <h2 className="font-semibold text-slate-800">{t('بنود الفاتورة')}</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead>
               <tr className="table-header">
-                <th className="table-cell">البند</th>
-                <th className="table-cell">النوع</th>
-                <th className="table-cell">المبلغ</th>
-                <th className="table-cell">الضريبة</th>
+                <th className="table-cell">{t('البند')}</th>
+                <th className="table-cell">{t('النوع')}</th>
+                <th className="table-cell">{t('المبلغ')}</th>
+                <th className="table-cell">{t('الضريبة')}</th>
               </tr>
             </thead>
             <tbody>
               {(invoice.lines ?? []).length === 0 ? (
                 <tr>
                   <td colSpan={4} className="table-cell py-8 text-center text-slate-500">
-                    لا توجد بنود ظاهرة — يحدّدها النظام عند الإصدار
+                    
+                    {t('لا توجد بنود ظاهرة — يحدّدها النظام عند الإصدار')}
                   </td>
                 </tr>
               ) : (
@@ -209,9 +215,9 @@ export function ClientInvoiceDetailPage() {
                     <td className="table-cell">{line.name_ar || line.name_en || '—'}</td>
                     <td className="table-cell">
                       {line.line_type === 'service'
-                        ? 'خدمة'
+                        ? t('خدمة')
                         : line.line_type === 'reimbursement'
-                          ? 'مصروف مسترد'
+                          ? t('مصروف مسترد')
                           : (line.line_type ?? '—')}
                     </td>
                     <td className="table-cell">
@@ -232,7 +238,7 @@ export function ClientInvoiceDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-6 py-3">
           <div className="flex items-center gap-2">
             <Wallet className="h-4 w-4 text-navy-700" />
-            <h2 className="font-semibold text-slate-800">التحصيلات</h2>
+            <h2 className="font-semibold text-slate-800">{t('التحصيلات')}</h2>
             <span className="text-xs text-slate-500">({payments.length})</span>
           </div>
           {paymentPrintError ? (
@@ -240,22 +246,23 @@ export function ClientInvoiceDetailPage() {
           ) : null}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead>
               <tr className="table-header">
-                <th className="table-cell">المبلغ</th>
-                <th className="table-cell">التاريخ</th>
-                <th className="table-cell">الحساب</th>
-                <th className="table-cell">بواسطة</th>
-                <th className="table-cell">ملاحظات</th>
-                <th className="table-cell">إجراءات</th>
+                <th className="table-cell">{t('المبلغ')}</th>
+                <th className="table-cell">{t('التاريخ')}</th>
+                <th className="table-cell">{t('الحساب')}</th>
+                <th className="table-cell">{t('بواسطة')}</th>
+                <th className="table-cell">{t('ملاحظات')}</th>
+                <th className="table-cell">{t('إجراءات')}</th>
               </tr>
             </thead>
             <tbody>
               {payments.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="table-cell py-8 text-center text-slate-500">
-                    لا توجد تحصيلات مسجّلة على هذه الفاتورة
+                    
+                    {t('لا توجد تحصيلات مسجّلة على هذه الفاتورة')}
                   </td>
                 </tr>
               ) : (
@@ -287,7 +294,8 @@ export function ClientInvoiceDetailPage() {
                             ) : (
                               <Printer className="h-3.5 w-3.5" />
                             )}
-                            طباعة إيصال
+                            
+                            {t('طباعة إيصال')}
                           </button>
                         </Can>
                       </td>

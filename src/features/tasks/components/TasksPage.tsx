@@ -46,6 +46,7 @@ import { CreateTodoDialog } from './CreateTodoDialog'
 import { TodoDetailDialog } from './TodoDetailDialog'
 import { TodoStatusSelect } from './TodoStatusSelect'
 import type { Todo, TodoStatus } from '../types/todo.type'
+import { t } from '@/i18n/t'
 
 const EMPTY_FILTERS = {
   search: '',
@@ -119,7 +120,7 @@ export default function TasksPage() {
     return (
       <div className="flex h-96 flex-col items-center justify-center gap-3 animate-slide-up">
         <AlertCircle className="h-12 w-12 text-amber-500" />
-        <p className="font-medium text-amber-800">ليس لديك صلاحية لعرض المهام</p>
+        <p className="font-medium text-amber-800">{t('ليس لديك صلاحية لعرض المهام')}</p>
       </div>
     )
   }
@@ -131,16 +132,17 @@ export default function TasksPage() {
       <div className="flex h-96 flex-col items-center justify-center gap-4 animate-slide-up">
         <AlertCircle className={`h-12 w-12 ${isForbidden ? 'text-amber-500' : 'text-red-500'}`} />
         <p className={`font-medium ${isForbidden ? 'text-amber-800' : 'text-red-600'}`}>
-          {isForbidden ? 'ليس لديك صلاحية لعرض المهام' : 'حدث خطأ في تحميل المهام'}
+          {isForbidden ? t('ليس لديك صلاحية لعرض المهام') : t('حدث خطأ في تحميل المهام')}
         </p>
         {!isForbidden && (
           <p className="text-sm text-slate-500">
-            {getErrorMessage(activeQuery.error, 'تعذر تحميل البيانات')}
+            {getErrorMessage(activeQuery.error, t('تعذر تحميل البيانات'))}
           </p>
         )}
         <button type="button" onClick={() => activeQuery.refetch()} className="btn-primary">
           <RotateCcw className="h-4 w-4" />
-          إعادة المحاولة
+          
+          {t('إعادة المحاولة')}
         </button>
       </div>
     )
@@ -163,7 +165,7 @@ export default function TasksPage() {
           <div className="mb-1 flex items-center gap-2">
             <CheckSquare className="h-5 w-5 text-navy-700" />
             <h1 className="text-xl font-bold text-slate-800">
-              {scope === 'all' ? 'كل المهام' : 'مهامي'}
+              {scope === 'all' ? t('كل المهام') : t('مهامي')}
             </h1>
           </div>
           <p className="text-sm text-slate-500">
@@ -175,7 +177,8 @@ export default function TasksPage() {
         <Can permission={TODO_PERMISSIONS.store}>
           <button type="button" className="btn-primary" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            مهمة جديدة
+            
+            {t('مهمة جديدة')}
           </button>
         </Can>
       </div>
@@ -184,25 +187,25 @@ export default function TasksPage() {
         <SummaryCard
           icon={CheckSquare}
           value={total}
-          label="إجمالي النتائج"
+          label={t('إجمالي النتائج')}
           tone="navy"
         />
         <SummaryCard
           icon={Clock3}
           value={stats.pending}
-          label="قيد الانتظار (هذه الصفحة)"
+          label={t('قيد الانتظار (هذه الصفحة)')}
           tone="amber"
         />
         <SummaryCard
           icon={AlertTriangle}
           value={stats.overdue}
-          label="متأخرة أكثر من يوم"
+          label={t('متأخرة أكثر من يوم')}
           tone="red"
         />
         <SummaryCard
           icon={CheckCircle2}
           value={stats.completed}
-          label="مكتملة (هذه الصفحة)"
+          label={t('مكتملة (هذه الصفحة)')}
           tone="green"
         />
       </div>
@@ -212,31 +215,33 @@ export default function TasksPage() {
           {canMy && canIndex ? (
             <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
               <ScopeButton active={scope === 'all'} onClick={() => changeScope('all')}>
-                كل المهام
+                
+                {t('كل المهام')}
               </ScopeButton>
               <ScopeButton active={scope === 'my'} onClick={() => changeScope('my')}>
-                مهامي
+                
+                {t('مهامي')}
               </ScopeButton>
             </div>
           ) : (
             <p className="text-sm font-medium text-slate-600">
-              {scope === 'all' ? 'كل المهام' : 'مهامي'}
+              {scope === 'all' ? t('كل المهام') : t('مهامي')}
             </p>
           )}
           {stats.overdue > 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
               <AlertTriangle className="h-3.5 w-3.5" />
-              {stats.overdue} مهمة متأخرة أكثر من يوم
+              {stats.overdue}  {t('مهمة متأخرة أكثر من يوم')}
             </span>
           ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative w-full min-w-0 flex-1 sm:min-w-[200px]">
-            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
-              className="input pr-10"
-              placeholder="بحث بالعنوان أو الوصف..."
+              className="input pe-10"
+              placeholder={t('بحث بالعنوان أو الوصف...')}
               value={filters.search}
               onChange={(e) => {
                 setFilters((current) => ({ ...current, search: e.target.value }))
@@ -253,10 +258,10 @@ export default function TasksPage() {
               setPage(1)
             }}
           >
-            <option value="">كل الحالات</option>
+            <option value="">{t('كل الحالات')}</option>
             {(Object.keys(TODO_STATUS_LABELS) as TodoStatus[]).map((value) => (
               <option key={value} value={value}>
-                {TODO_STATUS_LABELS[value]}
+                {t(TODO_STATUS_LABELS[value])}
               </option>
             ))}
           </select>
@@ -277,8 +282,9 @@ export default function TasksPage() {
 
           {activeFiltersCount > 0 && (
             <button type="button" className="btn-ghost btn-sm" onClick={resetFilters}>
-              إعادة ضبط
-              <span className="mr-1 text-xs text-navy-700">{activeFiltersCount} فلتر نشط</span>
+              
+              {t('إعادة ضبط')}
+              <span className="me-1 text-xs text-navy-700">{activeFiltersCount}  {t('فلتر نشط')}</span>
             </button>
           )}
         </div>
@@ -286,14 +292,14 @@ export default function TasksPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className="w-full" dir="rtl">
+          <table className="w-full">
             <thead className="table-header">
               <tr>
-                <th className="table-header-cell">المهمة</th>
-                <th className="table-header-cell">المكلّف</th>
-                <th className="table-header-cell">الاستحقاق</th>
-                <th className="table-header-cell">الحالة</th>
-                <th className="table-header-cell w-28">إجراءات</th>
+                <th className="table-header-cell">{t('المهمة')}</th>
+                <th className="table-header-cell">{t('المكلّف')}</th>
+                <th className="table-header-cell">{t('الاستحقاق')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
+                <th className="table-header-cell w-28">{t('إجراءات')}</th>
               </tr>
             </thead>
             <tbody>
@@ -301,13 +307,13 @@ export default function TasksPage() {
                 <TableSkeleton rows={8} cols={5} />
               ) : todos.length === 0 ? (
                 <EmptyState
-                  title={scope === 'my' ? 'لا توجد مهام مسندة إليك' : 'لا توجد مهام عامة'}
-                  description="أنشئ مهمة مستقلة أو غيّر عوامل التصفية"
+                  title={scope === 'my' ? t('لا توجد مهام مسندة إليك') : t('لا توجد مهام عامة')}
+                  description={t('أنشئ مهمة مستقلة أو غيّر عوامل التصفية')}
                   icon={CheckSquare}
                   colSpan={5}
                   action={
                     hasPermission(TODO_PERMISSIONS.store)
-                      ? { label: 'مهمة جديدة', onClick: () => setCreateOpen(true) }
+                      ? { label: t('مهمة جديدة'), onClick: () => setCreateOpen(true) }
                       : undefined
                   }
                 />
@@ -411,7 +417,7 @@ export default function TasksPage() {
                               <button
                                 type="button"
                                 className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
-                                title="عرض"
+                                title={t('عرض')}
                                 onClick={() => setViewingTodoId(todo.id)}
                               >
                                 <Eye className="h-4 w-4" />
@@ -423,7 +429,7 @@ export default function TasksPage() {
                               <button
                                 type="button"
                                 className="rounded-md p-1.5 text-blue-600 hover:bg-blue-50"
-                                title="تعديل"
+                                title={t('تعديل')}
                                 disabled={busy}
                                 onClick={() => setEditingTodo(todo)}
                               >
@@ -436,7 +442,7 @@ export default function TasksPage() {
                               <button
                                 type="button"
                                 className="rounded-md p-1.5 text-red-600 hover:bg-red-50"
-                                title="حذف"
+                                title={t('حذف')}
                                 disabled={busy}
                                 onClick={() => removeTodo(todo)}
                               >

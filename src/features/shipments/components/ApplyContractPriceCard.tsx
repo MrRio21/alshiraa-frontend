@@ -20,6 +20,8 @@ import {
 } from '../hooks/useShipmentContractPrice'
 import type { AppliedContractPrice, Shipment } from '../types/shipment.type'
 import { getValidationErrors } from '@/lib/axios'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface ApplyContractPriceCardProps {
   shipment: Shipment
@@ -94,77 +96,79 @@ export function ApplyContractPriceCard({ shipment }: ApplyContractPriceCardProps
   return (
     <div className="card p-6 space-y-4">
       <div>
-        <h2 className="font-semibold text-slate-800">سعر التخليص من العقد</h2>
+        <h2 className="font-semibold text-slate-800">{t('سعر التخليص من العقد')}</h2>
         <p className="text-sm text-slate-500">
-          القيمة المعتمدة هي Snapshot من آخر تطبيق — لا تُحسب محلياً كمصدر حقيقة
+          
+          {t('القيمة المعتمدة هي Snapshot من آخر تطبيق — لا تُحسب محلياً كمصدر حقيقة')}
         </p>
       </div>
 
       {isLoadingPrice && !snapshotFromShipment && (
         <div className="flex items-center gap-2 text-sm text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin" />
-          جارٍ تحميل السعر المطبق...
+          
+          {t('جارٍ تحميل السعر المطبق...')}
         </div>
       )}
 
       {snapshot ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
           <div>
-            <span className="text-slate-500">عقد العميل:</span>{' '}
+            <span className="text-slate-500">{t('عقد العميل:')}</span>{' '}
             <span className="font-medium">
               {shipment.contract?.contract_number ?? `#${snapshot.client_contract_id}`}
             </span>
           </div>
           <div>
-            <span className="text-slate-500">نوع الحمولة:</span>{' '}
+            <span className="text-slate-500">{t('نوع الحمولة:')}</span>{' '}
             <span className="font-medium">
-              {CARGO_CATEGORY_LABELS[snapshot.cargo_category] ?? snapshot.cargo_category}
+              {t(CARGO_CATEGORY_LABELS[snapshot.cargo_category]) ?? snapshot.cargo_category}
             </span>
           </div>
           <div>
-            <span className="text-slate-500">سعر أول حاوية (snapshot):</span>{' '}
+            <span className="text-slate-500">{t('سعر أول حاوية (snapshot):')}</span>{' '}
             <span className="font-mono">{formatMoney(snapshot.base_price_snapshot)}</span>
           </div>
           <div>
-            <span className="text-slate-500">سعر إضافي (snapshot):</span>{' '}
+            <span className="text-slate-500">{t('سعر إضافي (snapshot):')}</span>{' '}
             <span className="font-mono">
               {formatMoney(snapshot.additional_container_price_snapshot)}
             </span>
           </div>
           <div>
-            <span className="text-slate-500">عدد الحاويات:</span>{' '}
+            <span className="text-slate-500">{t('عدد الحاويات:')}</span>{' '}
             <span className="font-medium">{snapshot.container_count ?? '—'}</span>
           </div>
           <div>
-            <span className="text-slate-500">الإجمالي المطبق:</span>{' '}
+            <span className="text-slate-500">{t('الإجمالي المطبق:')}</span>{' '}
             <span className="font-mono font-semibold">
               {formatMoney(snapshot.calculated_clearance_price)}
             </span>
           </div>
           <div className="md:col-span-2">
-            <span className="text-slate-500">وقت التطبيق:</span>{' '}
+            <span className="text-slate-500">{t('وقت التطبيق:')}</span>{' '}
             <span className="font-medium">
               {snapshot.applied_at
-                ? new Date(snapshot.applied_at).toLocaleString('ar-SA')
+                ? new Date(snapshot.applied_at).toLocaleString(getDateLocale())
                 : '—'}
             </span>
           </div>
         </div>
       ) : (
         !isLoadingPrice && (
-          <p className="text-sm text-slate-500">لم يتم تطبيق سعر عقد بعد.</p>
+          <p className="text-sm text-slate-500">{t('لم يتم تطبيق سعر عقد بعد.')}</p>
         )
       )}
 
       <Can permission="shipment-contract-prices.apply">
         <form onSubmit={handleSubmit(onSubmit)} className="border-t pt-4 space-y-3">
           <h3 className="text-sm font-semibold text-slate-700">
-            {snapshot ? 'إعادة تطبيق السعر' : 'تطبيق سعر التخليص'}
+            {snapshot ? t('إعادة تطبيق السعر') : t('تطبيق سعر التخليص')}
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>العقد (اختياري)</Label>
+              <Label>{t('العقد (اختياري)')}</Label>
               <Controller
                 name="client_contract_id"
                 control={control}
@@ -176,7 +180,7 @@ export function ApplyContractPriceCard({ shipment }: ApplyContractPriceCardProps
                       field.onChange(e.target.value ? Number(e.target.value) : null)
                     }
                   >
-                    <option value="">تحديد تلقائي من Backend</option>
+                    <option value="">{t('تحديد تلقائي من Backend')}</option>
                     {clientContracts.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.contract_number}
@@ -186,12 +190,13 @@ export function ApplyContractPriceCard({ shipment }: ApplyContractPriceCardProps
                 )}
               />
               <p className="text-xs text-slate-400">
-                قائمة العقود تُصفّى محلياً حسب العميل — لا يوجد فلتر client_id في API العقود
+                
+                {t('قائمة العقود تُصفّى محلياً حسب العميل — لا يوجد فلتر client_id في API العقود')}
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label>نوع الحمولة</Label>
+              <Label>{t('نوع الحمولة')}</Label>
               <select
                 className="input w-full"
                 {...register('cargo_category')}
@@ -208,7 +213,7 @@ export function ApplyContractPriceCard({ shipment }: ApplyContractPriceCardProps
               >
                 {CARGO_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {CARGO_CATEGORY_LABELS[c]}
+                    {t(CARGO_CATEGORY_LABELS[c])}
                   </option>
                 ))}
               </select>
@@ -216,7 +221,7 @@ export function ApplyContractPriceCard({ shipment }: ApplyContractPriceCardProps
 
             {cargoCategory === 'mixed_container' && (
               <div className="space-y-2">
-                <Label>عدد الحاويات</Label>
+                <Label>{t('عدد الحاويات')}</Label>
                 <Input
                   type="number"
                   min={1}
@@ -233,8 +238,8 @@ export function ApplyContractPriceCard({ shipment }: ApplyContractPriceCardProps
           </div>
 
           <Button type="submit" disabled={isPending}>
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-            {snapshot ? 'إعادة التطبيق' : 'تطبيق السعر'}
+            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+            {snapshot ? t('إعادة التطبيق') : t('تطبيق السعر')}
           </Button>
         </form>
       </Can>

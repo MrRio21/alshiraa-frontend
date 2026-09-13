@@ -35,6 +35,7 @@ import {
   DetailNotice,
   DetailPanel,
 } from './DetailLayout'
+import { t } from '@/i18n/t'
 
 interface EntryStageWorkspaceProps {
   shipment: Shipment
@@ -70,14 +71,14 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
   const saveBayan = () => {
     const value = bayanNumber
     if (!value.trim()) {
-      setFormError('رقم البيان مطلوب.')
+      setFormError(t('رقم البيان مطلوب.'))
       return
     }
 
     setFormError(null)
     setSaveSuccess(null)
-    const onSuccess = () => setSaveSuccess('تم حفظ رقم البيان. تم تحديث بيانات الشحنة من الخادم.')
-    const onError = (error: unknown) => setFormError(getErrorMessage(error, 'تعذر حفظ رقم البيان.'))
+    const onSuccess = () => setSaveSuccess(t('تم حفظ رقم البيان. تم تحديث بيانات الشحنة من الخادم.'))
+    const onError = (error: unknown) => setFormError(getErrorMessage(error, t('تعذر حفظ رقم البيان.')))
 
     if (clearance) {
       update({ bayan_number: value }, { onSuccess, onError })
@@ -94,7 +95,7 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
       {
         onSuccess: () => setConfirmOpen(false),
         onError: (error: unknown) =>
-          setTransferError(getErrorMessage(error, 'تعذر التحويل إلى خدمة العملاء.')),
+          setTransferError(getErrorMessage(error, t('تعذر التحويل إلى خدمة العملاء.'))),
       }
     )
   }
@@ -102,35 +103,36 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
   return (
     <div className="space-y-4">
       <DetailPanel
-        title="قسم الإدخال"
-        description="مراجعة بيانات التشغيل وإدخال رقم البيان قبل التحويل إلى خدمة العملاء."
+        title={t('قسم الإدخال')}
+        description={t('مراجعة بيانات التشغيل وإدخال رقم البيان قبل التحويل إلى خدمة العملاء.')}
         tone="accent"
       >
         <DetailFieldGrid cols={3}>
-          <DetailField label="المرحلة الحالية" value={STAGE_LABELS.entry} />
-          <DetailField label="الموظف المعيّن" value={shipment.current_assignee?.name ?? '—'} />
+          <DetailField label={t('المرحلة الحالية')} value={t(STAGE_LABELS.entry)} />
+          <DetailField label={t('الموظف المعيّن')} value={shipment.current_assignee?.name ?? '—'} />
           <DetailField
-            label="موظف خدمة العملاء التالي"
-            value={shipment.client_follow_up_user?.name ?? '— غير معيّن من العميل'}
+            label={t('موظف خدمة العملاء التالي')}
+            value={shipment.client_follow_up_user?.name ?? t('— غير معيّن من العميل')}
           />
         </DetailFieldGrid>
         {assignmentHistory?.[0] ? (
           <p className="mt-3 text-xs text-slate-500">
-            آخر تعيين: {assignmentHistory[0].to_user?.name ?? '—'} ·{' '}
+            
+            {t('آخر تعيين:')} {assignmentHistory[0].to_user?.name ?? '—'} ·{' '}
             {assignmentHistory[0].assignment_type}
           </p>
         ) : null}
         {!isAssignedToCurrentUser ? (
           <div className="mt-3">
-            <DetailNotice>هذه المعاملة معيّنة لموظف إدخال آخر</DetailNotice>
+            <DetailNotice>{t('هذه المعاملة معيّنة لموظف إدخال آخر')}</DetailNotice>
           </div>
         ) : null}
       </DetailPanel>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <DetailPanel
-          title="رقم البيان"
-          description="يُحفظ كما تم إدخاله دون تنسيق أو إضافة أصفار."
+          title={t('رقم البيان')}
+          description={t('يُحفظ كما تم إدخاله دون تنسيق أو إضافة أصفار.')}
           tone="accent"
         >
           {clearanceLoading ? (
@@ -138,7 +140,7 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
           ) : (
             <div className="space-y-3">
               <div>
-                <Label htmlFor="entry-bayan-number">رقم البيان</Label>
+                <Label htmlFor="entry-bayan-number">{t('رقم البيان')}</Label>
                 {canSave ? (
                   <input
                     id="entry-bayan-number"
@@ -150,13 +152,13 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
                   />
                 ) : (
                   <p id="entry-bayan-number" className="mt-1 font-mono text-sm text-slate-800">
-                    {savedBayan || 'لم يتم الحفظ بعد'}
+                    {savedBayan || t('لم يتم الحفظ بعد')}
                   </p>
                 )}
               </div>
               <DetailField
-                label="رقم البيان المحفوظ"
-                value={savedBayan || 'لم يتم الحفظ بعد'}
+                label={t('رقم البيان المحفوظ')}
+                value={savedBayan || t('لم يتم الحفظ بعد')}
                 mono
               />
               {formError ? <p className="text-sm text-red-600">{formError}</p> : null}
@@ -164,7 +166,8 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
               {canSave ? (
                 <Button type="button" className="btn-primary w-full sm:w-auto" disabled={isSaving} onClick={saveBayan}>
                   {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  حفظ رقم البيان
+                  
+                  {t('حفظ رقم البيان')}
                 </Button>
               ) : null}
             </div>
@@ -172,13 +175,13 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
         </DetailPanel>
 
         <DetailPanel
-          title="إكمال مرحلة الإدخال"
-          description="القسم التالي: خدمة العملاء"
+          title={t('إكمال مرحلة الإدخال')}
+          description={t('القسم التالي: خدمة العملاء')}
         >
           <div className="space-y-3">
-            <DetailField label="رقم البيان المحفوظ" value={savedBayan || '—'} mono />
+            <DetailField label={t('رقم البيان المحفوظ')} value={savedBayan || '—'} mono />
             {!bayanExists ? (
-              <DetailNotice>يجب حفظ رقم البيان قبل التحويل إلى خدمة العملاء.</DetailNotice>
+              <DetailNotice>{t('يجب حفظ رقم البيان قبل التحويل إلى خدمة العملاء.')}</DetailNotice>
             ) : null}
             {transferError ? <p className="text-sm text-red-600">{transferError}</p> : null}
             {canTransfer ? (
@@ -189,7 +192,8 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
                 onClick={() => setConfirmOpen(true)}
               >
                 <Send className="h-4 w-4" />
-                تحويل إلى خدمة العملاء
+                
+                {t('تحويل إلى خدمة العملاء')}
               </Button>
             ) : null}
           </div>
@@ -204,21 +208,21 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
       <ShipmentInvoicesSection shipmentId={shipment.id} compact />
 
       <DetailCollapse
-        title="ملخص الشحنة — للقراءة فقط"
-        description="نفس بيانات التبويب «بيانات الشحنة» للرجوع السريع أثناء الإدخال"
+        title={t('ملخص الشحنة — للقراءة فقط')}
+        description={t('نفس بيانات التبويب «بيانات الشحنة» للرجوع السريع أثناء الإدخال')}
         defaultOpen={false}
       >
         <ShipmentMasterDataTab shipment={shipment} />
       </DetailCollapse>
 
       <DetailCollapse
-        title="الحاويات — للقراءة فقط"
-        description="جدول الحاويات كما في تبويب الحاويات والمستندات"
+        title={t('الحاويات — للقراءة فقط')}
+        description={t('جدول الحاويات كما في تبويب الحاويات والمستندات')}
         defaultOpen={false}
       >
         <Can
           permission="containers.index"
-          fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض الحاويات.</p>}
+          fallback={<p className="text-sm text-slate-500">{t('لا تملك صلاحية عرض الحاويات.')}</p>}
         >
           <ShipmentContainersTab
             shipmentId={shipment.id}
@@ -228,15 +232,15 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
         </Can>
       </DetailCollapse>
 
-      <DetailCollapse title="سجل التحويل" defaultOpen={false}>
+      <DetailCollapse title={t('سجل التحويل')} defaultOpen={false}>
         <Can
           permission="shipment-stages.index"
-          fallback={<p className="text-sm text-slate-500">لا تملك صلاحية عرض سجل المراحل.</p>}
+          fallback={<p className="text-sm text-slate-500">{t('لا تملك صلاحية عرض سجل المراحل.')}</p>}
         >
           {historyLoading ? (
             <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
           ) : !history?.length ? (
-            <p className="text-sm text-slate-500">لا يوجد سجل تحويل بعد.</p>
+            <p className="text-sm text-slate-500">{t('لا يوجد سجل تحويل بعد.')}</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {history.map((item) => (
@@ -253,28 +257,32 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
       </DetailCollapse>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent dir="rtl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>تأكيد التحويل إلى خدمة العملاء</DialogTitle>
-            <DialogDescription>لن تتغير المرحلة محلياً إلا بعد نجاح استجابة الخادم.</DialogDescription>
+            <DialogTitle>{t('تأكيد التحويل إلى خدمة العملاء')}</DialogTitle>
+            <DialogDescription>{t('لن تتغير المرحلة محلياً إلا بعد نجاح استجابة الخادم.')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm text-slate-700">
             <p>
-              رقم البيان: <span className="font-mono font-medium">{savedBayan}</span>
+              
+              {t('رقم البيان:')} <span className="font-mono font-medium">{savedBayan}</span>
             </p>
             <p>
-              الوجهة: <span className="font-medium">خدمة العملاء</span>
+              
+              {t('الوجهة:')} <span className="font-medium">{t('خدمة العملاء')}</span>
             </p>
             <DetailNotice>
-              بعد التحويل ستُغلق إجراءات الإدخال لهذه الشحنة.
+              
+              {t('بعد التحويل ستُغلق إجراءات الإدخال لهذه الشحنة.')}
             </DetailNotice>
           </div>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" disabled={transferring} onClick={() => setConfirmOpen(false)}>
-              إلغاء
+              
+              {t('إلغاء')}
             </Button>
             <Button type="button" className="btn-primary" disabled={transferring} onClick={submitTransfer}>
-              {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : 'تأكيد التحويل'}
+              {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : t('تأكيد التحويل')}
             </Button>
           </DialogFooter>
         </DialogContent>

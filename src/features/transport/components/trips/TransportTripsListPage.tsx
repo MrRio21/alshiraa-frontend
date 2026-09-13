@@ -31,6 +31,7 @@ import type {
   TransportTripListParams,
   TransportTripStatus,
 } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 /**
  * تبديل سريع بين الواجهة الجديدة والنسخة السابقة.
@@ -65,13 +66,13 @@ const SORT_PRESETS = [
     (option) => [
       {
         value: `${option.value}:desc`,
-        label: `${option.label} · تنازلي`,
+        label: `${t(option.label)} · تنازلي`,
         sortBy: option.value,
         sortDir: 'desc' as const,
       },
       {
         value: `${option.value}:asc`,
-        label: `${option.label} · تصاعدي`,
+        label: `${t(option.label)} · تصاعدي`,
         sortBy: option.value,
         sortDir: 'asc' as const,
       },
@@ -163,7 +164,7 @@ function TransportTripsListPageSite() {
   if (error) {
     return (
       <div className="px-1 py-8 text-center text-red-500 animate-slide-up">
-        <p>حدث خطأ في تحميل البيانات</p>
+        <p>{t('حدث خطأ في تحميل البيانات')}</p>
         <p className="mt-2 text-sm text-slate-500">{getErrorMessage(error)}</p>
       </div>
     )
@@ -173,12 +174,13 @@ function TransportTripsListPageSite() {
     <TransportListPageLayout>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-lg font-bold leading-tight text-slate-900">سجل الرحلات</h1>
-          <p className="mt-0.5 text-[12.5px] text-slate-500">متابعة سجل تنفيذ النقل حسب المعاملة</p>
+          <h1 className="text-lg font-bold leading-tight text-slate-900">{t('سجل الرحلات')}</h1>
+          <p className="mt-0.5 text-[12.5px] text-slate-500">{t('متابعة سجل تنفيذ النقل حسب المعاملة')}</p>
         </div>
         <Can permission="transport-trips.store">
           <Link to="/transport/trips/create" className="btn-primary btn-sm shrink-0">
-            إنشاء رحلة للشحن 
+            
+            {t('إنشاء رحلة للشحن')} 
           </Link>
         </Can>
       </div>
@@ -201,7 +203,7 @@ function TransportTripsListPageSite() {
                   : 'text-slate-500 hover:text-slate-700'
               )}
             >
-              {option.label}
+              {t(option.label)}
               {typeof count === 'number' ? (
                 <span
                   className={cn(
@@ -231,18 +233,18 @@ function TransportTripsListPageSite() {
             setSortBy(preset.sortBy)
             setSortDir(preset.sortDir)
           }}
-          aria-label="الترتيب"
+          aria-label={t('الترتيب')}
         >
           {SORT_PRESETS.map((preset) => (
             <option key={preset.value} value={preset.value}>
-              {preset.label}
+              {t(preset.label)}
             </option>
           ))}
         </select>
 
         <input
           type="date"
-          title="من تاريخ"
+          title={t('من تاريخ')}
           className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[138px]')}
           value={createdFrom}
           onChange={(event) => {
@@ -252,7 +254,7 @@ function TransportTripsListPageSite() {
         />
         <input
           type="date"
-          title="إلى تاريخ"
+          title={t('إلى تاريخ')}
           className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[138px]')}
           value={createdTo}
           onChange={(event) => {
@@ -269,7 +271,7 @@ function TransportTripsListPageSite() {
               setPage(1)
             }}
             allowEmpty
-            emptyLabel="كل العملاء"
+            emptyLabel={t('كل العملاء')}
             className={cn(FILTER_CONTROL, 'w-full')}
           />
         </div>
@@ -282,21 +284,21 @@ function TransportTripsListPageSite() {
               setStatus(event.target.value)
               setPage(1)
             }}
-            aria-label="الحالات"
+            aria-label={t('الحالات')}
           >
             {ACTIVE_STATUS_FILTER_OPTIONS.map((filter) => (
               <option key={filter.value} value={filter.value}>
-                {filter.label}
+                {t(filter.label)}
               </option>
             ))}
           </select>
         ) : null}
 
         <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px] sm:basis-[260px]">
-          <Search className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             className={SEARCH_CONTROL}
-            placeholder="بحث برقم المعاملة أو البوليصة أو رقم الرحلة..."
+            placeholder={t('بحث برقم المعاملة أو البوليصة أو رقم الرحلة...')}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)
@@ -320,13 +322,13 @@ function TransportTripsListPageSite() {
               )}
             >
               <span />
-              <span>المعاملة / العميل</span>
-              <span>نوع النقل</span>
-              <span>رقم البوليصة</span>
-              <span>المسار</span>
-              <span>الوحدات</span>
-              <span>تقدم النقل</span>
-              <span>الحالة</span>
+              <span>{t('المعاملة / العميل')}</span>
+              <span>{t('نوع النقل')}</span>
+              <span>{t('رقم البوليصة')}</span>
+              <span>{t('المسار')}</span>
+              <span>{t('الوحدات')}</span>
+              <span>{t('تقدم النقل')}</span>
+              <span>{t('الحالة')}</span>
             </div>
             {groups.map((group) => (
               <TransportTripHistoryGroup
@@ -360,12 +362,12 @@ function HistoryEmptyState({ tab }: { tab: HistoryTab }) {
   return (
     <div className="px-4 py-14 text-center">
       <p className="text-sm font-semibold text-slate-700">
-        {tab === 'completed' ? 'لا توجد شحنات مكتملة' : 'لا يوجد سجل رحلات'}
+        {tab === 'completed' ? t('لا توجد شحنات مكتملة') : t('لا يوجد سجل رحلات')}
       </p>
       <p className="mt-1 text-[13px] text-slate-500">
         {tab === 'completed'
-          ? 'لم تُسجَّل معاملات مكتملة بالكامل مطابقة لخيارات البحث الحالية'
-          : 'لم تُسجَّل رحلات مطابقة لخيارات البحث الحالية'}
+          ? t('لم تُسجَّل معاملات مكتملة بالكامل مطابقة لخيارات البحث الحالية')
+          : t('لم تُسجَّل رحلات مطابقة لخيارات البحث الحالية')}
       </p>
     </div>
   )

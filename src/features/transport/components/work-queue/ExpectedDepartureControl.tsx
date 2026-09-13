@@ -9,6 +9,7 @@ import {
   formatExpectedDepartureDisplay,
   toDatetimeLocalValue,
 } from '../../utils/transportWorkQueue.helpers'
+import { t } from '@/i18n/t'
 
 interface ExpectedDepartureControlProps {
   shipmentId: number
@@ -59,7 +60,7 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
   return (
     <Can permission={TRANSPORT_WORK_QUEUE_PERMISSIONS.setExpectedDeparture} fallback={null}>
       <div className="flex min-w-0 flex-col items-stretch gap-0.5 sm:items-end">
-        <p className="text-[11px] font-medium text-slate-500">موعد الخروج المتوقع</p>
+        <p className="text-[11px] font-medium text-slate-500">{t('موعد الخروج المتوقع')}</p>
         {editing ? (
           <div className="flex flex-col items-end gap-1">
             <div className="flex flex-wrap items-center justify-end gap-1">
@@ -78,10 +79,12 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
                 onClick={() => save(draft)}
               >
                 {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                حفظ
+                
+                {t('حفظ')}
               </button>
               <button type="button" className="btn-ghost btn-sm" disabled={isPending} onClick={cancelEdit}>
-                إلغاء
+                
+                {t('إلغاء')}
               </button>
               {saved && (
                 <button
@@ -106,7 +109,7 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
             onClick={beginEdit}
           >
             <CalendarClock className="h-3.5 w-3.5 text-[#1B4F9C]" />
-            {display ?? 'تحديد موعد خروج'}
+            {display ?? t('تحديد موعد خروج')}
           </button>
         )}
       </div>

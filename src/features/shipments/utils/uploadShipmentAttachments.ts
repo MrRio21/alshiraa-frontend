@@ -2,6 +2,7 @@ import { attachmentsApi } from '../api/attachments.api'
 import { ensureShipmentAttachmentRecord } from './shipmentAttachmentUtils'
 import { getErrorMessage } from '@/lib/axios'
 import type { ShipmentAttachmentFile } from '../types/shipmentAttachmentFile.type'
+import { t } from '@/i18n/t'
 
 export async function uploadShipmentAttachments(
   shipmentId: number,
@@ -30,7 +31,7 @@ export async function uploadShipmentAttachments(
 
       uploaded += 1
     } catch (error) {
-      failed.push(`${label}: ${getErrorMessage(error, 'فشل الرفع')}`)
+      failed.push(`${label}: ${getErrorMessage(error, t('فشل الرفع'))}`)
     }
   }
 

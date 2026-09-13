@@ -10,6 +10,7 @@ import { canTransitionTrip, datetimeLocalToIso, nowDatetimeLocal } from '../../u
 import { getContainerWorkspaceActionLabel } from '../../utils/containerWorkspace.helpers'
 import type { TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { t } from '@/i18n/t'
 
 interface ContainerExecutionControlProps {
   trip: TransportTrip
@@ -49,7 +50,7 @@ export function ContainerExecutionControl({ trip, pod }: ContainerExecutionContr
         onError: (error) => {
           const fields = getValidationErrors(error)
           const firstField = fields ? Object.values(fields).flat()[0] : undefined
-          const message = firstField ?? getErrorMessage(error, 'فشل تحديث حالة النقل')
+          const message = firstField ?? getErrorMessage(error, t('فشل تحديث حالة النقل'))
           setFieldError(message)
           toast.error(message)
         },
@@ -67,7 +68,7 @@ export function ContainerExecutionControl({ trip, pod }: ContainerExecutionContr
           onClick={submit}
         >
           {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {actionLabel ?? 'لا إجراء'}
+          {actionLabel ?? t('لا إجراء')}
         </button>
       </Can>
       {gate.reason ? <p className="max-w-full text-[11px] leading-4 text-amber-800 sm:max-w-[16rem]">{gate.reason}</p> : null}

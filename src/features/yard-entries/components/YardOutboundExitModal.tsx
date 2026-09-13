@@ -13,6 +13,7 @@ import { getErrorMessage } from '@/lib/axios'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { t } from '@/i18n/t'
 
 interface YardOutboundExitModalProps {
   entries: YardEntry[]
@@ -85,7 +86,7 @@ export function YardOutboundExitModal({
       } else {
         failedIds.push(entry.id)
         failureMessages.push(
-          `${entry.entry_number}: ${getErrorMessage(result.reason, 'فشل تسجيل الخروج')}`
+          `${entry.entry_number}: ${getErrorMessage(result.reason, t('فشل تسجيل الخروج'))}`
         )
       }
     })
@@ -118,13 +119,14 @@ export function YardOutboundExitModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-3 sm:mx-4 animate-slide-up max-h-[min(90vh,calc(100dvh-1.5rem))] overflow-y-auto">
         <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100 sticky top-0 bg-white">
           <div className="flex items-center gap-2">
             <LogOut className="h-5 w-5 text-navy-700" />
             <h2 className="font-semibold text-slate-800 text-base">
-              تسجيل خروج {entries.length} طلبية
+              
+              {t('تسجيل خروج')} {entries.length}  {t('طلبية')}
             </h2>
           </div>
           <button
@@ -138,7 +140,8 @@ export function YardOutboundExitModal({
 
         <div className="px-6 pt-4">
           <div className="bg-slate-50 rounded-lg p-3 text-xs text-slate-500 mb-2">
-            سيتم تنفيذ الخروج لكل طلبية بشكل مستقل — يمكن أن تنجح بعض الطلبيات وتفشل أخرى.
+            
+            {t('سيتم تنفيذ الخروج لكل طلبية بشكل مستقل — يمكن أن تنجح بعض الطلبيات وتفشل أخرى.')}
           </div>
           <div className="flex flex-wrap gap-1.5 mb-2">
             {entries.map((e) => (
@@ -156,7 +159,7 @@ export function YardOutboundExitModal({
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 pt-2 space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>رسوم الخدمات</Label>
+              <Label>{t('رسوم الخدمات')}</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -166,12 +169,12 @@ export function YardOutboundExitModal({
               />
             </div>
             <div className="space-y-2">
-              <Label>أيام مجانية مستخدمة</Label>
+              <Label>{t('أيام مجانية مستخدمة')}</Label>
               <Input
                 type="number"
                 min={0}
                 {...register('free_days_used', { setValueAs: toOptionalNum })}
-                placeholder="تلقائي"
+                placeholder={t('تلقائي')}
               />
               {errors.free_days_used && (
                 <p className="text-sm text-red-500">{errors.free_days_used.message}</p>
@@ -180,33 +183,35 @@ export function YardOutboundExitModal({
           </div>
 
           <div className="space-y-2">
-            <Label>حالة البضاعة عند الخروج</Label>
-            <Input {...register('condition_on_exit')} placeholder="سليم / تالف..." />
+            <Label>{t('حالة البضاعة عند الخروج')}</Label>
+            <Input {...register('condition_on_exit')} placeholder={t('سليم / تالف...')} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>اسم المستلِم</Label>
-              <Input {...register('released_to_name')} placeholder="اسم المستلِم" />
+              <Label>{t('اسم المستلِم')}</Label>
+              <Input {...register('released_to_name')} placeholder={t('اسم المستلِم')} />
             </div>
             <div className="space-y-2">
-              <Label>رقم هاتف المستلِم</Label>
+              <Label>{t('رقم هاتف المستلِم')}</Label>
               <Input {...register('released_to_phone')} placeholder="05xxxxxxxx" dir="ltr" />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>ملاحظات</Label>
-            <Input {...register('notes')} placeholder="ملاحظات عند الخروج" />
+            <Label>{t('ملاحظات')}</Label>
+            <Input {...register('notes')} placeholder={t('ملاحظات عند الخروج')} />
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onClose}>
-              إغلاق
+              
+              {t('إغلاق')}
             </Button>
             <Button type="submit" disabled={isSubmitting} className="w-full min-w-0 sm:w-auto sm:min-w-[160px]">
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
-              تنفيذ الخروج ({entries.length})
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+              
+              {t('تنفيذ الخروج (')}{entries.length})
             </Button>
           </div>
         </form>

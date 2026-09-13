@@ -1,3 +1,6 @@
+
+import { t } from '@/i18n/t'
+
 export const COMPANY_LOGO_MAX_BYTES = 2 * 1024 * 1024
 export const COMPANY_LOGO_ACCEPT = '.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp'
 
@@ -10,10 +13,10 @@ export function validateCompanyLogoFile(file: File): string | null {
   const mimeOk = ALLOWED_MIME.has(file.type)
   const extOk = ALLOWED_EXTENSIONS.has(ext)
   if (!mimeOk && !extOk) {
-    return 'صيغة الشعار غير مدعومة. المسموح: PNG, JPG, JPEG, WEBP'
+    return t('صيغة الشعار غير مدعومة. المسموح: PNG, JPG, JPEG, WEBP')
   }
   if (file.size > COMPANY_LOGO_MAX_BYTES) {
-    return 'حجم الشعار يتجاوز 2 ميغابايت'
+    return t('حجم الشعار يتجاوز 2 ميغابايت')
   }
   return null
 }

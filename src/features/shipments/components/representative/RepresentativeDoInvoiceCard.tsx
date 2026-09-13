@@ -5,6 +5,7 @@ import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoi
 import type { Shipment } from '../../types/shipment.type'
 import type { RepresentativeStepState } from '../../utils/representativeQueue'
 import { RepresentativeStepHeader } from './RepresentativeStepHeader'
+import { t } from '@/i18n/t'
 
 interface RepresentativeDoInvoiceCardProps {
   shipment: Shipment
@@ -24,14 +25,15 @@ export function RepresentativeDoInvoiceCard({
     <section id="do-invoice" className="card space-y-3 p-4">
       <RepresentativeStepHeader
         step={1}
-        title="فاتورة إذن التسليم"
+        title={t('فاتورة إذن التسليم')}
         state={stepState}
-        description="أرفق الفاتورة أولاً حتى تتمكن من ربط إذن التسليم. حالة السداد يغيّرها مسؤول المتابعة بعد ظهور الفاتورة عنده."
+        description={t('أرفق الفاتورة أولاً حتى تتمكن من ربط إذن التسليم. حالة السداد يغيّرها مسؤول المتابعة بعد ظهور الفاتورة عنده.')}
       />
 
       {!invoice.hasInvoice && (
         <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          الفاتورة مطلوبة قبل ربط إذن التسليم.
+          
+          {t('الفاتورة مطلوبة قبل ربط إذن التسليم.')}
         </p>
       )}
 
@@ -41,14 +43,14 @@ export function RepresentativeDoInvoiceCard({
             invoice.paid ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
           }`}
         >
-          {invoice.paid ? 'مسدد' : 'غير مسدد'}
+          {invoice.paid ? t('مسدد') : t('غير مسدد')}
         </span>
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
             invoice.hasInvoice ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'
           }`}
         >
-          {invoice.hasInvoice ? 'تم إرفاق الفاتورة' : 'لم تُرفق بعد'}
+          {invoice.hasInvoice ? t('تم إرفاق الفاتورة') : t('لم تُرفق بعد')}
         </span>
       </div>
 
@@ -76,12 +78,13 @@ export function RepresentativeDoInvoiceCard({
             ) : (
               <Paperclip className="h-4 w-4" />
             )}
-            {invoice.hasInvoice ? 'استبدال فاتورة إذن التسليم' : 'إرفاق فاتورة إذن التسليم'}
+            {invoice.hasInvoice ? t('استبدال فاتورة إذن التسليم') : t('إرفاق فاتورة إذن التسليم')}
           </Button>
         )}
         {invoice.hasInvoice && (
           <Button type="button" variant="outline" className="btn-sm" onClick={invoice.viewInvoice}>
-            عرض الفاتورة
+            
+            {t('عرض الفاتورة')}
           </Button>
         )}
       </div>

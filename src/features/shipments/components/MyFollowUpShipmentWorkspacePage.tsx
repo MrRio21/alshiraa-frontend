@@ -42,6 +42,7 @@ import {
   isTransportNotRequired,
 } from '../utils/shipmentTransportRequirement'
 import type { ShipmentStage } from '../types/shipment.type'
+import { t } from '@/i18n/t'
 
 function parseTab(value: string | null): 'active' | 'transport' | 'completed' {
   if (value === 'transport' || value === 'completed') return value
@@ -54,24 +55,24 @@ function transportReadinessPresentation(options: {
   transportNotRequired: boolean
 }): { label: string; readyTone: 'ready' | 'pending' | 'done' } {
   if (options.transportNotRequired) {
-    return { label: 'تخليص فقط — النقل غير مطلوب', readyTone: 'done' }
+    return { label: t('تخليص فقط — النقل غير مطلوب'), readyTone: 'done' }
   }
   const stage = options.stage
   if (stage === 'transport') {
-    return { label: 'في النقل', readyTone: 'done' }
+    return { label: t('في النقل'), readyTone: 'done' }
   }
   if (stage === 'yard' || stage === 'closure' || stage === 'closed') {
-    return { label: 'انتهى النقل', readyTone: 'done' }
+    return { label: t('انتهى النقل'), readyTone: 'done' }
   }
   if (options.ready) {
-    return { label: 'جاهزة للنقل', readyTone: 'ready' }
+    return { label: t('جاهزة للنقل'), readyTone: 'ready' }
   }
-  return { label: 'غير جاهزة للنقل', readyTone: 'pending' }
+  return { label: t('غير جاهزة للنقل'), readyTone: 'pending' }
 }
 
 function isJeddahArrivalPort(port: { name_ar?: string; name_en?: string | null; name?: string; code?: string | null } | null | undefined): boolean {
   const haystack = `${port?.name_ar ?? ''} ${port?.name_en ?? ''} ${port?.name ?? ''} ${port?.code ?? ''}`.toLowerCase()
-  return haystack.includes('جدة') || haystack.includes('jeddah') || /(^|[^a-z])jed([^a-z]|$)/i.test(haystack)
+  return haystack.includes(t('جدة')) || haystack.includes('jeddah') || /(^|[^a-z])jed([^a-z]|$)/i.test(haystack)
 }
 
 export function MyFollowUpShipmentWorkspacePage() {
@@ -152,16 +153,16 @@ export function MyFollowUpShipmentWorkspacePage() {
   const headerBits = useMemo(() => {
     if (!shipment) return []
     return [
-      ['رقم المعاملة', shipment.transaction_number],
+      [t('رقم المعاملة'), shipment.transaction_number],
       ['B/L', shipment.bl_number?.trim() || '—'],
       ...(showsHouseBl(shipment.cargo_form)
         ? [[HOUSE_BL_LABEL, shipment.secondary_bl_number?.trim() || '—'] as [string, string]]
         : []),
-      ['العميل', entityName(shipment.client, shipment.client_id)],
-      ['البيان', bayanNumber?.trim() || 'لم يُسجّل'],
-      ['المرحلة الحالية', STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage],
-      ['تاريخ الوصول المتوقع', lastEta ? formatShipmentDateTime(lastEta) : '—'],
-      ['حالة النقل', readinessView.label],
+      [t('العميل'), entityName(shipment.client, shipment.client_id)],
+      [t('البيان'), bayanNumber?.trim() || t('لم يُسجّل')],
+      [t('المرحلة الحالية'), t(STAGE_LABELS[shipment.current_stage]) ?? shipment.current_stage],
+      [t('تاريخ الوصول المتوقع'), lastEta ? formatShipmentDateTime(lastEta) : '—'],
+      [t('حالة النقل'), readinessView.label],
     ]
   }, [bayanNumber, lastEta, readinessView.label, shipment])
 
@@ -181,13 +182,13 @@ export function MyFollowUpShipmentWorkspacePage() {
   }
 
   if (error && isHttpStatus(error, 404)) {
-    return <div className="card p-6 text-center text-slate-600">المعاملة غير موجودة</div>
+    return <div className="card p-6 text-center text-slate-600">{t('المعاملة غير موجودة')}</div>
   }
 
   if (error && isHttpStatus(error, 403)) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-medium text-red-600">{getErrorMessage(error, 'ليست لديك صلاحية لعرض هذه المعاملة')}</p>
+        <p className="font-medium text-red-600">{getErrorMessage(error, t('ليست لديك صلاحية لعرض هذه المعاملة'))}</p>
       </div>
     )
   }
@@ -195,14 +196,14 @@ export function MyFollowUpShipmentWorkspacePage() {
   if (error) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-medium text-red-600">تعذر تحميل بيانات المعاملة</p>
+        <p className="font-medium text-red-600">{t('تعذر تحميل بيانات المعاملة')}</p>
         <p className="mt-2 text-sm text-slate-500">{getErrorMessage(error)}</p>
       </div>
     )
   }
 
   if (!shipment) {
-    return <div className="card p-6 text-center text-slate-600">المعاملة غير موجودة</div>
+    return <div className="card p-6 text-center text-slate-600">{t('المعاملة غير موجودة')}</div>
   }
 
   const writeCharges = canWrite && hasPermission('shipment-charges.store')
@@ -234,7 +235,8 @@ export function MyFollowUpShipmentWorkspacePage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <Link to={backHref} className="text-xs font-medium text-navy-700 hover:underline">
-              العودة إلى معاملاتي
+              
+              {t('العودة إلى معاملاتي')}
             </Link>
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
               <h1 className="font-mono text-base font-bold text-slate-800 sm:text-lg">
@@ -243,7 +245,7 @@ export function MyFollowUpShipmentWorkspacePage() {
               <span
                 className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ${stageColor?.bg ?? 'bg-slate-100'} ${stageColor?.text ?? 'text-slate-700'}`}
               >
-                {STAGE_LABELS[shipment.current_stage] ?? shipment.current_stage}
+                {t(STAGE_LABELS[shipment.current_stage]) ?? shipment.current_stage}
               </span>
               <span
                 className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
@@ -254,7 +256,7 @@ export function MyFollowUpShipmentWorkspacePage() {
                       : 'bg-amber-50 text-amber-800'
                 }`}
               >
-                {readinessView.label}
+                {t(readinessView.label)}
               </span>
               {!transportOnlyView ? (
                 <>
@@ -274,21 +276,22 @@ export function MyFollowUpShipmentWorkspacePage() {
                   <ColoredBadge
                     bg="bg-slate-100"
                     text="text-slate-700"
-                    label={`${SHIPMENT_MODE_LABELS[shipment.shipment_mode]} / ${CARGO_FORM_LABELS[shipment.cargo_form]}`}
+                    label={`${t(SHIPMENT_MODE_LABELS[shipment.shipment_mode])} / ${t(CARGO_FORM_LABELS[shipment.cargo_form])}`}
                   />
                 </>
               ) : (
                 <span className="text-[11px] text-slate-500">
                   {entityName(shipment.client, shipment.client_id)}
                   {' · '}
-                  {SHIPMENT_MODE_LABELS[shipment.shipment_mode]} /{' '}
-                  {CARGO_FORM_LABELS[shipment.cargo_form]}
+                  {t(SHIPMENT_MODE_LABELS[shipment.shipment_mode])} /{' '}
+                  {t(CARGO_FORM_LABELS[shipment.cargo_form])}
                 </span>
               )}
             </div>
             {!transportOnlyView ? (
               <p className="mt-1 text-xs text-slate-500">
-                المسؤول: {shipment.current_assignee?.name ?? '—'}
+                
+                {t('المسؤول:')} {shipment.current_assignee?.name ?? '—'}
                 {shipment.current_assignment_started_at
                   ? ` · ${formatShipmentDateTime(shipment.current_assignment_started_at)}`
                   : ''}
@@ -322,11 +325,13 @@ export function MyFollowUpShipmentWorkspacePage() {
               </span>
             ) : null}
             <span>
-              البيان{' '}
+              
+              {t('البيان')}{' '}
               <span className="font-medium text-slate-800">{bayanNumber?.trim() || '—'}</span>
             </span>
             <span>
-              الميناء{' '}
+              
+              {t('الميناء')}{' '}
               <span className="font-medium text-slate-800">
                 {entityName(shipment.port_of_entry, shipment.port_of_entry_id)}
               </span>
@@ -354,18 +359,20 @@ export function MyFollowUpShipmentWorkspacePage() {
           <Tabs
             value={workspaceTab}
             onValueChange={(value) => setWorkspaceTab(value as FollowUpWorkspaceTab)}
-            dir="rtl"
             className="space-y-3"
           >
             <TabsList className="h-auto w-max min-w-full justify-start gap-1">
               <TabsTrigger value="clearance" className="flex-1 whitespace-nowrap px-3 py-2">
-                متابعة التخليص
+                
+                {t('متابعة التخليص')}
               </TabsTrigger>
               <TabsTrigger value="charges" className="flex-1 whitespace-nowrap px-3 py-2">
-                الرسوم والسداد
+                
+                {t('الرسوم والسداد')}
               </TabsTrigger>
               <TabsTrigger value="delivery" className="flex-1 whitespace-nowrap px-3 py-2">
-                التسليم والمستندات
+                
+                {t('التسليم والمستندات')}
               </TabsTrigger>
             </TabsList>
 

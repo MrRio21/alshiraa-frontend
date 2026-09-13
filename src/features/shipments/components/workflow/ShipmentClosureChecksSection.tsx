@@ -5,6 +5,7 @@ import type { Shipment, ShipmentStage } from '../../types/shipment.type'
 import { isTransportNotRequired, TRANSPORT_NOT_REQUIRED_LABEL_AR } from '../../utils/shipmentTransportRequirement'
 import { formatShipmentNumber } from '../../utils/shipmentLabels'
 import { DetailNotice, DetailPanel } from '../detail/DetailLayout'
+import { t } from '@/i18n/t'
 
 interface ShipmentClosureChecksSectionProps {
   shipment: Shipment
@@ -42,7 +43,7 @@ export function ShipmentClosureChecksSection({
 
   if (isLoading) {
     return (
-      <DetailPanel title="قائمة إغلاق الشحنة">
+      <DetailPanel title={t('قائمة إغلاق الشحنة')}>
         <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
       </DetailPanel>
     )
@@ -51,25 +52,26 @@ export function ShipmentClosureChecksSection({
   return (
     <Can permission="shipment-closure-checks.show">
       <DetailPanel
-        title="قائمة إغلاق الشحنة"
+        title={t('قائمة إغلاق الشحنة')}
         description={`${formatShipmentNumber(shipment)} — ${
           transportNotRequired
             ? TRANSPORT_NOT_REQUIRED_LABEL_AR
             : readOnly
-              ? 'للعرض فقط؛ الإغلاق الكامل بعد مرحلة النقل'
+              ? t('للعرض فقط؛ الإغلاق الكامل بعد مرحلة النقل')
               : data
-                ? `جاهز للإغلاق: ${data.is_ready_to_close ? 'نعم' : 'لا'}`
-                : 'لم يُنشأ سجل الإغلاق بعد'
+                ? `جاهز للإغلاق: ${data.is_ready_to_close ? t('نعم') : t('لا')}`
+                : t('لم يُنشأ سجل الإغلاق بعد')
         }`}
       >
         {mismatched ? (
           <DetailNotice tone="red">
-            تحذير: سجل الإغلاق لا يطابق الشحنة المفتوحة (سجل #{data?.shipment_id} ≠ #{shipmentId})
+            
+            {t('تحذير: سجل الإغلاق لا يطابق الشحنة المفتوحة (سجل #')}{data?.shipment_id} ≠ #{shipmentId})
           </DetailNotice>
         ) : null}
 
         {!data ? (
-          <DetailNotice tone="slate">غير متاح بعد في هذه المرحلة لهذه الشحنة</DetailNotice>
+          <DetailNotice tone="slate">{t('غير متاح بعد في هذه المرحلة لهذه الشحنة')}</DetailNotice>
         ) : (
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {visibleChecks.map(({ key, label }) => {

@@ -11,6 +11,7 @@ import type {
   ClientAdvanceListParams,
   CreateClientAdvancePayload,
 } from '../types/clientAdvance.type'
+import { t } from '@/i18n/t'
 
 export function useClientAdvances(params?: ClientAdvanceListParams, enabled = true) {
   const canIndex = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.advancesIndex))
@@ -37,17 +38,17 @@ export function useCreateClientAdvance() {
       toast.success(
         advance.advance_number
           ? `تم تسجيل الدفعة المقدمة ${advance.advance_number}`
-          : 'تم تسجيل الدفعة المقدمة'
+          : t('تم تسجيل الدفعة المقدمة')
       )
     },
     onError: (error: unknown) => {
       if (axios.isAxiosError(error) && error.response?.status === 403) {
-        toast.error('ليس لديك صلاحية لتسجيل دفعة مقدمة')
+        toast.error(t('ليس لديك صلاحية لتسجيل دفعة مقدمة'))
         return
       }
       const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      toast.error(firstField || getErrorMessage(error, 'تعذر تسجيل الدفعة المقدمة'))
+      toast.error(firstField || getErrorMessage(error, t('تعذر تسجيل الدفعة المقدمة')))
     },
   })
 }

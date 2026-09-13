@@ -10,6 +10,7 @@ import type {
   TransportWorkQueueItem,
   TransportWorkQueueListParams,
 } from '../types/transportWorkQueue.type'
+import { t } from '@/i18n/t'
 
 function shouldSkipMutationToast(error: unknown): boolean {
   return (
@@ -65,11 +66,11 @@ export function useMarkTransportWorkQueueWorking() {
     onSuccess: (item) => {
       upsertWorkQueueItem(queryClient, item)
       void queryClient.invalidateQueries({ queryKey: transportWorkQueueKeys.lists() })
-      toast.success('تم بدء العمل على الشحنة')
+      toast.success(t('تم بدء العمل على الشحنة'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'تعذر بدء العمل على الشحنة'))
+      toast.error(getErrorMessage(error, t('تعذر بدء العمل على الشحنة')))
     },
   })
 }
@@ -87,11 +88,11 @@ export function useSetTransportExpectedDeparture() {
     onSuccess: (item) => {
       upsertWorkQueueItem(queryClient, item)
       void queryClient.invalidateQueries({ queryKey: transportWorkQueueKeys.lists() })
-      toast.success('تم حفظ موعد المغادرة المتوقع')
+      toast.success(t('تم حفظ موعد المغادرة المتوقع'))
     },
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, 'تعذر حفظ موعد المغادرة المتوقع'))
+      toast.error(getErrorMessage(error, t('تعذر حفظ موعد المغادرة المتوقع')))
     },
   })
 }

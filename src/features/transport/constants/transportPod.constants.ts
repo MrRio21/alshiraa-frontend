@@ -2,6 +2,7 @@ import type {
   TransportPodDeliveryStatus,
   TransportPodRecordStatus,
 } from '../types/transportPod.type'
+import { t } from '@/i18n/t'
 
 type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'
 
@@ -55,9 +56,9 @@ export const TRANSPORT_POD_DELIVERY_STATUS_OPTIONS = [
 export function getTransportPodRecordStatusLabel(
   status?: TransportPodRecordStatus | string | null
 ): string {
-  if (!status || status === 'none') return 'لا يوجد إثبات تسليم'
+  if (!status || status === 'none') return t('لا يوجد إثبات تسليم')
   return (
-    TRANSPORT_POD_RECORD_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? String(status)
+    t(TRANSPORT_POD_RECORD_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? String(status))
   )
 }
 
@@ -78,9 +79,9 @@ export function getPodDeliveryStatusLabel(
   status?: string | null,
   label?: string | null
 ): string {
-  if (label) return label
+  if (label) return t(label)
   if (!status) return '—'
-  return TRANSPORT_POD_DELIVERY_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status
+  return t(TRANSPORT_POD_DELIVERY_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status)
 }
 
 export function getTransportPodDeliveryStatusLabel(
@@ -105,7 +106,7 @@ export function getTransportPodDeliveryStatusVariant(
 }
 
 export function getPodPdfStatusLabel(pdfReady: boolean, pdfGenerated: boolean): string {
-  if (pdfReady) return 'جاهز للطباعة'
-  if (pdfGenerated) return 'جاهز للطباعة'
-  return 'جاهز للطباعة'
+  if (pdfReady) return t('جاهز للطباعة')
+  if (pdfGenerated) return t('جاهز للطباعة')
+  return t('جاهز للطباعة')
 }

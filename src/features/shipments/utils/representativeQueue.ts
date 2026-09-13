@@ -2,6 +2,7 @@ import type { AuthUser } from '@/features/auth/types/auth.type'
 import type { FollowUpDeliveryOrderStatus, FollowUpDeliveryOrderStatusCode } from '../types/followUp.type'
 import type { Shipment } from '../types/shipment.type'
 import { isRepresentativeSession, normalizeFollowUpDoStatus } from './followUpWorkspace'
+import { t } from '@/i18n/t'
 
 export const REPRESENTATIVE_QUEUE_PAGE_LABEL = 'أذونات التسليم'
 export const REPRESENTATIVE_QUEUE_PERMISSION = 'shipments.index'
@@ -87,15 +88,15 @@ export function representativeWorkflowSteps(options: {
   hasEir: boolean
 }): { step: 1 | 2 | 3; label: string; state: RepresentativeStepState }[] {
   return [
-    { step: 1, label: 'فاتورة الإذن', state: options.hasInvoice ? 'done' : 'current' },
+    { step: 1, label: t('فاتورة الإذن'), state: options.hasInvoice ? 'done' : 'current' },
     {
       step: 2,
-      label: 'ربط الإذن',
+      label: t('ربط الإذن'),
       state: options.linked ? 'done' : options.hasInvoice ? 'current' : 'locked',
     },
     {
       step: 3,
-      label: 'صورة الرجوع',
+      label: t('صورة الرجوع'),
       state: !options.linked ? 'locked' : options.hasEir ? 'done' : 'current',
     },
   ]
@@ -136,19 +137,19 @@ export function isDeliveryOrderInvoiceDocument(doc: {
 }): boolean {
   const typeHay = `${doc.document_type?.code ?? ''} ${doc.document_type?.name_ar ?? ''} ${doc.document_type?.name_en ?? ''}`.toLowerCase()
   const nameHay = `${doc.original_name ?? ''}`.toLowerCase()
-  if (nameHay.includes('فاتورة إذن التسليم') || nameHay.includes('فاتورة اذن التسليم')) {
+  if (nameHay.includes(t('فاتورة إذن التسليم')) || nameHay.includes(t('فاتورة اذن التسليم'))) {
     return true
   }
   const typeLooksDo =
     typeHay.includes('delivery_order') ||
     typeHay.includes('delivery-order') ||
     typeHay.includes('do_invoice') ||
-    ((typeHay.includes('اذن') || typeHay.includes('إذن')) &&
-      (typeHay.includes('فاتورة') || typeHay.includes('invoice')))
+    ((typeHay.includes(t('اذن')) || typeHay.includes(t('إذن'))) &&
+      (typeHay.includes(t('فاتورة')) || typeHay.includes('invoice')))
   if (typeLooksDo) return true
   return (
-    (nameHay.includes('invoice') || nameHay.includes('فاتورة')) &&
-    (nameHay.includes('delivery') || nameHay.includes('اذن') || nameHay.includes('إذن'))
+    (nameHay.includes('invoice') || nameHay.includes(t('فاتورة'))) &&
+    (nameHay.includes('delivery') || nameHay.includes(t('اذن')) || nameHay.includes(t('إذن')))
   )
 }
 
@@ -172,16 +173,16 @@ export function isContainerReturnEirDocument(doc: {
 }): boolean {
   const typeHay = `${doc.document_type?.code ?? ''} ${doc.document_type?.name_ar ?? ''} ${doc.document_type?.name_en ?? ''}`.toLowerCase()
   const nameHay = `${doc.original_name ?? ''}`.toLowerCase()
-  if (nameHay.includes('صورة رجوع الحاوية') || nameHay.includes('رجوع الحاوية (eir)')) return true
+  if (nameHay.includes(t('صورة رجوع الحاوية')) || nameHay.includes(t('رجوع الحاوية (eir)'))) return true
   if (
     typeHay.includes('eir') ||
     typeHay.includes('container_return') ||
     typeHay.includes('container-return') ||
-    typeHay.includes('رجوع الحاوية')
+    typeHay.includes(t('رجوع الحاوية'))
   ) {
     return true
   }
-  return nameHay.includes('eir') && (nameHay.includes('رجوع') || nameHay.includes('return'))
+  return nameHay.includes('eir') && (nameHay.includes(t('رجوع')) || nameHay.includes('return'))
 }
 
 export function containerReturnEirFileName(file: File): string {
@@ -194,10 +195,10 @@ export function containerReturnEirImageError(file: File): string | null {
   const extensionOk = EIR_IMAGE_EXTENSIONS.some((ext) => lowerName.endsWith(ext))
   const mimeOk = mime === '' ? extensionOk : EIR_IMAGE_MIMES.includes(mime as (typeof EIR_IMAGE_MIMES)[number])
   if (!mimeOk && !extensionOk) {
-    return 'أرفق صورة فقط (JPG أو PNG أو WEBP أو GIF)'
+    return t('أرفق صورة فقط (JPG أو PNG أو WEBP أو GIF)')
   }
   if (file.size > EIR_IMAGE_MAX_BYTES) {
-    return 'حجم الصورة يتجاوز الحد الأقصى 5 ميجابايت'
+    return t('حجم الصورة يتجاوز الحد الأقصى 5 ميجابايت')
   }
   return null
 }
@@ -213,7 +214,7 @@ export function hasContainerReturnEir(options: {
 export function representativeDoStatusLabel(
   value: FollowUpDeliveryOrderStatus | null | undefined
 ): string {
-  return FOLLOW_UP_DO_STATUS_LABELS[normalizeFollowUpDoStatus(value)]
+  return t(FOLLOW_UP_DO_STATUS_LABELS[normalizeFollowUpDoStatus(value)])
 }
 
 export function isAwaitingEir(options: {

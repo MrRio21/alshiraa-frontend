@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PaginatedMeta } from '@/types/api.type'
+import { t } from '@/i18n/t'
+
 
 interface TransportTablePaginationFooterProps {
   meta?: PaginatedMeta | null
@@ -46,7 +48,8 @@ export function TransportTablePaginationFooter({
           )}
         >
           <ChevronRight className="h-3.5 w-3.5" />
-          السابق
+          
+          {t('السابق')}
         </button>
 
         {pages.map((page) => (
@@ -76,7 +79,8 @@ export function TransportTablePaginationFooter({
               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
           )}
         >
-          التالي
+          
+          {t('التالي')}
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
       </div>

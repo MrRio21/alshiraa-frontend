@@ -32,6 +32,8 @@ import type {
   PaymentRequestStatus,
   PaymentResponsibility,
 } from '../../types/clearanceWorkflow.type'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface ShipmentChargesTabProps {
   shipmentId: number
@@ -103,16 +105,16 @@ export function ShipmentChargesTab({
       />
 
       <div className="card space-y-4 p-5">
-        <h2 className="text-sm font-semibold text-slate-800">رسوم الشحنة</h2>
+        <h2 className="text-sm font-semibold text-slate-800">{t('رسوم الشحنة')}</h2>
 
         <Can permission="shipment-charges.store">
           <div className="grid grid-cols-1 items-end gap-3 border-b border-slate-100 pb-4 sm:grid-cols-2 xl:grid-cols-4">
             <div>
-              <Label>نوع الرسوم</Label>
+              <Label>{t('نوع الرسوم')}</Label>
               <ChargeTypeSelect value={chargeTypeId} onChange={setChargeTypeId} />
             </div>
             <div>
-              <Label>المبلغ</Label>
+              <Label>{t('المبلغ')}</Label>
               <input
                 type="number"
                 min="0"
@@ -123,7 +125,7 @@ export function ShipmentChargesTab({
               />
             </div>
             <div>
-              <Label>المسؤول عن الدفع</Label>
+              <Label>{t('المسؤول عن الدفع')}</Label>
               <select
                 className="input w-full mt-1"
                 value={responsibility}
@@ -133,7 +135,7 @@ export function ShipmentChargesTab({
               >
                 {PAYMENT_RESPONSIBILITIES.map((r) => (
                   <option key={r} value={r}>
-                    {PAYMENT_RESPONSIBILITY_LABELS[r]}
+                    {t(PAYMENT_RESPONSIBILITY_LABELS[r])}
                   </option>
                 ))}
               </select>
@@ -149,29 +151,30 @@ export function ShipmentChargesTab({
               ) : (
                 <Plus className="w-4 h-4" />
               )}
-              إضافة
+              
+              {t('إضافة')}
             </Button>
           </div>
         </Can>
 
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className="w-full" dir="rtl">
+            <table className="w-full">
               <thead className="table-header">
                 <tr>
-                  <th className="table-header-cell">النوع</th>
-                  <th className="table-header-cell">المبلغ</th>
-                  <th className="table-header-cell">المسؤول</th>
-                  <th className="table-header-cell">حالة الدفع</th>
-                  <th className="table-header-cell">ملاحظات</th>
-                  <th className="table-header-cell w-28">إجراءات</th>
+                  <th className="table-header-cell">{t('النوع')}</th>
+                  <th className="table-header-cell">{t('المبلغ')}</th>
+                  <th className="table-header-cell">{t('المسؤول')}</th>
+                  <th className="table-header-cell">{t('حالة الدفع')}</th>
+                  <th className="table-header-cell">{t('ملاحظات')}</th>
+                  <th className="table-header-cell w-28">{t('إجراءات')}</th>
                 </tr>
               </thead>
               <tbody>
                 {chargesLoading ? (
                   <TableSkeleton rows={3} cols={6} />
                 ) : charges.length === 0 ? (
-                  <EmptyState title="لا رسوم" />
+                  <EmptyState title={t('لا رسوم')} />
                 ) : (
                   charges.map((charge) => (
                     <tr key={charge.id} className="table-row">
@@ -182,14 +185,14 @@ export function ShipmentChargesTab({
                         {formatQty(charge.amount)} {charge.currency_code ?? 'SAR'}
                       </td>
                       <td className="table-cell">
-                        {PAYMENT_RESPONSIBILITY_LABELS[charge.payment_responsibility]}
+                        {t(PAYMENT_RESPONSIBILITY_LABELS[charge.payment_responsibility])}
                       </td>
                       <td className="table-cell">
                         <Can
                           permission="shipment-charges.update"
                           fallback={
                             <span className="badge badge-secondary">
-                              {CHARGE_PAYMENT_STATUS_LABELS[charge.payment_status]}
+                              {t(CHARGE_PAYMENT_STATUS_LABELS[charge.payment_status])}
                             </span>
                           }
                         >
@@ -207,7 +210,7 @@ export function ShipmentChargesTab({
                           >
                             {CHARGE_PAYMENT_STATUSES.map((s) => (
                               <option key={s} value={s}>
-                                {CHARGE_PAYMENT_STATUS_LABELS[s]}
+                                {t(CHARGE_PAYMENT_STATUS_LABELS[s])}
                               </option>
                             ))}
                           </select>
@@ -236,12 +239,12 @@ export function ShipmentChargesTab({
       </div>
 
       <div className="card space-y-4 p-5">
-        <h2 className="font-semibold text-slate-800">طلبات الدفع</h2>
+        <h2 className="font-semibold text-slate-800">{t('طلبات الدفع')}</h2>
 
         <Can permission="payment-requests.store">
           <div className="flex flex-wrap gap-2 items-end border-b border-slate-100 pb-4">
             <div className="min-w-0 flex-1">
-              <Label>الرسوم</Label>
+              <Label>{t('الرسوم')}</Label>
               <select
                 className="input w-full mt-1"
                 value={selectedChargeForPayment ?? ''}
@@ -251,7 +254,7 @@ export function ShipmentChargesTab({
                   )
                 }
               >
-                <option value="">— اختر رسوماً —</option>
+                <option value="">{t('— اختر رسوماً —')}</option>
                 {charges.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.charge_type?.name_ar ?? c.id} — {formatQty(c.amount)}
@@ -270,28 +273,29 @@ export function ShipmentChargesTab({
               ) : (
                 <Plus className="w-4 h-4" />
               )}
-              طلب دفع
+              
+              {t('طلب دفع')}
             </Button>
           </div>
         </Can>
 
         <div className="table-container">
           <div className="overflow-x-auto">
-            <table className="w-full" dir="rtl">
+            <table className="w-full">
               <thead className="table-header">
                 <tr>
-                  <th className="table-header-cell">الرسوم</th>
-                  <th className="table-header-cell">الحالة</th>
-                  <th className="table-header-cell">طلب بواسطة</th>
-                  <th className="table-header-cell">التاريخ</th>
-                  <th className="table-header-cell">تحديث</th>
+                  <th className="table-header-cell">{t('الرسوم')}</th>
+                  <th className="table-header-cell">{t('الحالة')}</th>
+                  <th className="table-header-cell">{t('طلب بواسطة')}</th>
+                  <th className="table-header-cell">{t('التاريخ')}</th>
+                  <th className="table-header-cell">{t('تحديث')}</th>
                 </tr>
               </thead>
               <tbody>
                 {paymentsLoading ? (
                   <TableSkeleton rows={2} cols={5} />
                 ) : payments.length === 0 ? (
-                  <EmptyState title="لا طلبات دفع" />
+                  <EmptyState title={t('لا طلبات دفع')} />
                 ) : (
                   payments.map((pr) => (
                     <tr key={pr.id} className="table-row">
@@ -304,7 +308,7 @@ export function ShipmentChargesTab({
                           permission="payment-requests.update"
                           fallback={
                             <span className="badge badge-secondary">
-                              {PAYMENT_REQUEST_STATUS_LABELS[pr.status]}
+                              {t(PAYMENT_REQUEST_STATUS_LABELS[pr.status])}
                             </span>
                           }
                         >
@@ -320,7 +324,7 @@ export function ShipmentChargesTab({
                           >
                             {PAYMENT_REQUEST_STATUSES.map((s) => (
                               <option key={s} value={s}>
-                                {PAYMENT_REQUEST_STATUS_LABELS[s]}
+                                {t(PAYMENT_REQUEST_STATUS_LABELS[s])}
                               </option>
                             ))}
                           </select>
@@ -331,7 +335,7 @@ export function ShipmentChargesTab({
                       </td>
                       <td className="table-cell text-sm">
                         {pr.requested_at
-                          ? new Date(pr.requested_at).toLocaleDateString('ar-SA')
+                          ? new Date(pr.requested_at).toLocaleDateString(getDateLocale())
                           : '—'}
                       </td>
                       <td className="table-cell text-sm">{pr.notes ?? '—'}</td>

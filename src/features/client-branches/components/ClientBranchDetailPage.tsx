@@ -13,6 +13,8 @@ import { useDeleteClientBranch } from '../hooks/useDeleteClientBranch'
 import { useClients } from '@/features/clients/hooks/useClients'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
+import { t } from '@/i18n/t'
+import { getDateLocale } from '@/i18n/locale'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -36,7 +38,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value}</span>
+      <span className="font-medium text-slate-800 text-end">{value}</span>
     </div>
   )
 }
@@ -75,7 +77,7 @@ export function ClientBranchDetailPage() {
   }
 
   if (!branch) {
-    return <div className="p-8 text-center text-slate-500">الفرع غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('الفرع غير موجود')}</div>
   }
 
   return (
@@ -84,10 +86,11 @@ export function ClientBranchDetailPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/client-branches" className="hover:text-navy-700 transition-colors">
-              العميل الفرعي
+              
+              {t('العميل الفرعي')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>تفاصيل الفرع</span>
+            <span>{t('تفاصيل الفرع')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{branch.name}</h1>
           <p className="text-slate-600 text-sm mt-0.5">{branch.name_ar}</p>
@@ -99,12 +102,13 @@ export function ClientBranchDetailPage() {
         </div>
         <div className="flex items-center gap-2">
           <Link to="/client-branches">
-            <Button variant="outline">العودة للقائمة</Button>
+            <Button variant="outline">{t('العودة للقائمة')}</Button>
           </Link>
           <Link to={`/client-branches/${branch.id}/edit`}>
             <Button>
-              <Pencil className="h-4 w-4 ml-2" />
-              تعديل
+              <Pencil className="h-4 w-4 ms-2" />
+              
+              {t('تعديل')}
             </Button>
           </Link>
           <Button
@@ -113,23 +117,24 @@ export function ClientBranchDetailPage() {
             disabled={isDeleting}
           >
             {isDeleting ? (
-              <Loader2 className="h-4 w-4 animate-spin ml-2" />
+              <Loader2 className="h-4 w-4 animate-spin ms-2" />
             ) : (
-              <Trash2 className="h-4 w-4 ml-2" />
+              <Trash2 className="h-4 w-4 ms-2" />
             )}
-            حذف
+            
+            {t('حذف')}
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <DetailCard icon={<GitBranch className="h-5 w-5" />} title="البيانات الأساسية">
+        <DetailCard icon={<GitBranch className="h-5 w-5" />} title={t('البيانات الأساسية')}>
           <div className="space-y-3">
-            <DetailRow label="المعرّف:" value={branch.id} />
-            <DetailRow label="الاسم:" value={branch.name} />
-            <DetailRow label="الاسم (عربي):" value={branch.name_ar} />
+            <DetailRow label={t('المعرّف:')} value={branch.id} />
+            <DetailRow label={t('الاسم:')} value={branch.name} />
+            <DetailRow label={t('الاسم (عربي):')} value={branch.name_ar} />
             <DetailRow
-              label="الاسم (إنجليزي):"
+              label={t('الاسم (إنجليزي):')}
               value={
                 branch.name_en ? (
                   <span dir="ltr">{branch.name_en}</span>
@@ -141,10 +146,10 @@ export function ClientBranchDetailPage() {
           </div>
         </DetailCard>
 
-        <DetailCard icon={<Building2 className="h-5 w-5" />} title="العميل الرئيسي">
+        <DetailCard icon={<Building2 className="h-5 w-5" />} title={t('العميل الرئيسي')}>
           <div className="space-y-3">
             <DetailRow
-              label="العميل:"
+              label={t('العميل:')}
               value={
                 <Link
                   to={`/clients/${branch.client_id}`}
@@ -154,16 +159,16 @@ export function ClientBranchDetailPage() {
                 </Link>
               }
             />
-            <DetailRow label="معرّف العميل:" value={branch.client_id} />
+            <DetailRow label={t('معرّف العميل:')} value={branch.client_id} />
           </div>
         </DetailCard>
       </div>
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />
-        <span>تم الإنشاء: {new Date(branch.created_at).toLocaleDateString('ar-SA')}</span>
+        <span>{t('تم الإنشاء:')} {new Date(branch.created_at).toLocaleDateString(getDateLocale())}</span>
         <span>•</span>
-        <span>آخر تحديث: {new Date(branch.updated_at).toLocaleDateString('ar-SA')}</span>
+        <span>{t('آخر تحديث:')} {new Date(branch.updated_at).toLocaleDateString(getDateLocale())}</span>
       </div>
     </div>
   )

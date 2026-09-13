@@ -14,6 +14,7 @@ import type {
   UpdatePaymentRequestInput,
 } from '../types/paymentRequest.type'
 import { downloadAuthorizedFile } from '../utils/authorizedDownload'
+import { t } from '@/i18n/t'
 
 function toMarkPaidFormData(data: MarkPaymentRequestPaidInput): FormData {
   const form = new FormData()
@@ -104,7 +105,7 @@ export const paymentRequestService = {
       return shipmentChargeService.downloadInvoice(shipmentId, chargeId)
     }
 
-    throw new Error('لا توجد فاتورة مرفقة')
+    throw new Error(t('لا توجد فاتورة مرفقة'))
   },
 
   confirmPaymentPreview: async (

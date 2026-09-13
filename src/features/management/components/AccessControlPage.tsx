@@ -19,6 +19,7 @@ import { AccessUserFilters } from './access-control/AccessUserFilters'
 import { AccessUserTable } from './access-control/AccessUserTable'
 import { RoleComparePanel } from './access-control/RoleComparePanel'
 import { ManagementErrorState } from './shared/ManagementState'
+import { t } from '@/i18n/t'
 
 const PER_PAGE = 25
 
@@ -40,11 +41,12 @@ export function AccessControlPage() {
   }
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5">
       <header>
-        <h1 className="text-xl font-bold text-slate-800">التحكم في الوصول</h1>
+        <h1 className="text-xl font-bold text-slate-800">{t('التحكم في الوصول')}</h1>
         <p className="mt-0.5 text-sm text-slate-500">
-          مراجعة أدوار وصلاحيات المستخدمين واكتشاف إعدادات الوصول التي تحتاج إلى متابعة
+          
+          {t('مراجعة أدوار وصلاحيات المستخدمين واكتشاف إعدادات الوصول التي تحتاج إلى متابعة')}
         </p>
       </header>
 
@@ -58,7 +60,8 @@ export function AccessControlPage() {
           }`}
           onClick={() => patchFilters({ tab: '' })}
         >
-          حسابات الوصول
+          
+          {t('حسابات الوصول')}
         </button>
         <button
           type="button"
@@ -69,7 +72,8 @@ export function AccessControlPage() {
           }`}
           onClick={() => patchFilters({ tab: 'compare' })}
         >
-          مقارنة الأدوار
+          
+          {t('مقارنة الأدوار')}
         </button>
       </div>
 
@@ -82,7 +86,7 @@ export function AccessControlPage() {
         <>
           {overview.isError ? (
             <ManagementErrorState
-              message={getErrorMessage(overview.error, 'تعذر تحميل ملخص التحكم في الوصول')}
+              message={getErrorMessage(overview.error, t('تعذر تحميل ملخص التحكم في الوصول'))}
               onRetry={() => void overview.refetch()}
             />
           ) : (
@@ -100,7 +104,7 @@ export function AccessControlPage() {
 
           {users.isError ? (
             <ManagementErrorState
-              message={getErrorMessage(users.error, 'تعذر تحميل حسابات الوصول')}
+              message={getErrorMessage(users.error, t('تعذر تحميل حسابات الوصول'))}
               onRetry={() => void users.refetch()}
             />
           ) : (

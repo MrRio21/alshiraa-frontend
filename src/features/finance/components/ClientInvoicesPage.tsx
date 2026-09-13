@@ -22,6 +22,7 @@ import { CollectInvoiceDialog } from './CollectInvoiceDialog'
 import { FinanceQueryError } from './FinanceQueryError'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
 import type { ClientInvoice, ClientInvoiceSource, ClientInvoiceStatus } from '../types/clientInvoice.type'
+import { t } from '@/i18n/t'
 
 function invoiceTxn(invoice: ClientInvoice): string {
   return (
@@ -33,10 +34,10 @@ function invoiceTxn(invoice: ClientInvoice): string {
 
 const SOURCE_OPTIONS: Array<{ value: '' | ClientInvoiceSource; label: string }> = [
   { value: '', label: 'كل المصادر' },
-  { value: 'clearance', label: CLIENT_INVOICE_SOURCE_LABELS.clearance },
-  { value: 'transport', label: CLIENT_INVOICE_SOURCE_LABELS.transport },
-  { value: 'yard', label: CLIENT_INVOICE_SOURCE_LABELS.yard },
-  { value: 'combined', label: CLIENT_INVOICE_SOURCE_LABELS.combined },
+  { value: 'clearance', label: t(CLIENT_INVOICE_SOURCE_LABELS.clearance) },
+  { value: 'transport', label: t(CLIENT_INVOICE_SOURCE_LABELS.transport) },
+  { value: 'yard', label: t(CLIENT_INVOICE_SOURCE_LABELS.yard) },
+  { value: 'combined', label: t(CLIENT_INVOICE_SOURCE_LABELS.combined) },
 ]
 
 const STATUS_OPTIONS: Array<{ value: '' | ClientInvoiceStatus; label: string }> = [
@@ -75,8 +76,8 @@ export function ClientInvoicesPage() {
     return (
       <FinanceQueryError
         error={error}
-        forbiddenMessage="ليس لديك صلاحية لعرض فواتير العملاء"
-        errorMessage="حدث خطأ في تحميل الفواتير"
+        forbiddenMessage={t('ليس لديك صلاحية لعرض فواتير العملاء')}
+        errorMessage={t('حدث خطأ في تحميل الفواتير')}
         onRetry={() => refetch()}
       />
     )
@@ -89,20 +90,21 @@ export function ClientInvoicesPage() {
           <FileText className="h-5 w-5 text-navy-700" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-slate-800">سجل الفواتير</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('سجل الفواتير')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            فواتير التخليص والنقل والساحات الصادرة من النظام
+            
+            {t('فواتير التخليص والنقل والساحات الصادرة من النظام')}
           </p>
         </div>
       </div>
 
       <div className="card flex flex-wrap items-end gap-3 px-4 py-3">
         <div className="min-w-0 w-full flex-1 sm:min-w-[180px]">
-          <label className="mb-1 block text-xs text-slate-500">رقم المعاملة</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('رقم المعاملة')}</label>
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
-              className="input w-full pr-9"
+              className="input w-full pe-9"
               dir="ltr"
               placeholder="TXN-…"
               value={transactionNumber}
@@ -114,18 +116,18 @@ export function ClientInvoicesPage() {
           </div>
         </div>
         <div className="min-w-0 w-full flex-1 sm:min-w-[200px]">
-          <label className="mb-1 block text-xs text-slate-500">العميل</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('العميل')}</label>
           <ClientSelect
             value={clientId}
             onChange={(id) => {
               setClientId(id)
               setPage(1)
             }}
-            emptyLabel="كل العملاء"
+            emptyLabel={t('كل العملاء')}
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs text-slate-500">المصدر</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('المصدر')}</label>
           <select
             className="input"
             value={source}
@@ -136,13 +138,13 @@ export function ClientInvoicesPage() {
           >
             {SOURCE_OPTIONS.map((option) => (
               <option key={option.value || 'all'} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs text-slate-500">الحالة</label>
+          <label className="mb-1 block text-xs text-slate-500">{t('الحالة')}</label>
           <select
             className="input"
             value={status}
@@ -153,7 +155,7 @@ export function ClientInvoicesPage() {
           >
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value || 'all'} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </select>
@@ -162,25 +164,25 @@ export function ClientInvoicesPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 5: 'xl', 7: 'lg' })}`} dir="rtl">
+          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 5: 'xl', 7: 'lg' })}`}>
             <thead>
               <tr className="table-header">
-                <th className="table-cell">رقم الفاتورة</th>
-                <th className="table-cell">رقم المعاملة</th>
-                <th className="table-cell">العميل</th>
-                <th className="table-cell">المصدر</th>
-                <th className="table-cell">التاريخ</th>
-                <th className="table-cell">الإجمالي</th>
-                <th className="table-cell">المتبقي</th>
-                <th className="table-cell">الحالة</th>
-                <th className="table-cell">إجراءات</th>
+                <th className="table-cell">{t('رقم الفاتورة')}</th>
+                <th className="table-cell">{t('رقم المعاملة')}</th>
+                <th className="table-cell">{t('العميل')}</th>
+                <th className="table-cell">{t('المصدر')}</th>
+                <th className="table-cell">{t('التاريخ')}</th>
+                <th className="table-cell">{t('الإجمالي')}</th>
+                <th className="table-cell">{t('المتبقي')}</th>
+                <th className="table-cell">{t('الحالة')}</th>
+                <th className="table-cell">{t('إجراءات')}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <TableSkeleton rows={8} cols={8} />
               ) : invoices.length === 0 ? (
-                <EmptyState title="لا توجد فواتير" description="لم يصدر النظام فواتير تطابق عوامل التصفية" />
+                <EmptyState title={t('لا توجد فواتير')} description={t('لم يصدر النظام فواتير تطابق عوامل التصفية')} />
               ) : (
                 invoices.map((invoice) => (
                   <tr key={invoice.id} className="table-row">
@@ -192,7 +194,7 @@ export function ClientInvoicesPage() {
                     </td>
                     <td className="table-cell">{formatFinancePartyName(invoice.client)}</td>
                     <td className="table-cell">
-                      {CLIENT_INVOICE_SOURCE_LABELS[invoice.source as ClientInvoiceSource] ??
+                      {t(CLIENT_INVOICE_SOURCE_LABELS[invoice.source as ClientInvoiceSource]) ??
                         invoice.source ??
                         '—'}
                     </td>
@@ -214,7 +216,8 @@ export function ClientInvoicesPage() {
                         <Can permission={CLIENT_INVOICE_PERMISSIONS.show}>
                           <Link to={`/finance/invoices/${invoice.id}`} className="btn-secondary btn-sm">
                             <Eye className="h-4 w-4" />
-                            عرض
+                            
+                            {t('عرض')}
                           </Link>
                         </Can>
                         <ViewClientInvoiceButton invoice={invoice} />
@@ -225,7 +228,8 @@ export function ClientInvoicesPage() {
                               className="btn-primary btn-sm"
                               onClick={() => setCollectTarget(invoice)}
                             >
-                              تحصيل
+                              
+                              {t('تحصيل')}
                             </button>
                           ) : null}
                         </Can>

@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button'
 import { useTransportDriver } from '../../hooks/useTransportDrivers'
 import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
 import { getTransportDriverTypeLabel } from '../../utils/transportEnums'
+import { t } from '@/i18n/t'
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between border-b border-slate-100 pb-2 text-sm gap-4">
       <span className="text-slate-500 flex-shrink-0">{label}</span>
-      <span className="font-medium text-slate-800 text-left">{value}</span>
+      <span className="font-medium text-slate-800 text-end">{value}</span>
     </div>
   )
 }
@@ -29,7 +30,7 @@ export function DriverDetailPage() {
   }
 
   if (!driver) {
-    return <div className="p-8 text-center text-slate-500">السائق غير موجود</div>
+    return <div className="p-8 text-center text-slate-500">{t('السائق غير موجود')}</div>
   }
 
   return (
@@ -38,18 +39,20 @@ export function DriverDetailPage() {
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/transport/drivers" className="hover:text-navy-700 transition-colors">
-              السائقون
+              
+              {t('السائقون')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>التفاصيل</span>
+            <span>{t('التفاصيل')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{driver.name_ar}</h1>
         </div>
         <Can permission="transport-drivers.update">
           <Link to={`/transport/drivers/${driver.id}/edit`}>
             <Button>
-              <Pencil className="h-4 w-4 ml-2" />
-              تعديل
+              <Pencil className="h-4 w-4 ms-2" />
+              
+              {t('تعديل')}
             </Button>
           </Link>
         </Can>
@@ -59,18 +62,18 @@ export function DriverDetailPage() {
         <div className="card p-6">
           <div className="flex items-center gap-2 mb-4 text-navy-700">
             <Users className="h-5 w-5" />
-            <h2 className="font-semibold text-slate-800">المعلومات الأساسية</h2>
+            <h2 className="font-semibold text-slate-800">{t('المعلومات الأساسية')}</h2>
           </div>
           <div className="space-y-3">
-            <DetailRow label="الرمز:" value={<span dir="ltr">{driver.driver_code}</span>} />
-            <DetailRow label="النوع:" value={getTransportDriverTypeLabel(driver.driver_type)} />
-            <DetailRow label="الشركة:" value={driver.carrier?.name_ar ?? '—'} />
+            <DetailRow label={t('الرمز:')} value={<span dir="ltr">{driver.driver_code}</span>} />
+            <DetailRow label={t('النوع:')} value={getTransportDriverTypeLabel(driver.driver_type)} />
+            <DetailRow label={t('الشركة:')} value={driver.carrier?.name_ar ?? '—'} />
             <DetailRow
-              label="الحالة:"
+              label={t('الحالة:')}
               value={<TransportEntityStatusBadge isActive={driver.is_active} />}
             />
             <DetailRow
-              label="الهاتف:"
+              label={t('الهاتف:')}
               value={driver.phone ? <span dir="ltr">{driver.phone}</span> : '—'}
             />
           </div>
@@ -79,12 +82,12 @@ export function DriverDetailPage() {
         <div className="card p-6">
           <div className="flex items-center gap-2 mb-4 text-navy-700">
             <IdCard className="h-5 w-5" />
-            <h2 className="font-semibold text-slate-800">الهوية والرخصة</h2>
+            <h2 className="font-semibold text-slate-800">{t('الهوية والرخصة')}</h2>
           </div>
           <div className="space-y-3">
-            <DetailRow label="رقم الهوية:" value={driver.identity_number ?? '—'} />
-            <DetailRow label="رقم الرخصة:" value={driver.license_number ?? '—'} />
-            <DetailRow label="انتهاء الرخصة:" value={driver.license_expiry_date ?? '—'} />
+            <DetailRow label={t('رقم الهوية:')} value={driver.identity_number ?? '—'} />
+            <DetailRow label={t('رقم الرخصة:')} value={driver.license_number ?? '—'} />
+            <DetailRow label={t('انتهاء الرخصة:')} value={driver.license_expiry_date ?? '—'} />
           </div>
         </div>
       </div>

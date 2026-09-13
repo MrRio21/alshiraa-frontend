@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { t } from '@/i18n/t'
 
 export const shipmentContainerSchema = z.object({
   id: z.number().int().positive().optional(),
@@ -92,7 +93,7 @@ export const shipmentSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['containers', index, 'container_number'],
-          message: 'رقم الحاوية مكرر داخل النموذج',
+          message: t('رقم الحاوية مكرر داخل النموذج'),
         })
       }
       seen.add(num)
@@ -117,14 +118,14 @@ export const applyContractPriceSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['container_count'],
-          message: 'عدد الحاويات مطلوب لنوع الحاويات المختلطة',
+          message: t('عدد الحاويات مطلوب لنوع الحاويات المختلطة'),
         })
       }
     } else if (data.container_count != null) {
       ctx.addIssue({
         code: 'custom',
         path: ['container_count'],
-        message: 'عدد الحاويات غير مسموح لهذا النوع',
+        message: t('عدد الحاويات غير مسموح لهذا النوع'),
       })
     }
   })

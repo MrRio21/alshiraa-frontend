@@ -9,6 +9,7 @@ import type {
   CreateShippingLineInput,
   UpdateShippingLineInput,
 } from '../types/shippingLine.type'
+import { t } from '@/i18n/t'
 
 export function useShippingLines(params?: ShippingLineListParams) {
   return useQuery({
@@ -32,15 +33,15 @@ export function useCreateShippingLine() {
     mutationFn: (data: CreateShippingLineInput) => shippingLineService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shippingLineKeys.lists() })
-      toast.success('تم إضافة خط الشحن بنجاح')
+      toast.success(t('تم إضافة خط الشحن بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل إضافة خط الشحن'))
+      toast.error(getErrorMessage(error, t('فشل إضافة خط الشحن')))
     },
   })
 }
@@ -53,15 +54,15 @@ export function useUpdateShippingLine() {
     onSuccess: (record) => {
       queryClient.invalidateQueries({ queryKey: shippingLineKeys.lists() })
       queryClient.setQueryData(shippingLineKeys.detail(record.id), record)
-      toast.success('تم تحديث خط الشحن بنجاح')
+      toast.success(t('تم تحديث خط الشحن بنجاح'))
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
       if (fieldErrors) {
-        toast.error(Object.values(fieldErrors).flat()[0] ?? 'بيانات غير صالحة')
+        toast.error(Object.values(fieldErrors).flat()[0] ?? t('بيانات غير صالحة'))
         return
       }
-      toast.error(getErrorMessage(error, 'فشل تحديث خط الشحن'))
+      toast.error(getErrorMessage(error, t('فشل تحديث خط الشحن')))
     },
   })
 }
@@ -72,10 +73,10 @@ export function useDeleteShippingLine() {
     mutationFn: (id: number) => shippingLineService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: shippingLineKeys.lists() })
-      toast.success('تم حذف خط الشحن بنجاح')
+      toast.success(t('تم حذف خط الشحن بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, 'فشل حذف خط الشحن'))
+      toast.error(getErrorMessage(error, t('فشل حذف خط الشحن')))
     },
   })
 }

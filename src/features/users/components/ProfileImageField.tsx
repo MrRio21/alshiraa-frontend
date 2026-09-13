@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { PROFILE_IMAGE_ACCEPT, validateProfileImageFile } from '@/features/users/utils/profileImage'
+import { t } from '@/i18n/t'
 
 interface ProfileImageFieldProps {
   name?: string | null
@@ -44,7 +45,7 @@ export function ProfileImageField({
 
   return (
     <div className="space-y-3">
-      <Label>صورة الملف الشخصي</Label>
+      <Label>{t('صورة الملف الشخصي')}</Label>
       <div className="flex flex-wrap items-center gap-4">
         <UserAvatar name={name} imageUrl={displayUrl} size="lg" />
         <div className="flex flex-wrap items-center gap-2">
@@ -70,7 +71,7 @@ export function ProfileImageField({
             />
             <span className="btn-ghost inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-3 text-sm">
               <ImagePlus className="h-4 w-4" />
-              {currentUrl || file ? 'استبدال الصورة' : 'اختيار صورة'}
+              {currentUrl || file ? t('استبدال الصورة') : t('اختيار صورة')}
             </span>
           </label>
           {canRemove && (
@@ -87,13 +88,14 @@ export function ProfileImageField({
                 onRemoveCurrent()
               }}
             >
-              <Trash2 className="ml-1 h-4 w-4" />
-              إزالة الصورة
+              <Trash2 className="ms-1 h-4 w-4" />
+              
+              {t('إزالة الصورة')}
             </Button>
           )}
         </div>
       </div>
-      <p className="text-xs text-slate-400">jpg / jpeg / png / webp — حد أقصى 2 ميغابايت. اختياري.</p>
+      <p className="text-xs text-slate-400">{t('jpg / jpeg / png / webp — حد أقصى 2 ميغابايت. اختياري.')}</p>
       {(localError || error) && (
         <p className="text-sm text-red-500">{localError || error}</p>
       )}
