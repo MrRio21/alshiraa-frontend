@@ -42,6 +42,10 @@ describe('management labels', () => {
     expect(getExceptionTitle('ASSIGNEE_DEPARTMENT_MISMATCH')).toBe(
       'الموظف المسؤول لا يتبع القسم الصحيح'
     )
+    expect(getExceptionTitle('REPRESENTATIVE_UNASSIGNED')).toBe('غير مسند لمندوب')
+    expect(getExceptionTitle('REPRESENTATIVE_COVERAGE_MISMATCH')).toBe(
+      'المندوب خارج نطاق التغطية'
+    )
   })
 
   it('maps severity including future critical', () => {

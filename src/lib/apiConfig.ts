@@ -39,6 +39,7 @@ export const API_ROUTES = {
   subClients: '/sub-clients',
   countries: '/countries',
   cities: '/cities',
+  representativeCoverageAreas: '/representative-coverage-areas',
   suppliers: '/suppliers',
   freightForwarders: '/freight-forwarders',
   ports: '/ports',

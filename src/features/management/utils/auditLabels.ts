@@ -138,6 +138,10 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntityType, string> = {
 
 export const AUDIT_FIELD_LABELS: Record<string, string> = {
   department_id: 'القسم',
+  representative_coverage_area_ids: 'نطاق عمل المندوب',
+  assigned_representative_id: 'المندوب المسند',
+  assigned_representative: 'المندوب المسند',
+  representative_assignment_state: 'حالة إسناد المندوب',
   name: 'الاسم',
   email: 'البريد الإلكتروني',
   status: 'الحالة',

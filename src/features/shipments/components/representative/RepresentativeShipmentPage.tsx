@@ -8,6 +8,7 @@ import { useContainerReturnEir } from '../../hooks/useContainerReturnEir'
 import { ShipmentActivityTimeline } from '../activity/ShipmentActivityTimeline'
 import { FollowUpDocumentsCard } from '../follow-up/FollowUpDocumentsCard'
 import { RepresentativeDeliveryOrderForm } from './RepresentativeDeliveryOrderForm'
+import { RepresentativeShippingBlCard } from './RepresentativeShippingBlCard'
 import { RepresentativeEirCard } from './RepresentativeEirCard'
 import { RepresentativeWorkflowProgress } from './RepresentativeStepHeader'
 import { ShipmentInvoicesSection } from '../invoices/ShipmentInvoicesSection'
@@ -149,6 +150,8 @@ export function RepresentativeShipmentPage() {
           </div>
         </div>
       </header>
+
+      <RepresentativeShippingBlCard shipment={shipment} />
 
       <RepresentativeWorkspace
         shipment={shipment}

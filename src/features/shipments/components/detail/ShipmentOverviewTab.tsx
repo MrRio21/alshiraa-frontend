@@ -21,6 +21,13 @@ import {
 import { ShipmentNextActionCard } from './ShipmentNextActionCard'
 import { ShipmentWorkflowStrip } from './ShipmentWorkflowStrip'
 import { ShipmentAssignForm } from '../workflow/ShipmentAssignForm'
+import {
+  getAssignedRepresentativeDisplay,
+  getRepresentativeAssignmentStateLabel,
+  isRepresentativeCoverageMismatchState,
+  REPRESENTATIVE_COVERAGE_MISMATCH_REVIEW_NOTE,
+  resolveRepresentativeAssignmentState,
+} from '../../utils/representativeAssignment'
 
 interface ShipmentOverviewTabProps {
   shipment: Shipment
@@ -34,6 +41,8 @@ export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOvervi
   const showPrivilegedAssign =
     hasRepresentativeQueuePrivilegedRole(user) &&
     (shipment.current_stage === 'operation' || shipment.current_stage === 'entry')
+  const representativeState = resolveRepresentativeAssignmentState(shipment)
+  const representativeStateLabel = getRepresentativeAssignmentStateLabel(representativeState)
 
   return (
     <div className="space-y-4">
@@ -54,7 +63,16 @@ export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOvervi
             label="مسؤول خدمة العملاء (من العميل)"
             value={shipment.client_follow_up_user?.name ?? '—'}
           />
+          <DetailField label="المندوب المسند" value={getAssignedRepresentativeDisplay(shipment)} />
+          {representativeStateLabel ? (
+            <DetailField label="حالة إسناد المندوب" value={representativeStateLabel} />
+          ) : null}
         </DetailFieldGrid>
+        {isRepresentativeCoverageMismatchState(representativeState) ? (
+          <div className="mt-3">
+            <DetailNotice>{REPRESENTATIVE_COVERAGE_MISMATCH_REVIEW_NOTE}</DetailNotice>
+          </div>
+        ) : null}
         {locked ? (
           <div className="mt-3">
             <DetailNotice>

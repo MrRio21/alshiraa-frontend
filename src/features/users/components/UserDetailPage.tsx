@@ -29,7 +29,13 @@ import { UserDirectPermissionsTab } from './UserDirectPermissionsTab'
 import { UserRoleBadges } from './UserRoleBadges'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
+import { getCoverageAreaDisplayName } from '@/features/representative-coverage-areas/types/representativeCoverageArea.type'
 import { normalizeUserRoleList, getRoleName } from '../utils/userRoles'
+import {
+  coverageAreasForUser,
+  extractCoverageAreaIds,
+  isRepresentativeDepartmentCode,
+} from '../utils/representativeCoverage'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -221,6 +227,24 @@ export function UserDetailPage() {
                 <DetailRow label="الاسم:" value={user.name} />
                 <DetailRow label="البريد الإلكتروني:" value={<span dir="ltr">{user.email}</span>} />
                 <DetailRow label="القسم:" value={getDepartmentDisplayName(user.department)} />
+                {isRepresentativeDepartmentCode(user.department?.code) ? (
+                  <DetailRow
+                    label="نطاق عمل المندوب:"
+                    value={
+                      coverageAreasForUser(user).length > 0 ? (
+                        <span className="text-right">
+                          {coverageAreasForUser(user)
+                            .map((area) => getCoverageAreaDisplayName(area))
+                            .join('، ')}
+                        </span>
+                      ) : extractCoverageAreaIds(user).length > 0 ? (
+                        extractCoverageAreaIds(user).join('، ')
+                      ) : (
+                        '—'
+                      )
+                    }
+                  />
+                ) : null}
                 <DetailRow
                   label="الحالة:"
                   value={

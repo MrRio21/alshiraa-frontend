@@ -16,8 +16,10 @@ import type {
   RawUserAccessResponse,
 } from '../types/user.types'
 import { normalizeUserRoleList } from '../utils/userRoles'
+import { extractCoverageAreaIds } from '../utils/representativeCoverage'
 
 function normalizeUser(raw: User): User {
+  const coverageIds = extractCoverageAreaIds(raw)
   return {
     ...raw,
     roles: normalizeUserRoleList(raw.roles),
@@ -26,6 +28,8 @@ function normalizeUser(raw: User): User {
     department_id: raw.department_id ?? null,
     department: raw.department ?? null,
     profile_image_url: raw.profile_image_url ?? null,
+    representative_coverage_area_ids: coverageIds,
+    representative_coverage_areas: raw.representative_coverage_areas ?? [],
   }
 }
 
@@ -33,6 +37,12 @@ function appendFormValue(form: FormData, key: string, value: unknown) {
   if (value === undefined || value === null) return
   if (value instanceof File) {
     form.append(key, value)
+    return
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      appendFormValue(form, `${key}[]`, item)
+    }
     return
   }
   if (typeof value === 'boolean') {

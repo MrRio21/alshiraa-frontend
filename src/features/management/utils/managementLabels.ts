@@ -74,6 +74,8 @@ export const EXCEPTION_CODE_LABELS: Record<ManagementExceptionCode, string> = {
   TRANSPORT_ORDER_DRAFT_LEFTOVER: 'أمر النقل ما زال في حالة مسودة',
   ASSIGNEE_INACTIVE: 'الشحنة مسندة لموظف غير نشط',
   ASSIGNEE_DEPARTMENT_MISMATCH: 'الموظف المسؤول لا يتبع القسم الصحيح',
+  REPRESENTATIVE_UNASSIGNED: 'غير مسند لمندوب',
+  REPRESENTATIVE_COVERAGE_MISMATCH: 'المندوب خارج نطاق التغطية',
 }
 
 export const EXCEPTION_REASON_LABELS: Record<string, string> = {
@@ -92,6 +94,10 @@ export const EXCEPTION_REASON_LABELS: Record<string, string> = {
   transport_order_still_draft: 'أمر النقل ما زال مسودة',
   current_assignee_inactive: 'الموظف المسؤول غير نشط',
   assignee_department_incompatible_with_stage: 'القسم لا يطابق المرحلة',
+  representative_unassigned: 'غير مسند لمندوب',
+  representative_coverage_mismatch: 'المندوب خارج نطاق التغطية',
+  REPRESENTATIVE_UNASSIGNED: 'غير مسند لمندوب',
+  REPRESENTATIVE_COVERAGE_MISMATCH: 'المندوب خارج نطاق التغطية',
 }
 
 export const SEARCH_ENTITY_LABELS: Record<SearchEntityType, string> = {

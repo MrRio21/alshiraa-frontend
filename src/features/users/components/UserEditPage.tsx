@@ -8,12 +8,22 @@ import { updateUserSchema, type UpdateUserFormData } from '../schemas/user.schem
 import type { User, UpdateUserInput } from '../types/user.types'
 import { isEmployeeUser } from '../utils/userRoles'
 import { ProfileImageField } from './ProfileImageField'
+import { RepresentativeCoverageField } from './RepresentativeCoverageField'
 import { DepartmentSelect } from '@/features/departments/components/DepartmentSelect'
+import { useDepartments } from '@/features/departments/hooks/useDepartments'
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
+import { getPaginatedItems } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
+import {
+  coverageAreasForUser,
+  coveragePayload,
+  extractCoverageAreaIds,
+  isRepresentativeDepartment,
+  mapCoverageFieldError,
+} from '../utils/representativeCoverage'
 
 function toFormValues(user: User): UpdateUserFormData {
   return {
@@ -23,6 +33,12 @@ function toFormValues(user: User): UpdateUserFormData {
     password_confirmation: '',
     status: user.status,
     department_id: user.department_id,
+    representative_coverage_area_ids: extractCoverageAreaIds(user),
+    requires_representative_coverage: isRepresentativeDepartment(
+      user.department_id,
+      [],
+      user.department
+    ),
   }
 }
 
@@ -43,6 +59,7 @@ export function UserEditPage() {
     reset,
     control,
     setError,
+    setValue,
     watch,
     formState: { errors },
   } = useForm<UpdateUserFormData>({
@@ -54,6 +71,8 @@ export function UserEditPage() {
       password_confirmation: '',
       status: 1,
       department_id: null,
+      representative_coverage_area_ids: [],
+      requires_representative_coverage: false,
     },
   })
 
@@ -67,7 +86,18 @@ export function UserEditPage() {
   }, [user, reset])
 
   const name = watch('name')
+  const departmentId = watch('department_id')
   const showDepartment = user ? isEmployeeUser(user) : false
+  const { data: departmentsData } = useDepartments({ per_page: 200, status: 'active' })
+  const isRepresentative = isRepresentativeDepartment(
+    departmentId,
+    getPaginatedItems(departmentsData),
+    user?.department
+  )
+
+  useEffect(() => {
+    setValue('requires_representative_coverage', isRepresentative)
+  }, [isRepresentative, setValue])
 
   const applyServerErrors = (error: unknown) => {
     const fieldErrors = getValidationErrors(error)
@@ -77,7 +107,11 @@ export function UserEditPage() {
         setImageError(messages[0])
         continue
       }
-      setError(field as keyof UpdateUserFormData, { type: 'server', message: messages[0] })
+      const coverageField = mapCoverageFieldError(field)
+      setError((coverageField ?? field) as keyof UpdateUserFormData, {
+        type: 'server',
+        message: messages[0],
+      })
     }
   }
 
@@ -96,6 +130,7 @@ export function UserEditPage() {
     if (showDepartment && data.department_id && data.department_id !== user.department_id) {
       payload.department_id = data.department_id
     }
+    Object.assign(payload, coveragePayload(isRepresentative, data.representative_coverage_area_ids))
     if (imageFile) {
       payload.profile_image = imageFile
     } else if (removeImage) {
@@ -188,7 +223,18 @@ export function UserEditPage() {
                   render={({ field }) => (
                     <DepartmentSelect
                       value={field.value ?? null}
-                      onChange={(id) => field.onChange(id)}
+                      onChange={(id) => {
+                        field.onChange(id)
+                        const nextIsRep = isRepresentativeDepartment(
+                          id,
+                          getPaginatedItems(departmentsData),
+                          user.department
+                        )
+                        setValue('requires_representative_coverage', nextIsRep)
+                        if (!nextIsRep) {
+                          setValue('representative_coverage_area_ids', [])
+                        }
+                      }}
                       allowEmpty
                       emptyLabel="غير محدد"
                       selectedLabel={getDepartmentDisplayName(user.department)}
@@ -200,6 +246,21 @@ export function UserEditPage() {
                 )}
               </div>
             )}
+            {showDepartment && isRepresentative ? (
+              <Controller
+                name="representative_coverage_area_ids"
+                control={control}
+                render={({ field }) => (
+                  <RepresentativeCoverageField
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.representative_coverage_area_ids?.message}
+                    disabled={isPending}
+                    selectedAreas={coverageAreasForUser(user)}
+                  />
+                )}
+              />
+            ) : null}
             <div className="space-y-2">
               <Label>الحالة</Label>
               <select

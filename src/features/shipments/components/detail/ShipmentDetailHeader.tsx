@@ -24,6 +24,12 @@ import { PaymentResponsibilityBadge } from '../shared/PaymentResponsibilityBadge
 import { useAuthStore } from '@/store/authStore'
 import type { Shipment, ShipmentLifecycleStatus, ShipmentStage } from '../../types/shipment.type'
 import { isTransportNotRequired, TRANSPORT_NOT_REQUIRED_LABEL_AR } from '../../utils/shipmentTransportRequirement'
+import {
+  getAssignedRepresentativeDisplay,
+  getRepresentativeAssignmentStateLabel,
+  isRepresentativeCoverageMismatchState,
+  resolveRepresentativeAssignmentState,
+} from '../../utils/representativeAssignment'
 import { DetailMetaChip } from './DetailLayout'
 
 interface ShipmentDetailHeaderProps {
@@ -156,9 +162,26 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
             label="المسؤول الحالي"
             value={shipment.current_assignee?.name ?? 'لا يوجد مسؤول معيّن'}
           />
+          <DetailMetaChip
+            label="المندوب المسند"
+            value={assignedRepresentativeChipValue(shipment)}
+          />
           <DetailMetaChip label="الإجراء التالي" value={getNextActionSummary(shipment)} />
         </div>
       </div>
     </header>
   )
+}
+
+function assignedRepresentativeChipValue(shipment: Shipment) {
+  const state = resolveRepresentativeAssignmentState(shipment)
+  const stateLabel = getRepresentativeAssignmentStateLabel(state)
+  const name = getAssignedRepresentativeDisplay(shipment)
+  if (isRepresentativeCoverageMismatchState(state)) {
+    return `${name} — ${stateLabel ?? ''}`.trim()
+  }
+  if (stateLabel && stateLabel !== name) {
+    return `${name} · ${stateLabel}`
+  }
+  return name
 }

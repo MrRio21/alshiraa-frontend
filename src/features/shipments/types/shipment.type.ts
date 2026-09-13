@@ -52,6 +52,29 @@ export interface NamedEntity {
   name?: string
 }
 
+export interface AssignedRepresentative {
+  id: number
+  name: string
+  email?: string
+}
+
+export interface ShippingBlDocument {
+  id: number
+  original_name?: string | null
+  file_url?: string | null
+  file_path?: string | null
+  url?: string | null
+  download_url?: string | null
+  mime_type?: string | null
+  document_type_id?: number | null
+  document_type?: {
+    id?: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+}
+
 export interface AppliedContractPrice {
   id: number
   client_contract_id: number
@@ -140,8 +163,18 @@ export interface Shipment extends BaseEntity {
   /** Open assignment start time from Backend; not the shipment created_at. */
   current_assignment_started_at?: string | null
 
+  /** Backend-owned Representative auto-assignment. */
+  assigned_representative_id?: number | null
+  assigned_representative?: AssignedRepresentative | null
+  representative_assignment_state?: string | null
+  representative_assignment_status?: string | null
+  assigned_representative_state?: string | null
+
   bl_number: string | null
   secondary_bl_number?: string | null
+  /** Existing shipment B/L files exposed by Backend — do not upload a second copy. */
+  shipping_bl_documents?: ShippingBlDocument[] | null
+  shipping_bl_document?: ShippingBlDocument | ShippingBlDocument[] | null
   transport_required?: boolean | null
   transport_skipped_at?: string | null
   transport_skipped_by?: number | null

@@ -11,6 +11,10 @@ import {
   shipmentArrivalPortName,
   shipmentClientName,
 } from '../utils/representativeQueue'
+import {
+  getRepresentativeAssignmentStateLabel,
+  resolveRepresentativeAssignmentState,
+} from '../utils/representativeAssignment'
 
 export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
   return useMemo<ColumnDef<Shipment>[]>(
@@ -55,8 +59,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       },
       {
         id: 'arrival_port',
-        header: 'ميناء الوصول',
-        meta: { className: 'hidden xl:table-cell' },
+        header: 'ميناء الدخول',
         cell: ({ row }) => shipmentArrivalPortName(row.original) || '—',
       },
       {
@@ -118,14 +121,21 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
         header: 'حالة الإذن',
         cell: ({ row }) => {
           const linked = representativeDoStatusLabel(representativeDoSummary(row.original).status) === 'مربوط'
+          const assignmentState = resolveRepresentativeAssignmentState(row.original)
+          const assignmentLabel = getRepresentativeAssignmentStateLabel(assignmentState)
           return (
-            <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                linked ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
-              }`}
-            >
-              {linked ? 'مربوط' : 'غير مربوط'}
-            </span>
+            <div className="space-y-1">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  linked ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
+                }`}
+              >
+                {linked ? 'مربوط' : 'غير مربوط'}
+              </span>
+              {assignmentLabel ? (
+                <p className="text-[11px] text-slate-500">{assignmentLabel}</p>
+              ) : null}
+            </div>
           )
         },
       },

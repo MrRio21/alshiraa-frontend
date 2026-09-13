@@ -3,6 +3,20 @@ import { z } from 'zod'
 const nameField = z.string().min(1, 'الاسم مطلوب')
 const emailField = z.string().email('البريد الإلكتروني غير صالح')
 const passwordField = z.string().min(8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل')
+const coverageIdsField = z.array(z.number().int().positive())
+
+function requireCoverageWhenRepresentative(
+  data: { requires_representative_coverage: boolean; representative_coverage_area_ids: number[] },
+  ctx: z.RefinementCtx
+) {
+  if (data.requires_representative_coverage && data.representative_coverage_area_ids.length < 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['representative_coverage_area_ids'],
+      message: 'نطاق عمل المندوب مطلوب',
+    })
+  }
+}
 
 export const createUserSchema = z
   .object({
@@ -11,11 +25,14 @@ export const createUserSchema = z
     password: passwordField,
     password_confirmation: z.string().min(1, 'تأكيد كلمة المرور مطلوب'),
     department_id: z.number().int().positive('القسم مطلوب'),
+    representative_coverage_area_ids: coverageIdsField,
+    requires_representative_coverage: z.boolean(),
   })
   .refine((d) => d.password === d.password_confirmation, {
     message: 'كلمتا المرور غير متطابقتين',
     path: ['password_confirmation'],
   })
+  .superRefine(requireCoverageWhenRepresentative)
 
 export type CreateUserFormData = z.infer<typeof createUserSchema>
 
@@ -27,6 +44,8 @@ export const updateUserSchema = z
     password_confirmation: z.string().optional().or(z.literal('')),
     status: z.union([z.literal(0), z.literal(1)]),
     department_id: z.number().int().positive().nullable().optional(),
+    representative_coverage_area_ids: coverageIdsField,
+    requires_representative_coverage: z.boolean(),
   })
   .refine(
     (d) => {
@@ -37,6 +56,7 @@ export const updateUserSchema = z
     },
     { message: 'كلمتا المرور غير متطابقتين', path: ['password_confirmation'] }
   )
+  .superRefine(requireCoverageWhenRepresentative)
 
 export type UpdateUserFormData = z.infer<typeof updateUserSchema>
 

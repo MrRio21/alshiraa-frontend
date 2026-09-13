@@ -1,6 +1,7 @@
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { Permission } from '@/features/permissions/types/permission.types'
 import type { UserDepartmentSummary } from '@/features/departments/types/department.type'
+import type { RepresentativeCoverageArea } from '@/features/representative-coverage-areas/types/representativeCoverageArea.type'
 
 export interface UserRole {
   id: number
@@ -30,6 +31,9 @@ export interface User extends BaseEntity {
   department: UserDepartmentSummary | null
   /** Public storage URL from UserResource; null when no image is stored. */
   profile_image_url: string | null
+  /** Required by the API when department is Representative. */
+  representative_coverage_area_ids?: number[]
+  representative_coverage_areas?: RepresentativeCoverageArea[]
 }
 
 /** Filter employees vs client portal users on GET /users. */
@@ -53,6 +57,8 @@ export interface CreateUserInput {
   user_type?: UserTypeFilter
   /** Required by the API when `user_type=employee`. Omit for clients. */
   department_id?: number
+  /** Required when department is Representative. Omit for other departments. */
+  representative_coverage_area_ids?: number[]
   profile_image?: File
 }
 
@@ -64,6 +70,8 @@ export interface UpdateUserInput {
   status?: 0 | 1
   /** Employees only. Omitted = keep current. Must be an active department. */
   department_id?: number
+  /** Send only when department is Representative. Omitted when leaving that department. */
+  representative_coverage_area_ids?: number[]
   profile_image?: File
   remove_profile_image?: boolean
 }
