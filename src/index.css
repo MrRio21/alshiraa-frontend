@@ -204,6 +204,20 @@
   animation-delay: 2s;
 }
 
+/* Notification bell "ring" — plays once when the unread count goes up. */
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-14deg); }
+  30% { transform: rotate(11deg); }
+  45% { transform: rotate(-8deg); }
+  60% { transform: rotate(6deg); }
+  75% { transform: rotate(-3deg); }
+}
+.animate-bell-ring {
+  animation: bell-ring 0.65s ease-in-out 2;
+  transform-origin: top center;
+}
+
 /* === Printable Receipt ===
    The receipt component is mounted once globally and stays hidden.
    When printing, everything else on the page is hidden and only the

@@ -112,6 +112,7 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   'change-status': 'تغيير الحالة',
   'sync-roles': 'تعيين الأدوار',
   'sync-permissions': 'تعيين الصلاحيات',
+  'bulk-assign-follow-up': 'تعيين المتابعة بالجملة',
 }
 
 export const ASSIGNEE_CAPABILITY_LABELS: Record<string, string> = {

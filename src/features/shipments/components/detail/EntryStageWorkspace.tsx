@@ -20,6 +20,7 @@ import {
   useCreateShipmentClearance,
   useShipmentAssignmentHistory,
   useShipmentClearance,
+  useShipmentDocuments,
   useShipmentStageHistory,
   useTransferShipmentStage,
   useUpdateShipmentClearance,
@@ -27,6 +28,8 @@ import {
 import type { Shipment } from '../../types/shipment.type'
 import { STAGE_LABELS } from '../../utils/shipmentLabels'
 import { isCurrentShipmentAssignee } from '../../utils/shipmentWorkflow'
+import { findEntryDocument } from '../../utils/entryDocuments'
+import { getPaginatedItems } from '@/lib/normalizePagination'
 import { ShipmentMasterDataTab } from './ShipmentMasterDataTab'
 import {
   DetailCollapse,
@@ -52,6 +55,7 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
   const { data: clearance, isLoading: clearanceLoading } = useShipmentClearance(shipment.id)
   const { data: history, isLoading: historyLoading } = useShipmentStageHistory(shipment.id)
   const { data: assignmentHistory } = useShipmentAssignmentHistory(shipment.id)
+  const { data: documentsData, isLoading: documentsLoading } = useShipmentDocuments(shipment.id)
   const { mutate: create, isPending: creating } = useCreateShipmentClearance(shipment.id)
   const { mutate: update, isPending: updating } = useUpdateShipmentClearance(shipment.id)
   const { mutate: transfer, isPending: transferring } = useTransferShipmentStage(shipment.id)
@@ -63,6 +67,8 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
   const canTransfer = isAssignedToCurrentUser && hasPermission('shipment-stages.transfer')
   const isSaving = creating || updating
   const bayanExists = Boolean(savedBayan.trim())
+  const shipmentDocuments = getPaginatedItems(documentsData)
+  const bayanDocumentExists = Boolean(findEntryDocument(shipmentDocuments, 'bayan'))
 
   useEffect(() => {
     setBayanNumber(savedBayan)
@@ -88,7 +94,7 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
   }
 
   const submitTransfer = () => {
-    if (!bayanExists || transferring) return
+    if (!bayanExists || !bayanDocumentExists || transferring) return
     setTransferError(null)
     transfer(
       { to_stage: 'follow_up' },
@@ -183,12 +189,15 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
             {!bayanExists ? (
               <DetailNotice>{t('يجب حفظ رقم البيان قبل التحويل إلى خدمة العملاء.')}</DetailNotice>
             ) : null}
+            {!documentsLoading && !bayanDocumentExists ? (
+              <DetailNotice>{t('يجب إرفاق ملف البيان المبدئي قبل التحويل إلى خدمة العملاء.')}</DetailNotice>
+            ) : null}
             {transferError ? <p className="text-sm text-red-600">{transferError}</p> : null}
             {canTransfer ? (
               <Button
                 type="button"
                 className="btn-primary w-full sm:w-auto"
-                disabled={!bayanExists || transferring}
+                disabled={!bayanExists || !bayanDocumentExists || documentsLoading || transferring}
                 onClick={() => setConfirmOpen(true)}
               >
                 <Send className="h-4 w-4" />

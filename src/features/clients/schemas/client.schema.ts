@@ -24,6 +24,9 @@ export const clientSchema = z.object({
   default_agent_id: z.number().int().positive().nullable().optional(),
   default_follow_up_user_id: z.number().int().positive('مسؤول المتابعة مطلوب'),
   notes: z.string().optional().or(z.literal('')),
+  account_number: z.string().max(100).optional().or(z.literal('')),
+  address: z.string().max(500).optional().or(z.literal('')),
+  relationship_started_at: z.string().optional().or(z.literal('')),
   show_in_all_branches: z.boolean(),
   is_active: z.boolean(),
 })

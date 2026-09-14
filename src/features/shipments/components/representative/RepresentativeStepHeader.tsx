@@ -31,7 +31,7 @@ export function RepresentativeStepHeader({
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+          className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
             state === 'done'
               ? 'bg-emerald-600 text-white'
               : state === 'current'
@@ -39,10 +39,10 @@ export function RepresentativeStepHeader({
                 : 'bg-slate-200 text-slate-500'
           }`}
         >
-          {state === 'done' ? <Check className="h-3.5 w-3.5" /> : step}
+          {state === 'done' ? <Check className="h-3 w-3" /> : step}
         </span>
         <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
-        <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATE_BADGE[state]}`}>
+        <span className={`inline-flex rounded-full px-2 py-0 text-[10px] font-medium ${STATE_BADGE[state]}`}>
           {t(STATE_LABEL[state])}
         </span>
       </div>
@@ -57,11 +57,11 @@ interface RepresentativeWorkflowProgressProps {
 
 export function RepresentativeWorkflowProgress({ steps }: RepresentativeWorkflowProgressProps) {
   return (
-    <ol className="card grid grid-cols-1 gap-2 p-3 sm:grid-cols-3">
-      {steps.map((item, index) => (
-        <li key={item.step} className="flex items-center gap-2">
+    <ol className="card grid grid-cols-3 gap-1 p-2">
+      {steps.map((item) => (
+        <li key={item.step} className="flex min-w-0 items-center gap-1.5">
           <span
-            className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
               item.state === 'done'
                 ? 'bg-emerald-600 text-white'
                 : item.state === 'current'
@@ -69,15 +69,9 @@ export function RepresentativeWorkflowProgress({ steps }: RepresentativeWorkflow
                   : 'bg-slate-200 text-slate-500'
             }`}
           >
-            {item.state === 'done' ? <Check className="h-3.5 w-3.5" /> : item.step}
+            {item.state === 'done' ? <Check className="h-3 w-3" /> : item.step}
           </span>
-          <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">{t('الخطوة')} {item.step}</p>
-            <p className="break-words text-sm font-medium text-slate-800">{t(item.label)}</p>
-          </div>
-          {index < steps.length - 1 && (
-            <span className="hidden h-px flex-1 bg-slate-200 sm:block" aria-hidden />
-          )}
+          <p className="min-w-0 truncate text-xs font-medium text-slate-800">{t(item.label)}</p>
         </li>
       ))}
     </ol>

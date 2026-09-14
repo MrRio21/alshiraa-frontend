@@ -18,6 +18,12 @@ export const authKeys = {
 // ── Master Data ───────────────────────────────────────────────────────────────
 export const agentKeys = createQueryKeys('agents')
 export const clientKeys = createQueryKeys('clients')
+export const clientAttachmentKeys = {
+  all: (clientId: number) => ['clients', clientId, 'attachments'] as const,
+  lists: (clientId: number) => [...clientAttachmentKeys.all(clientId), 'list'] as const,
+  list: (clientId: number, params?: unknown) =>
+    [...clientAttachmentKeys.lists(clientId), params] as const,
+}
 export const clientBranchKeys = createQueryKeys('client-branches')
 export const countryKeys = createQueryKeys('countries')
 export const cityKeys = createQueryKeys('cities')

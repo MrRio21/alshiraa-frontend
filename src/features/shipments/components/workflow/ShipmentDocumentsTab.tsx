@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, Loader2, Trash2, Upload } from 'lucide-react'
+import { Loader2, Trash2, Upload } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -14,6 +14,7 @@ import {
   useUpdateShipmentDocument,
   useUploadShipmentDocument,
 } from '../../hooks/useClearanceWorkflow'
+import { OpenShipmentDocumentButton } from '../shared/OpenShipmentDocumentButton'
 import { SHIPMENT_DOCUMENT_MAX_BYTES } from '../../utils/clearanceWorkflowLabels'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
@@ -162,16 +163,12 @@ export function ShipmentDocumentsTab({ shipmentId, readOnly = false }: ShipmentD
                     <td className="table-cell">
                       <div className="flex gap-1">
                         <Can permission="documents.show">
-                          {doc.file_url && (
-                            <a
-                              href={doc.file_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="btn btn-ghost btn-sm"
-                            >
-                              <Download className="w-4 h-4" />
-                            </a>
-                          )}
+                          <OpenShipmentDocumentButton
+                            shipmentId={shipmentId}
+                            documentId={doc.id}
+                            filename={doc.original_name}
+                            className="btn btn-ghost btn-sm"
+                          />
                         </Can>
                         {!readOnly && <Can permission="documents.store">
                           <label className="btn btn-ghost btn-sm cursor-pointer" title={t('استبدال الملف')}>

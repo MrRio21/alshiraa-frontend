@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueries } from '@tanstack/react-query'
-import { ClipboardList, MoreHorizontal, Search } from 'lucide-react'
+import { ClipboardList, MoreHorizontal } from 'lucide-react'
 import { axiosInstance, getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -24,6 +24,11 @@ import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type
 import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
+import {
+  TRANSPORT_FILTER_CONTROL,
+  TransportFilterField,
+  TransportListFilters,
+} from '../shared/TransportListFilters'
 import { t } from '@/i18n/t'
 
 const TABLE_COLS = 10
@@ -31,11 +36,6 @@ const LIST_SORT_OPTIONS = TRANSPORT_ORDER_SORT_OPTIONS.filter((option) => option
 const LIST_STATUS_FILTER_OPTIONS = TRANSPORT_ORDER_STATUS_FILTER_OPTIONS.filter(
   (option) => option.value !== 'completed'
 )
-const FILTER_CONTROL =
-  'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-700 shadow-none focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
-const SEARCH_CONTROL =
-  'h-8 w-full rounded-md border border-slate-200 bg-white py-0 pl-2.5 pr-8 text-[13px] text-slate-800 shadow-none placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
-
 export function TransportOrdersListPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -57,7 +57,35 @@ export function TransportOrdersListPage() {
   const { data, isLoading, error } = useTransportOrders(params)
   const orders = getPaginatedItems(data).filter((order) => order.status !== 'completed')
   const extrasByShipmentId = useOrderShipmentTransportFields(orders)
-  const hasFilters = Boolean(search || status || clientId)
+  const defaultSort = sortBy === 'created_at' && sortDir === 'desc'
+  const statusLabel = LIST_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
+  const sortLabel = LIST_SORT_OPTIONS.find((option) => option.value === sortBy)?.label
+  const filterChips = [
+    status && statusLabel ? { key: 'status', label: statusLabel } : null,
+    clientId ? { key: 'clientId', label: t('عميل محدد') } : null,
+    !defaultSort && sortLabel
+      ? { key: 'sort', label: `${t(sortLabel)} · ${sortDir === 'asc' ? t('تصاعدي') : t('تنازلي')}` }
+      : null,
+  ].filter((chip): chip is { key: string; label: string } => Boolean(chip))
+  const hasFilters = Boolean(search || filterChips.length)
+
+  function clearFilter(key: string) {
+    if (key === 'status') setStatus('')
+    else if (key === 'clientId') setClientId(null)
+    else if (key === 'sort') {
+      setSortBy('created_at')
+      setSortDir('desc')
+    }
+    setPage(1)
+  }
+
+  function resetFilters() {
+    setStatus('')
+    setClientId(null)
+    setSortBy('created_at')
+    setSortDir('desc')
+    setPage(1)
+  }
 
   if (error) {
     return (
@@ -84,68 +112,75 @@ export function TransportOrdersListPage() {
         </Can>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-2">
-        <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px] sm:basis-[280px]">
-          <Search className="pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            className={SEARCH_CONTROL}
-            placeholder={t('البحث برقم المعاملة أو أمر النقل...')}
-            value={search}
+      <TransportListFilters
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        searchPlaceholder={t('البحث برقم المعاملة أو أمر النقل...')}
+        chips={filterChips}
+        onClearChip={clearFilter}
+        onReset={resetFilters}
+        panelId="transport-orders-filters"
+      >
+        <TransportFilterField label={t('الحالة')}>
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[118px]')}
+            value={status}
             onChange={(e) => {
-              setSearch(e.target.value)
+              setStatus(e.target.value)
               setPage(1)
             }}
-          />
-        </div>
-        <select
-          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[118px]')}
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value)
-            setPage(1)
-          }}
-          aria-label={t('الحالة')}
-        >
-          {LIST_STATUS_FILTER_OPTIONS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {t(f.label)}
-            </option>
-          ))}
-        </select>
-        <div className="w-full min-w-0 sm:w-[156px]">
-          <ClientSelect
-            value={clientId}
-            onChange={(id) => {
-              setClientId(id)
-              setPage(1)
-            }}
-            allowEmpty
-            emptyLabel={t('كل العملاء')}
-            className={cn(FILTER_CONTROL, 'w-full')}
-          />
-        </div>
-        <select
-          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[128px]')}
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          aria-label={t('تاريخ الإنشاء / الترتيب')}
-        >
-          {LIST_SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {t(o.label)}
-            </option>
-          ))}
-        </select>
-        <select
-          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[84px]')}
-          value={sortDir}
-          onChange={(e) => setSortDir(e.target.value as 'asc' | 'desc')}
-          aria-label={t('اتجاه الترتيب')}
-        >
-          <option value="desc">{t('تنازلي')}</option>
-          <option value="asc">{t('تصاعدي')}</option>
-        </select>
-      </div>
+            aria-label={t('الحالة')}
+          >
+            {LIST_STATUS_FILTER_OPTIONS.map((f) => (
+              <option key={f.value} value={f.value}>
+                {t(f.label)}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+        <TransportFilterField label={t('العميل')} className="col-span-2 sm:col-span-1">
+          <div className="lg:w-[160px]">
+            <ClientSelect
+              value={clientId}
+              onChange={(id) => {
+                setClientId(id)
+                setPage(1)
+              }}
+              allowEmpty
+              emptyLabel={t('كل العملاء')}
+              className={TRANSPORT_FILTER_CONTROL}
+            />
+          </div>
+        </TransportFilterField>
+        <TransportFilterField label={t('الترتيب')}>
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[128px]')}
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label={t('تاريخ الإنشاء / الترتيب')}
+          >
+            {LIST_SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {t(o.label)}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+        <TransportFilterField label={t('الاتجاه')}>
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[84px]')}
+            value={sortDir}
+            onChange={(e) => setSortDir(e.target.value as 'asc' | 'desc')}
+            aria-label={t('اتجاه الترتيب')}
+          >
+            <option value="desc">{t('تنازلي')}</option>
+            <option value="asc">{t('تصاعدي')}</option>
+          </select>
+        </TransportFilterField>
+      </TransportListFilters>
 
       <div className="overflow-hidden rounded-md border border-slate-200 bg-white md:overflow-x-auto">
         <div className="md:hidden">

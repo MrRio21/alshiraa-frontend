@@ -11,7 +11,8 @@ import {
 describe('representative coverage helpers', () => {
   it('identifies the Representative department by seeded code', () => {
     expect(isRepresentativeDepartmentCode(REPRESENTATIVE_DEPARTMENT_CODE)).toBe(true)
-    expect(isRepresentativeDepartmentCode('rep')).toBe(true)
+    expect(isRepresentativeDepartmentCode('representative')).toBe(true)
+    expect(isRepresentativeDepartmentCode('rep')).toBe(false)
     expect(isRepresentativeDepartmentCode('entry')).toBe(false)
   })
 
@@ -25,27 +26,26 @@ describe('representative coverage helpers', () => {
     expect(isRepresentativeDepartment(7, [], { id: 7, code: 'representative' })).toBe(true)
   })
 
-  it('preloads coverage ids from either ids or nested areas', () => {
+  it('preloads coverage ids from UserResource.representative_coverage_areas', () => {
     expect(
       extractCoverageAreaIds({
-        representative_coverage_area_ids: [2, 5, 2],
-        representative_coverage_areas: [],
-      })
-    ).toEqual([2, 5])
-    expect(
-      extractCoverageAreaIds({
-        representative_coverage_area_ids: [],
         representative_coverage_areas: [
-          { id: 1, name_en: 'Jeddah & Rabigh' },
-          { id: 3, name_en: 'Dammam' },
+          { id: 1, code: 'jeddah', name_ar: 'جدة ورابغ', name_en: 'Jeddah & Rabigh', is_active: true },
+          { id: 3, code: 'dammam', name_ar: 'الدمام', name_en: 'Dammam', is_active: true },
+          { id: 1, code: 'jeddah', name_ar: 'جدة ورابغ', name_en: 'Jeddah & Rabigh', is_active: true },
         ],
       })
     ).toEqual([1, 3])
+    expect(extractCoverageAreaIds({ representative_coverage_areas: [] })).toEqual([])
   })
 
-  it('omits coverage from the payload when the department is not Representative', () => {
-    expect(coveragePayload(false, [1, 2])).toEqual({})
+  it('sends coverage ids when creating or editing a Representative', () => {
     expect(coveragePayload(true, [1, 2])).toEqual({ representative_coverage_area_ids: [1, 2] })
+  })
+
+  it('omits coverage when creating a non-Representative or changing away from Representative', () => {
+    expect(coveragePayload(false, [1, 2])).toEqual({})
+    expect(coveragePayload(false, [])).toEqual({})
   })
 
   it('maps Laravel array validation keys onto the form field', () => {

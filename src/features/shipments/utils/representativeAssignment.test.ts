@@ -3,11 +3,12 @@ import {
   getAssignedRepresentativeDisplay,
   getRepresentativeAssignmentStateLabel,
   isRepresentativeCoverageMismatchState,
+  isRepresentativeUnassignedState,
   resolveRepresentativeAssignmentState,
 } from './representativeAssignment'
 
 describe('representative assignment labels', () => {
-  it('maps backend codes to user-friendly Arabic labels', () => {
+  it('maps ManagementExceptionCode values to user-friendly Arabic labels', () => {
     expect(getRepresentativeAssignmentStateLabel('REPRESENTATIVE_UNASSIGNED')).toBe(
       'غير مسند لمندوب'
     )
@@ -17,28 +18,40 @@ describe('representative assignment labels', () => {
     expect(getRepresentativeAssignmentStateLabel('UNKNOWN_CODE')).toBeNull()
   })
 
-  it('reads assignment state from the current backend field names', () => {
+  it('recognizes the two exception codes', () => {
+    expect(isRepresentativeUnassignedState('REPRESENTATIVE_UNASSIGNED')).toBe(true)
+    expect(isRepresentativeCoverageMismatchState('REPRESENTATIVE_COVERAGE_MISMATCH')).toBe(true)
+  })
+
+  it('derives unassigned from ShipmentResource when no representative is present', () => {
+    expect(resolveRepresentativeAssignmentState({ assigned_representative: null })).toBe(
+      'REPRESENTATIVE_UNASSIGNED'
+    )
     expect(
       resolveRepresentativeAssignmentState({
-        representative_assignment_state: 'REPRESENTATIVE_UNASSIGNED',
+        assigned_representative: { id: 9, name: 'خالد المندوب', email: 'khaled@example.com' },
       })
-    ).toBe('REPRESENTATIVE_UNASSIGNED')
+    ).toBeNull()
+  })
+
+  it('prefers an explicit exception code when Backend still sends one', () => {
     expect(
       resolveRepresentativeAssignmentState({
-        representative_assignment_status: 'REPRESENTATIVE_COVERAGE_MISMATCH',
+        assigned_representative: { id: 9, name: 'خالد المندوب', email: 'khaled@example.com' },
+        representative_assignment_state: 'REPRESENTATIVE_COVERAGE_MISMATCH',
       })
     ).toBe('REPRESENTATIVE_COVERAGE_MISMATCH')
   })
 
-  it('shows the assigned employee name and treats mismatch as preserved assignment', () => {
+  it('shows assigned_representative.name from ShipmentResource', () => {
     expect(
       getAssignedRepresentativeDisplay({
-        assigned_representative: { id: 9, name: 'خالد المندوب' },
+        assigned_representative: { id: 9, name: 'خالد المندوب', email: 'khaled@example.com' },
       })
     ).toBe('خالد المندوب')
     expect(getAssignedRepresentativeDisplay({ assigned_representative: null })).toBe(
       'غير مسند لمندوب'
     )
-    expect(isRepresentativeCoverageMismatchState('REPRESENTATIVE_COVERAGE_MISMATCH')).toBe(true)
+    expect(getAssignedRepresentativeDisplay({ assigned_representative_id: 9 })).toBe('مسند لمندوب')
   })
 })

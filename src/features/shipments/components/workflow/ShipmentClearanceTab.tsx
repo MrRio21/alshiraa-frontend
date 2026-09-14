@@ -189,6 +189,7 @@ export function ShipmentClearanceTab({
         </DetailPanel>
       </div>
 
+      <Can permission="shipment-clearances.show">
       {readOnly ? (
         <DetailPanel
           title={t('سجل التخليص')}
@@ -356,6 +357,7 @@ export function ShipmentClearanceTab({
           </div>
         </DetailPanel>
       )}
+      </Can>
     </div>
   )
 }

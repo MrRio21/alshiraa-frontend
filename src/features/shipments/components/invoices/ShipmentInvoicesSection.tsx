@@ -147,7 +147,7 @@ export function ShipmentInvoicesSection({ shipmentId, compact = false }: Shipmen
               >
                 <Plus className="h-3.5 w-3.5" />
                 
-                {t('إضافة فاتورة / Add Invoice')}
+                {t(invoices.length > 0 ? 'إرفاق فاتورة أخرى' : 'إضافة فاتورة / Add Invoice')}
               </Button>
             </Can>
           ) : null}

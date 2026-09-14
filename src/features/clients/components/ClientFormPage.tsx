@@ -18,6 +18,7 @@ import { useClient } from '../hooks/useClient'
 import { clientSchema, type ClientFormInput } from '../schemas/client.schema'
 import type { Client, CreateClientInput, UpdateClientInput } from '../types/client.type'
 import { parseCreditLimit } from '../utils/clientEnums'
+import { toDateInputValue } from '../utils/clientAttachments'
 import { InvoiceType, PaymentResponsibility } from '@/features/master-data/types'
 import { CountrySelect } from '@/features/countries/components/CountrySelect'
 import { AgentSelect } from '@/features/agents/components/AgentSelect'
@@ -28,6 +29,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
+import { ClientAttachmentsSection } from './ClientAttachmentsSection'
 
 const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
 
@@ -73,6 +75,9 @@ const CREATE_DEFAULTS: ClientFormInput = {
   default_agent_id: null,
   default_follow_up_user_id: 0,
   notes: '',
+  account_number: '',
+  address: '',
+  relationship_started_at: '',
   show_in_all_branches: true,
 }
 
@@ -97,8 +102,11 @@ function toFormValues(client: Client): ClientFormInput {
     default_payment_responsibility:
       client.default_payment_responsibility ?? PaymentResponsibility.Client,
     default_agent_id: client.default_agent_id ?? null,
-    default_follow_up_user_id: client.default_follow_up_user_id,
+    default_follow_up_user_id: client.default_follow_up_user_id ?? 0,
     notes: client.notes ?? '',
+    account_number: client.account_number ?? '',
+    address: client.address ?? '',
+    relationship_started_at: toDateInputValue(client.relationship_started_at),
     show_in_all_branches: client.show_in_all_branches ?? true,
   }
 }
@@ -124,6 +132,9 @@ function toPayload(data: ClientFormInput): CreateClientInput {
     default_agent_id: data.default_agent_id ?? null,
     default_follow_up_user_id: data.default_follow_up_user_id,
     notes: data.notes || null,
+    account_number: data.account_number || null,
+    address: data.address || null,
+    relationship_started_at: data.relationship_started_at || null,
     show_in_all_branches: data.show_in_all_branches,
     is_active: data.is_active,
   }
@@ -321,6 +332,10 @@ export function ClientFormPage() {
                 <option value={PaymentResponsibility.Agency}>{t('شركتنا')}</option>
               </select>
             </div>
+            <div className="space-y-2">
+              <Label>{t('بداية التعامل')}</Label>
+              <Input type="date" {...register('relationship_started_at')} />
+            </div>
           </div>
         </FormSectionCard>
 
@@ -393,6 +408,17 @@ export function ClientFormPage() {
                 <p className="text-sm text-red-500">{errors.credit_days.message}</p>
               )}
             </div>
+            <div className="space-y-2">
+              <Label>{t('رقم الحساب')}</Label>
+              <Input
+                {...register('account_number')}
+                placeholder={t('رقم الحساب')}
+                dir="ltr"
+              />
+              {errors.account_number && (
+                <p className="text-sm text-red-500">{errors.account_number.message}</p>
+              )}
+            </div>
           </div>
         </FormSectionCard>
 
@@ -415,6 +441,13 @@ export function ClientFormPage() {
               />
               {errors.country_id && (
                 <p className="text-sm text-red-500">{errors.country_id.message}</p>
+              )}
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>{t('العنوان')}</Label>
+              <Input {...register('address')} placeholder={t('العنوان')} />
+              {errors.address && (
+                <p className="text-sm text-red-500">{errors.address.message}</p>
               )}
             </div>
           </div>
@@ -523,6 +556,10 @@ export function ClientFormPage() {
           </Button>
         </div>
       </form>
+
+      {isEdit && clientId > 0 ? (
+        <ClientAttachmentsSection clientId={clientId} allowManage />
+      ) : null}
     </div>
   )
 }

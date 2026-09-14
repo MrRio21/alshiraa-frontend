@@ -165,27 +165,94 @@ export function TransportTripHistoryGroup({
   }
 
   return (
-    <article className={cn('border-b border-slate-100 last:border-b-0', expanded && 'bg-slate-50/50')}>
+    <article className={cn('min-w-0 border-b border-slate-100 last:border-b-0', expanded && 'bg-slate-50/50')}>
       <div
         role="button"
         tabIndex={0}
         aria-expanded={expanded}
         aria-label={`${expanded ? t('طي') : t('عرض')} معاملة ${group.transactionNumber}`}
         className={cn(
-          'flex cursor-pointer flex-col gap-2 px-3 py-3 transition-colors lg:min-h-[3.5rem] lg:py-2.5',
+          'cursor-pointer px-3 py-3 transition-colors lg:min-h-[3.5rem] lg:py-2.5',
           'hover:bg-slate-50/90',
           expanded && 'border-b border-slate-100 bg-white hover:bg-white',
-          deliveryProofWarning && 'bg-amber-50/40 hover:bg-amber-50/60',
-          PARENT_GRID
+          deliveryProofWarning && 'bg-amber-50/40 hover:bg-amber-50/60'
         )}
         onClick={onToggle}
         onKeyDown={handleKey}
       >
-        <div className="flex items-start justify-between gap-2 lg:contents">
-          <ExpandChevron expanded={expanded} className="lg:order-1 lg:justify-self-start" />
-          <div className="min-w-0 lg:order-2">
+        <div className="flex items-start gap-2 lg:hidden">
+          <ExpandChevron expanded={expanded} />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="break-all text-sm font-bold text-[#1B4F9C]">
+                  <LtrValue className="font-mono">{group.transactionNumber}</LtrValue>
+                </p>
+                <p className="mt-0.5 truncate text-[13px] text-slate-600">{group.clientName}</p>
+              </div>
+              <div className="shrink-0">
+                <StatusCell
+                  summary={displaySummary}
+                  loading={seaSummaryLoading}
+                  fallback={seaContainer ? tripSummary : null}
+                  deliveryProofWarning={deliveryProofWarning}
+                />
+              </div>
+            </div>
+            {deliveryProofWarning ? (
+              <span
+                className="inline-flex max-w-full items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800"
+                title={TRIP_MISSING_DELIVERY_PROOF_WARNING}
+              >
+                <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="truncate">{TRIP_MISSING_DELIVERY_PROOF_WARNING}</span>
+              </span>
+            ) : null}
+            {modeLabel ? <TypeBadge label={modeLabel} tone={modeTone} /> : null}
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+              {group.blNumber ? (
+                <MobileFact label={t('رقم البوليصة')} className="col-span-2">
+                  <LtrValue className="font-mono text-[12.5px] font-medium">{group.blNumber}</LtrValue>
+                </MobileFact>
+              ) : null}
+              {group.pickupLabel || group.deliveryLabel ? (
+                <MobileFact label={t('المسار')} className="col-span-2">
+                  <p className="text-[12.5px] leading-5 text-slate-700">
+                    {group.pickupLabel && group.deliveryLabel ? (
+                      <>
+                        <span>{group.pickupLabel}</span>
+                        <span className="mx-1 text-slate-300">←</span>
+                        <span>{group.deliveryLabel}</span>
+                      </>
+                    ) : (
+                      group.pickupLabel || group.deliveryLabel
+                    )}
+                  </p>
+                </MobileFact>
+              ) : null}
+              <MobileFact label={t('الوحدات')}>
+                <UnitsCell
+                  summary={displaySummary}
+                  loading={seaSummaryLoading}
+                  seaPlaceholder={seaContainer && !displaySummary && !seaSummaryLoading}
+                />
+              </MobileFact>
+              <MobileFact label={t('تقدم النقل')}>
+                <ProgressCell
+                  summary={displaySummary}
+                  loading={seaSummaryLoading}
+                  fallback={seaContainer ? tripSummary : null}
+                />
+              </MobileFact>
+            </div>
+          </div>
+        </div>
+
+        <div className={cn('hidden', PARENT_GRID)}>
+          <ExpandChevron expanded={expanded} className="justify-self-start" />
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="break-all text-sm font-bold text-[#1B4F9C] sm:truncate">
+              <p className="truncate text-sm font-bold text-[#1B4F9C]">
                 <LtrValue className="font-mono">{group.transactionNumber}</LtrValue>
               </p>
               {deliveryProofWarning ? (
@@ -197,51 +264,34 @@ export function TransportTripHistoryGroup({
                   {TRIP_MISSING_DELIVERY_PROOF_WARNING}
                 </span>
               ) : null}
-              {modeLabel ? <TypeBadge label={modeLabel} tone={modeTone} className="lg:hidden" /> : null}
             </div>
             <p className="mt-0.5 truncate text-[13px] text-slate-600">{group.clientName}</p>
           </div>
-        </div>
-
-        <div className="hidden lg:order-3 lg:flex lg:items-center">
-          {modeLabel ? (
-            <TypeBadge label={modeLabel} tone={modeTone} />
-          ) : (
-            <span className="text-[13px] text-slate-300">—</span>
-          )}
-        </div>
-
-        <div className="lg:order-4">
+          <div className="flex items-center">
+            {modeLabel ? (
+              <TypeBadge label={modeLabel} tone={modeTone} />
+            ) : (
+              <span className="text-[13px] text-slate-300">—</span>
+            )}
+          </div>
           <BlFact blNumber={group.blNumber} />
-        </div>
-
-        <div className="lg:order-5">
           <RouteFact pickup={group.pickupLabel} delivery={group.deliveryLabel} />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:contents">
-          <div className="lg:order-6">
-            <UnitsCell
-              summary={displaySummary}
-              loading={seaSummaryLoading}
-              seaPlaceholder={seaContainer && !displaySummary && !seaSummaryLoading}
-            />
-          </div>
-          <div className="lg:order-7">
-            <ProgressCell
-              summary={displaySummary}
-              loading={seaSummaryLoading}
-              fallback={seaContainer ? tripSummary : null}
-            />
-          </div>
-          <div className="lg:order-8">
-            <StatusCell
-              summary={displaySummary}
-              loading={seaSummaryLoading}
-              fallback={seaContainer ? tripSummary : null}
-              deliveryProofWarning={deliveryProofWarning}
-            />
-          </div>
+          <UnitsCell
+            summary={displaySummary}
+            loading={seaSummaryLoading}
+            seaPlaceholder={seaContainer && !displaySummary && !seaSummaryLoading}
+          />
+          <ProgressCell
+            summary={displaySummary}
+            loading={seaSummaryLoading}
+            fallback={seaContainer ? tripSummary : null}
+          />
+          <StatusCell
+            summary={displaySummary}
+            loading={seaSummaryLoading}
+            fallback={seaContainer ? tripSummary : null}
+            deliveryProofWarning={deliveryProofWarning}
+          />
         </div>
       </div>
 
@@ -269,6 +319,23 @@ export function TransportTripHistoryGroup({
         </div>
       </div>
     </article>
+  )
+}
+
+function MobileFact({
+  label,
+  children,
+  className,
+}: {
+  label: string
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <div className={cn('min-w-0', className)}>
+      <p className="text-[10px] font-medium text-slate-400">{label}</p>
+      <div className="mt-0.5 min-w-0 text-[12.5px] text-slate-700">{children}</div>
+    </div>
   )
 }
 
@@ -458,8 +525,8 @@ function SeaChildren({
   }
 
   return (
-    <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 sm:px-6 lg:px-10">
-      <div className="overflow-x-auto rounded-md border border-slate-200/80 bg-white/90">
+    <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-2 sm:px-6 lg:px-10">
+      <div className="space-y-2 lg:overflow-x-auto lg:rounded-md lg:border lg:border-slate-200/80 lg:bg-white/90">
         <div
           className={cn(
             'hidden border-b border-slate-100 bg-slate-50/90 px-2.5 py-1.5 text-[10px] font-semibold tracking-wide text-slate-400',
@@ -473,7 +540,7 @@ function SeaChildren({
           <span>POD</span>
           <span>{t('تفاصيل')}</span>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="space-y-2 lg:space-y-0 lg:divide-y lg:divide-slate-100">
           {rows.map((row) => {
             const unplanned = !row.trip
             const driver = unplanned ? '—' : historyDriverName(null, row.trip?.driver?.name)
@@ -499,56 +566,95 @@ function SeaChildren({
             const detailsTo = row.trip?.trip_id
               ? `/transport/trips/${row.trip.trip_id}`
               : transportContainerWorkspacePath(orderId)
+            const containerLabel = containerNumberLabel(row)
 
             return (
-              <div
-                key={row.shipment_container_id}
-                className={cn('grid grid-cols-1 gap-1.5 px-2.5 py-1.5', SEA_CHILD_GRID)}
-              >
-                <div className="min-w-0">
-                  <p className="break-all text-[12.5px] font-semibold text-slate-700 sm:truncate">
-                    <LtrValue className="font-mono">{containerNumberLabel(row)}</LtrValue>
-                  </p>
-                  {row.trip?.trip_id && row.trip.trip_number ? (
-                    <p className="mt-0.5 truncate text-[11px]">
-                      <span className="ms-1 text-[9px] text-slate-400">{t('الرحلة')}</span>
-                      <HistoryTripNumberLink
-                        tripId={row.trip.trip_id}
-                        tripNumber={row.trip.trip_number}
-                      />
-                    </p>
-                  ) : null}
+              <div key={row.shipment_container_id}>
+                <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2.5 lg:hidden">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-[13px] font-semibold text-slate-800">
+                        <LtrValue>{containerLabel}</LtrValue>
+                      </p>
+                      {row.trip?.trip_id && row.trip.trip_number ? (
+                        <p className="mt-0.5 truncate text-[11px]">
+                          <HistoryTripNumberLink
+                            tripId={row.trip.trip_id}
+                            tripNumber={row.trip.trip_number}
+                          />
+                        </p>
+                      ) : null}
+                    </div>
+                    <HistoryDetailsLink to={detailsTo} />
+                  </div>
                   {needsProofWarning ? (
-                    <p className="mt-0.5 text-[10px] font-medium leading-3 text-amber-700">
+                    <p className="mt-1.5 text-[10px] font-medium leading-4 text-amber-700">
                       {TRIP_MISSING_DELIVERY_PROOF_WARNING}
                     </p>
                   ) : null}
+                  <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                    <MobileFact label={t('السائق')}>
+                      <p className="truncate">{driver}</p>
+                    </MobileFact>
+                    <MobileFact label={t('المركبة')}>
+                      <p className="truncate">
+                        <LtrValue>{vehicle}</LtrValue>
+                      </p>
+                    </MobileFact>
+                    <MobileFact label={t('الحالة')}>
+                      <div className="[&_.badge]:max-w-full [&_.badge]:whitespace-normal [&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px] [&_.badge]:leading-4">
+                        <ChildStatus label={status} tone={tone} />
+                      </div>
+                    </MobileFact>
+                    <MobileFact label="POD">
+                      <div className="[&_.badge]:max-w-full [&_.badge]:whitespace-normal [&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px] [&_.badge]:leading-4">
+                        <PodBadge
+                          label={podLabel}
+                          loading={Boolean(!unplanned && podsLoading && row.trip && !pod)}
+                          warnMissing={needsProofWarning}
+                        />
+                      </div>
+                    </MobileFact>
+                  </div>
                 </div>
 
-                <p className="truncate text-[12px] text-slate-600">
-                  <span className="ms-1 text-[9px] text-slate-400 lg:hidden">{t('السائق')}</span>
-                  {driver}
-                </p>
-
-                <p className="truncate text-[11.5px] text-slate-500">
-                  <span className="ms-1 text-[9px] text-slate-400 lg:hidden">{t('المركبة')}</span>
-                  <LtrValue>{vehicle}</LtrValue>
-                </p>
-
-                <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
-                  <ChildStatus label={status} tone={tone} />
-                </div>
-
-                <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
-                  <PodBadge
-                    label={podLabel}
-                    loading={Boolean(!unplanned && podsLoading && row.trip && !pod)}
-                    warnMissing={needsProofWarning}
-                  />
-                </div>
-
-                <div className="lg:justify-self-start">
-                  <HistoryDetailsLink to={detailsTo} />
+                <div className={cn('hidden min-w-0 px-2.5 py-1.5', SEA_CHILD_GRID)}>
+                  <div className="min-w-0">
+                    <p className="truncate text-[12.5px] font-semibold text-slate-700">
+                      <LtrValue className="font-mono">{containerLabel}</LtrValue>
+                    </p>
+                    {row.trip?.trip_id && row.trip.trip_number ? (
+                      <p className="mt-0.5 truncate text-[11px]">
+                        <span className="ms-1 text-[9px] text-slate-400">{t('الرحلة')}</span>
+                        <HistoryTripNumberLink
+                          tripId={row.trip.trip_id}
+                          tripNumber={row.trip.trip_number}
+                        />
+                      </p>
+                    ) : null}
+                    {needsProofWarning ? (
+                      <p className="mt-0.5 text-[10px] font-medium leading-3 text-amber-700">
+                        {TRIP_MISSING_DELIVERY_PROOF_WARNING}
+                      </p>
+                    ) : null}
+                  </div>
+                  <p className="truncate text-[12px] text-slate-600">{driver}</p>
+                  <p className="truncate text-[11.5px] text-slate-500">
+                    <LtrValue>{vehicle}</LtrValue>
+                  </p>
+                  <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
+                    <ChildStatus label={status} tone={tone} />
+                  </div>
+                  <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
+                    <PodBadge
+                      label={podLabel}
+                      loading={Boolean(!unplanned && podsLoading && row.trip && !pod)}
+                      warnMissing={needsProofWarning}
+                    />
+                  </div>
+                  <div className="justify-self-start">
+                    <HistoryDetailsLink to={detailsTo} />
+                  </div>
                 </div>
               </div>
             )
@@ -578,8 +684,8 @@ function TripChildren({
   }
 
   return (
-    <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 sm:px-6 lg:px-10">
-      <div className="overflow-x-auto rounded-md border border-slate-200/80 bg-white/90">
+    <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-2 sm:px-6 lg:px-10">
+      <div className="space-y-2 lg:overflow-x-auto lg:rounded-md lg:border lg:border-slate-200/80 lg:bg-white/90">
         <div
           className={cn(
             'hidden border-b border-slate-100 bg-slate-50/90 px-2.5 py-1.5 text-[10px] font-semibold tracking-wide text-slate-400',
@@ -592,36 +698,64 @@ function TripChildren({
           <span>{t('الحالة')}</span>
           <span>{t('تفاصيل')}</span>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="space-y-2 lg:space-y-0 lg:divide-y lg:divide-slate-100">
           {trips.map((trip) => {
             const driver = historyDriverName(trip)
             const vehicle = historyVehicleLine(trip)
             const cargo = historyCargoSummary(trip)
 
             return (
-              <div key={trip.id} className={cn('grid grid-cols-1 gap-1.5 px-2.5 py-1.5', TRIP_CHILD_GRID)}>
-                <div className="min-w-0">
-                  <p className="truncate">
-                    <HistoryTripNumberLink tripId={trip.id} tripNumber={trip.trip_number} />
+              <div key={trip.id}>
+                <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2.5 lg:hidden">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate">
+                        <HistoryTripNumberLink tripId={trip.id} tripNumber={trip.trip_number} />
+                      </p>
+                      {cargo ? <p className="mt-0.5 text-[10px] text-slate-500">{cargo}</p> : null}
+                    </div>
+                    <HistoryDetailsLink to={`/transport/trips/${trip.id}`} />
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                    <MobileFact label={t('السائق')}>
+                      <p className="truncate">{driver}</p>
+                    </MobileFact>
+                    <MobileFact label={t('المركبة')}>
+                      <p className="truncate">
+                        <LtrValue>{vehicle}</LtrValue>
+                      </p>
+                    </MobileFact>
+                    <MobileFact label={t('الحالة')} className="col-span-2">
+                      <div className="[&_.badge]:max-w-full [&_.badge]:whitespace-normal [&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
+                        <TransportTripStatusBadge
+                          status={trip.status}
+                          label={historyTripStatusLabel(trip.status, trip.status_label)}
+                        />
+                      </div>
+                    </MobileFact>
+                  </div>
+                </div>
+
+                <div className={cn('hidden min-w-0 px-2.5 py-1.5', TRIP_CHILD_GRID)}>
+                  <div className="min-w-0">
+                    <p className="truncate">
+                      <HistoryTripNumberLink tripId={trip.id} tripNumber={trip.trip_number} />
+                    </p>
+                    {cargo ? <p className="mt-0.5 text-[10px] text-slate-500">{cargo}</p> : null}
+                  </div>
+                  <p className="truncate text-[12px] text-slate-600">{driver}</p>
+                  <p className="truncate text-[11.5px] text-slate-500">
+                    <LtrValue>{vehicle}</LtrValue>
                   </p>
-                  {cargo ? <p className="mt-0.5 text-[10px] text-slate-500">{cargo}</p> : null}
-                </div>
-                <p className="truncate text-[12px] text-slate-600">
-                  <span className="ms-1 text-[9px] text-slate-400 lg:hidden">{t('السائق')}</span>
-                  {driver}
-                </p>
-                <p className="truncate text-[11.5px] text-slate-500">
-                  <span className="ms-1 text-[9px] text-slate-400 lg:hidden">{t('المركبة')}</span>
-                  <LtrValue>{vehicle}</LtrValue>
-                </p>
-                <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
-                  <TransportTripStatusBadge
-                    status={trip.status}
-                    label={historyTripStatusLabel(trip.status, trip.status_label)}
-                  />
-                </div>
-                <div className="lg:justify-self-start">
-                  <HistoryDetailsLink to={`/transport/trips/${trip.id}`} />
+                  <div className="[&_.badge]:px-1.5 [&_.badge]:py-0 [&_.badge]:text-[10px]">
+                    <TransportTripStatusBadge
+                      status={trip.status}
+                      label={historyTripStatusLabel(trip.status, trip.status_label)}
+                    />
+                  </div>
+                  <div className="justify-self-start">
+                    <HistoryDetailsLink to={`/transport/trips/${trip.id}`} />
+                  </div>
                 </div>
               </div>
             )

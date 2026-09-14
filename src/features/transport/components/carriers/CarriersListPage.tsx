@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Search, Building2 } from 'lucide-react'
+import { Plus, Building2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
@@ -17,6 +18,11 @@ import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge
 import { TransportRowActions } from '../shared/TransportRowActions'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
+import {
+  TRANSPORT_FILTER_CONTROL,
+  TransportFilterField,
+  TransportListFilters,
+} from '../shared/TransportListFilters'
 import { TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS } from '../../utils/transportEnums'
 import { t } from '@/i18n/t'
 
@@ -38,6 +44,14 @@ export function CarriersListPage() {
 
   const carriers = getPaginatedItems(data)
   const total = getTotalCount(data)
+  const statusLabel = TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
+  const filterChips =
+    status !== 'all' && statusLabel ? [{ key: 'status', label: statusLabel }] : []
+
+  function resetFilters() {
+    setStatus('all')
+    setPage(1)
+  }
 
   const handleToggleActive = (id: number, name: string, isActive: boolean) => {
     const next = !isActive
@@ -80,34 +94,35 @@ export function CarriersListPage() {
         </Can>
       </div>
 
-      <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
-        <div className="list-filter-search">
-          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            className="input pe-9"
-            placeholder={t('البحث...')}
-            value={search}
+      <TransportListFilters
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        searchPlaceholder={t('البحث...')}
+        chips={filterChips}
+        onClearChip={() => resetFilters()}
+        onReset={resetFilters}
+        panelId="transport-carriers-filters"
+      >
+        <TransportFilterField label={t('الحالة')}>
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[160px]')}
+            value={status}
             onChange={(e) => {
-              setSearch(e.target.value)
+              setStatus(e.target.value)
               setPage(1)
             }}
-          />
-        </div>
-        <select
-          className="input w-full min-w-0 sm:max-w-[160px]"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value)
-            setPage(1)
-          }}
-        >
-          {TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {t(f.label)}
-            </option>
-          ))}
-        </select>
-      </div>
+          >
+            {TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.map((f) => (
+              <option key={f.value} value={f.value}>
+                {t(f.label)}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+      </TransportListFilters>
 
       <div className="table-container">
         <div className="overflow-x-auto">

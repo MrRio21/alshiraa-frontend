@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
 import type { Shipment } from '../../types/shipment.type'
 import type { RepresentativeStepState } from '../../utils/representativeQueue'
+import { RepresentativeDocumentRow } from './RepresentativeDocumentRow'
 import { RepresentativeStepHeader } from './RepresentativeStepHeader'
 import { t } from '@/i18n/t'
 
@@ -22,31 +23,45 @@ export function RepresentativeDoInvoiceCard({
   const invoice = useRepresentativeDoInvoice(shipment)
 
   return (
-    <section id="do-invoice" className="card space-y-3 p-4">
+    <section id="do-invoice" className="card space-y-2 p-3">
       <RepresentativeStepHeader
         step={1}
         title={t('فاتورة إذن التسليم')}
         state={stepState}
-        description={t('أرفق الفاتورة أولاً حتى تتمكن من ربط إذن التسليم. حالة السداد يغيّرها مسؤول المتابعة بعد ظهور الفاتورة عنده.')}
+        description={t('أرفق الفاتورة هنا. حالة السداد يغيّرها مسؤول المتابعة بعد ظهورها عنده.')}
       />
 
-      {!invoice.hasInvoice && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          
-          {t('الفاتورة مطلوبة قبل ربط إذن التسليم.')}
+      {invoice.invoiceDocuments.length > 0 ? (
+        <div className="space-y-1 rounded-md border border-amber-200/80 bg-amber-50/40 p-2">
+          <p className="text-[10px] font-medium text-amber-900">{t('مرفقات المندوب')}</p>
+          <ul className="space-y-1">
+            {invoice.invoiceDocuments.map((doc) => (
+              <RepresentativeDocumentRow
+                key={doc.id}
+                shipmentId={shipment.id}
+                documentId={doc.id}
+                name={doc.original_name?.trim() || t('فاتورة إذن التسليم')}
+                source="attached"
+              />
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="text-xs text-slate-500">
+          {t('أرفق فاتورة إذن التسليم قبل ربط الإذن. يمكن إرفاق أكثر من فاتورة.')}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+          className={`inline-flex items-center rounded-full px-2 py-0 text-[11px] font-medium ${
             invoice.paid ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
           }`}
         >
           {invoice.paid ? t('مسدد') : t('غير مسدد')}
         </span>
         <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+          className={`inline-flex items-center rounded-full px-2 py-0 text-[11px] font-medium ${
             invoice.hasInvoice ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'
           }`}
         >
@@ -69,27 +84,26 @@ export function RepresentativeDoInvoiceCard({
         {canAttach && (
           <Button
             type="button"
-            className="btn-primary btn-sm"
+            className="btn-primary btn-sm h-8"
             disabled={invoice.attaching}
             onClick={() => fileRef.current?.click()}
           >
             {invoice.attaching ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Paperclip className="h-4 w-4" />
+              <Paperclip className="h-3.5 w-3.5" />
             )}
-            {invoice.hasInvoice ? t('استبدال فاتورة إذن التسليم') : t('إرفاق فاتورة إذن التسليم')}
+            {invoice.hasInvoice ? t('إرفاق فاتورة أخرى') : t('إرفاق فاتورة إذن التسليم')}
           </Button>
         )}
-        {invoice.hasInvoice && (
-          <Button type="button" variant="outline" className="btn-sm" onClick={invoice.viewInvoice}>
-            
+        {invoice.hasInvoice && invoice.invoiceDocuments.length === 0 && (
+          <Button type="button" variant="outline" className="btn-sm h-8" onClick={invoice.viewInvoice}>
             {t('عرض الفاتورة')}
           </Button>
         )}
       </div>
 
-      {invoice.actionError && <p className="text-sm text-red-600">{invoice.actionError}</p>}
+      {invoice.actionError && <p className="text-xs text-red-600">{invoice.actionError}</p>}
     </section>
   )
 }

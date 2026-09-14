@@ -1,5 +1,7 @@
 import axios from 'axios'
 import { axiosInstance } from '@/lib/axios'
+import { downloadAuthorizedFile } from '@/features/finance/utils/authorizedDownload'
+import { shipmentDocumentFilePath } from '../utils/openShipmentDocument'
 import {
   normalizePaginatedResponse,
   type LaravelPaginatedPayload,
@@ -198,6 +200,10 @@ export const shipmentDocumentService = {
     await axiosInstance.delete(`${base(shipmentId)}/documents/${documentId}`, {
       skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
     })
+  },
+
+  download: async (shipmentId: number, documentId: number): Promise<Blob> => {
+    return downloadAuthorizedFile(shipmentDocumentFilePath(shipmentId, documentId))
   },
 }
 

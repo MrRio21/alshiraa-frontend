@@ -1,49 +1,30 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Banknote, Bell, CircleCheck } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { disconnectEcho, isReverbConfigured, subscribeUserChannel } from '@/lib/echo'
 import { notificationKeys, paymentRequestKeys } from '@/lib/query-keys'
 import { useAuthStore } from '@/store/authStore'
 import { API_CONFIG } from '@/lib/apiConfig'
-import { EVENT_TYPE_LABELS, getEventTypeLabel } from '@/lib/eventLabels'
 import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { pathForNotification } from '../utils/notificationNavigation'
+import {
+  notificationBody,
+  notificationIcon,
+  notificationTitle,
+  notificationTone,
+  notificationToneStyles,
+} from '../utils/notificationPresentation'
 import type { AppNotification } from '../types/notification.type'
 import type { PaginatedResponse } from '@/types/api.type'
+import { cn } from '@/lib/utils'
 import { t } from '@/i18n/t'
 
-
 const TOAST_DURATION_MS = 7000
+const TOAST_DURATION_URGENT_MS = 12000
 const seenRealtimeIds = new Set<string>()
-
-function notificationTitle(payload: AppNotification): string {
-  if (t(EVENT_TYPE_LABELS[payload.event_type])) {
-    return t(EVENT_TYPE_LABELS[payload.event_type])
-  }
-  const title = payload.title_ar?.trim()
-  if (title && title !== payload.event_type) return title
-  return getEventTypeLabel(payload.event_type)
-}
-
-function notificationBody(payload: AppNotification): string | undefined {
-  const body = payload.body_ar?.trim()
-  if (body) return body
-  if (payload.transaction_number) return payload.transaction_number
-  return undefined
-}
-
-function toastIcon(eventType: string) {
-  if (eventType === 'payment_request_created') {
-    return <Banknote className="h-5 w-5 text-amber-600" />
-  }
-  if (eventType === 'payment_request_paid') {
-    return <CircleCheck className="h-5 w-5 text-emerald-600" />
-  }
-  return <Bell className="h-5 w-5 text-sky-700" />
-}
 
 function prependNotification(
   current: unknown,
@@ -89,6 +70,16 @@ export function useRealtimeNotifications() {
     seenRealtimeIds.clear()
   }, [userId])
 
+  // Ask once for OS notification permission so events still reach the employee
+  // when the ERP tab is in the background (another tab, another app).
+  useEffect(() => {
+    if (!userId) return
+    if (typeof window === 'undefined' || !('Notification' in window)) return
+    if (Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => undefined)
+    }
+  }, [userId])
+
   useEffect(() => {
     if (!userId) {
       disconnectEcho()
@@ -118,28 +109,73 @@ export function useRealtimeNotifications() {
         canOpenTransportWorkQueue: canOpenTransportWorkQueueRef.current,
       })
       const title = notificationTitle(payload)
-      const description = notificationBody(payload)
+      const description = notificationBody(payload, { fallbackToTransaction: true })
+      const tone = notificationTone(payload.event_type, payload.severity)
+      const toneStyle = notificationToneStyles(tone)
+      const Icon = notificationIcon(payload.event_type)
+      const isUrgent = tone === 'urgent'
+
+      // If the tab isn't in view, a toast alone won't be seen — surface an OS-level
+      // notification too (best-effort; silently no-ops without permission/support).
+      if (
+        typeof document !== 'undefined' &&
+        document.hidden &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        try {
+          const osNotification = new Notification(title, {
+            body: description ?? undefined,
+            tag: payload.id,
+          })
+          osNotification.onclick = () => {
+            window.focus()
+            osNotification.close()
+            if (path) navigate(path)
+          }
+        } catch {
+          // Notification API can throw in some embedded/webview contexts — ignore.
+        }
+      }
 
       toast.custom(
         (toastId) => (
           <button
             type="button"
-            className="flex w-[360px] max-w-[calc(100vw-2rem)] items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-start shadow-lg"
+            className={cn(
+              'flex w-[360px] max-w-[calc(100vw-2rem)] items-start gap-3 rounded-lg border-s-4 bg-white p-3 text-start shadow-lg',
+              toneStyle.border
+            )}
             onClick={() => {
               toast.dismiss(toastId)
               if (path) navigate(path)
             }}
           >
-            <span className="mt-0.5 shrink-0">{toastIcon(payload.event_type)}</span>
+            <span className={cn('mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full', toneStyle.iconBg)}>
+              <Icon className={cn('h-4 w-4', toneStyle.iconText)} />
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-slate-900">{title}</span>
               {description ? (
-                <span className="mt-0.5 block text-xs leading-5 text-slate-600">{description}</span>
+                <span className="mt-0.5 line-clamp-2 block text-xs leading-5 text-slate-600">
+                  {description}
+                </span>
               ) : null}
+              {path && (
+                <span className="mt-1 flex items-center gap-0.5 text-[11px] font-medium text-navy-700">
+                  {t('فتح')}
+                  <ChevronLeft className="h-3 w-3 rtl:rotate-180" />
+                </span>
+              )}
             </span>
           </button>
         ),
-        { id: payload.id, duration: TOAST_DURATION_MS, position: 'top-left' }
+        {
+          id: payload.id,
+          duration: isUrgent ? TOAST_DURATION_URGENT_MS : TOAST_DURATION_MS,
+          position: 'top-left',
+        }
       )
     }
 

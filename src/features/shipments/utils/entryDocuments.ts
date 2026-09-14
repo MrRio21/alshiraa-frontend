@@ -11,8 +11,8 @@ export const ENTRY_DOCUMENT_SLOTS: {
 }[] = [
   {
     kind: 'bayan',
-    title: 'البيان الجمركي',
-    description: 'ارفق ملف البيان الجمركي لهذه المعاملة.',
+    title: 'البيان المبدئي',
+    description: 'ارفق ملف البيان المبدئي لهذه المعاملة.',
   },
   {
     kind: 'bl',

@@ -144,7 +144,7 @@ export function RepresentativeDeliveryOrderForm({
     : null
 
   return (
-    <section id="do-link" className="card space-y-4 p-4">
+    <section id="do-link" className="card space-y-2 p-3">
       <RepresentativeStepHeader
         step={2}
         title={t('ربط إذن التسليم')}
@@ -163,9 +163,9 @@ export function RepresentativeDeliveryOrderForm({
       )}
 
       {!hasInvoice && !alreadyLinked && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-950">
           
-          {t('أرفق فاتورة إذن التسليم من قائمة الفواتير قبل ربط إذن التسليم. يمكنك إدخال رقم الإذن الآن.')}
+          {t('أرفق فاتورة إذن التسليم من الخطوة 1 قبل ربط إذن التسليم. يمكنك إدخال رقم الإذن الآن.')}
         </p>
       )}
 

@@ -17,6 +17,10 @@ export default defineConfig({
         target: 'http://logistics.test',
         changeOrigin: true,
       },
+      '/storage': {
+        target: 'http://logistics.test',
+        changeOrigin: true,
+      },
     },
   },
   test: {

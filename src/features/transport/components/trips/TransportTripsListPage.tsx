@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueries } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -17,6 +16,11 @@ import { TransportTripHistoryGroup } from './TransportTripHistoryGroup'
 import { TransportTripsListPageLegacy } from './TransportTripsListPage.legacy'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
+import {
+  TRANSPORT_FILTER_CONTROL,
+  TransportFilterField,
+  TransportListFilters,
+} from '../shared/TransportListFilters'
 import {
   groupTripsByTransaction,
   isHistoryGroupDeliverySettled,
@@ -49,11 +53,6 @@ const HISTORY_TABS: { value: HistoryTab; label: string }[] = [
 const ACTIVE_STATUS_FILTER_OPTIONS = TRANSPORT_TRIP_STATUS_FILTER_OPTIONS.filter(
   (option) => option.value !== 'completed'
 )
-
-const FILTER_CONTROL =
-  'h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-700 shadow-none focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
-const SEARCH_CONTROL =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white py-0 pl-2.5 pr-9 text-[13px] text-slate-800 shadow-none placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
 
 /** Chevron first (RTL start), then registry columns. */
 const PARENT_HEADER_GRID =
@@ -153,6 +152,42 @@ function TransportTripsListPageSite() {
 
   const listLoading = isLoading || (fetchPendingProof && pendingProofQuery.isLoading)
   const sortValue = `${sortBy}:${sortDir}`
+  const defaultSort = sortBy === 'created_at' && sortDir === 'desc'
+  const statusLabel = ACTIVE_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
+  const sortLabel = SORT_PRESETS.find((preset) => preset.value === sortValue)?.label
+  const activeFilterChips = [
+    !defaultSort && sortLabel ? { key: 'sort', label: sortLabel } : null,
+    createdFrom ? { key: 'createdFrom', label: `${t('من')} ${createdFrom}` } : null,
+    createdTo ? { key: 'createdTo', label: `${t('إلى')} ${createdTo}` } : null,
+    clientId ? { key: 'clientId', label: t('عميل محدد') } : null,
+    status && statusLabel ? { key: 'status', label: statusLabel } : null,
+  ].filter((chip): chip is { key: string; label: string } => Boolean(chip))
+
+  function clearFilter(key: string) {
+    if (key === 'sort') {
+      setSortBy('created_at')
+      setSortDir('desc')
+    } else if (key === 'createdFrom') {
+      setCreatedFrom('')
+    } else if (key === 'createdTo') {
+      setCreatedTo('')
+    } else if (key === 'clientId') {
+      setClientId(null)
+    } else if (key === 'status') {
+      setStatus('')
+    }
+    setPage(1)
+  }
+
+  function resetFilters() {
+    setStatus('')
+    setClientId(null)
+    setSortBy('created_at')
+    setSortDir('desc')
+    setCreatedFrom('')
+    setCreatedTo('')
+    setPage(1)
+  }
 
   function switchTab(next: HistoryTab) {
     setTab(next)
@@ -172,20 +207,19 @@ function TransportTripsListPageSite() {
 
   return (
     <TransportListPageLayout>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-lg font-bold leading-tight text-slate-900">{t('سجل الرحلات')}</h1>
-          <p className="mt-0.5 text-[12.5px] text-slate-500">{t('متابعة سجل تنفيذ النقل حسب المعاملة')}</p>
+          <p className="mt-0.5 hidden text-[12.5px] text-slate-500 sm:block">{t('متابعة سجل تنفيذ النقل حسب المعاملة')}</p>
         </div>
         <Can permission="transport-trips.store">
           <Link to="/transport/trips/create" className="btn-primary btn-sm shrink-0">
-            
-            {t('إنشاء رحلة للشحن')} 
+            {t('إنشاء رحلة للشحن')}
           </Link>
         </Can>
       </div>
 
-      <div className="inline-flex max-w-full flex-wrap rounded-xl border border-slate-200 bg-slate-100/80 p-1">
+      <div className="inline-flex max-w-full rounded-xl border border-slate-200 bg-slate-100/80 p-1">
         {HISTORY_TABS.map((option) => {
           const active = tab === option.value
           const count = active && !listLoading ? groups.length : undefined
@@ -223,92 +257,100 @@ function TransportTripsListPageSite() {
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-        <select
-          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[132px]')}
-          value={SORT_PRESETS.some((preset) => preset.value === sortValue) ? sortValue : 'created_at:desc'}
-          onChange={(event) => {
-            const preset = SORT_PRESETS.find((item) => item.value === event.target.value)
-            if (!preset) return
-            setSortBy(preset.sortBy)
-            setSortDir(preset.sortDir)
-          }}
-          aria-label={t('الترتيب')}
-        >
-          {SORT_PRESETS.map((preset) => (
-            <option key={preset.value} value={preset.value}>
-              {t(preset.label)}
-            </option>
-          ))}
-        </select>
-
-        <input
-          type="date"
-          title={t('من تاريخ')}
-          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[138px]')}
-          value={createdFrom}
-          onChange={(event) => {
-            setCreatedFrom(event.target.value)
-            setPage(1)
-          }}
-        />
-        <input
-          type="date"
-          title={t('إلى تاريخ')}
-          className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[138px]')}
-          value={createdTo}
-          onChange={(event) => {
-            setCreatedTo(event.target.value)
-            setPage(1)
-          }}
-        />
-
-        <div className="w-full min-w-0 sm:w-[160px]">
-          <ClientSelect
-            value={clientId}
-            onChange={(id) => {
-              setClientId(id)
-              setPage(1)
-            }}
-            allowEmpty
-            emptyLabel={t('كل العملاء')}
-            className={cn(FILTER_CONTROL, 'w-full')}
-          />
-        </div>
-
-        {tab === 'active' ? (
+      <TransportListFilters
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        searchPlaceholder={t('بحث برقم المعاملة أو البوليصة أو رقم الرحلة...')}
+        chips={activeFilterChips}
+        onClearChip={clearFilter}
+        onReset={resetFilters}
+        panelId="trip-history-filters-panel"
+      >
+        <TransportFilterField label={t('الترتيب')} className="col-span-2 sm:col-span-1">
           <select
-            className={cn(FILTER_CONTROL, 'w-full min-w-0 sm:w-[128px]')}
-            value={status}
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[148px]')}
+            value={SORT_PRESETS.some((preset) => preset.value === sortValue) ? sortValue : 'created_at:desc'}
             onChange={(event) => {
-              setStatus(event.target.value)
-              setPage(1)
+              const preset = SORT_PRESETS.find((item) => item.value === event.target.value)
+              if (!preset) return
+              setSortBy(preset.sortBy)
+              setSortDir(preset.sortDir)
             }}
-            aria-label={t('الحالات')}
+            aria-label={t('الترتيب')}
           >
-            {ACTIVE_STATUS_FILTER_OPTIONS.map((filter) => (
-              <option key={filter.value} value={filter.value}>
-                {t(filter.label)}
+            {SORT_PRESETS.map((preset) => (
+              <option key={preset.value} value={preset.value}>
+                {t(preset.label)}
               </option>
             ))}
           </select>
-        ) : null}
+        </TransportFilterField>
 
-        <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px] sm:basis-[260px]">
-          <Search className="pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+        <TransportFilterField label={t('من تاريخ')}>
           <input
-            className={SEARCH_CONTROL}
-            placeholder={t('بحث برقم المعاملة أو البوليصة أو رقم الرحلة...')}
-            value={search}
+            type="date"
+            title={t('من تاريخ')}
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[138px]')}
+            value={createdFrom}
             onChange={(event) => {
-              setSearch(event.target.value)
+              setCreatedFrom(event.target.value)
               setPage(1)
             }}
           />
-        </div>
-      </div>
+        </TransportFilterField>
+        <TransportFilterField label={t('إلى تاريخ')}>
+          <input
+            type="date"
+            title={t('إلى تاريخ')}
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[138px]')}
+            value={createdTo}
+            onChange={(event) => {
+              setCreatedTo(event.target.value)
+              setPage(1)
+            }}
+          />
+        </TransportFilterField>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-100/80">
+        <TransportFilterField label={t('العميل')} className="col-span-2 sm:col-span-1">
+          <div className="lg:w-[160px]">
+            <ClientSelect
+              value={clientId}
+              onChange={(id) => {
+                setClientId(id)
+                setPage(1)
+              }}
+              allowEmpty
+              emptyLabel={t('كل العملاء')}
+              className={TRANSPORT_FILTER_CONTROL}
+            />
+          </div>
+        </TransportFilterField>
+
+        {tab === 'active' ? (
+          <TransportFilterField label={t('الحالة')} className="col-span-2 sm:col-span-1">
+            <select
+              className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[128px]')}
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value)
+                setPage(1)
+              }}
+              aria-label={t('الحالات')}
+            >
+              {ACTIVE_STATUS_FILTER_OPTIONS.map((filter) => (
+                <option key={filter.value} value={filter.value}>
+                  {t(filter.label)}
+                </option>
+              ))}
+            </select>
+          </TransportFilterField>
+        ) : null}
+      </TransportListFilters>
+
+      <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-100/80">
         {listLoading ? (
           <HistorySkeleton />
         ) : groups.length === 0 ? (

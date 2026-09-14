@@ -16,10 +16,8 @@ import type {
   RawUserAccessResponse,
 } from '../types/user.types'
 import { normalizeUserRoleList } from '../utils/userRoles'
-import { extractCoverageAreaIds } from '../utils/representativeCoverage'
 
 function normalizeUser(raw: User): User {
-  const coverageIds = extractCoverageAreaIds(raw)
   return {
     ...raw,
     roles: normalizeUserRoleList(raw.roles),
@@ -28,7 +26,6 @@ function normalizeUser(raw: User): User {
     department_id: raw.department_id ?? null,
     department: raw.department ?? null,
     profile_image_url: raw.profile_image_url ?? null,
-    representative_coverage_area_ids: coverageIds,
     representative_coverage_areas: raw.representative_coverage_areas ?? [],
   }
 }

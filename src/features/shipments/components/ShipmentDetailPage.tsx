@@ -9,6 +9,7 @@ import { ShipmentDeliveryTab } from './workflow/ShipmentDeliveryTab'
 import { ShipmentChargesTab } from './workflow/ShipmentChargesTab'
 import { ShipmentTransportTab } from './workflow/ShipmentTransportTab'
 import { ShipmentDetailHeader } from './detail/ShipmentDetailHeader'
+import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import { ShipmentHistoryTab } from './detail/ShipmentHistoryTab'
 import { ShipmentMasterDataTab } from './detail/ShipmentMasterDataTab'
 import { ShipmentOverviewTab } from './detail/ShipmentOverviewTab'
@@ -149,6 +150,13 @@ export function ShipmentDetailPage() {
       <ShipmentDetailHeader
         shipment={shipment}
         onEdit={() => navigate(`/shipments/${shipment.id}/edit`)}
+      />
+
+      <ClientAttachmentsSection
+        clientId={shipment.client_id}
+        shipmentId={shipment.id}
+        compact
+        initialAttachments={shipment.client?.attachments}
       />
 
       <div className="sticky top-14 z-10 -mx-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-[var(--shadow-xs)] backdrop-blur-sm">

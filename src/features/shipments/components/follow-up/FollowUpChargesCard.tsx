@@ -17,6 +17,7 @@ import {
   useFollowUpUploadChargeInvoice,
 } from '../../hooks/useFollowUpMutations'
 import { shipmentChargeService } from '../../api/clearanceWorkflowServices'
+import { openShipmentDocumentFile } from '../../utils/openShipmentDocument'
 import type { Shipment } from '../../types/shipment.type'
 import type {
   ChargePaymentStatus,
@@ -282,8 +283,13 @@ export function FollowUpChargesCard({
                             )
                           return
                         }
-                        if (representativeDoInvoice?.file_url) {
-                          window.open(representativeDoInvoice.file_url, '_blank', 'noopener')
+                        if (representativeDoInvoice?.id) {
+                          openShipmentDocumentFile({
+                            shipmentId: shipment.id,
+                            documentId: representativeDoInvoice.id,
+                          }).catch((error) =>
+                            setActionError(followUpMutationError(error, t('تعذر عرض الفاتورة')))
+                          )
                         }
                       }}
                     >

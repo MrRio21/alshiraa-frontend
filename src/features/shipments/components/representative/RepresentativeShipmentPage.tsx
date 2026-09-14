@@ -5,18 +5,21 @@ import { useShipment } from '../../hooks/useShipments'
 import { useFollowUpDeliveryOrder } from '../../hooks/useFollowUp'
 import { useShipmentInvoices } from '../../hooks/useShipmentInvoices'
 import { useContainerReturnEir } from '../../hooks/useContainerReturnEir'
+import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
 import { ShipmentActivityTimeline } from '../activity/ShipmentActivityTimeline'
-import { FollowUpDocumentsCard } from '../follow-up/FollowUpDocumentsCard'
 import { RepresentativeDeliveryOrderForm } from './RepresentativeDeliveryOrderForm'
 import { RepresentativeShippingBlCard } from './RepresentativeShippingBlCard'
+import { RepresentativeDoInvoiceCard } from './RepresentativeDoInvoiceCard'
 import { RepresentativeEirCard } from './RepresentativeEirCard'
 import { RepresentativeWorkflowProgress } from './RepresentativeStepHeader'
+import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import { ShipmentInvoicesSection } from '../invoices/ShipmentInvoicesSection'
 import { CARGO_FORM_LABELS, HOUSE_BL_LABEL, SHIPMENT_MODE_LABELS, STAGE_COLORS, STAGE_LABELS, showsHouseBl } from '../../utils/shipmentLabels'
 import { entityName, isHttpStatus } from '../../utils/shipmentDetailPresentation'
 import { isFollowUpDoLinked } from '../../utils/followUpWorkspace'
 import type { Shipment } from '../../types/shipment.type'
 import {
+  canAttachRepresentativeDoInvoice,
   canWriteRepresentativeDeliveryOrder,
   REPRESENTATIVE_DO_UPDATE_PERMISSIONS,
   REPRESENTATIVE_QUEUE_PAGE_LABEL,
@@ -40,7 +43,8 @@ export function RepresentativeShipmentPage() {
   const canWriteDo = canWriteRepresentativeDeliveryOrder({
     hasDoPermission: hasAnyPermission([...REPRESENTATIVE_DO_UPDATE_PERMISSIONS]),
   })
-  const canAttachEir = hasPermission('documents.store')
+  const canAttachInvoice = canAttachRepresentativeDoInvoice(hasPermission)
+  const canAttachEir = canAttachInvoice
   const canSeeInvoices = canViewShipmentInvoices(user, hasPermission)
 
   if (isLoading) {
@@ -88,83 +92,83 @@ export function RepresentativeShipmentPage() {
   const stageColor = STAGE_COLORS[shipment.current_stage]
 
   return (
-    <div className="min-w-0 space-y-3 animate-slide-up">
-      <header className="card space-y-2 p-4">
-        <Link to="/shipments/representative" className="text-sm font-medium text-navy-700 hover:underline">
-          
+    <div className="min-w-0 space-y-2 animate-slide-up">
+      <header className="card space-y-1.5 p-3">
+        <Link to="/shipments/representative" className="text-xs font-medium text-navy-700 hover:underline">
           {t('العودة إلى')} {t(REPRESENTATIVE_QUEUE_PAGE_LABEL)}
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-mono text-lg font-bold text-slate-800">{shipment.transaction_number}</h1>
-          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <h1 className="font-mono text-base font-bold text-slate-800">{shipment.transaction_number}</h1>
+          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0 text-[11px] font-medium text-slate-700">
             {t(SHIPMENT_MODE_LABELS[shipment.shipment_mode]) ?? shipment.shipment_mode}
           </span>
-          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0 text-[11px] font-medium text-slate-700">
             {t(CARGO_FORM_LABELS[shipment.cargo_form]) ?? shipment.cargo_form}
           </span>
           <span
-            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+            className={`inline-flex rounded-full px-2 py-0 text-[11px] font-medium ${
               stageColor ? `${stageColor.bg} ${stageColor.text}` : 'bg-slate-100 text-slate-700'
             }`}
           >
-            
             {t('المرحلة:')} {stageLabel}
           </span>
         </div>
-        <p className="text-xs text-slate-500">
-          
-          {t('ارفع الفواتير المطلوبة، ثم اربط إذن التسليم، وبعد الربط أرفق صورة رجوع الحاوية. يمكن لأكثر من مندوب العمل على نفس الشحنة.')}
-        </p>
-        <div className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-slate-100 pt-2 text-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-slate-100 pt-1.5 text-xs sm:grid-cols-3 lg:grid-cols-6">
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">{t('رقم البوليصة')}</p>
+            <p className="text-[10px] text-slate-500">{t('رقم البوليصة')}</p>
             <p className="break-all font-mono font-semibold text-slate-800">
               {shipment.bl_number?.trim() || '—'}
             </p>
           </div>
           {showsHouseBl(shipment.cargo_form) ? (
             <div className="min-w-0">
-              <p className="text-[11px] text-slate-500">{HOUSE_BL_LABEL}</p>
+              <p className="text-[10px] text-slate-500">{HOUSE_BL_LABEL}</p>
               <p className="break-all font-mono font-medium text-slate-800">
                 {shipment.secondary_bl_number?.trim() || '—'}
               </p>
             </div>
           ) : null}
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">{t('رقم البيان')}</p>
+            <p className="text-[10px] text-slate-500">{t('رقم البيان')}</p>
             <p className="break-all font-mono font-medium text-slate-800">
               {shipment.bayan_number?.trim() || '—'}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">{t('ميناء الوصول')}</p>
+            <p className="text-[10px] text-slate-500">{t('ميناء الوصول')}</p>
             <p className="break-words font-medium text-slate-800">
               {shipmentArrivalPortName(shipment) || '—'}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">{t('العميل')}</p>
+            <p className="text-[10px] text-slate-500">{t('العميل')}</p>
             <p className="break-words font-medium text-slate-800">
               {entityName(shipment.client, shipment.client_id)}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-500">{t('عدد الحاويات')}</p>
+            <p className="text-[10px] text-slate-500">{t('عدد الحاويات')}</p>
             <p className="font-medium text-slate-800">{containers == null ? '—' : containers}</p>
           </div>
         </div>
       </header>
+
+      <ClientAttachmentsSection
+        clientId={shipment.client_id}
+        shipmentId={shipment.id}
+        compact
+        initialAttachments={shipment.client?.attachments}
+      />
 
       <RepresentativeShippingBlCard shipment={shipment} />
 
       <RepresentativeWorkspace
         shipment={shipment}
         canWriteDo={canWriteDo}
+        canAttachInvoice={canAttachInvoice}
         canAttachEir={canAttachEir}
         canSeeInvoices={canSeeInvoices}
       />
-
-      <FollowUpDocumentsCard shipmentId={shipment.id} canWrite={false} />
 
       <ShipmentActivityTimeline shipmentId={shipment.id} emphasized />
     </div>
@@ -174,19 +178,22 @@ export function RepresentativeShipmentPage() {
 function RepresentativeWorkspace({
   shipment,
   canWriteDo,
+  canAttachInvoice,
   canAttachEir,
   canSeeInvoices,
 }: {
   shipment: Shipment
   canWriteDo: boolean
+  canAttachInvoice: boolean
   canAttachEir: boolean
   canSeeInvoices: boolean
 }) {
   const { data: invoices = [] } = useShipmentInvoices(shipment.id, canSeeInvoices)
+  const doInvoice = useRepresentativeDoInvoice(shipment)
   const eir = useContainerReturnEir(shipment.id)
   const { data: dedicatedDo } = useFollowUpDeliveryOrder(shipment.id)
   const linked = isFollowUpDoLinked(dedicatedDo?.status ?? shipment.delivery_order_status)
-  const hasInvoice = hasDeliveryOrderInvoice(invoices)
+  const hasInvoice = doInvoice.hasInvoice || hasDeliveryOrderInvoice(invoices)
   const steps = representativeWorkflowSteps({
     hasInvoice,
     linked,
@@ -196,7 +203,12 @@ function RepresentativeWorkspace({
   return (
     <>
       <RepresentativeWorkflowProgress steps={steps} />
-      <ShipmentInvoicesSection shipmentId={shipment.id} compact />
+      <RepresentativeDoInvoiceCard
+        shipment={shipment}
+        canAttach={canAttachInvoice}
+        stepState={steps[0].state}
+      />
+      {canSeeInvoices ? <ShipmentInvoicesSection shipmentId={shipment.id} compact /> : null}
       <RepresentativeDeliveryOrderForm
         shipment={shipment}
         canWrite={canWriteDo}
@@ -204,8 +216,9 @@ function RepresentativeWorkspace({
         hasInvoice={hasInvoice}
       />
       <RepresentativeEirCard
-        shipmentId={shipment.id}
+        shipment={shipment}
         canAttach={canAttachEir}
+        canWriteDate={canWriteDo}
         linked={linked}
         stepState={steps[2].state}
       />

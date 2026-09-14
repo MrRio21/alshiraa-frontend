@@ -8,6 +8,7 @@ import { FollowUpChargesCard } from './follow-up/FollowUpChargesCard'
 import { FollowUpStorageCard } from './follow-up/FollowUpStorageCard'
 import { FollowUpDeliveryCard } from './follow-up/FollowUpDeliveryCard'
 import { FollowUpDocumentsCard } from './follow-up/FollowUpDocumentsCard'
+import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import { ShipmentInvoicesSection } from './invoices/ShipmentInvoicesSection'
 import { FollowUpReadinessCard, type FollowUpWorkspaceTab } from './follow-up/FollowUpReadinessCard'
 import { FollowUpTransportTab } from './follow-up/FollowUpTransportTab'
@@ -344,6 +345,13 @@ export function MyFollowUpShipmentWorkspacePage() {
           </p>
         )}
       </header>
+
+      <ClientAttachmentsSection
+        clientId={shipment.client_id}
+        shipmentId={shipment.id}
+        compact
+        initialAttachments={shipment.client?.attachments}
+      />
 
       {transportOnlyView ? (
         <FollowUpTransportTab shipment={shipment} />

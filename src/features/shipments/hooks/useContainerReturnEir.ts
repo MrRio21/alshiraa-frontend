@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -13,6 +13,7 @@ import { followUpService } from '../api/followUpService'
 import { shipmentDocumentService, shipmentRequirementService } from '../api/clearanceWorkflowServices'
 import { followUpMutationError } from './useFollowUpMutations'
 import { invalidateShipmentLists } from './useShipments'
+import { openShipmentDocumentFile } from '../utils/openShipmentDocument'
 import {
   containerReturnEirFileName,
   containerReturnEirImageError,
@@ -20,6 +21,7 @@ import {
   isContainerReturnEirDocument,
   isDeliveryOrderInvoiceDocument,
 } from '../utils/representativeQueue'
+import { isBillOfLadingDocumentType } from '../utils/entryDocuments'
 import { t } from '@/i18n/t'
 
 const DOCUMENT_TYPE_LIST_PARAMS = { per_page: 200, status: 'active' } as const
@@ -40,11 +42,13 @@ async function fetchDocumentTypeList(): Promise<PaginatedResponse<DocumentType>>
   return normalizePaginatedResponse(res.data)
 }
 
-export function useContainerReturnEir(shipmentId: number) {
+export function useContainerReturnEir(shipmentId: number, options?: { preview?: boolean }) {
   const queryClient = useQueryClient()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canStoreDocuments = hasPermission('documents.store')
   const [actionError, setActionError] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const loadPreview = options?.preview !== false
 
   const documentsQuery = useQuery({
     queryKey: shipmentKeys.documents(shipmentId),
@@ -63,15 +67,52 @@ export function useContainerReturnEir(shipmentId: number) {
   const documentTypes = getPaginatedItems(documentTypesQuery.data)
   const eirDocument = documents.find(isContainerReturnEirDocument)
 
+  useEffect(() => {
+    if (!loadPreview || !eirDocument?.id) {
+      setPreviewUrl(null)
+      return
+    }
+
+    let cancelled = false
+    let objectUrl: string | null = null
+
+    void shipmentDocumentService
+      .download(shipmentId, eirDocument.id)
+      .then((blob) => {
+        const url = URL.createObjectURL(blob)
+        if (cancelled) {
+          URL.revokeObjectURL(url)
+          return
+        }
+        objectUrl = url
+        setPreviewUrl(url)
+      })
+      .catch(() => {
+        if (!cancelled) setPreviewUrl(null)
+      })
+
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [loadPreview, shipmentId, eirDocument?.id])
+
   const pickTypeId = (types: DocumentType[]): number | null => {
-    const matchedType = types.find((type) => type.is_active !== false && looksLikeEirType(type))
-    if (matchedType) return matchedType.id
-    if (eirDocument?.document_type_id) return eirDocument.document_type_id
-    const nonInvoice = types.find(
-      (type) => type.is_active !== false && !isDeliveryOrderInvoiceDocument({ document_type: type })
+    const usable = types.filter(
+      (type) =>
+        type.is_active !== false &&
+        !isBillOfLadingDocumentType(type) &&
+        !isDeliveryOrderInvoiceDocument({ document_type: type })
     )
-    if (nonInvoice) return nonInvoice.id
-    return types.find((type) => type.is_active !== false)?.id ?? types[0]?.id ?? null
+    const matchedType = usable.find((type) => looksLikeEirType(type))
+    if (matchedType) return matchedType.id
+    if (
+      eirDocument?.document_type_id &&
+      !isBillOfLadingDocumentType(eirDocument.document_type)
+    ) {
+      return eirDocument.document_type_id
+    }
+    return usable[0]?.id ?? null
   }
 
   const uploadDocument = useMutation({
@@ -163,14 +204,19 @@ export function useContainerReturnEir(shipmentId: number) {
 
   const viewImage = () => {
     setActionError(null)
-    if (eirDocument?.file_url) {
-      window.open(eirDocument.file_url, '_blank', 'noopener')
+    if (previewUrl) {
+      window.open(previewUrl, '_blank', 'noopener')
+      return
     }
+    if (!eirDocument?.id) return
+    void openShipmentDocumentFile({ shipmentId, documentId: eirDocument.id }).catch((error) =>
+      setActionError(followUpMutationError(error, t('تعذر عرض الصورة')))
+    )
   }
 
   return {
     hasImage: Boolean(eirDocument),
-    imageUrl: eirDocument?.file_url ?? null,
+    imageUrl: previewUrl,
     imageName: eirDocument?.original_name ?? null,
     attaching: uploadDocument.isPending,
     loading: documentsQuery.isLoading,

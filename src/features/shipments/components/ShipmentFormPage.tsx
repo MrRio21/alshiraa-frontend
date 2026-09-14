@@ -148,7 +148,7 @@ function findFirstErrorStep(
 }
 
 function entityName(
-  items: Array<{ id: number; name_ar?: string; name_en?: string; name?: string | null }> | undefined,
+  items: Array<{ id: number; name_ar?: string | null; name_en?: string | null; name?: string | null }> | undefined,
   id: number | null | undefined
 ): string | undefined {
   if (!id) return undefined

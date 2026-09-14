@@ -162,6 +162,7 @@ export function resolveFollowUpDeliveryOrderSource(options: {
   linked_at: string | null
   notes: string | null
   container_return_email: string | null
+  container_return_date: string | null
 } {
   if (options.dedicatedRecord) {
     return {
@@ -173,6 +174,7 @@ export function resolveFollowUpDeliveryOrderSource(options: {
       linked_at: options.dedicatedRecord.linked_at,
       notes: options.dedicatedRecord.notes,
       container_return_email: options.dedicatedRecord.container_return_email ?? null,
+      container_return_date: options.dedicatedRecord.container_return_date ?? null,
     }
   }
   return {
@@ -184,6 +186,7 @@ export function resolveFollowUpDeliveryOrderSource(options: {
     linked_at: options.nested?.linked_at ?? null,
     notes: options.nested?.notes ?? null,
     container_return_email: options.nested?.container_return_email ?? null,
+    container_return_date: options.nested?.container_return_date ?? null,
   }
 }
 

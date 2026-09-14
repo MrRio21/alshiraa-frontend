@@ -17,6 +17,7 @@ import { authorizedDownloadError, openBlobInNewTab } from '../utils/authorizedDo
 import { formatFinancePartyName, formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { CollectInvoiceDialog } from './CollectInvoiceDialog'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
+import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import type { ClientInvoicePayment, ClientInvoiceSource } from '../types/clientInvoice.type'
 import { t } from '@/i18n/t'
 
@@ -127,6 +128,12 @@ export function ClientInvoiceDetailPage() {
           </Can>
         </div>
       </div>
+
+      <ClientAttachmentsSection
+        clientId={invoice.client_id}
+        shipmentId={invoice.shipment_id ?? undefined}
+        compact
+      />
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="card space-y-3 p-6">

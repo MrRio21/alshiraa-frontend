@@ -31,8 +31,7 @@ export interface User extends BaseEntity {
   department: UserDepartmentSummary | null
   /** Public storage URL from UserResource; null when no image is stored. */
   profile_image_url: string | null
-  /** Required by the API when department is Representative. */
-  representative_coverage_area_ids?: number[]
+  /** UserResource nested coverage; omitted unless `representativeCoverageAreas` is loaded. */
   representative_coverage_areas?: RepresentativeCoverageArea[]
 }
 

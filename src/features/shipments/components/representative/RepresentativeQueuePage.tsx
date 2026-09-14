@@ -176,8 +176,7 @@ export function RepresentativeQueuePage() {
       </div>
 
       <div className="table-container">
-        <div className="overflow-x-auto">
-          <table className="table-sticky-actions w-full text-start">
+        <table className="table-sticky-actions w-full table-fixed text-start">
             <thead>
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50/80">
@@ -185,7 +184,7 @@ export function RepresentativeQueuePage() {
                     <th
                       key={header.id}
                       className={cn(
-                        'whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-600',
+                        'min-w-0 px-1.5 py-1.5 text-[11px] font-semibold text-slate-600',
                         columnMetaClass(header.column)
                       )}
                     >
@@ -212,7 +211,7 @@ export function RepresentativeQueuePage() {
                       <td
                         key={cell.id}
                         className={cn(
-                          'whitespace-nowrap px-3 py-2.5 text-sm text-slate-700 align-middle',
+                          'min-w-0 px-1.5 py-1.5 text-[12px] text-slate-700 align-middle',
                           columnMetaClass(cell.column)
                         )}
                       >
@@ -224,7 +223,6 @@ export function RepresentativeQueuePage() {
               )}
             </tbody>
           </table>
-        </div>
       </div>
 
       {!isLoading && shipments.length > 0 && pageCount > 0 && (

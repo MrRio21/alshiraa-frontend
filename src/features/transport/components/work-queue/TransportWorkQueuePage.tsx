@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { AlertCircle, Inbox, RotateCcw, Search } from 'lucide-react'
+import { AlertCircle, Inbox, RotateCcw } from 'lucide-react'
 import axios from 'axios'
 import { getErrorMessage } from '@/lib/axios'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,11 @@ import {
 } from './workQueuePresentation'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
+import {
+  TRANSPORT_FILTER_CONTROL,
+  TransportFilterField,
+  TransportListFilters,
+} from '../shared/TransportListFilters'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
 
@@ -144,58 +149,58 @@ export function TransportWorkQueuePage() {
         </span>
       </h1>
 
-      <div className="relative">
-        <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          className="input py-2.5 pe-10 text-sm"
-          placeholder={t('البحث برقم المعاملة أو البوليصة...')}
-          value={search}
-          onChange={(event) => updateParam('search', event.target.value)}
-        />
+      <div className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-1">
+        {WORK_QUEUE_TABS.map((option) => {
+          const active = tab === option.value
+          return (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => updateParam('tab', option.value)}
+              className={cn(
+                'rounded-md px-3.5 py-2 text-sm font-semibold transition-colors',
+                active ? tabActiveClass(option.value) : 'text-slate-500 hover:text-slate-700'
+              )}
+            >
+              {t(option.label)}
+            </button>
+          )
+        })}
       </div>
 
-      <div className="flex max-w-full flex-wrap items-center gap-2">
-        <div className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-1">
-          {WORK_QUEUE_TABS.map((option) => {
-            const active = tab === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => updateParam('tab', option.value)}
-                className={cn(
-                  'rounded-md px-3.5 py-2 text-sm font-semibold transition-colors',
-                  active ? tabActiveClass(option.value) : 'text-slate-500 hover:text-slate-700'
-                )}
-              >
+      <TransportListFilters
+        search={search}
+        onSearchChange={(value) => updateParam('search', value)}
+        searchPlaceholder={t('البحث برقم المعاملة أو البوليصة...')}
+        chips={
+          shipmentMode
+            ? [
+                {
+                  key: 'shipment_mode',
+                  label: WORK_QUEUE_MODE_FILTERS.find((option) => option.value === shipmentMode)?.label ?? shipmentMode,
+                },
+              ]
+            : []
+        }
+        onClearChip={() => updateParam('shipment_mode', '')}
+        onReset={() => updateParam('shipment_mode', '')}
+        panelId="transport-work-queue-filters"
+      >
+        <TransportFilterField label={t('وسيلة الشحن')} className="col-span-2">
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[148px]')}
+            value={shipmentMode}
+            onChange={(event) => updateParam('shipment_mode', event.target.value)}
+            aria-label={t('وسيلة الشحن')}
+          >
+            {WORK_QUEUE_MODE_FILTERS.map((option) => (
+              <option key={option.value || 'all-modes'} value={option.value}>
                 {t(option.label)}
-              </button>
-            )
-          })}
-        </div>
-        <div className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-1">
-          {WORK_QUEUE_MODE_FILTERS.map((option) => {
-            const active = shipmentMode === option.value
-            return (
-              <button
-                key={option.value || 'all-modes'}
-                type="button"
-                onClick={() => updateParam('shipment_mode', option.value)}
-                className={cn(
-                  'rounded-md px-3.5 py-2 text-sm font-semibold transition-colors',
-                  active
-                    ? option.badge
-                      ? cn(option.badge, 'shadow-sm')
-                      : 'bg-white text-slate-800 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700'
-                )}
-              >
-                {t(option.label)}
-              </button>
-            )
-          })}
-        </div>
-      </div>
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+      </TransportListFilters>
 
       {isLoading ? (
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">

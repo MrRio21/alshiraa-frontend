@@ -1,5 +1,6 @@
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { Country } from '@/features/countries/types/country.type'
+import type { ClientAttachment } from './clientAttachment.type'
 
 /** Linked portal user summary on a Client (when `user_id` is set). */
 export interface ClientLinkedUser {
@@ -54,11 +55,16 @@ export interface Client extends BaseEntity {
   default_payment_responsibility: number
   default_agent_id: number | null
   default_agent?: ClientDefaultAgent | null
-  default_follow_up_user_id: number
+  default_follow_up_user_id: number | null
   default_follow_up_user?: ClientFollowUpUser | null
   notes: string | null
+  account_number?: string | null
+  address?: string | null
+  relationship_started_at?: string | null
   show_in_all_branches: boolean
   is_active: boolean
+  /** Present when `attachments` is loaded (ClientResource whenLoaded). */
+  attachments?: ClientAttachment[]
 }
 
 export interface ClientListParams extends PaginationParams {
@@ -88,8 +94,21 @@ export interface CreateClientInput {
   default_agent_id?: number | null
   default_follow_up_user_id: number
   notes?: string | null
+  account_number?: string | null
+  address?: string | null
+  relationship_started_at?: string | null
   show_in_all_branches?: boolean
   is_active?: boolean
 }
 
 export type UpdateClientInput = Partial<CreateClientInput>
+
+/** POST /clients/bulk-assign-follow-up */
+export interface BulkAssignClientFollowUpInput {
+  client_ids: number[]
+  default_follow_up_user_id: number | null
+}
+
+export interface BulkAssignClientFollowUpResult {
+  updated_count: number | null
+}

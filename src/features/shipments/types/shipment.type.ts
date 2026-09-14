@@ -52,27 +52,37 @@ export interface NamedEntity {
   name?: string
 }
 
+/** Nested `assigned_representative` on ShipmentResource when the relation is loaded. */
 export interface AssignedRepresentative {
   id: number
-  name: string
+  name?: string
+  name_ar?: string
+  name_en?: string | null
   email?: string
 }
 
+/** ShipmentDocumentResource rows filtered to the seeded shipping B/L type. */
 export interface ShippingBlDocument {
   id: number
-  original_name?: string | null
-  file_url?: string | null
-  file_path?: string | null
-  url?: string | null
-  download_url?: string | null
-  mime_type?: string | null
+  shipment_id?: number
   document_type_id?: number | null
   document_type?: {
-    id?: number
-    code?: string | null
-    name_ar?: string | null
-    name_en?: string | null
+    id: number
+    code: string
+    name_ar: string
+    name_en: string
+    module_name?: string | null
+    is_active?: boolean
   } | null
+  file_path?: string | null
+  file_url?: string | null
+  original_name?: string | null
+  mime_type?: string | null
+  file_size?: number | null
+  is_client_visible?: boolean
+  uploaded_by?: number | null
+  created_at?: string
+  updated_at?: string
 }
 
 export interface AppliedContractPrice {
@@ -149,7 +159,7 @@ export interface Shipment extends BaseEntity {
   lifecycle_status: ShipmentLifecycleStatus
 
   client_id: number
-  client?: Pick<Client, 'id' | 'code' | 'name_ar' | 'name_en'> | null
+  client?: Pick<Client, 'id' | 'code' | 'name_ar' | 'name_en' | 'attachments'> | null
   sub_client_id: number | null
   sub_client?: Pick<ClientBranch, 'id' | 'name_ar' | 'name_en'> | null
   client_contract_id: number | null
@@ -163,18 +173,18 @@ export interface Shipment extends BaseEntity {
   /** Open assignment start time from Backend; not the shipment created_at. */
   current_assignment_started_at?: string | null
 
-  /** Backend-owned Representative auto-assignment. */
+  /** Backend-owned Representative auto-assignment (always on ShipmentResource). */
   assigned_representative_id?: number | null
+  /** Present when `assignedRepresentative` is eager-loaded; null when unassigned. */
   assigned_representative?: AssignedRepresentative | null
-  representative_assignment_state?: string | null
-  representative_assignment_status?: string | null
-  assigned_representative_state?: string | null
 
   bl_number: string | null
   secondary_bl_number?: string | null
-  /** Existing shipment B/L files exposed by Backend — do not upload a second copy. */
-  shipping_bl_documents?: ShippingBlDocument[] | null
-  shipping_bl_document?: ShippingBlDocument | ShippingBlDocument[] | null
+  /**
+   * Existing shipment B/L files from ShipmentResource — array when `documents` is loaded
+   * and the viewer is allowed to see them. Do not upload a second copy.
+   */
+  shipping_bl_documents?: ShippingBlDocument[]
   transport_required?: boolean | null
   transport_skipped_at?: string | null
   transport_skipped_by?: number | null
@@ -224,6 +234,8 @@ export interface Shipment extends BaseEntity {
   delivery_order_linked_by?: number | null
   delivery_order_notes?: string | null
   container_return_email?: string | null
+  /** Date printed on the container-return EIR paper. */
+  container_return_date?: string | null
 
   /** Integer on shipment: 0 unpaid, 1 partial, 2 paid */
   customs_payment_status?: number | null

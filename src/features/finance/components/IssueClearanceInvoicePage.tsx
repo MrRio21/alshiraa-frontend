@@ -27,6 +27,7 @@ import {
   formatInvoiceMoney,
 } from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
+import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import type { ClearanceReadyToIssueLine } from '../types/clientInvoice.type'
 import { t } from '@/i18n/t'
 
@@ -422,6 +423,14 @@ export function IssueClearanceInvoicePage() {
           </div>
         </>
       )}
+
+      {draft?.client_id ? (
+        <ClientAttachmentsSection
+          clientId={draft.client_id}
+          shipmentId={draft.shipment_id}
+          compact
+        />
+      ) : null}
 
       <Dialog open={confirmOpen} onOpenChange={(open) => !busy && setConfirmOpen(open)}>
         <DialogContent className="max-w-md">

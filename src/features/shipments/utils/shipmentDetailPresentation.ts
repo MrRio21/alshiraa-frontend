@@ -129,7 +129,7 @@ export function isHttpStatus(error: unknown, status: number): boolean {
 }
 
 export function entityName(
-  entity: { name_ar?: string; name_en?: string; name?: string } | null | undefined,
+  entity: { name_ar?: string | null; name_en?: string | null; name?: string | null } | null | undefined,
   id: number | null | undefined
 ): string {
   const name = localizedName(entity)

@@ -1,6 +1,8 @@
 
 export const API_CONFIG = {
-  baseURL: import.meta.env.VITE_API_URL,
+  // Prefer VITE_API_URL. Fall back to the Vite `/api` proxy → logistics.test
+  // so a missing local .env does not send requests to the SPA origin (404).
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
   timeout: 15_000,
   storageKeys: {
     token: 'auth_token',
@@ -37,6 +39,18 @@ export const API_ROUTES = {
     detail: (id: number) => `/permissions/${id}`,
   },
   clients: '/clients',
+  clientBulkAssignFollowUp: '/clients/bulk-assign-follow-up',
+  clientAttachments: (clientId: number) => `/clients/${clientId}/attachments`,
+  clientAttachment: (clientId: number, attachmentId: number) =>
+    `/clients/${clientId}/attachments/${attachmentId}`,
+  clientAttachmentFile: (clientId: number, attachmentId: number) =>
+    `/clients/${clientId}/attachments/${attachmentId}/file`,
+  shipmentClientAttachments: (shipmentId: number) =>
+    `/shipments/${shipmentId}/client-attachments`,
+  shipmentClientAttachment: (shipmentId: number, attachmentId: number) =>
+    `/shipments/${shipmentId}/client-attachments/${attachmentId}`,
+  shipmentClientAttachmentFile: (shipmentId: number, attachmentId: number) =>
+    `/shipments/${shipmentId}/client-attachments/${attachmentId}/file`,
   subClients: '/sub-clients',
   countries: '/countries',
   cities: '/cities',

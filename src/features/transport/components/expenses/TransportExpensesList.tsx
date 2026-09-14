@@ -3,6 +3,12 @@ import { Eye, Loader2, Pencil, CheckCircle, Ban, Trash2, FileText } from 'lucide
 import { Can } from '@/components/shared/Can'
 import { Pagination } from '@/components/shared/Pagination'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
+import { cn } from '@/lib/utils'
+import {
+  TRANSPORT_FILTER_CONTROL,
+  TransportFilterField,
+  TransportListFilters,
+} from '../shared/TransportListFilters'
 import {
   TRANSPORT_EXPENSE_PERMISSIONS,
   TRANSPORT_EXPENSE_STATUS_FILTER_OPTIONS,
@@ -62,6 +68,14 @@ export function TransportExpensesList({
   const { data, isLoading, error } = useTransportExpenses(tripId, params, enabled)
   const items = getPaginatedItems(data)
   const total = getTotalCount(data)
+  const statusLabel = TRANSPORT_EXPENSE_STATUS_FILTER_OPTIONS.find((option) => option.value === statusFilter)?.label
+  const filterChips =
+    statusFilter && statusLabel ? [{ key: 'status', label: statusLabel }] : []
+
+  function resetFilters() {
+    setStatusFilter('')
+    setPage(1)
+  }
 
   if (isLoading) {
     return (
@@ -82,33 +96,36 @@ export function TransportExpensesList({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="search"
-          className="input w-auto min-w-[180px]"
-          placeholder={t('بحث في النوع أو الملاحظات...')}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setPage(1)
-          }}
-        />
-        <select
-          className="input w-auto min-w-[160px]"
-          value={statusFilter}
-          onChange={(event) => {
-            setStatusFilter(event.target.value)
-            setPage(1)
-          }}
-        >
-          {TRANSPORT_EXPENSE_STATUS_FILTER_OPTIONS.map((option) => (
-            <option key={option.value || 'all'} value={option.value}>
-              {t(option.label)}
-            </option>
-          ))}
-        </select>
-        <span className="text-xs text-slate-500 mr-auto">{total}  {t('مصروف')}</span>
-      </div>
+      <TransportListFilters
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        searchPlaceholder={t('بحث في النوع أو الملاحظات...')}
+        chips={filterChips}
+        onClearChip={resetFilters}
+        onReset={resetFilters}
+        panelId="transport-expenses-filters"
+      >
+        <TransportFilterField label={t('الحالة')}>
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[160px]')}
+            value={statusFilter}
+            onChange={(event) => {
+              setStatusFilter(event.target.value)
+              setPage(1)
+            }}
+          >
+            {TRANSPORT_EXPENSE_STATUS_FILTER_OPTIONS.map((option) => (
+              <option key={option.value || 'all'} value={option.value}>
+                {t(option.label)}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+      </TransportListFilters>
+      <p className="text-xs text-slate-500">{total} {t('مصروف')}</p>
 
       {items.length === 0 ? (
         <div className="rounded-md border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">

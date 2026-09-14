@@ -14,13 +14,15 @@ import {
   shipmentDocumentService,
   shipmentRequirementService,
 } from '../api/clearanceWorkflowServices'
-import { followUpMutationError, useFollowUpUploadChargeInvoice } from './useFollowUpMutations'
+import { followUpMutationError } from './useFollowUpMutations'
 import type { Shipment } from '../types/shipment.type'
 import { chargeHasInvoice, findChargeByCode, isChargePaid } from '../utils/followUpWorkspace'
 import {
   DELIVERY_ORDER_FEE_CODE,
   isDeliveryOrderInvoiceDocument,
 } from '../utils/representativeQueue'
+import { isBillOfLadingDocumentType } from '../utils/entryDocuments'
+import { openShipmentDocumentFile } from '../utils/openShipmentDocument'
 import { t } from '@/i18n/t'
 
 const DOCUMENT_TYPE_LIST_PARAMS = { per_page: 200, status: 'active' } as const
@@ -49,7 +51,6 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
   const queryClient = useQueryClient()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canStoreDocuments = hasPermission('documents.store')
-  const canManageChargeAttachments = hasPermission('shipment-charges.manage-attachments')
   const [actionError, setActionError] = useState<string | null>(null)
   const [attachingDocument, setAttachingDocument] = useState(false)
 
@@ -91,25 +92,32 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
     },
   })
 
-  const { mutate: uploadChargeInvoice, isPending: uploadingCharge } = useFollowUpUploadChargeInvoice(
-    shipment.id
-  )
-
   const charges = getPaginatedItems(chargesQuery.data)
   const documents = getPaginatedItems(documentsQuery.data)
   const documentTypes = getPaginatedItems(documentTypesQuery.data)
   const charge = findChargeByCode(charges, DELIVERY_ORDER_FEE_CODE)
-  const invoiceDocument = documents.find(isDeliveryOrderInvoiceDocument)
+  const invoiceDocuments = documents.filter(isDeliveryOrderInvoiceDocument)
+  const invoiceDocument = invoiceDocuments[0]
   const paid = isChargePaid(charge)
-  const hasInvoice = chargeHasInvoice(charge) || Boolean(invoiceDocument)
+  const hasInvoice = chargeHasInvoice(charge) || invoiceDocuments.length > 0
 
   const pickTypeId = (types: DocumentType[]): number | null => {
-    const matchedType = types.find((type) => type.is_active !== false && looksLikeDoInvoiceType(type))
+    const usable = types.filter(
+      (type) => type.is_active !== false && !isBillOfLadingDocumentType(type)
+    )
+    const matchedType = usable.find((type) => looksLikeDoInvoiceType(type))
     if (matchedType) return matchedType.id
-    if (invoiceDocument?.document_type_id) return invoiceDocument.document_type_id
-    const fromDocs = documents.find((doc) => doc.document_type_id)?.document_type_id
+    if (
+      invoiceDocument?.document_type_id &&
+      !isBillOfLadingDocumentType(invoiceDocument.document_type)
+    ) {
+      return invoiceDocument.document_type_id
+    }
+    const fromDocs = documents.find(
+      (doc) => doc.document_type_id && !isBillOfLadingDocumentType(doc.document_type)
+    )?.document_type_id
     if (fromDocs) return fromDocs
-    return types.find((type) => type.is_active !== false)?.id ?? types[0]?.id ?? null
+    return usable[0]?.id ?? null
   }
 
   const attachAsDocument = async (file: File) => {
@@ -168,29 +176,15 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
   const attachInvoice = (file: File | undefined) => {
     if (!file) return
     setActionError(null)
-
-    if (!canStoreDocuments && !canManageChargeAttachments) {
-      setActionError(t('ليست لديك صلاحية رفع المستندات.'))
-      return
-    }
-
-    if (charge && canManageChargeAttachments) {
-      uploadChargeInvoice(
-        { chargeId: charge.id, file },
-        {
-          onError: (error) => {
-            if (isForbidden(error) && canStoreDocuments) {
-              void attachAsDocument(file)
-              return
-            }
-            setActionError(followUpMutationError(error, t('فشل إرفاق فاتورة إذن التسليم')))
-          },
-        }
-      )
-      return
-    }
-
     void attachAsDocument(file)
+  }
+
+  const viewDocument = (documentId: number | null | undefined) => {
+    if (!documentId) return
+    setActionError(null)
+    void openShipmentDocumentFile({ shipmentId: shipment.id, documentId }).catch((error) =>
+      setActionError(followUpMutationError(error, t('تعذر عرض الفاتورة')))
+    )
   }
 
   const viewInvoice = () => {
@@ -205,17 +199,17 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
         .catch((error) => setActionError(followUpMutationError(error, t('تعذر عرض الفاتورة'))))
       return
     }
-    if (invoiceDocument?.file_url) {
-      window.open(invoiceDocument.file_url, '_blank', 'noopener')
-    }
+    viewDocument(invoiceDocument?.id)
   }
 
   return {
     paid,
     hasInvoice,
-    attaching: attachingDocument || uploadingCharge,
+    invoiceDocuments,
+    attaching: attachingDocument,
     actionError,
     attachInvoice,
     viewInvoice,
+    viewDocument,
   }
 }

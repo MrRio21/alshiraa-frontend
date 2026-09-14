@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Download, Loader2, Upload } from 'lucide-react'
+import { Loader2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { DocumentTypeSelect } from '@/features/document-types/components/DocumentTypeSelect'
@@ -7,6 +7,7 @@ import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getValidationErrors } from '@/lib/axios'
 import { useShipmentDocuments } from '../../hooks/useClearanceWorkflow'
 import { followUpMutationError, useFollowUpUploadDocument } from '../../hooks/useFollowUpMutations'
+import { OpenShipmentDocumentButton } from '../shared/OpenShipmentDocumentButton'
 import { SHIPMENT_DOCUMENT_MAX_BYTES } from '../../utils/clearanceWorkflowLabels'
 import { formatShipmentDate } from '../../utils/shipmentTableConstants'
 import { t } from '@/i18n/t'
@@ -74,11 +75,12 @@ export function FollowUpDocumentsCard({ shipmentId, canWrite }: FollowUpDocument
                   </p>
                 </div>
                 <Can permission="documents.show">
-                  {doc.file_url ? (
-                    <a href={doc.file_url} target="_blank" rel="noreferrer" className="text-navy-700 hover:underline">
-                      <Download className="h-4 w-4" />
-                    </a>
-                  ) : null}
+                  <OpenShipmentDocumentButton
+                    shipmentId={shipmentId}
+                    documentId={doc.id}
+                    filename={doc.original_name}
+                    mode="download"
+                  />
                 </Can>
               </li>
             ))}

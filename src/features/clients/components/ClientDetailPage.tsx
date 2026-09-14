@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
+import { ClientAttachmentsSection } from './ClientAttachmentsSection'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -128,6 +129,12 @@ export function ClientDetailPage() {
             {client.group_type && (
               <DetailRow label={t('نوع المجموعة:')} value={client.group_type} />
             )}
+            {client.relationship_started_at && (
+              <DetailRow
+                label={t('بداية التعامل:')}
+                value={new Date(client.relationship_started_at).toLocaleDateString(getDateLocale())}
+              />
+            )}
             <DetailRow
               label={t('جميع الفروع:')}
               value={client.show_in_all_branches ? t('نعم') : t('لا')}
@@ -142,7 +149,9 @@ export function ClientDetailPage() {
               value={
                 client.default_follow_up_user
                   ? `${client.default_follow_up_user.name} (${client.default_follow_up_user.email})`
-                  : `#${client.default_follow_up_user_id}`
+                  : client.default_follow_up_user_id
+                    ? `#${client.default_follow_up_user_id}`
+                    : t('غير مسند')
               }
             />
             <DetailRow
@@ -218,6 +227,12 @@ export function ClientDetailPage() {
                 value={new Date(client.cr_expiry_date).toLocaleDateString(getDateLocale())}
               />
             )}
+            {client.account_number && (
+              <DetailRow
+                label={t('رقم الحساب:')}
+                value={<span dir="ltr">{client.account_number}</span>}
+              />
+            )}
           </div>
         </DetailCard>
 
@@ -230,6 +245,7 @@ export function ClientDetailPage() {
                 (client.country_id ? `#${client.country_id}` : '—')
               }
             />
+            {client.address && <DetailRow label={t('العنوان:')} value={client.address} />}
           </div>
         </DetailCard>
 
@@ -252,6 +268,8 @@ export function ClientDetailPage() {
           <p className="text-sm text-slate-700 leading-relaxed">{client.notes}</p>
         </DetailCard>
       )}
+
+      <ClientAttachmentsSection clientId={client.id} allowManage />
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />

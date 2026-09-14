@@ -12,7 +12,8 @@ import {
   shipmentClientName,
 } from '../utils/representativeQueue'
 import {
-  getRepresentativeAssignmentStateLabel,
+  getAssignedRepresentativeDisplay,
+  isRepresentativeCoverageMismatchState,
   resolveRepresentativeAssignmentState,
 } from '../utils/representativeAssignment'
 
@@ -25,7 +26,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
         cell: ({ row }) => (
           <Link
             to={`/shipments/representative/${row.original.id}`}
-            className="mono text-sm font-semibold text-navy-700 hover:text-navy-900 hover:underline"
+            className="mono break-all text-[12px] font-semibold text-navy-700 hover:text-navy-900 hover:underline"
           >
             {row.original.bl_number?.trim() || '—'}
           </Link>
@@ -38,7 +39,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
         cell: ({ row }) => (
           <Link
             to={`/shipments/representative/${row.original.id}`}
-            className="mono text-xs font-semibold text-navy-700 hover:text-navy-900 hover:underline"
+            className="mono break-all text-[11px] font-semibold text-navy-700 hover:text-navy-900 hover:underline"
           >
             {row.original.transaction_number ?? '—'}
           </Link>
@@ -47,20 +48,30 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
       {
         accessorKey: 'bayan_number',
         header: 'رقم البيان',
-        meta: { className: 'hidden lg:table-cell' },
+        meta: { className: 'hidden xl:table-cell' },
         cell: ({ row }) => (
-          <span className="mono text-xs text-slate-700">{row.original.bayan_number?.trim() || '—'}</span>
+          <span className="mono text-[11px] text-slate-700">{row.original.bayan_number?.trim() || '—'}</span>
         ),
       },
       {
         accessorKey: 'client',
         header: 'العميل',
-        cell: ({ row }) => shipmentClientName(row.original) || '—',
+        meta: { className: 'max-w-[7rem] whitespace-normal' },
+        cell: ({ row }) => (
+          <span className="line-clamp-2 whitespace-normal break-words text-[12px]">
+            {shipmentClientName(row.original) || '—'}
+          </span>
+        ),
       },
       {
         id: 'arrival_port',
         header: 'ميناء الدخول',
-        cell: ({ row }) => shipmentArrivalPortName(row.original) || '—',
+        meta: { className: 'max-w-[7.5rem] whitespace-normal' },
+        cell: ({ row }) => (
+          <span className="line-clamp-2 whitespace-normal break-words text-[12px]">
+            {shipmentArrivalPortName(row.original) || '—'}
+          </span>
+        ),
       },
       {
         accessorKey: 'shipment_mode',
@@ -84,7 +95,7 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
           const cfg = STAGE_COLORS[stage]
           return (
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+              className={`inline-flex items-center rounded-full px-2 py-0 text-[11px] font-medium ${
                 cfg ? `${cfg.bg} ${cfg.text}` : 'bg-slate-100 text-slate-700'
               }`}
             >
@@ -98,50 +109,49 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
         header: 'رقم الإذن',
         meta: { className: 'hidden lg:table-cell' },
         cell: ({ row }) => (
-          <span className="mono text-xs text-slate-700">
+          <span className="mono text-[11px] text-slate-700">
             {row.original.delivery_order_number?.trim() || '—'}
           </span>
         ),
       },
       {
-        id: 'invoices',
-        header: 'الفواتير',
-        meta: { className: 'hidden lg:table-cell' },
-        cell: ({ row }) => (
-          <Link
-            to={`/shipments/representative/${row.original.id}`}
-            className="text-xs font-medium text-navy-700 hover:underline"
-          >
-            فتح الفواتير
-          </Link>
-        ),
+        id: 'assigned_representative',
+        header: 'المندوب المسؤول',
+        meta: { className: 'max-w-[8rem] whitespace-normal' },
+        cell: ({ row }) => {
+          const name = getAssignedRepresentativeDisplay(row.original)
+          const mismatch = isRepresentativeCoverageMismatchState(
+            resolveRepresentativeAssignmentState(row.original)
+          )
+          return (
+            <div className="whitespace-normal">
+              <span className={`line-clamp-2 break-words text-[12px] ${mismatch ? 'text-amber-800' : ''}`}>
+                {name}
+              </span>
+              {mismatch ? <p className="mt-0.5 text-[10px] text-amber-700">خارج نطاق التغطية</p> : null}
+            </div>
+          )
+        },
       },
       {
         id: 'do_status',
         header: 'حالة الإذن',
         cell: ({ row }) => {
           const linked = representativeDoStatusLabel(representativeDoSummary(row.original).status) === 'مربوط'
-          const assignmentState = resolveRepresentativeAssignmentState(row.original)
-          const assignmentLabel = getRepresentativeAssignmentStateLabel(assignmentState)
           return (
-            <div className="space-y-1">
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                  linked ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
-                }`}
-              >
-                {linked ? 'مربوط' : 'غير مربوط'}
-              </span>
-              {assignmentLabel ? (
-                <p className="text-[11px] text-slate-500">{assignmentLabel}</p>
-              ) : null}
-            </div>
+            <span
+              className={`inline-flex items-center rounded-full px-2 py-0 text-[11px] font-medium ${
+                linked ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
+              }`}
+            >
+              {linked ? 'مربوط' : 'غير مربوط'}
+            </span>
           )
         },
       },
       {
         id: 'container_return_eir',
-        header: 'صورة رجوع الحاويات',
+        header: 'رجوع الحاوية',
         cell: ({ row }) => (
           <ContainerReturnEirField
             shipmentId={row.original.id}
@@ -156,8 +166,8 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
         cell: ({ row }) => (
           <Link
             to={`/shipments/representative/${row.original.id}`}
-            className="inline-flex items-center rounded-md bg-navy-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-navy-800"
-            title="فتح الشحنة والفواتير"
+            className="inline-flex items-center rounded-md bg-navy-700 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-navy-800"
+            title="فتح الشحنة"
           >
             فتح
           </Link>

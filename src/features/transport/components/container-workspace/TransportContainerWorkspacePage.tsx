@@ -24,6 +24,7 @@ import {
   type ContainerWorkspaceRow,
 } from '../../utils/containerWorkspace.helpers'
 import { ContainerWorkspaceHeader } from './ContainerWorkspaceHeader'
+import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import { ContainerProgressSummaryBar } from './ContainerProgressSummaryBar'
 import { ContainerOperationalRow } from './ContainerOperationalRow'
 import { ContainerAssignDialog } from './ContainerAssignDialog'
@@ -162,6 +163,13 @@ export function TransportContainerWorkspacePage() {
         bayanNumber={bayanNumber}
         containerCount={containers.length}
         expectedDepartureAt={workItemQuery.data?.expected_departure_at}
+      />
+
+      <ClientAttachmentsSection
+        clientId={shipment?.client_id ?? order.client_id}
+        shipmentId={order.shipment_id ?? shipment?.id ?? undefined}
+        compact
+        initialAttachments={shipment?.client?.attachments}
       />
 
       {containersQuery.isLoading ? (

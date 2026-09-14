@@ -32,6 +32,7 @@ export interface FollowUpNestedDeliveryOrder {
   linked_by: number | null
   notes: string | null
   container_return_email: string | null
+  container_return_date?: string | null
 }
 
 /**
@@ -82,6 +83,7 @@ export interface FollowUpDeliveryOrder {
   linked_by: number | null
   notes: string | null
   container_return_email?: string | null
+  container_return_date?: string | null
   source?: string | null
   deprecated?: boolean
   created_at?: string
@@ -97,4 +99,5 @@ export interface UpdateFollowUpDeliveryOrderInput {
   expires_at?: string | null
   notes?: string | null
   container_return_email?: string | null
+  container_return_date?: string | null
 }

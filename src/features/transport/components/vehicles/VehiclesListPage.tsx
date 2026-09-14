@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Search, Truck } from 'lucide-react'
+import { Plus, Truck } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
@@ -18,6 +19,11 @@ import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge
 import { TransportRowActions } from '../shared/TransportRowActions'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
+import {
+  TRANSPORT_FILTER_CONTROL,
+  TransportFilterField,
+  TransportListFilters,
+} from '../shared/TransportListFilters'
 import {
   TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS,
   TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS,
@@ -54,6 +60,28 @@ export function VehiclesListPage() {
 
   const vehicles = getPaginatedItems(data)
   const total = getTotalCount(data)
+  const ownershipLabel = TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.find((option) => option.value === ownership)?.label
+  const statusLabel = TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
+  const carrierLabel = carriers.find((carrier) => String(carrier.id) === carrierId)?.name_ar
+  const filterChips = [
+    ownership && ownershipLabel ? { key: 'ownership', label: ownershipLabel } : null,
+    status !== 'all' && statusLabel ? { key: 'status', label: statusLabel } : null,
+    carrierId && carrierLabel ? { key: 'carrierId', label: carrierLabel } : null,
+  ].filter((chip): chip is { key: string; label: string } => Boolean(chip))
+
+  function clearFilter(key: string) {
+    if (key === 'ownership') setOwnership('')
+    else if (key === 'status') setStatus('all')
+    else if (key === 'carrierId') setCarrierId('')
+    setPage(1)
+  }
+
+  function resetFilters() {
+    setOwnership('')
+    setStatus('all')
+    setCarrierId('')
+    setPage(1)
+  }
 
   const handleToggleActive = (id: number, name: string, isActive: boolean) => {
     const next = !isActive
@@ -96,64 +124,69 @@ export function VehiclesListPage() {
         </Can>
       </div>
 
-      <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
-        <div className="list-filter-search">
-          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            className="input pe-9"
-            placeholder={t('البحث...')}
-            value={search}
+      <TransportListFilters
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        searchPlaceholder={t('البحث...')}
+        chips={filterChips}
+        onClearChip={clearFilter}
+        onReset={resetFilters}
+        panelId="transport-vehicles-filters"
+      >
+        <TransportFilterField label={t('الملكية')}>
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[160px]')}
+            value={ownership}
             onChange={(e) => {
-              setSearch(e.target.value)
+              setOwnership(e.target.value)
               setPage(1)
             }}
-          />
-        </div>
-        <select
-          className="input w-full min-w-0 sm:max-w-[160px]"
-          value={ownership}
-          onChange={(e) => {
-            setOwnership(e.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">{t('جميع الملكيات')}</option>
-          {TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {t(o.label)}
-            </option>
-          ))}
-        </select>
-        <select
-          className="input w-full min-w-0 sm:max-w-[160px]"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value)
-            setPage(1)
-          }}
-        >
-          {TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {t(f.label)}
-            </option>
-          ))}
-        </select>
-        <select
-          className="input w-full min-w-0 sm:max-w-[200px]"
-          value={carrierId}
-          onChange={(e) => {
-            setCarrierId(e.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">{t('جميع الشركات')}</option>
-          {carriers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name_ar}
-            </option>
-          ))}
-        </select>
-      </div>
+          >
+            <option value="">{t('جميع الملكيات')}</option>
+            {TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {t(o.label)}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+        <TransportFilterField label={t('الحالة')}>
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[160px]')}
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value)
+              setPage(1)
+            }}
+          >
+            {TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.map((f) => (
+              <option key={f.value} value={f.value}>
+                {t(f.label)}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+        <TransportFilterField label={t('الشركة')} className="col-span-2 sm:col-span-1">
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[200px]')}
+            value={carrierId}
+            onChange={(e) => {
+              setCarrierId(e.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">{t('جميع الشركات')}</option>
+            {carriers.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name_ar}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+      </TransportListFilters>
 
       <div className="table-container">
         <div className="overflow-x-auto">

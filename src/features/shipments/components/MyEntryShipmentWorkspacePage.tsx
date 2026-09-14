@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CircleUserRound, Loader2, Save, Send, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, CircleUserRound, Loader2, Save, Send, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,11 +19,13 @@ import { useAuthStore } from '@/store/authStore'
 import { useContainers } from '../hooks/useContainers'
 import { useShipment } from '../hooks/useShipments'
 import { EntryDocumentsCard } from './detail/EntryDocumentsCard'
+import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import { ShipmentInvoicesSection } from './invoices/ShipmentInvoicesSection'
 import {
   useCreateShipmentClearance,
   useShipmentAssignmentHistory,
   useShipmentClearance,
+  useShipmentDocuments,
   useShipmentStageHistory,
   useTransferShipmentStage,
   useUpdateShipmentClearance,
@@ -33,6 +35,7 @@ import { CARGO_FORM_LABELS, CONTAINER_STATUS_LABELS, HOUSE_BL_LABEL, SHIPMENT_MO
 import { formatShipmentDate, formatShipmentDateTime } from '../utils/shipmentTableConstants'
 import { isHttpStatus } from '../utils/shipmentDetailPresentation'
 import { isCurrentShipmentAssignee } from '../utils/shipmentWorkflow'
+import { findEntryDocument } from '../utils/entryDocuments'
 import { t } from '@/i18n/t'
 
 const ENTRY_CLEARANCE_STATUS_OPTIONS = [
@@ -101,6 +104,10 @@ export function MyEntryShipmentWorkspacePage() {
   const { data: clearanceStatusesData, isLoading: clearanceStatusesLoading } = useClearanceStatuses({
     per_page: 100,
   })
+  const { data: documentsData, isLoading: documentsLoading } = useShipmentDocuments(
+    shipmentId,
+    shipmentId > 0
+  )
   const { mutate: createClearance, isPending: creating } = useCreateShipmentClearance(shipmentId)
   const { mutate: updateClearance, isPending: updating } = useUpdateShipmentClearance(shipmentId)
   const { mutate: transferStage, isPending: transferring } = useTransferShipmentStage(shipmentId, {
@@ -118,6 +125,8 @@ export function MyEntryShipmentWorkspacePage() {
   const canTransfer = isAssignedToCurrentUser && hasPermission('shipment-stages.transfer')
   const bayanExists = Boolean(savedBayan.trim())
   const clearanceStatusExists = savedClearanceStatusId != null
+  const shipmentDocuments = getPaginatedItems(documentsData)
+  const bayanDocumentExists = Boolean(findEntryDocument(shipmentDocuments, 'bayan'))
   const isSaving = creating || updating
   const stageColor = STAGE_COLORS.entry
   const assignmentMap = useMemo(() => assignmentByStage(assignmentHistory), [assignmentHistory])
@@ -261,7 +270,7 @@ export function MyEntryShipmentWorkspacePage() {
   }
 
   const submitTransfer = () => {
-    if (!bayanExists || !clearanceStatusExists || transferring) return
+    if (!bayanExists || !clearanceStatusExists || !bayanDocumentExists || transferring) return
     setTransferError(null)
     transferStage(
       { to_stage: 'follow_up' },
@@ -307,6 +316,13 @@ export function MyEntryShipmentWorkspacePage() {
         </div>
       </section>
 
+      <ClientAttachmentsSection
+        clientId={shipment.client_id}
+        shipmentId={shipment.id}
+        compact
+        initialAttachments={shipment.client?.attachments}
+      />
+
       <section className="card p-4">
         <div className="mb-3">
           <h2 className="text-base font-bold text-slate-800">{t('مهمة الإدخال')}</h2>
@@ -320,14 +336,9 @@ export function MyEntryShipmentWorkspacePage() {
           </p>
         )}
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="space-y-3 rounded-md border border-slate-200 p-3">
-            <div>
-              <h3 className="font-semibold text-slate-800">{t('رقم البيان')}</h3>
-              <p className="text-xs text-slate-500">
-                {savedBayan ? `القيمة المحفوظة: ${savedBayan}` : t('لا يوجد بيان محفوظ بعد')}
-              </p>
-            </div>
+        <div className="grid grid-cols-1 divide-y divide-slate-100 rounded-xl border border-slate-200 lg:grid-cols-2 lg:divide-y-0 lg:divide-x lg:divide-x-reverse">
+          <div className="space-y-3 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('رقم البيان وحالة الشحنة')}</p>
             {clearanceLoading ? (
               <Loader2 className="h-4 w-4 animate-spin text-navy-700" />
             ) : canSaveBayan ? (
@@ -360,11 +371,6 @@ export function MyEntryShipmentWorkspacePage() {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {savedStatusOption
-                      ? `الحالة المحفوظة: ${t(savedStatusOption.label)}`
-                      : t('لا توجد حالة شحنة محفوظة بعد')}
-                  </p>
                   {missingRequiredStatuses.length > 0 && (
                     <p className="mt-1 text-xs text-amber-700">
                       
@@ -384,59 +390,63 @@ export function MyEntryShipmentWorkspacePage() {
                   
                   {t('حفظ بيانات الإدخال')}
                 </Button>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500">
+                  <span className="inline-flex items-center gap-1">
+                    {bayanExists ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : null}
+                    {t('البيان:')} <span className="mono font-medium text-slate-700">{savedBayan || '—'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    {clearanceStatusExists ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : null}
+                    {t('الحالة:')} <span className="font-medium text-slate-700">{savedStatusOption ? t(savedStatusOption.label) : '—'}</span>
+                  </span>
+                </div>
               </>
             ) : (
-              <div className="space-y-2">
-                <p className="mono text-sm text-slate-700">{savedBayan || t('لا يوجد رقم بيان محفوظ')}</p>
-                <div>
-                  <p className="text-xs text-slate-500">{t('حالة الشحنة')}</p>
-                  <p className="text-sm text-slate-700">{savedStatusOption?.label ?? t('لا توجد حالة شحنة محفوظة بعد')}</p>
-                </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-700">
+                <span>{t('البيان:')} <span className="mono font-medium">{savedBayan || '—'}</span></span>
+                <span>{t('الحالة:')} <span className="font-medium">{savedStatusOption?.label ? t(savedStatusOption.label) : '—'}</span></span>
               </div>
             )}
           </div>
 
-          <div className="space-y-3 rounded-md border border-slate-200 p-3">
-            <div>
-              <h3 className="font-semibold text-slate-800">{t('إكمال مرحلة الإدخال')}</h3>
-              <p className="text-xs text-slate-500">{t('الوجهة: خدمة العملاء')}</p>
-            </div>
-            {shipment.client_follow_up_user?.name ? (
-              <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3">
-                <p className="text-xs font-semibold text-emerald-700">{t('الموظف التالي')}</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-emerald-900">
+          <div className="space-y-3 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('التحويل إلى خدمة العملاء')}</p>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-slate-500">{t('الموظف التالي:')}</span>
+              {shipment.client_follow_up_user?.name ? (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
                   <CircleUserRound className="h-4 w-4" />
                   {shipment.client_follow_up_user.name}
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
-                <p className="text-xs font-semibold text-amber-700">{t('الموظف التالي')}</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-medium text-amber-900">
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 font-medium text-amber-700">
                   <TriangleAlert className="h-4 w-4" />
-                  
-                  {t('لا يوجد موظف خدمة عملاء محدد من إعدادات العميل')}
-                </p>
-              </div>
-            )}
-            {!bayanExists && (
-              <p className="rounded-md border border-amber-100 bg-amber-50 p-2 text-sm text-amber-800">
-                
-                {t('يجب حفظ رقم البيان قبل التحويل.')}
-              </p>
-            )}
-            {!clearanceStatusExists && (
-              <p className="rounded-md border border-amber-100 bg-amber-50 p-2 text-sm text-amber-800">
-                
-                {t('يجب توفر حالة شحنة محفوظة قبل التحويل.')}
-              </p>
+                  {t('غير محدد من إعدادات العميل')}
+                </span>
+              )}
+            </div>
+
+            {(!bayanExists || !clearanceStatusExists || (!documentsLoading && !bayanDocumentExists)) && (
+              <ul className="space-y-1 text-sm text-amber-800">
+                {!bayanExists && <li>• {t('يجب حفظ رقم البيان قبل التحويل.')}</li>}
+                {!clearanceStatusExists && <li>• {t('يجب توفر حالة شحنة محفوظة قبل التحويل.')}</li>}
+                {!documentsLoading && !bayanDocumentExists && (
+                  <li>• {t('يجب إرفاق ملف البيان المبدئي قبل التحويل إلى خدمة العملاء.')}</li>
+                )}
+              </ul>
             )}
             {transferError && <p className="text-sm text-red-600">{transferError}</p>}
             {canTransfer ? (
               <Button
                 type="button"
                 className="btn-primary w-full sm:w-auto"
-                disabled={!bayanExists || !clearanceStatusExists || transferring}
+                disabled={
+                  !bayanExists ||
+                  !clearanceStatusExists ||
+                  !bayanDocumentExists ||
+                  documentsLoading ||
+                  transferring
+                }
                 onClick={() => setConfirmOpen(true)}
               >
                 {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

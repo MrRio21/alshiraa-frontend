@@ -1,6 +1,7 @@
 import { ApplyContractPriceCard } from '../ApplyContractPriceCard'
 import { isCoreFieldsLocked } from '../../utils/shipmentWorkflow'
 import { hasRepresentativeQueuePrivilegedRole } from '../../utils/representativeQueue'
+import { canViewContractPriceSection } from '../../utils/contractPriceAccess'
 import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
@@ -38,6 +39,8 @@ interface ShipmentOverviewTabProps {
 export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOverviewTabProps) {
   const locked = isCoreFieldsLocked(shipment)
   const user = useAuthStore((state) => state.user)
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const showContractPrice = canViewContractPriceSection(user, hasPermission)
   const showPrivilegedAssign =
     hasRepresentativeQueuePrivilegedRole(user) &&
     (shipment.current_stage === 'operation' || shipment.current_stage === 'entry')
@@ -111,7 +114,7 @@ export function ShipmentOverviewTab({ shipment, enabled = true }: ShipmentOvervi
         </DetailFieldGrid>
       </DetailPanel>
 
-      <ApplyContractPriceCard shipment={shipment} />
+      {showContractPrice ? <ApplyContractPriceCard shipment={shipment} /> : null}
     </div>
   )
 }

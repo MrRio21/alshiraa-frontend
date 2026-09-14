@@ -3,8 +3,7 @@ import type { RepresentativeCoverageArea } from '@/features/representative-cover
 import type { User } from '../types/user.types'
 
 export function isRepresentativeDepartmentCode(code?: string | null): boolean {
-  const normalized = code?.trim().toLowerCase()
-  return normalized === REPRESENTATIVE_DEPARTMENT_CODE || normalized === 'rep'
+  return code?.trim().toLowerCase() === REPRESENTATIVE_DEPARTMENT_CODE
 }
 
 export function isRepresentativeDepartment(
@@ -24,19 +23,15 @@ function asPositiveId(value: unknown): number | null {
   return Number.isFinite(id) && id > 0 ? id : null
 }
 
+/** UserResource exposes coverage as `representative_coverage_areas`, not ids. */
 export function extractCoverageAreaIds(
-  user?: Pick<User, 'representative_coverage_area_ids' | 'representative_coverage_areas'> | null
+  user?: Pick<User, 'representative_coverage_areas'> | null
 ): number[] {
   if (!user) return []
-  const fromIds = (user.representative_coverage_area_ids ?? [])
-    .map(asPositiveId)
+  const ids = (user.representative_coverage_areas ?? [])
+    .map((area) => asPositiveId(area?.id))
     .filter((id): id is number => id != null)
-  if (fromIds.length > 0) return Array.from(new Set(fromIds))
-
-  const fromAreas = (user.representative_coverage_areas ?? [])
-    .map((area) => asPositiveId(typeof area === 'number' ? area : area.id))
-    .filter((id): id is number => id != null)
-  return Array.from(new Set(fromAreas))
+  return Array.from(new Set(ids))
 }
 
 export function coverageAreasForUser(
@@ -48,7 +43,11 @@ export function coverageAreasForUser(
   )
 }
 
-/** Include coverage IDs only when the selected department is Representative. */
+/**
+ * Create/update write field. Omit when the target department is not Representative —
+ * Backend rejects non-empty ids for other departments and clears coverage itself
+ * when the department leaves Representative.
+ */
 export function coveragePayload(
   isRepresentative: boolean,
   ids: number[]
