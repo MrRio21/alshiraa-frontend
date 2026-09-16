@@ -1,10 +1,12 @@
 import { useLayoutEffect } from 'react'
+import { DirectionProvider } from '@radix-ui/react-direction'
 import { Navigate, Outlet, useLocation, useParams } from 'react-router'
 import i18n from '@/i18n/config'
 import {
   applyDocumentLocale,
   DEFAULT_LOCALE,
   isAppLocale,
+  localeDir,
 } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 
@@ -35,5 +37,9 @@ export function LocaleLayout() {
     )
   }
 
-  return <Outlet key={lang} />
+  return (
+    <DirectionProvider dir={localeDir(lang)}>
+      <Outlet key={lang} />
+    </DirectionProvider>
+  )
 }

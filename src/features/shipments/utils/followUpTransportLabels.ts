@@ -46,6 +46,8 @@ export function followUpUnitStatusLabel(
       return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.heading)
     case 'transit':
       return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.in_transit)
+    case 'at_yard':
+      return t('في الساحة')
     case 'delivered':
       return t(FOLLOW_UP_TRANSPORT_STATUS_LABEL.delivered)
     case 'completed':
@@ -272,6 +274,8 @@ export function toneToFollowUpStatus(tone: ContainerOperationalTone): FollowUpTr
       return 'heading'
     case 'transit':
       return 'in_transit'
+    case 'at_yard':
+      return 'in_operation'
     case 'delivered':
       return 'delivered'
     case 'completed':

@@ -225,10 +225,20 @@ export function VehicleFormPage() {
             </div>
             <div className="space-y-2">
               <Label>{t('الحالة')}</Label>
-              <select {...register('is_active')} className={selectClassName}>
-                <option value="true">{t('نشط')}</option>
-                <option value="false">{t('غير نشط')}</option>
-              </select>
+              <Controller
+                name="is_active"
+                control={control}
+                render={({ field }) => (
+                  <select
+                    className={selectClassName}
+                    value={field.value ? 'true' : 'false'}
+                    onChange={(event) => field.onChange(event.target.value === 'true')}
+                  >
+                    <option value="true">{t('نشط')}</option>
+                    <option value="false">{t('غير نشط')}</option>
+                  </select>
+                )}
+              />
               {errors.is_active && (
                 <p className="text-sm text-red-500">{errors.is_active.message}</p>
               )}

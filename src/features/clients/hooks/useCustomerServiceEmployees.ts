@@ -3,6 +3,7 @@ import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useDepartments } from '@/features/departments/hooks/useDepartments'
 import { useUsers } from '@/features/users/hooks/useUsers'
 import { isCustomerServiceDepartment } from '../utils/clientFollowUp'
+import { isUserActive } from '@/features/users/utils/userStatus'
 
 export function useCustomerServiceEmployees(options?: { enabled?: boolean }) {
   const enabled = options?.enabled ?? true
@@ -30,7 +31,7 @@ export function useCustomerServiceEmployees(options?: { enabled?: boolean }) {
     }
   )
 
-  const users = getPaginatedItems(usersQuery.data).filter((user) => user.status === 1)
+  const users = getPaginatedItems(usersQuery.data).filter(isUserActive)
   const employees = departmentId
     ? users
     : users.filter((user) => isCustomerServiceDepartment(user.department))

@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { LocaleLayout } from '@/i18n/LocaleLayout';
 import { DEFAULT_LOCALE } from '@/i18n/locale';
 import { ProtectedRoute } from './routeGuards';
@@ -93,10 +93,12 @@ import { VehicleDetailPage } from '@/features/transport/components/vehicles/Vehi
 import { TransportOrdersListPage } from '@/features/transport/components/orders/TransportOrdersListPage';
 import { CreateTransportOrderFromShipmentPage } from '@/features/transport/components/orders/CreateTransportOrderFromShipmentPage';
 import { TransportOrderDetailsPage } from '@/features/transport/components/orders/TransportOrderDetailsPage';
+import { EditTransportOrderPage } from '@/features/transport/components/orders/EditTransportOrderPage';
 import { TransportTripsListPage } from '@/features/transport/components/trips/TransportTripsListPage';
 import { TransportTripCreatePage } from '@/features/transport/components/trips/TransportTripCreatePage';
 import { TransportTripDetailsPage } from '@/features/transport/components/trips/TransportTripDetailsPage';
 import { TransportContainerWorkspacePage } from '@/features/transport/components/container-workspace/TransportContainerWorkspacePage';
+import { ContainerDispatchPage } from '@/features/transport/components/container-workspace/ContainerDispatchPage';
 import { YardsListPage } from '@/features/yards/components/YardsListPage';
 import { YardFormPage } from '@/features/yards/components/YardFormPage';
 import { YardDetailPage } from '@/features/yards/components/YardDetailPage';
@@ -118,10 +120,6 @@ import { AuditPage } from '@/features/management/components/AuditPage';
 import { AccessControlPage } from '@/features/management/components/AccessControlPage';
 import { AccessControlUserPage } from '@/features/management/components/AccessControlUserPage';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, MANAGEMENT_ACCESS_CONTROL_USER_VIEW, } from '@/features/management/constants/permissions';
-function RedirectToTransportOrder() {
-    const { id } = useParams();
-    return <Navigate to={id ? `/transport/orders/${id}` : '/transport/orders'} replace/>;
-}
 export function AppRoutes() {
     return (<Routes>
       <Route path="/" element={<Navigate to={`/${DEFAULT_LOCALE}`} replace/>}/>
@@ -492,7 +490,9 @@ export function AppRoutes() {
         <Route path="transport/requests/*" element={<Navigate to="/transport/work-queue" replace/>}/>
         <Route path="transport/requests" element={<Navigate to="/transport/work-queue" replace/>}/>
         <Route path="transport/orders/create" element={<Navigate to="/transport/work-queue" replace/>}/>
-        <Route path="transport/orders/:id/edit" element={<RedirectToTransportOrder />}/>
+        <Route path="transport/orders/:id/edit" element={<ProtectedRoute requiredPermission="transport-orders.update">
+              <EditTransportOrderPage />
+            </ProtectedRoute>}/>
         <Route path="transport/orders/:id" element={<ProtectedRoute requiredPermission="transport-orders.show">
               <TransportOrderDetailsPage />
             </ProtectedRoute>}/>
@@ -501,6 +501,9 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="transport/orders/:orderId/workspace" element={<ProtectedRoute requiredPermission="transport-orders.show">
               <TransportContainerWorkspacePage />
+            </ProtectedRoute>}/>
+        <Route path="transport/orders/:orderId/containers/:containerId/dispatch" element={<ProtectedRoute requiredPermission="transport-trips.store">
+              <ContainerDispatchPage />
             </ProtectedRoute>}/>
         <Route path="transport/orders/:orderId/trips/create" element={<ProtectedRoute requiredPermission="transport-trips.store">
               <TransportTripCreatePage />

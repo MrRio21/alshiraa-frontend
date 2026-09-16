@@ -5,9 +5,14 @@ import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
 import { cn } from '@/lib/utils'
 import { readinessCodeLabel } from '@/features/shipments/utils/followUpLabels'
 import { useMarkTransportWorkQueueWorking } from '../../hooks/useTransportWorkQueue'
-import type { TransportOrder } from '../../types/transportOrder.type'
+import type { TransportOrder, TransportOrderContainer } from '../../types/transportOrder.type'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
+import type { TransportContainerProgress } from '../../types/transportTripContainer.type'
 import { workQueuePartyName } from '../../utils/transportWorkQueue.helpers'
+import {
+  formatWorkQueueDestinationView,
+  formatWorkQueueProgressView,
+} from '../../utils/workQueueProgress.helpers'
 import { ExpectedDepartureControl } from './ExpectedDepartureControl'
 import { WorkQueueItemActions } from './WorkQueueItemActions'
 import {
@@ -26,6 +31,8 @@ interface TransportWorkQueueRowProps {
   item: TransportWorkQueueItem
   activeOrder: TransportOrder | null
   isOrderLookupLoading: boolean
+  containers?: TransportOrderContainer[] | null
+  progress?: TransportContainerProgress | null
   focused?: boolean
   variant: 'mobile' | 'desktop'
 }
@@ -93,6 +100,8 @@ export function TransportWorkQueueRow({
   item,
   activeOrder,
   isOrderLookupLoading,
+  containers = null,
+  progress = null,
   focused = false,
   variant,
 }: TransportWorkQueueRowProps) {
@@ -101,7 +110,18 @@ export function TransportWorkQueueRow({
   const stage = resolveWorkQueueStage(activeOrder)
   const visibleStage = stage === 'completed' ? null : stage
   const clientName = workQueuePartyName(item.client)
-  const route = formatWorkQueueRoute(item)
+  const destination = formatWorkQueueDestinationView(
+    item.delivery.delivery_city,
+    containers ?? activeOrder?.containers
+  )
+  const progressView = item.cargo.is_container_cargo
+    ? formatWorkQueueProgressView(
+        progress?.summary,
+        item.cargo.containers_count || item.cargo.containers?.length || 0
+      )
+    : null
+  const origin = formatWorkQueueRoute(item).origin
+  const cargoCell = progressView?.compactText || formatWorkQueueContainerCount(item)
   const warning = stage === 'completed' ? null : collectWarning(item)
   const departure = stage === 'completed' ? null : (
     <ExpectedDepartureControl
@@ -136,10 +156,16 @@ export function TransportWorkQueueRow({
           <ModeBadge item={item} />
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-slate-600">
-          <span>{route.origin || '—'}</span>
-          <span>{route.destination}</span>
-          <span className="font-semibold tabular-nums text-slate-800">
-            {formatWorkQueueContainerCount(item)}
+          <span>{origin || '—'}</span>
+          <span title={destination.detail ?? undefined} data-testid="work-queue-destination">
+            {destination.label}
+          </span>
+          <span
+            className="font-semibold tabular-nums text-slate-800"
+            data-testid="work-queue-container-progress"
+            title={progressView?.mixed ? t('الحاويات ليست في الحالة نفسها') : undefined}
+          >
+            {cargoCell}
           </span>
           {warning && (
             <span className="inline-flex items-center gap-1 text-[11px] text-amber-700">
@@ -169,11 +195,13 @@ export function TransportWorkQueueRow({
         <ModeBadge item={item} />
       </td>
       <td className="max-w-[10rem] truncate px-3 py-2 align-middle text-sm text-slate-600">
-        {route.origin || '—'}
+        {origin || '—'}
       </td>
       <td className="px-3 py-2 align-middle text-sm text-slate-600">
         <span className="inline-flex min-w-0 items-center gap-1">
-          <span className="truncate">{route.destination}</span>
+          <span className="truncate" title={destination.detail ?? undefined} data-testid="work-queue-destination">
+            {destination.label}
+          </span>
           {warning && (
             <span className="inline-flex shrink-0 items-center text-amber-600" title={warning}>
               <AlertTriangle className="h-3.5 w-3.5" />
@@ -182,8 +210,12 @@ export function TransportWorkQueueRow({
           )}
         </span>
       </td>
-      <td className="whitespace-nowrap px-3 py-2 align-middle text-sm font-semibold tabular-nums text-slate-800">
-        {formatWorkQueueContainerCount(item)}
+      <td
+        className="max-w-[14rem] px-3 py-2 align-middle text-sm font-semibold text-slate-800"
+        data-testid="work-queue-container-progress"
+        title={progressView?.mixed ? t('الحاويات ليست في الحالة نفسها') : cargoCell}
+      >
+        <span className="block leading-5">{cargoCell}</span>
       </td>
       <td className="px-3 py-2 align-middle">{visibleStage ? <StageChip stage={visibleStage} /> : '—'}</td>
       <td className="px-3 py-2 align-middle">

@@ -15,10 +15,12 @@ import { Can } from '@/components/shared/Can'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useClearanceStatuses } from '@/features/master-data/hooks/useClearanceStatuses'
+import { useDocumentTypes } from '@/features/document-types/hooks/useDocumentTypes'
 import { useAuthStore } from '@/store/authStore'
 import { useContainers } from '../hooks/useContainers'
 import { useShipment } from '../hooks/useShipments'
 import { EntryDocumentsCard } from './detail/EntryDocumentsCard'
+import { EntryDocumentSlot } from './detail/EntryDocumentSlot'
 import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import { ShipmentInvoicesSection } from './invoices/ShipmentInvoicesSection'
 import {
@@ -35,8 +37,10 @@ import { CARGO_FORM_LABELS, CONTAINER_STATUS_LABELS, HOUSE_BL_LABEL, SHIPMENT_MO
 import { formatShipmentDate, formatShipmentDateTime } from '../utils/shipmentTableConstants'
 import { isHttpStatus } from '../utils/shipmentDetailPresentation'
 import { isCurrentShipmentAssignee } from '../utils/shipmentWorkflow'
-import { findEntryDocument } from '../utils/entryDocuments'
+import { ENTRY_DOCUMENT_SLOTS, findEntryDocument, findEntryDocumentType } from '../utils/entryDocuments'
 import { t } from '@/i18n/t'
+
+const BAYAN_DOCUMENT_SLOT = ENTRY_DOCUMENT_SLOTS.find((slot) => slot.kind === 'bayan')!
 
 const ENTRY_CLEARANCE_STATUS_OPTIONS = [
   { id: 1, label: 'تفتيش ومعاينة' },
@@ -108,6 +112,10 @@ export function MyEntryShipmentWorkspacePage() {
     shipmentId,
     shipmentId > 0
   )
+  const { data: documentTypesData, isLoading: documentTypesLoading } = useDocumentTypes({
+    per_page: 100,
+    status: 'active',
+  })
   const { mutate: createClearance, isPending: creating } = useCreateShipmentClearance(shipmentId)
   const { mutate: updateClearance, isPending: updating } = useUpdateShipmentClearance(shipmentId)
   const { mutate: transferStage, isPending: transferring } = useTransferShipmentStage(shipmentId, {
@@ -126,7 +134,13 @@ export function MyEntryShipmentWorkspacePage() {
   const bayanExists = Boolean(savedBayan.trim())
   const clearanceStatusExists = savedClearanceStatusId != null
   const shipmentDocuments = getPaginatedItems(documentsData)
-  const bayanDocumentExists = Boolean(findEntryDocument(shipmentDocuments, 'bayan'))
+  const documentTypes = getPaginatedItems(documentTypesData)
+  const bayanDocument = findEntryDocument(shipmentDocuments, 'bayan')
+  const bayanDocumentExists = Boolean(bayanDocument)
+  const bayanCatalogType = findEntryDocumentType(documentTypes, 'bayan')
+  const bayanDocumentTypeId = bayanDocument?.document_type_id ?? bayanCatalogType?.id ?? null
+  const bayanTypeMissing = !bayanCatalogType && !bayanDocument?.document_type_id
+  const canWriteDocuments = isAssignedToCurrentUser && hasPermission('documents.store')
   const isSaving = creating || updating
   const stageColor = STAGE_COLORS.entry
   const assignmentMap = useMemo(() => assignmentByStage(assignmentHistory), [assignmentHistory])
@@ -405,6 +419,22 @@ export function MyEntryShipmentWorkspacePage() {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-700">
                 <span>{t('البيان:')} <span className="mono font-medium">{savedBayan || '—'}</span></span>
                 <span>{t('الحالة:')} <span className="font-medium">{savedStatusOption?.label ? t(savedStatusOption.label) : '—'}</span></span>
+              </div>
+            )}
+
+            {!documentTypesLoading && !documentsLoading && (
+              <div className="border-t border-slate-100 pt-3">
+                <EntryDocumentSlot
+                  compact
+                  shipmentId={shipment.id}
+                  kind="bayan"
+                  title={t(BAYAN_DOCUMENT_SLOT.title)}
+                  description={t(BAYAN_DOCUMENT_SLOT.description)}
+                  canWrite={canWriteDocuments}
+                  document={bayanDocument}
+                  documentTypeId={bayanDocumentTypeId}
+                  typeMissing={bayanTypeMissing}
+                />
               </div>
             )}
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueries } from '@tanstack/react-query'
-import { ClipboardList, MoreHorizontal } from 'lucide-react'
+import { ClipboardList, MoreHorizontal, Play } from 'lucide-react'
 import { axiosInstance, getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -32,7 +32,7 @@ import {
 import { t } from '@/i18n/t'
 
 const TABLE_COLS = 10
-const LIST_SORT_OPTIONS = TRANSPORT_ORDER_SORT_OPTIONS.filter((option) => option.value !== 'customer_price')
+const LIST_SORT_OPTIONS = TRANSPORT_ORDER_SORT_OPTIONS
 const LIST_STATUS_FILTER_OPTIONS = TRANSPORT_ORDER_STATUS_FILTER_OPTIONS.filter(
   (option) => option.value !== 'completed'
 )
@@ -328,13 +328,8 @@ function OrderTableRow({
         {formatTransportDate(order.created_at)}
       </td>
       <td className="h-14 px-2 align-middle">
-        <div className="flex items-center justify-end gap-0.5 whitespace-nowrap">
-          <Link
-            to={action.to}
-            className="inline-flex h-7 items-center rounded-md px-2 text-[12px] font-medium text-slate-700 hover:bg-slate-100"
-          >
-            {t(action.label)}
-          </Link>
+        <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+          <OrderPrimaryActionLink action={action} ghostClassName="h-7 px-2 text-[12px] hover:bg-slate-100" />
           <OrderRowOverflow order={order} extra={extra} />
         </div>
       </td>
@@ -379,15 +374,37 @@ function MobileOrderCard({
       <RouteLabel pickup={route.pickup} delivery={route.delivery} />
       <p className="text-[12px] text-slate-500">{formatTransportDate(order.created_at)}</p>
       <div className="flex items-center justify-between pt-0.5">
-        <Link
-          to={action.to}
-          className="inline-flex h-8 items-center rounded-md border border-slate-200 px-2.5 text-[12px] font-medium text-slate-700"
-        >
-          {t(action.label)}
-        </Link>
+        <OrderPrimaryActionLink
+          action={action}
+          ghostClassName="h-8 border border-slate-200 px-2.5 text-[12px]"
+        />
         <OrderRowOverflow order={order} extra={extra} />
       </div>
     </div>
+  )
+}
+
+function OrderPrimaryActionLink({
+  action,
+  ghostClassName,
+}: {
+  action: OrderPrimaryAction
+  ghostClassName?: string
+}) {
+  const isPrimary = action.variant === 'primary'
+  return (
+    <Link
+      to={action.to}
+      className={cn(
+        isPrimary
+          ? 'btn-primary btn-sm shrink-0 whitespace-nowrap'
+          : 'inline-flex items-center rounded-md font-medium text-slate-700',
+        !isPrimary && ghostClassName
+      )}
+    >
+      {isPrimary ? <Play className="h-3.5 w-3.5" /> : null}
+      {t(action.label)}
+    </Link>
   )
 }
 
@@ -750,16 +767,22 @@ function getOrderContainerCountLabel(order: TransportOrder, extra?: ShipmentTran
   return `${count} حاويات`
 }
 
+type OrderPrimaryAction = {
+  label: string
+  to: string
+  variant: 'primary' | 'ghost'
+}
+
 function getOrderPrimaryAction(
   order: TransportOrder,
   extra?: ShipmentTransportFields
-): { label: string; to: string } {
+): OrderPrimaryAction {
   const seaContainer = isSeaContainerOrder(order, extra)
   const isActive = order.status !== 'completed' && order.status !== 'cancelled'
   if (seaContainer && isActive) {
-    return { label: t('فتح التشغيل'), to: transportContainerWorkspacePath(order.id) }
+    return { label: 'فتح التشغيل', to: transportContainerWorkspacePath(order.id), variant: 'primary' }
   }
-  return { label: t('عرض التفاصيل'), to: `/transport/orders/${order.id}` }
+  return { label: 'عرض التفاصيل', to: `/transport/orders/${order.id}`, variant: 'ghost' }
 }
 
 function useOrderShipmentTransportFields(orders: TransportOrder[]): Map<number, ShipmentTransportFields> {

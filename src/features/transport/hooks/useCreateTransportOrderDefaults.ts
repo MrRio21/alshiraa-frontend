@@ -10,7 +10,9 @@ import { useAuthStore } from '@/store/authStore'
 import { shipmentArrivalPortName } from '@/features/shipments/utils/representativeQueue'
 import { formatTransportCityName } from '../utils/transportOrder.helpers'
 import {
-  matchCityByName,
+  locationSearchFromPortName,
+  matchCityFromPlaceName,
+  matchCityFromPlaceNames,
   matchTransportLocationToPort,
   workQueuePortName,
 } from '../utils/transportWorkQueue.helpers'
@@ -43,7 +45,13 @@ export function resolvePickupCityFromLocation(
   location: TransportLocation | null | undefined,
   cities: Array<{ id: number; name?: string | null; name_ar?: string | null; name_en?: string | null }>
 ): { id: number; fallback: CityFallback } {
-  const matched = matchCityByName(cities, location?.city)
+  const matched = matchCityFromPlaceNames(
+    cities,
+    location?.city,
+    location?.name_ar,
+    location?.name,
+    location?.name_en
+  )
   if (!matched) return { id: 0, fallback: null }
   return { id: matched.id, fallback: cityFallback(matched) }
 }
@@ -85,14 +93,14 @@ export function useCreateTransportOrderDefaults(
     (shipment ? shipmentArrivalPortName(shipment) : null) ||
     workQueuePortName(item?.port_of_entry)
 
+  const locationSearch = locationSearchFromPortName(arrivalPortName)
   const { data: locationsData, isLoading: isLocationSearchLoading } = useTransportLocations(
     {
       per_page: 50,
-      search: arrivalPortName || undefined,
-      location_type: 0,
+      search: locationSearch || undefined,
       status: 'active',
     },
-    Boolean(arrivalPortName)
+    Boolean(locationSearch)
   )
 
   const matchedPickupLocation = useMemo(
@@ -101,9 +109,15 @@ export function useCreateTransportOrderDefaults(
   )
 
   const canListCities = useAuthStore((state) => state.hasPermission('cities.index'))
-  const needsLocationCityMatch = Boolean(matchedPickupLocation?.city?.trim())
+  const pickupFromPortId = firstCityId(
+    port?.city_id,
+    port?.city?.id,
+    item?.port_of_entry?.city_id,
+    item?.port_of_entry?.city?.id
+  )
+  const needsCityNameMatch = !pickupFromPortId && Boolean(arrivalPortName || matchedPickupLocation)
   const { data: citiesData, isLoading: isCitiesLoading } = useCities(
-    { per_page: 100, status: 'active' },
+    { per_page: 200, status: 'active' },
     shipmentId > 0 && canListCities
   )
   const cities = getPaginatedItems(citiesData)
@@ -114,29 +128,30 @@ export function useCreateTransportOrderDefaults(
     shipment?.delivery_detail?.pickup_city_id,
     shipment?.delivery_detail?.pickup_city?.id
   )
-  const pickupFromPortId = firstCityId(
-    port?.city_id,
-    port?.city?.id,
-    item?.port_of_entry?.city_id,
-    item?.port_of_entry?.city?.id
-  )
+  const pickupFromPortName = matchCityFromPlaceName(cities, arrivalPortName)
   const pickupFromLocation = resolvePickupCityFromLocation(matchedPickupLocation, cities)
 
-  const pickupCityId = firstCityId(pickupFromDeliveryId, pickupFromPortId, pickupFromLocation.id)
-  const pickupCitySource: PickupCitySource = pickupFromDeliveryId
-    ? 'delivery'
-    : pickupFromPortId
-      ? 'port'
-      : pickupFromLocation.id
-        ? 'location'
+  const pickupCityId = firstCityId(
+    pickupFromPortId,
+    pickupFromPortName?.id,
+    pickupFromLocation.id,
+    pickupFromDeliveryId
+  )
+  const pickupCitySource: PickupCitySource = pickupFromPortId || pickupFromPortName
+    ? 'port'
+    : pickupFromLocation.id
+      ? 'location'
+      : pickupFromDeliveryId
+        ? 'delivery'
         : null
 
   const pickupCityFallback =
+    (pickupFromPortId ? cityFallback(port?.city ?? item?.port_of_entry?.city) : null) ??
+    cityFallback(pickupFromPortName) ??
+    pickupFromLocation.fallback ??
     (pickupFromDeliveryId
       ? cityFallback(deliveryDetails?.pickup_city ?? shipment?.delivery_detail?.pickup_city)
-      : null) ??
-    (pickupFromPortId ? cityFallback(port?.city ?? item?.port_of_entry?.city) : null) ??
-    pickupFromLocation.fallback
+      : null)
 
   const pickupLocationFallback = matchedPickupLocation
     ? {
@@ -154,7 +169,7 @@ export function useCreateTransportOrderDefaults(
   const waitingDelivery = shipmentId > 0 && isDeliveryLoading
   const waitingPort = portId > 0 && isPortLoading
   const waitingLocations = Boolean(arrivalPortName) && isLocationSearchLoading
-  const waitingCities = needsLocationCityMatch && isCitiesLoading && !pickupFromDeliveryId && !pickupFromPortId
+  const waitingCities = needsCityNameMatch && canListCities && isCitiesLoading
   const isReady =
     Boolean(item) && !waitingShipment && !waitingDelivery && !waitingPort && !waitingLocations && !waitingCities
 

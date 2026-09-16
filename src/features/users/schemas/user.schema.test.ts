@@ -38,6 +38,24 @@ describe('user coverage validation', () => {
     expect(parsed.success).toBe(true)
   })
 
+  it('allows creating an employee without a department', () => {
+    expect(createUserSchema.safeParse({ ...createBase, department_id: null }).success).toBe(true)
+  })
+
+  it('allows clearing the department on edit', () => {
+    const parsed = updateUserSchema.safeParse({
+      name: 'مدير النظام',
+      email: 'manager@example.com',
+      password: '',
+      password_confirmation: '',
+      status: 1,
+      department_id: null,
+      representative_coverage_area_ids: [],
+      requires_representative_coverage: false,
+    })
+    expect(parsed.success).toBe(true)
+  })
+
   it('does not require coverage on edit when the department is not Representative', () => {
     const parsed = updateUserSchema.safeParse({
       name: 'موظف إدخال',

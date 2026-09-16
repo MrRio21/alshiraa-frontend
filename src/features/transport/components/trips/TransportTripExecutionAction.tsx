@@ -24,6 +24,7 @@ import {
   latestTripExecutionTimestamp,
   nowDatetimeLocal,
 } from '../../utils/transportTrip.helpers'
+import { isYardDestination } from '../../utils/transportMovement.helpers'
 import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
@@ -43,8 +44,9 @@ export function TransportTripExecutionAction({
   const [occurredLocal, setOccurredLocal] = useState(nowDatetimeLocal)
   const [fieldError, setFieldError] = useState<string | null>(null)
 
-  const nextStatus = getExecutableNextStatus(trip.status)
-  const needsProofCheck = nextStatus === 'completed' && trip.pod_required !== false
+  const nextStatus = getExecutableNextStatus(trip.status, trip.destination_type)
+  const needsProofCheck =
+    nextStatus === 'completed' && trip.pod_required !== false && !isYardDestination(trip)
   const seaPodsQuery = useTransportPods(trip.id, needsProofCheck && seaContainer)
   const generalPodQuery = useTransportPod(trip.id, needsProofCheck && !seaContainer)
 
@@ -64,11 +66,15 @@ export function TransportTripExecutionAction({
   const maxOccurred = nowDatetimeLocal()
   const minCandidate = previousStamp ? toDatetimeLocalValue(previousStamp) : ''
   const minOccurred = minCandidate && minCandidate <= maxOccurred ? minCandidate : undefined
-  const actionLabel = gate.next ? getTripTransitionActionLabel(gate.next) : null
+  const actionLabel = gate.next
+    ? getTripTransitionActionLabel(gate.next, { destinationType: trip.destination_type })
+    : null
   const nextStatusLabel = gate.next
     ? getTransportTripStatusLabel(gate.next, { pickupIsPort })
     : null
-  const hint = gate.next ? getTripTransitionHint(gate.next) : null
+  const hint = gate.next
+    ? getTripTransitionHint(gate.next, { destinationType: trip.destination_type })
+    : null
   const statusLabel = trip.status_label || getTransportTripStatusLabel(trip.status, { pickupIsPort })
 
   const submit = () => {
@@ -107,8 +113,12 @@ export function TransportTripExecutionAction({
   const terminal =
     trip.status === 'cancelled' ? (
       <p className="text-sm text-red-800">{t('هذه الرحلة ملغاة ولا يمكن متابعة تنفيذها.')}</p>
-    ) : trip.status === 'completed' ? (
-      <p className="text-sm text-emerald-800">{t('اكتملت هذه الرحلة — لا يوجد إجراء تنفيذ.')}</p>
+    )     : trip.status === 'completed' ? (
+      <p className="text-sm text-emerald-800">
+        {isYardDestination(trip)
+          ? t('اكتملت حركة الساحة — الحاوية في الساحة وليست تسليماً للعميل.')
+          : t('اكتملت هذه الرحلة — لا يوجد إجراء تنفيذ.')}
+      </p>
     ) : null
 
   return (

@@ -13,6 +13,8 @@ export interface CreateOrderShipmentIdentity {
   transactionNumber: string
   clientName: string
   typeLine: string
+  shipmentMode: string | null
+  cargoForm: string | null
   blNumber: string
   bayanNumber: string
   isContainerCargo: boolean
@@ -75,6 +77,8 @@ export function getCreateOrderShipmentIdentity(
       item.transaction_number || shipment?.transaction_number || `#${item.shipment_id}`,
     clientName,
     typeLine: shipmentTypeLine(mode, cargoForm),
+    shipmentMode: mode ?? null,
+    cargoForm: cargoForm ?? null,
     blNumber: item.bl_number?.trim() || shipment?.bl_number?.trim() || '',
     bayanNumber: item.bayan_number?.trim() || shipment?.bayan_number?.trim() || '',
     isContainerCargo,

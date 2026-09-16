@@ -127,8 +127,12 @@ export function UserEditPage() {
       payload.password = data.password
       payload.password_confirmation = data.password_confirmation
     }
-    if (showDepartment && data.department_id && data.department_id !== user.department_id) {
-      payload.department_id = data.department_id
+    if (showDepartment) {
+      const nextDepartmentId = data.department_id ?? null
+      const currentDepartmentId = user.department_id ?? null
+      if (nextDepartmentId !== currentDepartmentId) {
+        payload.department_id = nextDepartmentId
+      }
     }
     Object.assign(payload, coveragePayload(isRepresentative, data.representative_coverage_area_ids))
     if (imageFile) {
@@ -174,8 +178,8 @@ export function UserEditPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <div className="card overflow-hidden">
-          <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
+        <div className="card">
+          <div className="rounded-t-2xl bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
             <UserCog className="h-5 w-5 text-navy-700" />
             <h2 className="font-semibold text-slate-800">بيانات المستخدم</h2>
           </div>
@@ -236,7 +240,7 @@ export function UserEditPage() {
                         }
                       }}
                       allowEmpty
-                      emptyLabel="غير محدد"
+                      emptyLabel="بدون قسم"
                       selectedLabel={getDepartmentDisplayName(user.department)}
                     />
                   )}
@@ -265,7 +269,7 @@ export function UserEditPage() {
               <Label>الحالة</Label>
               <select
                 {...register('status', { setValueAs: (v) => Number(v) })}
-                className="w-full border rounded-md px-3 py-2 text-sm bg-background h-10"
+                className="input h-10 w-full"
               >
                 <option value={1}>نشط</option>
                 <option value={0}>غير نشط</option>

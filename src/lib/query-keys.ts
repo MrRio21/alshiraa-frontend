@@ -248,6 +248,8 @@ export const transportOrderKeys = {
   containers: (id: number) => ['transport-orders', 'detail', id, 'containers'] as const,
   containerProgress: (id: number) =>
     ['transport-orders', 'detail', id, 'container-progress'] as const,
+  containerMovements: (orderId: number, containerId: number) =>
+    ['transport-orders', 'detail', orderId, 'containers', containerId, 'movements'] as const,
   costSummary: (id: number) => ['transport-orders', 'detail', id, 'cost-summary'] as const,
   billingReadiness: (id: number) =>
     ['transport-orders', 'detail', id, 'billing-readiness'] as const,

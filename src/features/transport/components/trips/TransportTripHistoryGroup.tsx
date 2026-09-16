@@ -546,7 +546,7 @@ function SeaChildren({
             const driver = unplanned ? '—' : historyDriverName(null, row.trip?.driver?.name)
             const vehicle = unplanned ? '—' : historyVehicleLine(null, row.trip?.vehicle)
             const status = unplanned
-              ? t('لم يتم التخطيط')
+              ? t('بانتظار التجهيز')
               : historyContainerStatusLabel(row.progressStatus, row.trip?.trip_status)
             const tone = getContainerOperationalTone(
               row.progressStatus,
@@ -778,7 +778,7 @@ function ChildStatus({
       ? 'success'
       : tone === 'cancelled'
         ? 'danger'
-        : tone === 'transit' || tone === 'heading'
+        : tone === 'transit' || tone === 'heading' || tone === 'at_yard'
           ? 'warning'
           : tone === 'planned'
             ? 'navy'

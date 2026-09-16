@@ -14,6 +14,14 @@ export interface TransportCarrierSummary {
   name_en: string | null
 }
 
+export interface TransportCarrierSupplierSummary {
+  id: number
+  code?: string | null
+  name?: string | null
+  name_ar?: string | null
+  name_en?: string | null
+}
+
 export interface TransportCarrier extends BaseEntity {
   carrier_code: string
   name_ar: string
@@ -28,13 +36,21 @@ export interface TransportCarrier extends BaseEntity {
   is_active: boolean
   drivers_count?: number
   vehicles_count?: number
+  supplier_id?: number | null
+  supplier?: TransportCarrierSupplierSummary | null
 }
 
 export type CreateTransportCarrierInput = Omit<
   CreateInput<TransportCarrier>,
-  'city' | 'drivers_count' | 'vehicles_count'
->
-export type UpdateTransportCarrierInput = UpdateInput<TransportCarrier>
+  'city' | 'drivers_count' | 'vehicles_count' | 'supplier'
+> & {
+  supplier_id?: number | null
+  create_supplier?: boolean
+}
+export type UpdateTransportCarrierInput = UpdateInput<TransportCarrier> & {
+  supplier_id?: number | null
+  create_supplier?: boolean
+}
 
 export interface TransportCarrierListParams extends PaginationParams {
   city_id?: number

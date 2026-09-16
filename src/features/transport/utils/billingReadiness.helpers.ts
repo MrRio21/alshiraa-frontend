@@ -69,6 +69,7 @@ function asContainerProgress(value: unknown): TransportContainerProgressSummary 
     planned_containers: asNumber(row.planned_containers) ?? 0,
     assigned_containers: asNumber(row.assigned_containers) ?? 0,
     moving_containers: asNumber(row.moving_containers) ?? 0,
+    at_yard_containers: asNumber(row.at_yard_containers) ?? 0,
     delivered_containers: asNumber(row.delivered_containers) ?? 0,
     completed_containers: completed ?? 0,
     progress_percentage: asNumber(row.progress_percentage) ?? 0,

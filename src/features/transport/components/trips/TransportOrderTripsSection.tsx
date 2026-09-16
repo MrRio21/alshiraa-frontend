@@ -100,7 +100,7 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
               className="text-sm text-navy-700 hover:underline"
             >
               
-              {t('فتح تشغيل الحاويات')}
+              {t('متابعة النقل')}
             </Link>
           ) : null}
           <Can permission={TRANSPORT_TRIP_PERMISSIONS.store}>
@@ -131,7 +131,7 @@ export function TransportOrderTripsSection({ order, shipment }: TransportOrderTr
               className="mt-3 inline-block text-sm text-navy-700 hover:underline"
             >
               
-              {t('فتح تشغيل الحاويات')}
+              {t('متابعة النقل')}
             </Link>
           ) : (
             canCreate &&

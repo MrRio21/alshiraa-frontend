@@ -23,6 +23,8 @@ describe('representative coverage helpers', () => {
     ]
     expect(isRepresentativeDepartment(7, departments)).toBe(true)
     expect(isRepresentativeDepartment(4, departments)).toBe(false)
+    expect(isRepresentativeDepartment(null, departments)).toBe(false)
+    expect(isRepresentativeDepartment(0, departments)).toBe(false)
     expect(isRepresentativeDepartment(7, [], { id: 7, code: 'representative' })).toBe(true)
   })
 

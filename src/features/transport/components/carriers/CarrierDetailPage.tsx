@@ -76,6 +76,14 @@ export function CarrierDetailPage() {
             />
             <DetailRow label={t('عدد السائقين:')} value={carrier.drivers_count ?? '—'} />
             <DetailRow label={t('عدد المركبات:')} value={carrier.vehicles_count ?? '—'} />
+            <DetailRow
+              label={t('المورد المرتبط:')}
+              value={
+                carrier.supplier
+                  ? carrier.supplier.name_ar || carrier.supplier.name || carrier.supplier.code || '—'
+                  : t('غير مرتبط بمورد')
+              }
+            />
           </div>
         </div>
 

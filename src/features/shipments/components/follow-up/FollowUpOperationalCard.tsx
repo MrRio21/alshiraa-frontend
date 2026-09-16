@@ -31,7 +31,6 @@ import {
   latestFollowUpEta,
   normalizeFollowUpDoStatus,
   resolveFollowUpDeliveryOrderSource,
-  toDateInputValue,
   toDateTimeLocalValue,
 } from '../../utils/followUpWorkspace'
 import { vesselStatusLabel } from '../../utils/followUpLabels'
@@ -100,8 +99,6 @@ export function FollowUpOperationalCard({
   const [expectedArrivalAt, setExpectedArrivalAt] = useState('')
   const [doStatus, setDoStatus] = useState<FollowUpDeliveryOrderStatusCode>('not_linked')
   const [doNumber, setDoNumber] = useState('')
-  const [doIssuedAt, setDoIssuedAt] = useState('')
-  const [doExpiry, setDoExpiry] = useState('')
   const [agentId, setAgentId] = useState<number | null>(null)
   const [doNotes, setDoNotes] = useState('')
   const [cuttingStatus, setCuttingStatus] = useState<FollowUpCuttingStatus | ''>('')
@@ -122,15 +119,11 @@ export function FollowUpOperationalCard({
     if (!showDo) return
     setDoStatus(normalizeFollowUpDoStatus(doSource.status))
     setDoNumber(doSource.delivery_order_number ?? '')
-    setDoIssuedAt(toDateTimeLocalValue(doSource.issued_at))
-    setDoExpiry(toDateInputValue(doSource.expires_at))
     setAgentId(doSource.agent_id)
     setDoNotes(doSource.notes ?? '')
   }, [
     doSource.agent_id,
     doSource.delivery_order_number,
-    doSource.expires_at,
-    doSource.issued_at,
     doSource.notes,
     doSource.status,
     showDo,
@@ -190,8 +183,6 @@ export function FollowUpOperationalCard({
         status: doStatus,
         deliveryOrderNumber: doNumber,
         agentId,
-        issuedAt: doIssuedAt,
-        expiresAt: doExpiry,
         notes: doNotes,
       }),
       {
@@ -385,27 +376,6 @@ export function FollowUpOperationalCard({
                     onChange={setAgentId}
                     allowEmpty
                     disabled={!showDoWrite || !canWriteDo}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <Label>{t('تاريخ الإصدار')}</Label>
-                  <input
-                    type="datetime-local"
-                    dir="ltr"
-                    className="input mt-1 w-full min-w-0 max-w-full py-2"
-                    value={doIssuedAt}
-                    disabled={!showDoWrite || !canWriteDo}
-                    onChange={(e) => setDoIssuedAt(e.target.value)}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <Label>{t('تاريخ الانتهاء')}</Label>
-                  <input
-                    type="date"
-                    className="input mt-1 w-full min-w-0 max-w-full py-2"
-                    value={doExpiry}
-                    disabled={!showDoWrite || !canWriteDo}
-                    onChange={(e) => setDoExpiry(e.target.value)}
                   />
                 </div>
                 <div className="md:col-span-2 xl:col-span-3">

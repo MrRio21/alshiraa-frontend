@@ -10,7 +10,19 @@ import {
   useDetachTransportOrderContainer,
   useTransportOrderContainers,
 } from '../../hooks/useTransportOrders'
-import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
+import { TRANSPORT_ORDER_CONTAINER_PERMISSIONS } from '../../constants/transportOrder.constants'
+import {
+  containerNumberLabel,
+  getContainerOperationalStatusLabel,
+  transportContainerWorkspacePath,
+} from '../../utils/containerWorkspace.helpers'
+import {
+  containerPlanningSourceLabel,
+  formatContainerCustomerPrice,
+  formatContainerDestination,
+  formatContainerReceiver,
+  isContainerPlanningLocked,
+} from '../../utils/transportOrderContainer.helpers'
 import { t } from '@/i18n/t'
 
 interface Props {
@@ -18,6 +30,7 @@ interface Props {
   shipmentId?: number | null
   enabled?: boolean
   showWorkspaceLink?: boolean
+  currencyCode?: string | null
 }
 
 export function TransportOrderContainersTab({
@@ -25,6 +38,7 @@ export function TransportOrderContainersTab({
   shipmentId,
   enabled = true,
   showWorkspaceLink = false,
+  currencyCode,
 }: Props) {
   const { data: containers = [], isLoading } = useTransportOrderContainers(orderId, enabled)
   const { mutate: attach, isPending: isAttaching } = useAttachTransportOrderContainer()
@@ -44,13 +58,12 @@ export function TransportOrderContainersTab({
             to={transportContainerWorkspacePath(orderId)}
             className="text-sm text-navy-700 hover:underline"
           >
-            
-            {t('فتح تشغيل الحاويات')}
+            {t('متابعة النقل')}
           </Link>
         </div>
       ) : null}
 
-      <Can permission="transport-order-containers.store">
+      <Can permission={TRANSPORT_ORDER_CONTAINER_PERMISSIONS.store}>
         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200/70 bg-white p-4">
           <div className="min-w-0 flex-1 space-y-2">
             <Label>{t('حاوية الشحنة')}</Label>
@@ -81,59 +94,81 @@ export function TransportOrderContainersTab({
               )
             }}
           >
-            
             {t('ربط حاوية')}
           </Button>
         </div>
       </Can>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200/70 bg-white">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-xl border border-slate-200/70 bg-white">
+        <table className="w-full min-w-[44rem] text-sm">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/80 text-xs text-slate-500">
               <th className="px-4 py-2.5 text-start font-medium">{t('رقم الحاوية')}</th>
+              <th className="px-4 py-2.5 text-start font-medium">{t('الحالة')}</th>
+              <th className="px-4 py-2.5 text-start font-medium">{t('سعر النقل')}</th>
+              <th className="px-4 py-2.5 text-start font-medium">{t('الوجهة')}</th>
+              <th className="px-4 py-2.5 text-start font-medium">{t('المستلم')}</th>
               <th className="w-24 px-4 py-2.5 text-start font-medium">{t('إجراء')}</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={2} className="px-4 py-8 text-center">
+                <td colSpan={6} className="px-4 py-8 text-center">
                   <Loader2 className="inline h-5 w-5 animate-spin text-navy-700" />
                 </td>
               </tr>
             ) : containers.length === 0 ? (
               <tr>
-                <td colSpan={2} className="px-4 py-8 text-center text-slate-500">
-                  
+                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                   {t('لا توجد حاويات مربوطة')}
                 </td>
               </tr>
             ) : (
-              containers.map((c) => (
-                <tr key={c.id} className="border-t border-slate-100">
-                  <td className="px-4 py-2.5 font-mono text-slate-800" dir="ltr">
-                    {c.container_number ?? c.shipment_container?.container_number ?? '—'}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <Can permission="transport-order-containers.destroy">
-                      <button
-                        type="button"
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        disabled={isDetaching}
-                        onClick={() => {
-                          if (confirm(t('فصل الحاوية من الأمر؟'))) {
-                            detach({ orderId, containerId: c.id })
-                          }
-                        }}
-                        title={t('فصل')}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </Can>
-                  </td>
-                </tr>
-              ))
+              containers.map((container) => {
+                const locked = isContainerPlanningLocked(container.operational_status)
+                return (
+                  <tr key={container.id} className="border-t border-slate-100 align-top">
+                    <td className="px-4 py-2.5 font-mono text-slate-800" dir="ltr">
+                      {containerNumberLabel({
+                        container_number:
+                          container.container_number ?? container.shipment_container?.container_number,
+                        shipment_container_id: container.shipment_container_id,
+                      })}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-700">
+                      {getContainerOperationalStatusLabel(container.operational_status || 'unplanned')}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-800">
+                      {formatContainerCustomerPrice(container.customer_price, currencyCode)}
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-700">
+                      <p>{formatContainerDestination(container)}</p>
+                      <p className="text-[11px] text-slate-400">{containerPlanningSourceLabel(container)}</p>
+                    </td>
+                    <td className="px-4 py-2.5 text-slate-700">{formatContainerReceiver(container)}</td>
+                    <td className="px-4 py-2.5">
+                      {locked ? null : (
+                        <Can permission={TRANSPORT_ORDER_CONTAINER_PERMISSIONS.destroy}>
+                          <button
+                            type="button"
+                            className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            disabled={isDetaching}
+                            onClick={() => {
+                              if (confirm(t('فصل الحاوية من الأمر؟'))) {
+                                detach({ orderId, containerId: container.id })
+                              }
+                            }}
+                            title={t('فصل')}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </Can>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>

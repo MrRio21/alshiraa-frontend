@@ -28,15 +28,15 @@ const optionalQuantity = z.preprocess((value) => {
 }, z.number().min(0).nullable().optional())
 
 /**
- * Draft-friendly schema. Backend remains the authority for finalize / quantity rules.
- * Receiver name and delivery status are required only at finalize time.
+ * Draft-friendly schema. Receiver details stay optional at save and finalize.
+ * Invalid delivery-status values fall back to fully delivered.
  */
 export const transportPodFormSchema = z.object({
   receiver_name: optionalReceiverName,
   receiver_phone: optionalNullableString,
   receiver_job_title: optionalNullableString,
   delivered_at: z.string().optional().nullable(),
-  delivery_status: z.enum(['delivered', 'partial', 'rejected']),
+  delivery_status: z.enum(['delivered', 'partial', 'rejected']).catch('delivered'),
   delivered_quantity: optionalQuantity,
   shortage_quantity: optionalQuantity,
   damaged_quantity: optionalQuantity,

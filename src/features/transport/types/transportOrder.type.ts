@@ -29,6 +29,15 @@ export interface TransportOrderRequestSummary {
   status?: string | null
 }
 
+export type TransportContainerOperationalStatus =
+  | 'unplanned'
+  | 'planned'
+  | 'assigned'
+  | 'moving'
+  | 'at_yard'
+  | 'delivered'
+  | 'completed'
+
 export interface TransportOrderContainerSummary {
   id: number
   shipment_container_id?: number | null
@@ -70,6 +79,7 @@ export interface TransportOrderPlanningLocation {
   location_type_label?: string | null
   city?: string | null
   address?: string | null
+  instructions?: string | null
 }
 
 export interface TransportOrderPlanningPoint {
@@ -81,6 +91,16 @@ export interface TransportOrderPlanningPoint {
   notes?: string | null
   receiver_name?: string | null
   receiver_phone?: string | null
+}
+
+/** Nested pickup/delivery block from GET /transport-orders/{order}/containers */
+export interface TransportOrderContainerPlanningPoint {
+  city_id?: number | null
+  city?: TransportOrderCitySummary | null
+  location_id?: number | null
+  location?: TransportOrderPlanningLocation | null
+  location_url?: string | null
+  uses_order_defaults?: boolean
 }
 
 export interface TransportOrderCostSummary {
@@ -127,7 +147,7 @@ export interface TransportOrder extends BaseEntity {
   location_url?: string | null
   receiver_name?: string | null
   receiver_phone?: string | null
-  containers?: TransportOrderContainerSummary[] | null
+  containers?: TransportOrderContainer[] | null
   cargo_category?: CargoCategory | string | null
   cargo_description?: string | null
   quantity?: number | string | null
@@ -168,7 +188,7 @@ export interface TransportOrderListParams extends Omit<PaginationParams, 'status
   sort_dir?: 'asc' | 'desc'
 }
 
-/** Operational path: POST /transport/orders — no Transport Request. */
+/** Operational path: POST /transport/orders — planning defaults only, no selling price. */
 export interface CreateTransportOrderFromShipmentPayload {
   shipment_id: number
   pickup_city_id?: number
@@ -179,16 +199,32 @@ export interface CreateTransportOrderFromShipmentPayload {
   location_url?: string | null
   receiver_name?: string | null
   receiver_phone?: string | null
-  customer_price?: number | null
-  currency_code?: string | null
 }
 
-export type UpdateTransportOrderPayload = Partial<{
-  notes: string | null
-  customer_price: number | null
-  currency_code: string | null
-  client_contract_id: number | null
-}>
+/** Order-level default planning fields accepted by PUT /transport-orders/{id}. */
+export type UpdateTransportOrderPlanningPayload = {
+  pickup_city_id: number
+  delivery_city_id: number
+  pickup_location_id?: number | null
+  delivery_location_id?: number | null
+  pickup_location_url?: string | null
+  location_url?: string | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
+}
+
+/**
+ * Transport UI sends planning fields only.
+ * `customer_price` remains optional for Finance type compatibility; the current
+ * backend update request ignores order-level selling price.
+ */
+export type UpdateTransportOrderPayload = Partial<
+  UpdateTransportOrderPlanningPayload & {
+    notes: string | null
+    customer_price: number | null
+    currency_code: string | null
+  }
+>
 
 export interface AssignTransportOrderPayload {
   driver_id: number
@@ -210,10 +246,41 @@ export interface TransportOrderContainer extends BaseEntity {
   container_number?: string | null
   shipment_container?: {
     id: number
+    shipment_id?: number | null
     container_number?: string | null
+    container_size?: string | null
+    container_type?: string | null
   } | null
+  customer_price?: string | number | null
+  /** Backend: caller has price/update permission and the movement has not started. */
+  can_edit_price?: boolean
+  /** Present only when the caller may see contract rates. Never display in Transport UI. */
+  contract_minimum_price?: string | number | null
+  pickup?: TransportOrderContainerPlanningPoint | null
+  delivery?: TransportOrderContainerPlanningPoint | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
+  uses_order_receiver_defaults?: boolean
+  operational_status?: TransportContainerOperationalStatus | string | null
 }
 
 export interface AttachTransportOrderContainerPayload {
   shipment_container_id: number
+}
+
+/** PATCH /transport-orders/{order}/containers/{container} — send only changed fields. */
+export interface UpdateTransportOrderContainerPlanningPayload {
+  pickup_city_id?: number | null
+  pickup_location_id?: number | null
+  pickup_location_url?: string | null
+  delivery_city_id?: number | null
+  delivery_location_id?: number | null
+  location_url?: string | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
+}
+
+/** PATCH /transport-orders/{order}/containers/{container}/price */
+export interface UpdateTransportOrderContainerPricePayload {
+  customer_price: number
 }

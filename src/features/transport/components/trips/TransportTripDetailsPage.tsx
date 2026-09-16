@@ -29,8 +29,12 @@ import {
   isTripAssignmentEditable,
   isTripCargoMutable,
   resolveTripExpectedDeparture,
-  tripHasDriverAndVehicle,
 } from '../../utils/transportTrip.helpers'
+import {
+  isExternalMovement,
+  isYardDestination,
+  tripHasRequiredAssignment,
+} from '../../utils/transportMovement.helpers'
 import { isPodDraft, isPodFinalized } from '../../utils/transportPod.helpers'
 import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import {
@@ -99,9 +103,11 @@ export function TransportTripDetailsPage() {
   const cargoLocked = !isTripCargoMutable(trip.status)
   const cancelled = trip.status === 'cancelled'
   const completed = trip.status === 'completed'
-  const showFleet = isTripAssignmentEditable(trip.status)
+  const yardMovement = isYardDestination(trip)
+  const tabs = yardMovement ? TABS.filter((tabItem) => tabItem.id !== 'pod') : TABS
+  const showFleet = isTripAssignmentEditable(trip.status) && !isExternalMovement(trip)
   const pickupIsPort = isPickupPort(trip)
-  const assignmentMissing = !tripHasDriverAndVehicle(trip)
+  const assignmentMissing = !tripHasRequiredAssignment(trip)
   const transactionNumber =
     shipment?.transaction_number ||
     trip.transport_order?.shipment?.transaction_number ||
@@ -212,7 +218,7 @@ export function TransportTripDetailsPage() {
       ) : null}
 
       <div className="inline-flex w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1 sm:w-auto">
-        {TABS.map((item) => (
+        {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -291,7 +297,7 @@ export function TransportTripDetailsPage() {
         </div>
       )}
 
-      {tab === 'pod' && (
+      {tab === 'pod' && !yardMovement && (
         <Can
           permission={TRANSPORT_POD_PERMISSIONS.show}
           fallback={
@@ -375,14 +381,21 @@ function TripOperationalAside({
       ) : null}
       {assignmentMissing ? (
         <p className="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
-          
-          {t('يجب تعيين سائق ومركبة قبل بدء التنفيذ.')}
+          {isExternalMovement(trip)
+            ? t('يجب تعيين شركة النقل قبل بدء التنفيذ.')
+            : t('يجب تعيين سائق ومركبة قبل بدء التنفيذ.')}
         </p>
       ) : null}
 
-      <Can permission={TRANSPORT_POD_PERMISSIONS.show}>
-        <TripPodLifecycleSummary trip={trip} seaContainer={seaContainer} onOpenWorkspace={onOpenPod} />
-      </Can>
+      {!isYardDestination(trip) ? (
+        <Can permission={TRANSPORT_POD_PERMISSIONS.show}>
+          <TripPodLifecycleSummary trip={trip} seaContainer={seaContainer} onOpenWorkspace={onOpenPod} />
+        </Can>
+      ) : (
+        <p className="text-xs text-slate-500">
+          {t('هذه حركة ساحة وليست تسليماً للعميل.')}
+        </p>
+      )}
 
       <Can permission="transport-expenses.index">
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">

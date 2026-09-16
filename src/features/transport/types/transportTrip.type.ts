@@ -1,10 +1,24 @@
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
-import type { TransportOrderPlanningPoint } from './transportOrder.type'
+import type {
+  TransportOrderCitySummary,
+  TransportOrderPlanningPoint,
+} from './transportOrder.type'
 import type {
   TransportDriverAvailability,
   TransportVehicleAvailability,
 } from './transportAvailability.type'
 import type { TransportTripEmbeddedContainer } from './transportTripContainer.type'
+
+/** Stored execution_type on TransportTrip. `rented` is historical only. */
+export type TransportTripExecutionType = 'company' | 'external_carrier' | 'rented'
+
+/** Semantic UI value from TransportTripResource.execution_mode. */
+export type TransportTripExecutionMode = 'internal' | 'external' | 'rented'
+
+/** Values the new dispatch UI may send as execution_type. */
+export type TransportMovementExecutionInput = 'internal' | 'external'
+
+export type TransportMovementDestinationType = 'customer' | 'company_yard' | 'external_yard'
 
 /** Current V1 execution: planned → heading_to_pickup → in_transit → delivered → completed.
  *  assigned / at_pickup / loaded / port_exited / arrived are retired, kept for historical records. */
@@ -17,6 +31,7 @@ export type TransportTripStatus =
   | 'port_exited'
   | 'in_transit'
   | 'arrived'
+  | 'at_yard'
   | 'delivered'
   | 'completed'
   | 'cancelled'
@@ -70,6 +85,39 @@ export interface TransportTripUserSummary {
   name: string
 }
 
+export interface TransportTripCarrierSupplierSummary {
+  id: number
+  code?: string | null
+  name?: string | null
+  name_ar?: string | null
+  name_en?: string | null
+}
+
+export interface TransportTripCarrierSummary {
+  id: number
+  carrier_code?: string | null
+  name?: string | null
+  name_ar?: string | null
+  is_active?: boolean
+  supplier_id?: number | null
+  supplier?: TransportTripCarrierSupplierSummary | null
+}
+
+export interface TransportTripCompanyYardSummary {
+  id: number
+  code?: string | null
+  name?: string | null
+  city_id?: number | null
+  city?: TransportOrderCitySummary | null
+}
+
+export interface TransportTripExternalYard {
+  name?: string | null
+  city_id?: number | null
+  address?: string | null
+  location_url?: string | null
+}
+
 export interface TransportTripStatusLog {
   id: number
   from_status?: TransportTripStatus | string | null
@@ -95,6 +143,18 @@ export interface TransportTrip extends BaseEntity {
   driver?: TransportTripDriverSummary | null
   vehicle_id?: number | null
   vehicle?: TransportTripVehicleSummary | null
+  trailer_id?: number | null
+  trailer?: TransportTripVehicleSummary | null
+  carrier_id?: number | null
+  carrier?: TransportTripCarrierSummary | null
+  execution_type?: TransportTripExecutionType | string | null
+  execution_mode?: TransportTripExecutionMode | string | null
+  destination_type?: TransportMovementDestinationType | string | null
+  sequence?: number | null
+  supplier_cost?: number | string | null
+  company_yard_id?: number | null
+  company_yard?: TransportTripCompanyYardSummary | null
+  external_yard?: TransportTripExternalYard | null
   is_assigned?: boolean
   status: TransportTripStatus
   status_label?: string
@@ -112,6 +172,7 @@ export interface TransportTrip extends BaseEntity {
   has_pod?: boolean
   pod_status?: 'none' | 'draft' | 'finalized' | string | null
   pod_required?: boolean
+  currency_code?: string | null
   actual_start_at?: string | null
   actual_arrival_pickup_at?: string | null
   actual_pickup_at?: string | null
@@ -156,6 +217,35 @@ export interface CreateTransportTripPayload {
   driver_id?: number | null
   vehicle_id?: number | null
   container_ids?: number[]
+  execution_type?: TransportMovementExecutionInput | TransportTripExecutionType | string
+  destination_type?: TransportMovementDestinationType
+  carrier_id?: number | null
+  supplier_cost?: number | null
+}
+
+/** POST /transport-orders/{order}/containers/{container}/movements */
+export interface CreateTransportContainerMovementPayload {
+  execution_type: TransportMovementExecutionInput
+  destination_type?: TransportMovementDestinationType
+  supplier_cost?: number | null
+  carrier_id?: number | null
+  driver_id?: number | null
+  vehicle_id?: number | null
+  company_yard_id?: number | null
+  external_yard_name?: string | null
+  external_yard_city_id?: number | null
+  external_yard_address?: string | null
+  external_yard_location_url?: string | null
+  pickup_city_id?: number | null
+  pickup_location_id?: number | null
+  pickup_location_url?: string | null
+  delivery_city_id?: number | null
+  delivery_location_id?: number | null
+  location_url?: string | null
+  receiver_name?: string | null
+  receiver_phone?: string | null
+  notes?: string | null
+  planned_start_at?: string | null
 }
 
 export interface UpdateTransportTripPayload {
@@ -166,6 +256,7 @@ export interface UpdateTransportTripPayload {
 export interface AssignTransportTripPayload {
   driver_id?: number | null
   vehicle_id?: number | null
+  carrier_id?: number | null
 }
 
 export interface TransitionTransportTripPayload {

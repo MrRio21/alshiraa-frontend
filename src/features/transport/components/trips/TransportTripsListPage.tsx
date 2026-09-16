@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useQueries } from '@tanstack/react-query'
 import { getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
-import { Can } from '@/components/shared/Can'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { shipmentService } from '@/features/shipments/api/shipmentService'
 import { useTransportTrips } from '../../hooks/useTransportTrips'
@@ -207,16 +205,9 @@ function TransportTripsListPageSite() {
 
   return (
     <TransportListPageLayout>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold leading-tight text-slate-900">{t('سجل الرحلات')}</h1>
-          <p className="mt-0.5 hidden text-[12.5px] text-slate-500 sm:block">{t('متابعة سجل تنفيذ النقل حسب المعاملة')}</p>
-        </div>
-        <Can permission="transport-trips.store">
-          <Link to="/transport/trips/create" className="btn-primary btn-sm shrink-0">
-            {t('إنشاء رحلة للشحن')}
-          </Link>
-        </Can>
+      <div className="min-w-0">
+        <h1 className="text-lg font-bold leading-tight text-slate-900">{t('سجل الرحلات')}</h1>
+        <p className="mt-0.5 hidden text-[12.5px] text-slate-500 sm:block">{t('متابعة سجل تنفيذ النقل حسب المعاملة')}</p>
       </div>
 
       <div className="inline-flex max-w-full rounded-xl border border-slate-200 bg-slate-100/80 p-1">

@@ -52,7 +52,7 @@ export function TransportOrderStatusActions({
       <div className={containerClass}>
         <Can permission="transport-orders.update">
           {actions.canMarkReady && (
-            <Button type="button" onClick={handleMarkReady} disabled={isMarkingReady}>
+            <Button type="button" size="sm" onClick={handleMarkReady} disabled={isMarkingReady}>
               {isMarkingReady ? t('جارٍ التنفيذ...') : t('تعليم جاهز')}
             </Button>
           )}
@@ -60,7 +60,7 @@ export function TransportOrderStatusActions({
 
         <Can permission="transport-orders.cancel">
           {actions.canCancel && (
-            <Button type="button" variant="outline" onClick={() => setCancelOpen(true)}>
+            <Button type="button" variant="outline" size="sm" onClick={() => setCancelOpen(true)}>
               
               {t('إلغاء الأمر')}
             </Button>

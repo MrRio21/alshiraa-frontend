@@ -53,6 +53,18 @@ export const TRANSPORT_POD_DELIVERY_STATUS_OPTIONS = [
   { value: 'rejected' as const, label: 'مرفوض' },
 ]
 
+export function normalizePodDeliveryStatus(
+  status?: string | null
+): TransportPodDeliveryStatus {
+  const raw = status?.trim()
+  if (raw === 'delivered' || raw === 'partial' || raw === 'rejected') return raw
+  if (!raw) return 'delivered'
+  const match = TRANSPORT_POD_DELIVERY_STATUS_OPTIONS.find(
+    (option) => option.label === raw || t(option.label) === raw
+  )
+  return match?.value ?? 'delivered'
+}
+
 export function getTransportPodRecordStatusLabel(
   status?: TransportPodRecordStatus | string | null
 ): string {

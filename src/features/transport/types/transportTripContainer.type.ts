@@ -61,12 +61,21 @@ export interface TransportContainerProgressTrip {
   pod_status?: string | null
 }
 
+export type TransportContainerProgressStatus =
+  | 'unplanned'
+  | 'planned'
+  | 'assigned'
+  | 'moving'
+  | 'at_yard'
+  | 'delivered'
+  | 'completed'
+
 export interface TransportContainerProgressRow {
   shipment_container_id: number
   container_number?: string | null
   container_size?: string | null
   container_type?: string | null
-  status: string
+  status: TransportContainerProgressStatus | string
   status_label?: string
   trip?: TransportContainerProgressTrip | null
 }
@@ -77,6 +86,7 @@ export interface TransportContainerProgressSummary {
   planned_containers: number
   assigned_containers: number
   moving_containers: number
+  at_yard_containers?: number
   delivered_containers: number
   completed_containers: number
   progress_percentage: number

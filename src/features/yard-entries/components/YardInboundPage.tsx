@@ -28,7 +28,7 @@ import {
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS, type YardEntry, type YardEntryType } from '../types/yardEntry.type'
 import { t } from '@/i18n/t'
 
-const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
+const selectClassName = 'input w-full'
 
 interface BatchFormValues {
   client_id: number | null
@@ -54,8 +54,8 @@ function FormSectionCard({
   children: React.ReactNode
 }) {
   return (
-    <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex items-center gap-2">
+    <div className="card">
+      <div className="rounded-t-2xl bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex items-center gap-2">
         <span className="text-navy-700">{icon}</span>
         <h2 className="font-semibold text-slate-800">{title}</h2>
       </div>

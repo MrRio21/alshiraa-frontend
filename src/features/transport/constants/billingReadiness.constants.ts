@@ -5,7 +5,7 @@ import { t } from '@/i18n/t'
  */
 export const BILLING_READINESS_REQUIREMENT_LABELS: Record<string, string> = {
   order_not_completed: 'الأمر غير مكتمل',
-  customer_price_missing: 'سعر العميل غير محدد',
+  customer_price_missing: 'يوجد حاويات لم يتم تحديد سعر النقل لها بعد',
   open_trips_exist: 'توجد رحلات مفتوحة غير مكتملة',
   no_completed_trip: 'لا توجد رحلة مكتملة',
   containers_incomplete: 'لم يكتمل نقل جميع الحاويات المطلوبة',

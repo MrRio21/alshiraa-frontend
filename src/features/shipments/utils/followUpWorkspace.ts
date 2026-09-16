@@ -248,18 +248,23 @@ export function buildFollowUpDeliveryOrderPayload(input: {
   status: FollowUpDeliveryOrderStatusCode
   deliveryOrderNumber: string
   agentId: number | null
-  issuedAt: string
-  expiresAt: string
+  issuedAt?: string
+  expiresAt?: string
   notes: string
 }): UpdateFollowUpDeliveryOrderInput {
-  return {
+  const payload: UpdateFollowUpDeliveryOrderInput = {
     status: input.status,
     delivery_order_number: input.deliveryOrderNumber.trim() || null,
     agent_id: input.agentId,
-    issued_at: toBackendDateTime(input.issuedAt),
-    expires_at: input.expiresAt.trim() || null,
     notes: input.notes.trim() || null,
   }
+  if (input.issuedAt !== undefined) {
+    payload.issued_at = toBackendDateTime(input.issuedAt)
+  }
+  if (input.expiresAt !== undefined) {
+    payload.expires_at = input.expiresAt.trim() || null
+  }
+  return payload
 }
 
 const CHARGE_CODE_CANONICAL: Record<string, string> = {

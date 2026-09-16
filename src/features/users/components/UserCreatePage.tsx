@@ -26,7 +26,7 @@ const DEFAULTS: CreateUserFormData = {
   email: '',
   password: '',
   password_confirmation: '',
-  department_id: 0,
+  department_id: null,
   representative_coverage_area_ids: [],
   requires_representative_coverage: false,
 }
@@ -85,9 +85,9 @@ export function UserCreatePage() {
       password: data.password,
       password_confirmation: data.password_confirmation,
       user_type: 'employee',
-      department_id: data.department_id,
       ...coveragePayload(isRepresentative, data.representative_coverage_area_ids),
     }
+    if (data.department_id) payload.department_id = data.department_id
     if (imageFile) payload.profile_image = imageFile
     createUser(payload, { onSuccess: () => navigate('/users'), onError: applyServerErrors })
   }
@@ -114,8 +114,8 @@ export function UserCreatePage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <div className="card overflow-hidden">
-          <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
+        <div className="card">
+          <div className="rounded-t-2xl bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
             <UserCog className="h-5 w-5 text-navy-700" />
             <h2 className="font-semibold text-slate-800">بيانات المستخدم</h2>
           </div>
@@ -135,17 +135,15 @@ export function UserCreatePage() {
               {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label>
-                القسم <span className="text-red-500">*</span>
-              </Label>
+              <Label>القسم</Label>
               <Controller
                 name="department_id"
                 control={control}
                 render={({ field }) => (
                   <DepartmentSelect
-                    value={field.value || null}
+                    value={field.value ?? null}
                     onChange={(id) => {
-                      field.onChange(id ?? 0)
+                      field.onChange(id)
                       const nextIsRep = isRepresentativeDepartment(
                         id,
                         getPaginatedItems(departmentsData)
@@ -156,10 +154,13 @@ export function UserCreatePage() {
                       }
                     }}
                     allowEmpty
-                    emptyLabel="— اختر القسم —"
+                    emptyLabel="بدون قسم"
                   />
                 )}
               />
+              <p className="text-xs text-slate-500">
+                اختياري. يمكن تركه فارغًا لحسابات الإدارة مثل المدير والسوبر أدمن.
+              </p>
               {errors.department_id && (
                 <p className="text-sm text-red-500">{errors.department_id.message}</p>
               )}

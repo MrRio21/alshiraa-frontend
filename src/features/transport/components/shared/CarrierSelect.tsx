@@ -44,6 +44,11 @@ export function CarrierSelect({
       required={required}
     >
       <option value="">{isLoading ? t('جارٍ التحميل...') : t('اختر شركة النقل')}</option>
+      {!isLoading && carriers.length === 0 ? (
+        <option value="" disabled>
+          {t('لا توجد شركات نقل')}
+        </option>
+      ) : null}
       {carriers.map((carrier) => (
         <option key={carrier.id} value={carrier.id}>
           {carrier.name_ar} ({carrier.carrier_code})

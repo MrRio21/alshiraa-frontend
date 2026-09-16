@@ -24,7 +24,7 @@ import {
 } from '../types/yardEntry.type'
 import { t } from '@/i18n/t'
 
-const selectClassName = 'border rounded-md px-3 py-2 text-sm bg-background h-9'
+const selectClassName = 'input h-9 w-full min-w-0 sm:w-auto'
 
 type ListTab = 'active' | 'exited' | 'all'
 

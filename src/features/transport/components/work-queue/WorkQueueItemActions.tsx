@@ -72,13 +72,12 @@ export function WorkQueueItemActions({
   } else if (!isCompleted && activeOrder && canShowOrder && seaContainer) {
     primary = (
       <Link to={dailyPath!} className="btn-primary btn-sm whitespace-nowrap">
-        {stage === 'working' ? t('متابعة التشغيل') : t('تشغيل الحاويات')}
+        {t('متابعة النقل')}
       </Link>
     )
   } else if (!isCompleted && activeOrder && canShowOrder) {
     primary = (
       <Link to={dailyPath!} className="btn-primary btn-sm whitespace-nowrap">
-        
         {t('فتح أمر النقل')}
       </Link>
     )

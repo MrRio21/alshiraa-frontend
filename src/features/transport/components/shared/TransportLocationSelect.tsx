@@ -16,6 +16,8 @@ interface TransportLocationSelectProps {
   disabled?: boolean
   placeholder?: string
   defaultLocationType?: number | ''
+  /** Filters saved locations by city name when the API supports `city`. */
+  city?: string | null
   selectedFallback?: { id: number; name: string } | null
 }
 
@@ -52,6 +54,7 @@ export function TransportLocationSelect({
   disabled,
   placeholder = t('اختر موقعًا محفوظًا...'),
   defaultLocationType = '',
+  city,
   selectedFallback,
 }: TransportLocationSelectProps) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -62,10 +65,12 @@ export function TransportLocationSelect({
   const [locationType, setLocationType] = useState<number | ''>(defaultLocationType)
   const [showTypeFilter, setShowTypeFilter] = useState(false)
 
+  const cityFilter = city?.trim() || undefined
   const { data, isLoading, error } = useTransportLocations({
     per_page: 50,
     search: debouncedSearch || undefined,
     location_type: locationType === '' ? undefined : locationType,
+    city: cityFilter,
     status: 'active',
   })
   const locations = getPaginatedItems(data)

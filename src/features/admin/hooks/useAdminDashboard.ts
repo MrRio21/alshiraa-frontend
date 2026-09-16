@@ -6,7 +6,9 @@ import { useAuthStore } from '@/store/authStore'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import {
   computeRoleUserCounts,
+  countActiveEmployees,
   countEmployeesWithoutRoles,
+  countInactiveEmployees,
   countRolesWithoutUsers,
   hasFullEmployeeDataset,
 } from '../utils/adminDashboardMetrics'
@@ -52,14 +54,6 @@ export function useAdminDashboard(): AdminDashboardData {
   const canShowRoles = hasPermission('roles.show')
 
   const totalQuery = useUsers({ ...EMPLOYEE_TYPE, per_page: COUNT_PAGE_SIZE }, { enabled: canListUsers })
-  const activeQuery = useUsers(
-    { ...EMPLOYEE_TYPE, status: 'active', per_page: COUNT_PAGE_SIZE },
-    { enabled: canListUsers }
-  )
-  const inactiveQuery = useUsers(
-    { ...EMPLOYEE_TYPE, status: 'inactive', per_page: COUNT_PAGE_SIZE },
-    { enabled: canListUsers }
-  )
   const employeesQuery = useUsers(
     { ...EMPLOYEE_TYPE, per_page: ANALYTICS_PAGE_SIZE },
     { enabled: canListUsers }
@@ -100,23 +94,20 @@ export function useAdminDashboard(): AdminDashboardData {
     roleUserCounts && canListRoles ? countRolesWithoutUsers(roles, roleUserCounts) : null
 
   const isLoadingKpis =
-    (canListUsers &&
-      (totalQuery.isLoading || activeQuery.isLoading || inactiveQuery.isLoading)) ||
+    (canListUsers && (totalQuery.isLoading || employeesQuery.isLoading)) ||
     (canListRoles && rolesQuery.isLoading) ||
     (canListPermissions && permissionsQuery.isLoading)
 
   const isLoadingRolesSummary = canListRoles && rolesQuery.isLoading
 
   const hasError =
-    (canListUsers && (totalQuery.isError || activeQuery.isError || inactiveQuery.isError)) ||
+    (canListUsers && (totalQuery.isError || employeesQuery.isError)) ||
     (canListRoles && rolesQuery.isError) ||
     (canListPermissions && permissionsQuery.isError)
 
   const refetch = () => {
     if (canListUsers) {
       void totalQuery.refetch()
-      void activeQuery.refetch()
-      void inactiveQuery.refetch()
       void employeesQuery.refetch()
     }
     if (canListRoles) void rolesQuery.refetch()
@@ -129,10 +120,8 @@ export function useAdminDashboard(): AdminDashboardData {
     canListPermissions,
     canShowRoles,
     employeeTotal,
-    activeEmployees:
-      canListUsers && activeQuery.data ? getTotalCount(activeQuery.data) : null,
-    inactiveEmployees:
-      canListUsers && inactiveQuery.data ? getTotalCount(inactiveQuery.data) : null,
+    activeEmployees: hasFullEmployeeList ? countActiveEmployees(employees) : null,
+    inactiveEmployees: hasFullEmployeeList ? countInactiveEmployees(employees) : null,
     rolesCount: canListRoles && rolesQuery.data ? getTotalCount(rolesQuery.data) : null,
     permissionsCount,
     roles,

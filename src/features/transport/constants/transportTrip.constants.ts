@@ -22,26 +22,28 @@ export const RETIRED_TRIP_STATUSES: TransportTripStatus[] = [
 ]
 
 export const TRANSPORT_TRIP_STATUS_OPTIONS = [
-  { value: 'planned' as const, label: 'مخطط لها' },
+  { value: 'planned' as const, label: 'مخطط' },
   { value: 'assigned' as const, label: 'مُسنَدة' },
-  { value: 'heading_to_pickup' as const, label: 'جاري التوجه للاستلام' },
+  { value: 'heading_to_pickup' as const, label: 'متجه للاستلام' },
   { value: 'at_pickup' as const, label: 'وصلت السيارة لموقع الاستلام' },
   { value: 'loaded' as const, label: 'تم تحميل الشحنة' },
   { value: 'port_exited' as const, label: 'خرجت الشحنة من موقع الاستلام' },
-  { value: 'in_transit' as const, label: 'الشحنة في الطريق' },
+  { value: 'in_transit' as const, label: 'في الطريق' },
   { value: 'arrived' as const, label: 'وصلت لموقع التسليم' },
-  { value: 'delivered' as const, label: 'تم التسليم' },
-  { value: 'completed' as const, label: 'اكتمل النقل' },
-  { value: 'cancelled' as const, label: 'ملغاة' },
+  { value: 'at_yard' as const, label: 'في الساحة' },
+  { value: 'delivered' as const, label: 'تم الوصول للعميل' },
+  { value: 'completed' as const, label: 'مكتمل' },
+  { value: 'cancelled' as const, label: 'ملغى' },
 ]
 
 const ACTIVE_TRIP_FILTER_STATUSES = [
-  { value: 'planned' as const, label: 'مخطط لها' },
-  { value: 'heading_to_pickup' as const, label: 'جاري التوجه للاستلام' },
-  { value: 'in_transit' as const, label: 'الشحنة في الطريق' },
-  { value: 'delivered' as const, label: 'تم التسليم' },
-  { value: 'completed' as const, label: 'اكتمل النقل' },
-  { value: 'cancelled' as const, label: 'ملغاة' },
+  { value: 'planned' as const, label: 'مخطط' },
+  { value: 'heading_to_pickup' as const, label: 'متجه للاستلام' },
+  { value: 'in_transit' as const, label: 'في الطريق' },
+  { value: 'at_yard' as const, label: 'في الساحة' },
+  { value: 'delivered' as const, label: 'تم الوصول للعميل' },
+  { value: 'completed' as const, label: 'مكتمل' },
+  { value: 'cancelled' as const, label: 'ملغى' },
 ]
 
 export const TRANSPORT_TRIP_STATUS_FILTER_OPTIONS = [
@@ -80,6 +82,7 @@ export function toActiveTripFlowStatus(
     case 'planned':
     case 'heading_to_pickup':
     case 'in_transit':
+    case 'at_yard':
     case 'delivered':
     case 'completed':
       return status
@@ -111,6 +114,8 @@ export function getTransportTripStatusVariant(status: TransportTripStatus | stri
     case 'in_transit':
     case 'arrived':
       return 'warning'
+    case 'at_yard':
+      return 'info'
     case 'delivered':
     case 'completed':
       return 'success'
@@ -134,6 +139,7 @@ export const TRIP_EXECUTION_STATUSES: TransportTripStatus[] = [
   'port_exited',
   'in_transit',
   'arrived',
+  'at_yard',
   'delivered',
   'completed',
 ]
@@ -147,6 +153,7 @@ export const TRIP_POD_DRAFT_STATUSES: TransportTripStatus[] = [
   'port_exited',
   'in_transit',
   'arrived',
+  'at_yard',
   'delivered',
   'completed',
 ]
@@ -195,7 +202,8 @@ export function getNextTripStatus(
  * Historical retired statuses jump forward to the next V1 status.
  */
 export function getExecutableNextStatus(
-  current: TransportTripStatus | string
+  current: TransportTripStatus | string,
+  destinationType?: string | null
 ): TransportTripStatus | null {
   switch (current) {
     case 'planned':
@@ -208,7 +216,10 @@ export function getExecutableNextStatus(
       return 'in_transit'
     case 'in_transit':
     case 'arrived':
-      return 'delivered'
+      return destinationType === 'company_yard' || destinationType === 'external_yard'
+        ? 'at_yard'
+        : 'delivered'
+    case 'at_yard':
     case 'delivered':
       return 'completed'
     default:
@@ -219,33 +230,49 @@ export function getExecutableNextStatus(
 /** Action label for the single next-step transition button. */
 export function getTripTransitionActionLabel(
   nextStatus: TransportTripStatus | string,
-  options?: { pickupIsPort?: boolean }
+  options?: { pickupIsPort?: boolean; destinationType?: string | null }
 ): string {
   switch (nextStatus) {
     case 'heading_to_pickup':
       return t('بدء التوجه للاستلام')
     case 'in_transit':
       return t('تأكيد أن الشحنة في الطريق')
+    case 'at_yard':
+      return t('تأكيد الوصول للساحة')
     case 'delivered':
-      return t('تأكيد التسليم')
+      return t('تأكيد الوصول للعميل')
     case 'completed':
-      return t('إكمال النقل')
+      return options?.destinationType === 'company_yard' ||
+        options?.destinationType === 'external_yard'
+        ? t('إكمال حركة الساحة')
+        : t('إكمال النقل')
     default:
       return getTransportTripStatusLabel(nextStatus, options)
   }
 }
 
+function isYardDestinationType(destinationType?: string | null): boolean {
+  return destinationType === 'company_yard' || destinationType === 'external_yard'
+}
+
 /** Short operational hint shown under the next-status title. */
-export function getTripTransitionHint(nextStatus: TransportTripStatus | string): string | null {
+export function getTripTransitionHint(
+  nextStatus: TransportTripStatus | string,
+  options?: { destinationType?: string | null }
+): string | null {
   switch (nextStatus) {
     case 'heading_to_pickup':
       return t('سجّل بدء توجّه السائق إلى موقع الاستلام')
     case 'in_transit':
       return t('سجل وقت مغادرة الشحنة من موقع الاستلام')
+    case 'at_yard':
+      return t('أكد وصول الحاوية إلى الساحة — هذا ليس تسليماً للعميل')
     case 'delivered':
-      return t('أكد تسليم الشحنة في موقع التسليم')
+      return t('أكد وصول الشحنة إلى العميل')
     case 'completed':
-      return t('أكمل النقل بعد إثبات تسليم الشحنة')
+      return isYardDestinationType(options?.destinationType)
+        ? t('أكمل حركة الساحة — الحاوية تبقى في الساحة وليست تسليماً للعميل')
+        : t('أكمل النقل بعد إثبات تسليم الشحنة')
     default:
       return null
   }

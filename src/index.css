@@ -124,6 +124,21 @@
            focus:outline-none focus:ring-2 focus:ring-[#1B4F9C]/20 focus:border-[#1B4F9C]
            transition-all duration-150 shadow-[var(--shadow-xs)];
   }
+  /* Native <select> + Cairo clips the selected label on Windows when padding+height fight. */
+  select.input {
+    @apply cursor-pointer py-0;
+    min-height: 2.5rem;
+    padding-inline-end: 2.25rem;
+    line-height: 2.5rem;
+  }
+  select.input.h-9 {
+    min-height: 2.25rem;
+    line-height: 2.25rem;
+  }
+  select.input.h-10 {
+    min-height: 2.5rem;
+    line-height: 2.5rem;
+  }
   .input-error {
     @apply border-red-400 focus:ring-red-200 focus:border-red-400;
   }

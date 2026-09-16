@@ -23,7 +23,7 @@ export function ContainerExecutionControl({ trip, pod }: ContainerExecutionContr
   const { mutate, isPending } = useTransitionTransportTrip()
   const [fieldError, setFieldError] = useState<string | null>(null)
   const gate = canTransitionTrip(trip, true, { pod })
-  const actionLabel = getContainerWorkspaceActionLabel(trip.status)
+  const actionLabel = getContainerWorkspaceActionLabel(trip.status, trip.destination_type)
 
   if (trip.status === 'completed' || trip.status === 'cancelled' || !gate.next) {
     return null
@@ -66,6 +66,7 @@ export function ContainerExecutionControl({ trip, pod }: ContainerExecutionContr
           className="btn-primary btn-sm w-full min-w-0 lg:w-auto lg:min-w-[9.5rem]"
           disabled={isPending || !gate.allowed}
           onClick={submit}
+          data-testid="container-primary-action"
         >
           {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {actionLabel ?? t('لا إجراء')}

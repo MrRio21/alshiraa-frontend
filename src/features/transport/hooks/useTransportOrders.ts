@@ -19,8 +19,11 @@ import type {
   MarkReadyTransportOrderPayload,
   TransportOrder,
   TransportOrderListParams,
+  UpdateTransportOrderContainerPlanningPayload,
+  UpdateTransportOrderContainerPricePayload,
   UpdateTransportOrderPayload,
 } from '../types/transportOrder.type'
+import type { CreateTransportContainerMovementPayload } from '../types/transportTrip.type'
 import { findActiveTransportOrder } from '../utils/transportOrder.helpers'
 import { t } from '@/i18n/t'
 
@@ -265,6 +268,109 @@ export function useDetachTransportOrderContainer() {
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
       toast.error(getErrorMessage(error, t('فشل فصل الحاوية')))
+    },
+  })
+}
+
+function invalidateContainerWorkQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+  orderId: number,
+  options?: { includeAggregates?: boolean }
+) {
+  queryClient.invalidateQueries({ queryKey: transportOrderKeys.containers(orderId) })
+  queryClient.invalidateQueries({ queryKey: transportOrderKeys.containerProgress(orderId) })
+  if (options?.includeAggregates) {
+    queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(orderId) })
+    queryClient.invalidateQueries({ queryKey: transportOrderKeys.costSummary(orderId) })
+    queryClient.invalidateQueries({ queryKey: transportOrderKeys.billingReadiness(orderId) })
+  }
+}
+
+export function useUpdateTransportOrderContainerPlanning() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      containerId,
+      data,
+    }: {
+      orderId: number
+      containerId: number
+      data: UpdateTransportOrderContainerPlanningPayload
+    }) => transportOrderContainerService.updatePlanning(orderId, containerId, data),
+    onSuccess: (_updated, { orderId }) => {
+      invalidateContainerWorkQueries(queryClient, orderId)
+      toast.success(t('تم تحديث بيانات الحاوية'))
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, t('فشل تحديث بيانات الحاوية')))
+    },
+  })
+}
+
+export function useUpdateTransportOrderContainerPrice() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      containerId,
+      data,
+    }: {
+      orderId: number
+      containerId: number
+      data: UpdateTransportOrderContainerPricePayload
+    }) => transportOrderContainerService.updatePrice(orderId, containerId, data),
+    onSuccess: (_updated, { orderId }) => {
+      invalidateContainerWorkQueries(queryClient, orderId, { includeAggregates: true })
+      toast.success(t('تم تحديث سعر نقل الحاوية'))
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, t('فشل تحديث سعر نقل الحاوية')))
+    },
+  })
+}
+
+export function useTransportOrderContainerMovements(
+  orderId: number | undefined,
+  containerId: number | undefined,
+  enabled = true
+) {
+  return useQuery({
+    queryKey: transportOrderKeys.containerMovements(orderId!, containerId!),
+    queryFn: () => transportOrderContainerService.getMovements(orderId!, containerId!),
+    enabled: enabled && orderId !== undefined && orderId > 0 && containerId !== undefined && containerId > 0,
+  })
+}
+
+export function useCreateTransportContainerMovement() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      orderId,
+      containerId,
+      data,
+    }: {
+      orderId: number
+      containerId: number
+      data: CreateTransportContainerMovementPayload
+    }) => transportOrderContainerService.createMovement(orderId, containerId, data),
+    onSuccess: (created, { orderId, containerId }) => {
+      queryClient.invalidateQueries({
+        queryKey: transportOrderKeys.containerMovements(orderId, containerId),
+      })
+      queryClient.invalidateQueries({ queryKey: transportOrderKeys.containers(orderId) })
+      queryClient.invalidateQueries({ queryKey: transportOrderKeys.containerProgress(orderId) })
+      queryClient.invalidateQueries({ queryKey: transportOrderKeys.detail(orderId) })
+      queryClient.invalidateQueries({ queryKey: transportOrderKeys.costSummary(orderId) })
+      queryClient.invalidateQueries({ queryKey: transportTripKeys.lists() })
+      queryClient.setQueryData(transportTripKeys.detail(created.id), created)
+      toast.success(t('تم تجهيز حركة النقل'))
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipMutationToast(error)) return
+      toast.error(getErrorMessage(error, t('فشل تجهيز النقل')))
     },
   })
 }

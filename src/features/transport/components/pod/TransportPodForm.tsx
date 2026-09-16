@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, type FormEvent, type ReactNode } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ChevronDown } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import {
   transportPodFormSchema,
@@ -15,7 +16,7 @@ import {
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import { TRANSPORT_POD_DELIVERY_STATUS_OPTIONS } from '../../constants/transportPod.constants'
 import type { CreateTransportPodPayload, TransportPod } from '../../types/transportPod.type'
-import { nullableNumber, selectClassName } from '../shared/formUtils'
+import { nullableNumber } from '../shared/formUtils'
 import { t } from '@/i18n/t'
 
 export interface TransportPodFormHandle {
@@ -94,7 +95,7 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
     const deliveryFields = (
       <fieldset disabled={disabled} className="space-y-3 disabled:opacity-60">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor={fieldId('delivered_at')} className="text-xs text-slate-600">
               
               {t('وقت التسليم')}
@@ -102,29 +103,32 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
             <input
               id={fieldId('delivered_at')}
               type="datetime-local"
-              className="input h-9"
+              className="input h-9 min-w-0 py-0"
               {...register('delivered_at')}
             />
             {errors.delivered_at && (
               <p className="text-xs text-red-500">{errors.delivered_at.message}</p>
             )}
           </div>
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor={fieldId('delivery_status')} className="text-xs text-slate-600">
               
               {t('حالة التسليم')}
             </Label>
-            <select
-              id={fieldId('delivery_status')}
-              className={`${selectClassName} h-9`}
-              {...register('delivery_status')}
-            >
-              {TRANSPORT_POD_DELIVERY_STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {t(o.label)}
-                </option>
-              ))}
-            </select>
+            <div className="relative min-w-0">
+              <select
+                id={fieldId('delivery_status')}
+                className="input h-9 min-w-0 appearance-none py-0 pe-9 ps-3"
+                {...register('delivery_status')}
+              >
+                {TRANSPORT_POD_DELIVERY_STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {t(o.label)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute end-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            </div>
             {errors.delivery_status && (
               <p className="text-xs text-red-500">{errors.delivery_status.message}</p>
             )}

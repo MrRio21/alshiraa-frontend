@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CheckCircle2, ChevronDown, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
@@ -33,11 +33,12 @@ import {
 } from '../../utils/transportPod.helpers'
 import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { tripAllowsPodFinalize } from '../../utils/transportTrip.helpers'
+import { isYardDestination } from '../../utils/transportMovement.helpers'
 import type { CreateTransportPodPayload, TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import type { TransportTripContainer } from '../../types/transportTripContainer.type'
 import { TransportPodAttachments } from './TransportPodAttachments'
-import { TransportPodForm, type TransportPodFormHandle } from './TransportPodForm'
+import { TransportPodForm } from './TransportPodForm'
 import { PodPrintableSection } from './PodPrintableSection'
 import { PodSignedSection } from './PodSignedSection'
 import { PodReceiverSidebar } from './PodReceiverSidebar'
@@ -306,6 +307,17 @@ export function TransportPodSection({
     )
   }
 
+  if (isYardDestination(trip)) {
+    return (
+      <div className="rounded-md border border-slate-200 bg-white px-4 py-3" data-testid="yard-pod-hidden">
+        <p className="text-sm font-semibold text-slate-800">{t('حركة ساحة')}</p>
+        <p className="mt-1 text-sm text-slate-500">
+          {t('هذه حركة ساحة وليست تسليماً للعميل.')}
+        </p>
+      </div>
+    )
+  }
+
   if (seaContainer) {
     return <SeaContainerPodList trip={trip} enabled={enabled} />
   }
@@ -441,7 +453,6 @@ export function TransportPodWorkspace({
 }) {
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null)
-  const formRef = useRef<TransportPodFormHandle>(null)
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const { mutate: createPod, isPending: isCreating } = useCreateTransportPod()
   const { mutate: finalizePod, isPending: isFinalizing } = useFinalizeTransportPod()
@@ -525,11 +536,10 @@ export function TransportPodWorkspace({
     )
   }
 
-  const handleFinalize = () => {
+  const handleFinalize = (payload: CreateTransportPodPayload) => {
     if (!tripReadyForFinalize || locked) return
     setFormError(null)
     setFieldErrors(null)
-    const payload = formRef.current?.getPayload() ?? {}
     finalizePod(
       {
         tripId: trip.id,
@@ -549,12 +559,12 @@ export function TransportPodWorkspace({
 
       {canEditReceiver ? (
         <TransportPodForm
-          ref={formRef}
           pod={pod}
           formId={formId}
           prefill={prefill}
           serverError={formError}
           serverFieldErrors={fieldErrors}
+          onSubmit={handleFinalize}
         >
           {(deliveryFields) => (
             <div className="border-t border-slate-100 lg:grid lg:grid-cols-[minmax(0,1fr)_13.5rem]">
@@ -579,7 +589,7 @@ export function TransportPodWorkspace({
                     </Can>
                     <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
                       <div className="flex justify-end">
-                        <Button type="button" className="w-full sm:w-auto" disabled={isFinalizing} onClick={handleFinalize}>
+                        <Button type="submit" className="w-full sm:w-auto" disabled={isFinalizing}>
                           {isFinalizing ? (
                             <Loader2 className="ms-2 h-4 w-4 animate-spin" />
                           ) : null}

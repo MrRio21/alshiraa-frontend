@@ -4,9 +4,9 @@ import type { CargoForm } from '@/features/shipments/types/shipment.type'
 import { cn } from '@/lib/utils'
 import {
   formatPlanningLocationName,
+  formatPlanningPointLabel,
   formatTransportCityName,
   formatTransportDateTime,
-  formatTransportMoney,
 } from '../../utils/transportOrder.helpers'
 import {
   formatDepartureDelay,
@@ -14,7 +14,17 @@ import {
   isResourceBusyElsewhere,
   tripContainerLabel,
 } from '../../utils/transportTrip.helpers'
-import { TransportOrderCustomerPriceBlock } from '../orders/EditTransportOrderCustomerPriceDialog'
+import {
+  carrierDisplayName,
+  formatMovementRoute,
+  formatMovementYardLabel,
+  formatSupplierCost,
+  getMovementDestinationLabel,
+  getMovementExecutionLabel,
+  isExternalMovement,
+  isLegacyRentedMovement,
+  isYardDestination,
+} from '../../utils/transportMovement.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
@@ -132,20 +142,16 @@ export function TransportTripExecutionSnapshot({
         : 'text-slate-700'
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+    <section className="rounded-lg border border-slate-200 bg-white px-3 py-2.5" data-testid="trip-execution-snapshot">
       <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3 xl:grid-cols-6">
         <Fact
           label={t('المسار')}
           className="col-span-2 sm:col-span-1 xl:col-span-1"
           value={
-            pickup || delivery ? (
+            pickup || delivery || isYardDestination(trip) ? (
               <span className="inline-flex flex-wrap items-center gap-1">
                 <span dir="ltr" className="inline-flex items-center gap-1 [unicode-bidi:isolate]">
-                  <span>{pickup || t('غير محدد')}</span>
-                  <span aria-hidden className="text-slate-400">
-                    →
-                  </span>
-                  <span>{delivery || t('غير محدد')}</span>
+                  <span>{formatMovementRoute(trip)}</span>
                 </span>
                 {pickupUrl || deliveryUrl ? (
                   <span className="text-[11px] font-medium">
@@ -177,7 +183,35 @@ export function TransportTripExecutionSnapshot({
         />
 
         <Fact
-          label={t('السائق')}
+          label={t('طريقة النقل')}
+          value={
+            isLegacyRentedMovement(trip)
+              ? t('نقل مستأجر — سجل سابق')
+              : getMovementExecutionLabel(trip.execution_mode ?? trip.execution_type)
+          }
+        />
+        <Fact
+          label={t('الوجهة')}
+          value={
+            isYardDestination(trip)
+              ? `${getMovementDestinationLabel(trip.destination_type)} — ${formatMovementYardLabel(trip) ?? '—'}`
+              : formatPlanningPointLabel(trip.delivery) !== '—'
+                ? formatPlanningPointLabel(trip.delivery)
+                : getMovementDestinationLabel(trip.destination_type)
+          }
+        />
+        {isExternalMovement(trip) ? (
+          <>
+            <Fact label={t('شركة النقل')} value={carrierDisplayName(trip.carrier)} />
+            <Fact
+              label={t('تكلفة الناقل')}
+              value={formatSupplierCost(trip.supplier_cost, trip.currency_code ?? order?.currency_code)}
+            />
+          </>
+        ) : (
+          <>
+            <Fact
+              label={t('السائق')}
           value={driverName ?? t('غير معيّن')}
           hint={
             !trip.driver
@@ -207,6 +241,8 @@ export function TransportTripExecutionSnapshot({
             )
           }
         />
+          </>
+        )}
 
         <Fact
           label={seaContainer ? t('الحاوية') : t('البضاعة')}
@@ -263,18 +299,6 @@ export function TransportTripExecutionSnapshot({
             )
           }
         />
-
-        {order ? (
-          <Fact
-            label={t('سعر العميل')}
-            value={<TransportOrderCustomerPriceBlock order={order} />}
-            hint={
-              order.contract_minimum_price != null && order.contract_minimum_price !== ''
-                ? `الحد الأدنى: ${formatTransportMoney(order.contract_minimum_price, order.currency_code)}`
-                : undefined
-            }
-          />
-        ) : null}
       </div>
     </section>
   )

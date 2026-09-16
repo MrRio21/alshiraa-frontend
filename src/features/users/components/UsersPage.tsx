@@ -16,6 +16,12 @@ import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
 import { useAuthStore } from '@/store/authStore'
 import type { User } from '../types/user.types'
+import {
+  getUserAccountStatusLabel,
+  isUserActive,
+  toUserListStatusParam,
+  userMatchesStatusFilter,
+} from '../utils/userStatus'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
 
@@ -24,6 +30,8 @@ const STATUS_FILTERS = [
   { value: 'active', label: 'نشط' },
   { value: 'inactive', label: 'غير نشط' },
 ] as const
+const PAGE_SIZE = 10
+const FILTERED_FETCH_SIZE = 200
 
 export function UsersPage() {
   const navigate = useNavigate()
@@ -37,21 +45,34 @@ export function UsersPage() {
     STATUS_FILTERS.some((f) => f.value === initialStatus) ? initialStatus : 'all'
   )
 
+  const apiStatus = toUserListStatusParam(status)
   const { data, isLoading, error } = useUsers({
     user_type: 'employee',
-    page,
-    per_page: 10,
+    page: apiStatus ? 1 : page,
+    per_page: apiStatus ? FILTERED_FETCH_SIZE : PAGE_SIZE,
     search: search || undefined,
-    status,
   })
   const { mutate: changeStatus, isPending: isChangingStatus } = useChangeUserStatus()
   const { mutate: deleteUser } = useDeleteUser()
 
-  const users = getPaginatedItems(data)
-  const total = getTotalCount(data)
+  const loadedUsers = getPaginatedItems(data).filter((user) => userMatchesStatusFilter(user, status))
+  const users = apiStatus
+    ? loadedUsers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    : loadedUsers
+  const total = apiStatus ? loadedUsers.length : getTotalCount(data)
+  const paginationMeta = apiStatus
+    ? {
+        current_page: page,
+        from: users.length ? (page - 1) * PAGE_SIZE + 1 : null,
+        last_page: Math.max(1, Math.ceil(loadedUsers.length / PAGE_SIZE)),
+        per_page: PAGE_SIZE,
+        to: users.length ? (page - 1) * PAGE_SIZE + users.length : null,
+        total,
+      }
+    : data?.meta
 
   const handleToggleStatus = (user: User) => {
-    const nextStatus = user.status === 1 ? 0 : 1
+    const nextStatus = isUserActive(user) ? 0 : 1
     const verb = nextStatus === 1 ? t('تفعيل') : t('إيقاف')
     if (confirm(`هل تريد ${verb} حساب "${user.name}"؟`)) {
       changeStatus({ id: user.id, data: { status: nextStatus } })
@@ -134,12 +155,22 @@ export function UsersPage() {
                 <TableSkeleton rows={8} cols={8} />
               ) : users.length === 0 ? (
                 <EmptyState
-                  title={t('لا يوجد مستخدمون')}
-                  description={t('أضف مستخدماً جديداً للبدء')}
+                  title={
+                    status === 'inactive'
+                      ? t('لا يوجد مستخدمون غير نشطين')
+                      : status === 'active'
+                        ? t('لا يوجد مستخدمون نشطون')
+                        : t('لا يوجد مستخدمون')
+                  }
+                  description={
+                    status === 'inactive'
+                      ? t('لا توجد حسابات موظفين معطّلة حالياً')
+                      : t('أضف مستخدماً جديداً للبدء')
+                  }
                   icon={UserCog}
                   colSpan={8}
                   action={
-                    hasPermission('auth.register')
+                    status === 'all' && hasPermission('auth.register')
                       ? { label: t('إضافة مستخدم'), onClick: () => navigate('/users/create') }
                       : undefined
                   }
@@ -164,8 +195,8 @@ export function UsersPage() {
                     <td className="table-cell">{getDepartmentDisplayName(user.department)}</td>
                     <td className="table-cell">
                       <StatusBadge
-                        variant={user.status === 1 ? 'success' : 'danger'}
-                        label={user.status_label || (user.status === 1 ? t('نشط') : t('غير نشط'))}
+                        variant={isUserActive(user) ? 'success' : 'danger'}
+                        label={getUserAccountStatusLabel(user)}
                       />
                     </td>
                     <td className="table-cell">
@@ -204,7 +235,7 @@ export function UsersPage() {
                             onClick={() => handleToggleStatus(user)}
                             disabled={isChangingStatus}
                             className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-md transition-colors disabled:opacity-50"
-                            title={user.status === 1 ? t('إيقاف الحساب') : t('تفعيل الحساب')}
+                            title={isUserActive(user) ? t('إيقاف الحساب') : t('تفعيل الحساب')}
                           >
                             <Power className="h-4 w-4" />
                           </button>
@@ -240,7 +271,7 @@ export function UsersPage() {
         </div>
       </div>
 
-      {!isLoading && users.length > 0 && <Pagination meta={data?.meta} onPageChange={setPage} />}
+      {!isLoading && users.length > 0 && <Pagination meta={paginationMeta} onPageChange={setPage} />}
     </div>
   )
 }

@@ -9,10 +9,14 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
-import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
+import { TRANSPORT_ORDER_CONTAINER_PERMISSIONS, TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
 import { useTransportWorkQueue, useTransportWorkQueueItem } from '../../hooks/useTransportWorkQueue'
 import { TransportWorkQueueRow } from './TransportWorkQueueRow'
 import { useWorkQueueItemOrders } from './useWorkQueueItemOrders'
+import {
+  useWorkQueueOrderContainers,
+  useWorkQueueOrderProgress,
+} from './useWorkQueueOperationalLookups'
 import {
   WORK_QUEUE_MODE_FILTERS,
   WORK_QUEUE_TABS,
@@ -46,6 +50,8 @@ export function TransportWorkQueuePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canLookupOrder = hasPermission(TRANSPORT_ORDER_PERMISSIONS.index)
+  const canViewProgress = hasPermission(TRANSPORT_ORDER_CONTAINER_PERMISSIONS.progressShow)
+  const canViewContainers = hasPermission(TRANSPORT_ORDER_CONTAINER_PERMISSIONS.index)
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1)
   const search = searchParams.get('search') ?? ''
   const focusedShipmentId = Number.parseInt(searchParams.get('shipment_id') || '', 10)
@@ -79,6 +85,26 @@ export function TransportWorkQueuePage() {
   const sourceItems = pinnedItem ? [pinnedItem, ...items] : items
   const shipmentIds = sourceItems.map((item) => item.shipment_id)
   const { byShipmentId } = useWorkQueueItemOrders(shipmentIds, canLookupOrder)
+  const containerOrderIds = sourceItems.flatMap((item) => {
+    if (!item.cargo.is_container_cargo) return []
+    const orderId = byShipmentId.get(item.shipment_id)?.order?.id
+    return orderId ? [orderId] : []
+  })
+  const containerFetchIds = sourceItems.flatMap((item) => {
+    if (!item.cargo.is_container_cargo) return []
+    const order = byShipmentId.get(item.shipment_id)?.order
+    if (!order?.id) return []
+    if (order.containers && order.containers.length > 0) return []
+    return [order.id]
+  })
+  const { byOrderId: progressByOrderId } = useWorkQueueOrderProgress(
+    containerOrderIds,
+    canViewProgress
+  )
+  const { byOrderId: containersByOrderId } = useWorkQueueOrderContainers(
+    containerFetchIds,
+    canViewContainers
+  )
 
   const visibleItems = sourceItems.filter((item) => {
     const lookup = byShipmentId.get(item.shipment_id)
@@ -138,6 +164,20 @@ export function TransportWorkQueuePage() {
   }
 
   const showEmpty = !isLoading && visibleItems.length === 0
+
+  const rowExtras = (shipmentId: number) => {
+    const order = byShipmentId.get(shipmentId)?.order ?? null
+    const orderId = order?.id
+    return {
+      activeOrder: order,
+      isOrderLookupLoading: Boolean(byShipmentId.get(shipmentId)?.isLoading),
+      progress: orderId ? progressByOrderId.get(orderId)?.progress ?? null : null,
+      containers:
+        (orderId ? containersByOrderId.get(orderId)?.containers : null) ??
+        order?.containers ??
+        null,
+    }
+  }
 
   return (
     <TransportListPageLayout contentClassName="space-y-2">
@@ -226,8 +266,7 @@ export function TransportWorkQueuePage() {
               <TransportWorkQueueRow
                 key={item.shipment_id}
                 item={item}
-                activeOrder={byShipmentId.get(item.shipment_id)?.order ?? null}
-                isOrderLookupLoading={Boolean(byShipmentId.get(item.shipment_id)?.isLoading)}
+                {...rowExtras(item.shipment_id)}
                 focused={item.shipment_id === focusedShipmentId}
                 variant="mobile"
               />
@@ -243,7 +282,7 @@ export function TransportWorkQueuePage() {
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('نوع الشحنة')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الميناء')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الوجهة')}</th>
-                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('عدد الحاويات')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('حالة الحاويات')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('المرحلة')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الإجراء')}</th>
                 </tr>
@@ -253,8 +292,7 @@ export function TransportWorkQueuePage() {
                   <TransportWorkQueueRow
                     key={item.shipment_id}
                     item={item}
-                    activeOrder={byShipmentId.get(item.shipment_id)?.order ?? null}
-                    isOrderLookupLoading={Boolean(byShipmentId.get(item.shipment_id)?.isLoading)}
+                    {...rowExtras(item.shipment_id)}
                     focused={item.shipment_id === focusedShipmentId}
                     variant="desktop"
                   />

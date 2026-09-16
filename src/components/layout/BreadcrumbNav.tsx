@@ -52,6 +52,7 @@ const ROUTE_LABELS: Record<string, string> = {
     notifications: t('الإشعارات'),
     tasks: t('المهام العامة'),
     workspace: t('تشغيل الشحنة'),
+    dispatch: t('تجهيز النقل'),
     yards: t('الساحات'),
     dashboard: t('نظرة عامة'),
     inbound: t('دخول دفعة'),
@@ -127,6 +128,9 @@ function resolveCurrentLabel(segments: string[]): string {
     }
     if (segments[0] === 'transport' && last === 'workspace') {
         return t('تشغيل الشحنة');
+    }
+    if (segments[0] === 'transport' && last === 'dispatch') {
+        return t('تجهيز النقل');
     }
     if (segments[0] === 'transport' && segments[1] === 'work-queue' && last === 'create-order') {
         return t('إنشاء أمر نقل');

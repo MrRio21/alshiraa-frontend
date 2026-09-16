@@ -17,6 +17,7 @@ import {
 import { formatTransportCityName, formatPlanningLocationName } from './transportOrder.helpers'
 import { isSeaContainerCargo, hasFinalizedDeliveryProof } from './transportTrip.helpers'
 import { isPodFinalized } from './transportPod.helpers'
+import { isYardDestination } from './transportMovement.helpers'
 import {
   getTransportTripStatusLabel,
   toActiveTripFlowStatus,
@@ -66,17 +67,19 @@ export interface HistorySeaRow {
 
 const PARENT_TONE_LABEL: Record<ContainerOperationalTone, string> = {
   completed: 'مكتملة',
-  delivered: 'تم التسليم',
+  delivered: 'تم التسليم للعميل',
+  at_yard: 'في الساحة',
   transit: 'في الطريق',
-  heading: 'جاري التوجه للاستلام',
-  planned: 'مخطط لها',
-  unplanned: 'لم يتم التخطيط',
+  heading: 'متجه للاستلام',
+  planned: 'جاهزة للنقل',
+  unplanned: 'بانتظار التجهيز',
   cancelled: 'ملغاة',
 }
 
 const PARENT_TONE_ORDER: ContainerOperationalTone[] = [
   'completed',
   'delivered',
+  'at_yard',
   'transit',
   'heading',
   'planned',
@@ -403,6 +406,7 @@ function summarizeProgressRows(
     planned: 0,
     assigned: 0,
     moving: 0,
+    at_yard: 0,
     delivered: 0,
     completed: 0,
   }
@@ -410,6 +414,7 @@ function summarizeProgressRows(
     const tone = getContainerOperationalTone(row.status, row.trip?.trip_status)
     if (tone === 'completed') counts.completed += 1
     else if (tone === 'delivered') counts.delivered += 1
+    else if (tone === 'at_yard') counts.at_yard += 1
     else if (tone === 'transit' || tone === 'heading') counts.moving += 1
     else if (tone === 'planned') counts.planned += 1
     else if (tone === 'cancelled') counts.planned += 1
@@ -423,6 +428,7 @@ function summarizeProgressRows(
     planned_containers: counts.planned,
     assigned_containers: counts.assigned,
     moving_containers: counts.moving,
+    at_yard_containers: counts.at_yard,
     delivered_containers: counts.delivered,
     completed_containers: completed,
     progress_percentage: total > 0 ? Math.round((completed / total) * 100) : 0,
@@ -487,7 +493,8 @@ export function seaParentSummary(rows: HistorySeaRow[]): HistorySummary | null {
 
   const completedCount = counts.get('completed') ?? 0
   const deliveredCount = counts.get('delivered') ?? 0
-  const activeCount = (counts.get('transit') ?? 0) + (counts.get('heading') ?? 0)
+  const activeCount =
+    (counts.get('transit') ?? 0) + (counts.get('heading') ?? 0) + (counts.get('at_yard') ?? 0)
   const pendingCount = (counts.get('planned') ?? 0) + (counts.get('unplanned') ?? 0)
   const cancelledCount = counts.get('cancelled') ?? 0
 
@@ -518,12 +525,13 @@ export function tripParentSummary(
   }
   const parts: string[] = []
   const preferred = [
-    t('اكتمل النقل'),
+    t('مكتمل'),
+    t('تم الوصول للعميل'),
     t('تم التسليم'),
-    t('الشحنة في الطريق'),
-    t('جاري التوجه للاستلام'),
-    t('مخطط لها'),
-    t('ملغاة'),
+    t('في الطريق'),
+    t('متجه للاستلام'),
+    t('مخطط'),
+    t('ملغى'),
   ]
   for (const label of preferred) {
     const count = counts.get(label)
@@ -534,12 +542,16 @@ export function tripParentSummary(
     parts.push(`${count} ${compactTripStatusLabel(label)}`)
   }
 
-  const completedCount = counts.get(t('اكتمل النقل')) ?? 0
-  const deliveredCount = counts.get(t('تم التسليم')) ?? 0
+  const completedCount = counts.get(t('مكتمل')) ?? counts.get(t('اكتمل النقل')) ?? 0
+  const deliveredCount =
+    (counts.get(t('تم الوصول للعميل')) ?? 0) + (counts.get(t('تم التسليم')) ?? 0)
   const activeCount =
-    (counts.get(t('الشحنة في الطريق')) ?? 0) + (counts.get(t('جاري التوجه للاستلام')) ?? 0)
-  const pendingCount = counts.get(t('مخطط لها')) ?? 0
-  const cancelledCount = counts.get(t('ملغاة')) ?? 0
+    (counts.get(t('في الطريق')) ?? 0) +
+    (counts.get(t('الشحنة في الطريق')) ?? 0) +
+    (counts.get(t('متجه للاستلام')) ?? 0) +
+    (counts.get(t('جاري التوجه للاستلام')) ?? 0)
+  const pendingCount = (counts.get(t('مخطط')) ?? 0) + (counts.get(t('مخطط لها')) ?? 0)
+  const cancelledCount = (counts.get(t('ملغى')) ?? 0) + (counts.get(t('ملغاة')) ?? 0)
 
   return {
     unitLabel: historyNonContainerUnitLabel(trips.length, options?.cargoForm, options?.shipmentMode),
@@ -649,9 +661,10 @@ export function historyNeedsDeliveryProofWarning(
 
 /** List-level: completed trip still missing finalized POD (uses trip.pod_status). */
 export function tripNeedsDeliveryProofAttention(
-  trip: Pick<TransportTrip, 'status' | 'pod_required' | 'pod_status'>
+  trip: Pick<TransportTrip, 'status' | 'pod_required' | 'pod_status' | 'destination_type'>
 ): boolean {
   if (trip.status !== 'completed') return false
+  if (isYardDestination(trip)) return false
   return !hasFinalizedDeliveryProof(trip)
 }
 
@@ -668,8 +681,10 @@ export function isHistoryGroupDeliverySettled(group: TripHistoryGroup): boolean 
 
 function compactTripStatusLabel(label: string): string {
   switch (label) {
+    case t('مكتمل'):
     case t('اكتمل النقل'):
       return t('مكتملة')
+    case t('في الطريق'):
     case t('الشحنة في الطريق'):
       return t('في الطريق')
     default:

@@ -21,6 +21,8 @@ export interface User extends BaseEntity {
   email: string
   status: 0 | 1
   status_label: string
+  /** Present on some V5 payloads; `normalizeUser` maps it onto `status`. */
+  is_active?: boolean
   roles: UserRole[] | string[]
   /** Direct permission exceptions — the backend returns full permission objects, not plain names. */
   permissions: Permission[]
@@ -54,8 +56,8 @@ export interface CreateUserInput {
   password: string
   password_confirmation: string
   user_type?: UserTypeFilter
-  /** Required by the API when `user_type=employee`. Omit for clients. */
-  department_id?: number
+  /** Optional for employees (e.g. manager / super-admin). Omit for clients. */
+  department_id?: number | null
   /** Required when department is Representative. Omit for other departments. */
   representative_coverage_area_ids?: number[]
   profile_image?: File
@@ -67,8 +69,8 @@ export interface UpdateUserInput {
   password?: string
   password_confirmation?: string
   status?: 0 | 1
-  /** Employees only. Omitted = keep current. Must be an active department. */
-  department_id?: number
+  /** Employees only. Omitted = keep current. Null = unassign. Must be an active department when set. */
+  department_id?: number | null
   /** Send only when department is Representative. Omitted when leaving that department. */
   representative_coverage_area_ids?: number[]
   profile_image?: File

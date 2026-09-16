@@ -28,8 +28,10 @@ import {
 import type { Shipment } from '../../types/shipment.type'
 import { STAGE_LABELS } from '../../utils/shipmentLabels'
 import { isCurrentShipmentAssignee } from '../../utils/shipmentWorkflow'
-import { findEntryDocument } from '../../utils/entryDocuments'
+import { ENTRY_DOCUMENT_SLOTS, findEntryDocument, findEntryDocumentType } from '../../utils/entryDocuments'
+import { useDocumentTypes } from '@/features/document-types/hooks/useDocumentTypes'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { EntryDocumentSlot } from './EntryDocumentSlot'
 import { ShipmentMasterDataTab } from './ShipmentMasterDataTab'
 import {
   DetailCollapse,
@@ -39,6 +41,8 @@ import {
   DetailPanel,
 } from './DetailLayout'
 import { t } from '@/i18n/t'
+
+const BAYAN_DOCUMENT_SLOT = ENTRY_DOCUMENT_SLOTS.find((slot) => slot.kind === 'bayan')!
 
 interface EntryStageWorkspaceProps {
   shipment: Shipment
@@ -56,6 +60,10 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
   const { data: history, isLoading: historyLoading } = useShipmentStageHistory(shipment.id)
   const { data: assignmentHistory } = useShipmentAssignmentHistory(shipment.id)
   const { data: documentsData, isLoading: documentsLoading } = useShipmentDocuments(shipment.id)
+  const { data: documentTypesData, isLoading: documentTypesLoading } = useDocumentTypes({
+    per_page: 100,
+    status: 'active',
+  })
   const { mutate: create, isPending: creating } = useCreateShipmentClearance(shipment.id)
   const { mutate: update, isPending: updating } = useUpdateShipmentClearance(shipment.id)
   const { mutate: transfer, isPending: transferring } = useTransferShipmentStage(shipment.id)
@@ -68,7 +76,13 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
   const isSaving = creating || updating
   const bayanExists = Boolean(savedBayan.trim())
   const shipmentDocuments = getPaginatedItems(documentsData)
-  const bayanDocumentExists = Boolean(findEntryDocument(shipmentDocuments, 'bayan'))
+  const documentTypes = getPaginatedItems(documentTypesData)
+  const bayanDocument = findEntryDocument(shipmentDocuments, 'bayan')
+  const bayanDocumentExists = Boolean(bayanDocument)
+  const bayanCatalogType = findEntryDocumentType(documentTypes, 'bayan')
+  const bayanDocumentTypeId = bayanDocument?.document_type_id ?? bayanCatalogType?.id ?? null
+  const bayanTypeMissing = !bayanCatalogType && !bayanDocument?.document_type_id
+  const canWriteDocuments = isAssignedToCurrentUser && hasPermission('documents.store')
 
   useEffect(() => {
     setBayanNumber(savedBayan)
@@ -176,6 +190,21 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
                   {t('حفظ رقم البيان')}
                 </Button>
               ) : null}
+              {!documentTypesLoading && !documentsLoading && (
+                <div className="border-t border-slate-100 pt-3">
+                  <EntryDocumentSlot
+                    compact
+                    shipmentId={shipment.id}
+                    kind="bayan"
+                    title={t(BAYAN_DOCUMENT_SLOT.title)}
+                    description={t(BAYAN_DOCUMENT_SLOT.description)}
+                    canWrite={canWriteDocuments}
+                    document={bayanDocument}
+                    documentTypeId={bayanDocumentTypeId}
+                    typeMissing={bayanTypeMissing}
+                  />
+                </div>
+              )}
             </div>
           )}
         </DetailPanel>

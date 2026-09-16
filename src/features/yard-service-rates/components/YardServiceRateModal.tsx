@@ -202,7 +202,7 @@ export function YardServiceRateModal({
               <Label>{t('وحدة الفوترة')}</Label>
               <select
                 {...register('billing_unit')}
-                className="w-full border rounded-md px-3 py-2 text-sm bg-background h-9"
+                className="input h-9 w-full"
                 disabled={isView}
               >
                 {billingUnits.map((unit) => (

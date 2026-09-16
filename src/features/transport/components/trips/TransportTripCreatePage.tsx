@@ -13,7 +13,6 @@ import { TransportTripPlanningContext } from './TransportTripPlanningContext'
 import { TransportTripManifestSection } from './TransportTripManifestSection'
 import { TransportTripFleetAssignment } from './TransportTripFleetAssignment'
 import { TransportTripIncompleteBanner } from './TransportTripIncompleteBanner'
-import { TransportOrderCustomerPriceBlock } from '../orders/EditTransportOrderCustomerPriceDialog'
 import {
   createTransportTripSchema,
   type CreateTransportTripFormInput,
@@ -226,18 +225,6 @@ export function TransportTripCreatePage() {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
           <section className="card space-y-3 p-4 lg:col-span-4">
             <h2 className="text-sm font-semibold text-slate-800">{t('التخطيط')}</h2>
-            {order ? (
-              <div className="space-y-1.5 rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
-                <p className="text-xs text-slate-500">{t('سعر العميل')}</p>
-                <TransportOrderCustomerPriceBlock order={order} compact={false} />
-                {order.customer_price == null || order.customer_price === '' ? (
-                  <p className="text-[11px] text-amber-800">
-                    
-                    {t('حدّد السعر قبل التنفيذ حتى تكون الفوترة جاهزة.')}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
             <div className="space-y-2">
               <Label className="text-xs text-slate-600">{t('موعد البدء المخطط')}</Label>
               <input type="datetime-local" className="input py-2" {...register('planned_start_at')} />

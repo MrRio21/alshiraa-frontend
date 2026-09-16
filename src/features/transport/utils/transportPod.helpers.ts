@@ -5,10 +5,10 @@ import {
   fromDatetimeLocalValue,
   toDatetimeLocalValue,
 } from '../utils/transportOrder.helpers'
+import { normalizePodDeliveryStatus } from '../constants/transportPod.constants'
 import type {
   CreateTransportPodPayload,
   TransportPod,
-  TransportPodDeliveryStatus,
   TransportPodPdfFallbackContext,
 } from '../types/transportPod.type'
 import type { TransportPodFormValues } from '../schemas/transportPod.schema'
@@ -56,7 +56,7 @@ export function podToFormDefaults(
   pod: TransportPod,
   prefill: PodFormPrefillContext = {}
 ): TransportPodFormValues {
-  const deliveryStatus = (pod.delivery_status ?? 'delivered') as TransportPodDeliveryStatus
+  const deliveryStatus = normalizePodDeliveryStatus(pod.delivery_status)
   const deliveredAt =
     pod.delivered_at ||
     pod.trip?.delivered_at ||
@@ -125,17 +125,18 @@ export function podBusinessStateLabel(state: PodBusinessState): string {
 
 export function podFormToPayload(values: TransportPodFormValues): CreateTransportPodPayload {
   const delivered = values.delivery_status === 'delivered'
-  return {
-    receiver_name: values.receiver_name,
-    receiver_phone: values.receiver_phone,
-    receiver_job_title: values.receiver_job_title,
+  const payload: CreateTransportPodPayload = {
     delivered_at: values.delivered_at ? fromDatetimeLocalValue(values.delivered_at) : null,
-    delivery_status: values.delivery_status,
+    delivery_status: normalizePodDeliveryStatus(values.delivery_status),
     delivered_quantity: values.delivered_quantity,
     shortage_quantity: delivered ? 0 : values.shortage_quantity,
     damaged_quantity: delivered ? 0 : values.damaged_quantity,
     notes: values.notes,
   }
+  if (values.receiver_name) payload.receiver_name = values.receiver_name
+  if (values.receiver_phone) payload.receiver_phone = values.receiver_phone
+  if (values.receiver_job_title) payload.receiver_job_title = values.receiver_job_title
+  return payload
 }
 
 export function withPodContainerId(

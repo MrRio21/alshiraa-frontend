@@ -1,18 +1,25 @@
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Loader2, ChevronLeft, Building2, Phone, MapPin } from 'lucide-react'
-import { getValidationErrors } from '@/lib/axios'
+import { Loader2, ChevronLeft, Building2, Phone, MapPin, Handshake } from 'lucide-react'
+import { toast } from 'sonner'
+import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { CitySelect } from '@/features/cities/components/CitySelect'
+import { SupplierSelect } from '@/features/suppliers/components/SupplierSelect'
 import {
   useTransportCarrier,
   useCreateTransportCarrier,
   useUpdateTransportCarrier,
 } from '../../hooks/useTransportCarriers'
-import { carrierFormSchema, type CarrierFormInput } from '../../schemas/carrier.schema'
+import {
+  carrierFormSchema,
+  type CarrierFormInput,
+  type CarrierFormValues,
+} from '../../schemas/carrier.schema'
 import type { TransportCarrier } from '../../types/transportCarrier.types'
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
+import { toCarrierPayload } from '../../utils/transportCarrier.helpers'
 import { FormSectionCard } from '../shared/FormSectionCard'
 import { selectClassName } from '../shared/formUtils'
 import { Button } from '@/components/ui/button'
@@ -31,6 +38,8 @@ const CREATE_DEFAULTS: CarrierFormInput = {
   vat_number: '',
   city_id: null,
   is_active: true,
+  supplier_mode: 'none',
+  supplier_id: null,
 }
 
 function toFormValues(carrier: TransportCarrier): CarrierFormInput {
@@ -45,22 +54,18 @@ function toFormValues(carrier: TransportCarrier): CarrierFormInput {
     vat_number: carrier.vat_number ?? '',
     city_id: carrier.city_id,
     is_active: carrier.is_active,
+    supplier_mode: carrier.supplier_id ? 'existing' : 'none',
+    supplier_id: carrier.supplier_id ?? null,
   }
 }
 
-function toPayload(data: CarrierFormInput) {
-  return {
-    carrier_code: data.carrier_code,
-    name_ar: data.name_ar,
-    name_en: data.name_en || null,
-    contact_person_name: data.contact_person_name || null,
-    phone: data.phone || null,
-    email: data.email || null,
-    cr_number: data.cr_number || null,
-    vat_number: data.vat_number || null,
-    city_id: data.city_id ?? null,
-    is_active: data.is_active,
-  }
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null
+  return <p className="text-xs text-red-500">{message}</p>
+}
+
+function fieldBoxClassName(className = '') {
+  return `space-y-1.5 ${className}`.trim()
 }
 
 export function CarrierFormPage() {
@@ -83,20 +88,38 @@ export function CarrierFormPage() {
     control,
     setError,
     formState: { errors },
-  } = useForm<CarrierFormInput>({
+  } = useForm<CarrierFormInput, unknown, CarrierFormValues>({
     resolver: zodResolver(carrierFormSchema),
     defaultValues: CREATE_DEFAULTS,
   })
+  const supplierMode = useWatch({ control, name: 'supplier_mode' })
 
   useEffect(() => {
     if (carrier) reset(toFormValues(carrier))
   }, [carrier, reset])
 
-  const onSubmit = (data: CarrierFormInput) => {
-    const payload = toPayload(data)
+  const onInvalid = () => {
+    toast.error(
+      isEdit ? t('تعذر الحفظ — تحقق من الحقول المطلوبة') : t('تعذر الإنشاء — تحقق من الحقول المطلوبة')
+    )
+  }
+
+  const onSubmit = (data: CarrierFormValues) => {
+    const payload = toCarrierPayload(data, { unlinkSupplier: isEdit })
     const onError = (error: unknown) => {
       const validationErrors = getValidationErrors(error)
-      if (validationErrors) applyServerValidationErrors(validationErrors, setError)
+      if (!validationErrors) return
+      const remapped = { ...validationErrors }
+      if (remapped.create_supplier && !remapped.supplier_mode) {
+        remapped.supplier_mode = remapped.create_supplier
+        delete remapped.create_supplier
+      }
+      const mapped = applyServerValidationErrors(remapped, setError)
+      if (!mapped) {
+        toast.error(
+          getErrorMessage(error, isEdit ? t('فشل تحديث شركة النقل') : t('فشل إنشاء شركة النقل'))
+        )
+      }
     }
 
     if (isEdit) {
@@ -114,7 +137,7 @@ export function CarrierFormPage() {
 
   if (isEdit && isLoadingCarrier) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-navy-700" />
       </div>
     )
@@ -125,12 +148,11 @@ export function CarrierFormPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 animate-slide-up">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="mx-auto max-w-4xl space-y-4 animate-slide-up">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-            <Link to="/transport/carriers" className="hover:text-navy-700 transition-colors">
-              
+          <div className="mb-1 flex items-center gap-2 text-sm text-slate-500">
+            <Link to="/transport/carriers" className="transition-colors hover:text-navy-700">
               {t('شركات النقل')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
@@ -141,102 +163,169 @@ export function CarrierFormPage() {
           </h1>
         </div>
         <Link to="/transport/carriers">
-          <Button variant="outline">{t('العودة للقائمة')}</Button>
+          <Button variant="outline" size="sm">
+            {t('العودة للقائمة')}
+          </Button>
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<Building2 className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>
-                
-                {t('رمز الشركة')} <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('carrier_code')} dir="ltr" placeholder="CAR-001" />
-              {errors.carrier_code && (
-                <p className="text-sm text-red-500">{errors.carrier_code.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>
-                
-                {t('الاسم بالعربية')} <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('name_ar')} />
-              {errors.name_ar && <p className="text-sm text-red-500">{errors.name_ar.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label>{t('الاسم بالإنجليزية')}</Label>
-              <Input {...register('name_en')} dir="ltr" />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('الحالة')}</Label>
-              <select {...register('is_active', {
-                setValueAs: (v) => v === true || v === 'true',
-              })} className={selectClassName}>
-                <option value="true">{t('نشط')}</option>
-                <option value="false">{t('غير نشط')}</option>
-              </select>
-            </div>
-          </div>
-        </FormSectionCard>
+      <form noValidate onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-3">
+        {errors.root?.message ? (
+          <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {errors.root.message}
+          </p>
+        ) : null}
 
-        <FormSectionCard icon={<Phone className="h-5 w-5" />} title={t('معلومات التواصل')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{t('اسم جهة الاتصال')}</Label>
-              <Input {...register('contact_person_name')} />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <FormSectionCard
+            compact
+            icon={<Building2 className="h-4 w-4" />}
+            title={t('المعلومات الأساسية')}
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={fieldBoxClassName()}>
+                <Label>
+                  {t('رمز الشركة')} <span className="text-red-500">*</span>
+                </Label>
+                <Input {...register('carrier_code')} dir="ltr" placeholder="CAR-001" className="h-9" />
+                <FieldError message={errors.carrier_code?.message} />
+              </div>
+              <div className={fieldBoxClassName()}>
+                <Label>
+                  {t('الاسم بالعربية')} <span className="text-red-500">*</span>
+                </Label>
+                <Input {...register('name_ar')} className="h-9" />
+                <FieldError message={errors.name_ar?.message} />
+              </div>
+              <div className={fieldBoxClassName()}>
+                <Label>{t('الاسم بالإنجليزية')}</Label>
+                <Input {...register('name_en')} dir="ltr" className="h-9" />
+              </div>
+              <div className={fieldBoxClassName()}>
+                <Label>{t('الحالة')}</Label>
+                <Controller
+                  name="is_active"
+                  control={control}
+                  render={({ field }) => (
+                    <select
+                      className={selectClassName}
+                      value={field.value ? 'true' : 'false'}
+                      onChange={(event) => field.onChange(event.target.value === 'true')}
+                    >
+                      <option value="true">{t('نشط')}</option>
+                      <option value="false">{t('غير نشط')}</option>
+                    </select>
+                  )}
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>{t('الهاتف')}</Label>
-              <Input {...register('phone')} dir="ltr" />
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label>{t('البريد الإلكتروني')}</Label>
-              <Input {...register('email')} dir="ltr" type="email" />
-              {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
-            </div>
-          </div>
-        </FormSectionCard>
+          </FormSectionCard>
 
-        <FormSectionCard icon={<MapPin className="h-5 w-5" />} title={t('البيانات القانونية والموقع')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{t('رقم السجل التجاري')}</Label>
-              <Input {...register('cr_number')} dir="ltr" />
+          <FormSectionCard compact icon={<Phone className="h-4 w-4" />} title={t('معلومات التواصل')}>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={fieldBoxClassName()}>
+                <Label>{t('اسم جهة الاتصال')}</Label>
+                <Input {...register('contact_person_name')} className="h-9" />
+              </div>
+              <div className={fieldBoxClassName()}>
+                <Label>{t('الهاتف')}</Label>
+                <Input {...register('phone')} dir="ltr" className="h-9" />
+              </div>
+              <div className={fieldBoxClassName('sm:col-span-2')}>
+                <Label>{t('البريد الإلكتروني')}</Label>
+                <Input {...register('email')} dir="ltr" inputMode="email" autoComplete="email" className="h-9" />
+                <FieldError message={errors.email?.message} />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>{t('الرقم الضريبي')}</Label>
-              <Input {...register('vat_number')} dir="ltr" />
+          </FormSectionCard>
+
+          <FormSectionCard
+            compact
+            icon={<MapPin className="h-4 w-4" />}
+            title={t('البيانات القانونية والموقع')}
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={fieldBoxClassName()}>
+                <Label>{t('رقم السجل التجاري')}</Label>
+                <Input {...register('cr_number')} dir="ltr" className="h-9" />
+              </div>
+              <div className={fieldBoxClassName()}>
+                <Label>{t('الرقم الضريبي')}</Label>
+                <Input {...register('vat_number')} dir="ltr" className="h-9" />
+              </div>
+              <div className={fieldBoxClassName('sm:col-span-2')}>
+                <Label>{t('المدينة')}</Label>
+                <Controller
+                  name="city_id"
+                  control={control}
+                  render={({ field }) => (
+                    <CitySelect
+                      value={field.value ?? null}
+                      onChange={field.onChange}
+                      allowEmpty
+                      emptyLabel={t('— اختر المدينة —')}
+                    />
+                  )}
+                />
+              </div>
             </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label>{t('المدينة')}</Label>
-              <Controller
-                name="city_id"
-                control={control}
-                render={({ field }) => (
-                  <CitySelect
-                    value={field.value ?? null}
-                    onChange={field.onChange}
-                    allowEmpty
-                    emptyLabel={t('— اختر المدينة —')}
+          </FormSectionCard>
+
+          <FormSectionCard compact icon={<Handshake className="h-4 w-4" />} title={t('المورد المرتبط')}>
+            <p className="mb-2 text-xs text-slate-500">
+              {t('يمكن ربط أكثر من شركة نقل بنفس المورد. الربط مطلوب قبل النقل الخارجي.')}
+            </p>
+            <div className="space-y-2.5">
+              <div className={fieldBoxClassName()}>
+                <Label>{t('طريقة الربط')}</Label>
+                <select
+                  {...register('supplier_mode')}
+                  className={selectClassName}
+                  data-testid="carrier-supplier-mode"
+                >
+                  <option value="none">{t('بدون ربط حالياً')}</option>
+                  <option value="existing">{t('اختيار مورد موجود')}</option>
+                  <option value="create">{t('إنشاء مورد من بيانات شركة النقل')}</option>
+                </select>
+                <FieldError message={errors.supplier_mode?.message} />
+              </div>
+              {supplierMode === 'existing' ? (
+                <div className={fieldBoxClassName()}>
+                  <Label>
+                    {t('المورد')} <span className="text-red-500">*</span>
+                  </Label>
+                  <Controller
+                    name="supplier_id"
+                    control={control}
+                    render={({ field }) => (
+                      <SupplierSelect
+                        value={field.value ?? null}
+                        onChange={field.onChange}
+                        allowEmpty
+                        emptyLabel={t('— اختر المورد —')}
+                      />
+                    )}
                   />
-                )}
-              />
+                  <FieldError message={errors.supplier_id?.message} />
+                </div>
+              ) : null}
+              {supplierMode === 'create' ? (
+                <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                  {t('سيتم إنشاء هوية مورد من اسم وبيانات شركة النقل الحالية. لن يتم إنشاء المورد من شاشة التجهيز.')}
+                </p>
+              ) : null}
             </div>
-          </div>
-        </FormSectionCard>
+          </FormSectionCard>
+        </div>
 
-        <div className="flex items-center justify-end gap-3 pb-8">
+        <div className="flex items-center justify-end gap-2 pb-6">
           <Link to="/transport/carriers">
-            <Button type="button" variant="outline">
-              
+            <Button type="button" variant="outline" size="sm">
               {t('إلغاء')}
             </Button>
           </Link>
-          <Button type="submit" disabled={isPending} className="min-w-[150px]">
-            {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+          <Button type="submit" disabled={isPending} className="min-w-[140px]" size="sm">
+            {isPending && <Loader2 className="ms-2 h-4 w-4 animate-spin" />}
             {isEdit ? t('حفظ التعديلات') : t('إنشاء')}
           </Button>
         </div>

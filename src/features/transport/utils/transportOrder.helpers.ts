@@ -39,6 +39,33 @@ export function formatPlanningLocationName(location?: {
   )
 }
 
+/** Prefer the explicit location_id, then the nested location object returned by the API. */
+export function planningPointLocationId(
+  point?: {
+    location_id?: number | null
+    location?: { id?: number | null } | null
+  } | null
+): number | null {
+  const id = point?.location_id ?? point?.location?.id ?? null
+  return id != null && id > 0 ? id : null
+}
+
+export function planningLocationSelectFallback(
+  location?: {
+    id?: number | null
+    name?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+    location_code?: string | null
+  } | null
+): { id: number; name: string } | null {
+  if (!location?.id || location.id <= 0) return null
+  return {
+    id: location.id,
+    name: formatPlanningLocationName(location) || String(location.id),
+  }
+}
+
 export function formatPlanningPointLabel(
   point?: {
     city?: TransportOrderCitySummary | null
@@ -60,7 +87,12 @@ export function isTransportOrderEditable(status: TransportOrderStatus | string):
   return status === 'draft' || status === 'ready' || status === 'assigned'
 }
 
-/** Customer price may be set/updated while the order is still editable. */
+/** Backend still allows default pickup/delivery/receiver edits until completed or cancelled. */
+export function canEditTransportOrderDefaults(status: TransportOrderStatus | string): boolean {
+  return status !== 'completed' && status !== 'cancelled'
+}
+
+/** Customer price may be set/updated while the order is still editable. Finance-only. */
 export function canEditTransportOrderCustomerPrice(status: TransportOrderStatus | string): boolean {
   return isTransportOrderEditable(status)
 }
@@ -100,6 +132,7 @@ export interface TransportOrderActionPermissions {
 
 export interface TransportOrderAvailableActions {
   canEdit: boolean
+  canEditDefaults: boolean
   canMarkReady: boolean
   canAssign: boolean
   canCancel: boolean
@@ -114,6 +147,7 @@ export function getTransportOrderAvailableActions(
 
   return {
     canEdit: permissions.canUpdate && isTransportOrderEditable(status),
+    canEditDefaults: permissions.canUpdate && canEditTransportOrderDefaults(status),
     canMarkReady: permissions.canUpdate && canMarkTransportOrderReady(status),
     canAssign: permissions.canAssign && (status === 'ready' || status === 'assigned'),
     canCancel: permissions.canCancel && isTransportOrderCancellable(status),

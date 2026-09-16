@@ -14,19 +14,41 @@ import type {
 } from '../types/transportTripContainer.type'
 import { findPodForContainer } from './transportPod.helpers'
 import { formatPlanningPointLabel, formatTransportCityName } from './transportOrder.helpers'
+import { formatDriverLabel, formatVehicleLabel, isTripTerminal } from './transportTrip.helpers'
 import {
-  formatDriverLabel,
-  formatVehicleLabel,
-  tripHasDriverAndVehicle,
-} from './transportTrip.helpers'
+  formatCurrentMovementSummary,
+  isYardDestination,
+  tripHasRequiredAssignment,
+} from './transportMovement.helpers'
+import {
+  CONTAINER_DISPATCH_ACTION,
+  CONTAINER_DISPATCH_PLANNING_ACTION,
+  CONTAINER_NEXT_MOVEMENT_ACTION,
+} from '../constants/transportMovement.constants'
 import { t } from '@/i18n/t'
 
 export function transportContainerWorkspacePath(orderId: number): string {
   return `/transport/orders/${orderId}/workspace`
 }
 
+export function transportContainerDispatchPath(orderId: number, containerId: number): string {
+  return `/transport/orders/${orderId}/containers/${containerId}/dispatch`
+}
+
+export function transportOrderDetailsPath(orderId: number): string {
+  return `/transport/orders/${orderId}`
+}
+
+export function transportOrderEditPath(
+  orderId: number,
+  from?: 'workspace'
+): string {
+  const base = `/transport/orders/${orderId}/edit`
+  return from === 'workspace' ? `${base}?from=workspace` : base
+}
+
 export function transportOrderDailyPath(orderId: number, seaContainer: boolean): string {
-  return seaContainer ? transportContainerWorkspacePath(orderId) : `/transport/orders/${orderId}`
+  return seaContainer ? transportContainerWorkspacePath(orderId) : transportOrderDetailsPath(orderId)
 }
 
 export type ContainerOperationalTone =
@@ -34,15 +56,19 @@ export type ContainerOperationalTone =
   | 'planned'
   | 'heading'
   | 'transit'
+  | 'at_yard'
   | 'delivered'
   | 'completed'
   | 'cancelled'
 
 export interface ContainerWorkspaceRow {
+  id: number
   shipment_container_id: number
+  container: TransportOrderContainer
   container_number: string | null
   container_size: string | null
   container_type: string | null
+  customer_price: string | number | null
   progressStatus: string
   progress: TransportContainerProgressRow | null
   trip: TransportContainerProgressTrip | null
@@ -80,15 +106,21 @@ export function buildContainerWorkspaceRows(
     const listTrip = trip ? tripsById.get(trip.trip_id) ?? null : null
 
     return {
+      id: container.id,
       shipment_container_id: shipmentContainerId,
+      container,
       container_number:
         container.container_number?.trim() ||
         container.shipment_container?.container_number?.trim() ||
         progressRow?.container_number?.trim() ||
         null,
-      container_size: progressRow?.container_size ?? null,
-      container_type: progressRow?.container_type ?? null,
-      progressStatus: progressRow?.status || 'unplanned',
+      container_size:
+        container.shipment_container?.container_size ?? progressRow?.container_size ?? null,
+      container_type:
+        container.shipment_container?.container_type ?? progressRow?.container_type ?? null,
+      customer_price: container.customer_price ?? null,
+      progressStatus:
+        container.operational_status?.trim() || progressRow?.status || 'unplanned',
       progress: progressRow,
       trip,
       listTrip,
@@ -156,6 +188,8 @@ function operationalToneFromActiveStatus(
       return 'heading'
     case 'in_transit':
       return 'transit'
+    case 'at_yard':
+      return 'at_yard'
     case 'delivered':
       return 'delivered'
     case 'completed':
@@ -171,7 +205,12 @@ export function getContainerOperationalTone(
   progressStatus: string,
   tripStatus?: string | null
 ): ContainerOperationalTone {
+  if (progressStatus === 'at_yard' || tripStatus === 'at_yard') {
+    return 'at_yard'
+  }
+
   const active = tripStatus ? toActiveTripFlowStatus(tripStatus) ?? tripStatus : null
+  if (active === 'at_yard') return 'at_yard'
   const fromTrip = operationalToneFromActiveStatus(active)
   if (fromTrip) return fromTrip
 
@@ -183,6 +222,8 @@ export function getContainerOperationalTone(
     case 'heading_to_pickup':
     case 'in_transit':
       return 'transit'
+    case 'at_yard':
+      return 'at_yard'
     case 'delivered':
       return 'delivered'
     case 'completed':
@@ -200,47 +241,139 @@ export function getContainerOperationalStatusLabel(
 ): string {
   switch (getContainerOperationalTone(progressStatus, tripStatus)) {
     case 'planned':
-      return t('مخطط لها')
+      return t('جاهزة للنقل')
     case 'heading':
-      return t('جاري التوجه للاستلام')
+      return t('في الطريق')
     case 'transit':
-      return t('الشحنة في الطريق')
+      return t('في الطريق')
+    case 'at_yard':
+      return t('في الساحة')
     case 'delivered':
-      return t('تم التسليم')
+      return t('تم التسليم للعميل')
     case 'completed':
-      return t('اكتمل النقل')
+      return t('مكتملة')
     case 'cancelled':
       return t('ملغاة')
     default:
-      return t('لم يتم التخطيط')
+      return t('بانتظار التجهيز')
   }
 }
 
 export function getContainerWorkspaceActionLabel(
-  tripStatus: string | null | undefined
+  tripStatus: string | null | undefined,
+  destinationType?: string | null
 ): string | null {
   if (!tripStatus) return null
-  const next = getExecutableNextStatus(tripStatus)
+  const next = getExecutableNextStatus(tripStatus, destinationType)
   switch (next) {
     case 'heading_to_pickup':
       return t('بدء التوجه للاستلام')
     case 'in_transit':
-      return t('الشحنة في الطريق')
+      return t('تأكيد أن الشحنة في الطريق')
+    case 'at_yard':
+      return t('تأكيد الوصول للساحة')
     case 'delivered':
-      return t('تم التسليم')
+      return t('تأكيد الوصول للعميل')
     case 'completed':
-      return t('إكمال النقل')
+      return destinationType === 'company_yard' || destinationType === 'external_yard'
+        ? t('إكمال حركة الساحة')
+        : t('إكمال النقل')
     default:
       return null
   }
+}
+
+export type ContainerPrimaryActionKind =
+  | 'set_price'
+  | 'complete_planning'
+  | 'dispatch'
+  | 'continue_transport'
+  | 'assign'
+  | 'transition'
+  | 'pod'
+  | 'none'
+
+export interface ContainerPrimaryAction {
+  kind: ContainerPrimaryActionKind
+  label: string
+}
+
+export function resolveContainerPrimaryAction(input: {
+  orderStatus?: string | null
+  progressStatus: string
+  trip: TransportTrip | null
+  missingPrice: boolean
+  missingPlanning: boolean
+  needsLegacyFleet: boolean
+  podFinalized: boolean
+}): ContainerPrimaryAction {
+  // Customer price is collected on the preparation page, so missingPrice
+  // no longer blocks opening dispatch / continue-transport.
+  const { orderStatus, progressStatus, trip, missingPlanning, needsLegacyFleet, podFinalized } =
+    input
+
+  if (orderStatus === 'completed' || orderStatus === 'cancelled') {
+    return { kind: 'none', label: '' }
+  }
+
+  const atYard = progressStatus === 'at_yard' || trip?.status === 'at_yard'
+  const yardMovement = Boolean(trip && isYardDestination(trip))
+  const customerCompleted =
+    !yardMovement &&
+    (progressStatus === 'completed' || trip?.status === 'completed') &&
+    podFinalized
+  if (customerCompleted) {
+    return { kind: 'none', label: '' }
+  }
+
+  const needsFirstMovement = !trip && !atYard
+  const yardReadyForNext = atYard && (!trip || isTripTerminal(trip.status))
+  const awaitingDispatch = needsFirstMovement || yardReadyForNext
+
+  if (awaitingDispatch && missingPlanning) {
+    return { kind: 'complete_planning', label: t(CONTAINER_DISPATCH_PLANNING_ACTION) }
+  }
+  if (yardReadyForNext) {
+    return { kind: 'continue_transport', label: t(CONTAINER_NEXT_MOVEMENT_ACTION) }
+  }
+  if (needsFirstMovement) {
+    return { kind: 'dispatch', label: t(CONTAINER_DISPATCH_ACTION) }
+  }
+  if (needsLegacyFleet) {
+    return { kind: 'assign', label: t('استكمال التعيين') }
+  }
+
+  const customerDelivered =
+    !yardMovement &&
+    (trip?.status === 'delivered' ||
+      trip?.status === 'completed' ||
+      progressStatus === 'delivered')
+  if (customerDelivered && !podFinalized) {
+    return { kind: 'pod', label: t('إثبات التسليم') }
+  }
+
+  if (trip && !isTripTerminal(trip.status)) {
+    const label = getContainerWorkspaceActionLabel(trip.status, trip.destination_type)
+    if (label) return { kind: 'transition', label }
+  }
+
+  return { kind: 'none', label: '' }
 }
 
 export function workspaceTripHasFleet(
   trip: TransportTrip | null | undefined,
   progressTrip?: TransportContainerProgressTrip | null
 ): boolean {
-  if (trip && tripHasDriverAndVehicle(trip)) return true
+  if (trip && tripHasRequiredAssignment(trip)) return true
+  if (trip && (trip.carrier_id || trip.carrier?.id)) return true
   return Boolean(progressTrip?.driver?.id && progressTrip?.vehicle?.id)
+}
+
+export function workspaceCurrentMovementLabel(
+  trip?: TransportTrip | null,
+  progressStatus?: string | null
+): string {
+  return formatCurrentMovementSummary(trip, progressStatus)
 }
 
 export function workspaceDriverLabel(
@@ -333,11 +466,12 @@ export function containerProgressSummaryItems(
   if (!summary) return []
   const planned = (summary.planned_containers ?? 0) + (summary.assigned_containers ?? 0)
   return [
-    { key: 'completed', count: summary.completed_containers ?? 0, label: t('اكتمل النقل') },
-    { key: 'delivered', count: summary.delivered_containers ?? 0, label: t('تم التسليم') },
+    { key: 'completed', count: summary.completed_containers ?? 0, label: t('مكتملة') },
+    { key: 'delivered', count: summary.delivered_containers ?? 0, label: t('تم التسليم للعميل') },
+    { key: 'at_yard', count: summary.at_yard_containers ?? 0, label: t('في الساحة') },
     { key: 'moving', count: summary.moving_containers ?? 0, label: t('في الطريق') },
-    { key: 'planned', count: planned, label: t('مخطط لها') },
-    { key: 'unplanned', count: summary.unplanned_containers ?? 0, label: t('لم يتم تخطيطها') },
+    { key: 'planned', count: planned, label: t('جاهزة للنقل') },
+    { key: 'unplanned', count: summary.unplanned_containers ?? 0, label: t('بانتظار التجهيز') },
   ].filter((item) => item.count > 0)
 }
 

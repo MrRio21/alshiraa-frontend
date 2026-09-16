@@ -60,7 +60,7 @@ export function YardSlotsPanel({ yardId, enabled = true }: YardSlotsPanelProps) 
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <select
-            className="h-9 w-full min-w-0 rounded-md border bg-background px-3 py-2 text-sm sm:w-auto"
+            className="input h-9 w-full min-w-0 sm:w-auto"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value)

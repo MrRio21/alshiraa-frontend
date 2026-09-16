@@ -331,6 +331,7 @@ export interface ShipmentTransportSummary {
       planned_containers?: number
       assigned_containers?: number
       moving_containers?: number
+      at_yard_containers?: number
       delivered_containers?: number
       completed_containers?: number
       progress_percentage?: number
@@ -341,6 +342,7 @@ export interface ShipmentTransportSummary {
   planned_containers?: number
   assigned_containers?: number
   moving_containers?: number
+  at_yard_containers?: number
   delivered_containers?: number
   completed_containers?: number
   progress_percentage?: number

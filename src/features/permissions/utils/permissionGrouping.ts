@@ -21,6 +21,7 @@ const ACTION_LABELS_AR: Record<string, string> = {
   store: 'إضافة',
   create: 'إضافة',
   update: 'تعديل',
+  price: 'تعديل سعر النقل',
   destroy: 'حذف',
   delete: 'حذف',
   'change-status': 'تغيير الحالة',

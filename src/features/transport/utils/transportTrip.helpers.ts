@@ -13,6 +13,11 @@ import {
   TRIP_POD_FINALIZE_STATUSES,
   TRIP_TERMINAL_STATUSES,
 } from '../constants/transportTrip.constants'
+import {
+  isExternalMovement,
+  isYardDestination,
+  tripHasRequiredAssignment,
+} from './transportMovement.helpers'
 import type { TransportOrder } from '../types/transportOrder.type'
 import type { TransportPod } from '../types/transportPod.type'
 import type { TransportTrip, TransportTripStatus } from '../types/transportTrip.type'
@@ -77,7 +82,6 @@ export function isPickupPort(trip: Pick<TransportTrip, 'pickup'>): boolean {
 export function tripHasDriverAndVehicle(
   trip: Pick<TransportTrip, 'driver_id' | 'vehicle_id' | 'is_assigned' | 'driver' | 'vehicle'>
 ): boolean {
-  if (trip.is_assigned) return true
   return Boolean((trip.driver_id ?? trip.driver?.id) && (trip.vehicle_id ?? trip.vehicle?.id))
 }
 
@@ -139,6 +143,11 @@ export function canTransitionTrip(
     | 'is_assigned'
     | 'driver'
     | 'vehicle'
+    | 'carrier_id'
+    | 'carrier'
+    | 'execution_type'
+    | 'execution_mode'
+    | 'destination_type'
     | 'containers'
     | 'containers_count'
     | 'pod_required'
@@ -151,15 +160,19 @@ export function canTransitionTrip(
     return { allowed: false, next: null, reason: null }
   }
 
-  const next = getExecutableNextStatus(trip.status)
+  const next = getExecutableNextStatus(trip.status, trip.destination_type)
   if (!next) {
     return { allowed: false, next: null, reason: null }
   }
 
   if (next === 'heading_to_pickup') {
     const missing: string[] = []
-    if (!tripHasDriverAndVehicle(trip)) {
-      missing.push(TRIP_MISSING_ASSIGNMENT_MESSAGE)
+    if (!tripHasRequiredAssignment(trip)) {
+      missing.push(
+        isExternalMovement(trip)
+          ? t('يجب تعيين شركة النقل قبل بدء التنفيذ.')
+          : TRIP_MISSING_ASSIGNMENT_MESSAGE
+      )
     }
     if (seaContainerExecutionBlocked(trip, seaContainer)) {
       missing.push(SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE)
@@ -169,7 +182,7 @@ export function canTransitionTrip(
     }
   }
 
-  if (next === 'completed') {
+  if (next === 'completed' && !isYardDestination(trip)) {
     const proofReady =
       options?.deliveryProofReady ?? hasFinalizedDeliveryProof(trip, options?.pod)
     if (!proofReady) {

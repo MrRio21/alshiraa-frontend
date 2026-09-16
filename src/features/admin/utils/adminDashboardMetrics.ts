@@ -1,5 +1,6 @@
 import type { Role } from '@/features/roles/types/role.types'
 import type { User } from '@/features/users/types/user.types'
+import { isUserActive } from '@/features/users/utils/userStatus'
 import { normalizeUserRoleList } from '@/features/users/utils/userRoles'
 
 /** True when the paginated employee response includes every employee record. */
@@ -13,6 +14,14 @@ export function hasFullEmployeeDataset(
 
 export function countEmployeesWithoutRoles(employees: User[]): number {
   return employees.filter((user) => normalizeUserRoleList(user.roles).length === 0).length
+}
+
+export function countActiveEmployees(employees: User[]): number {
+  return employees.filter(isUserActive).length
+}
+
+export function countInactiveEmployees(employees: User[]): number {
+  return employees.filter((user) => !isUserActive(user)).length
 }
 
 /** Maps role name → number of employees assigned that role (multi-role users counted per role). */

@@ -1,4 +1,4 @@
-export const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
+export const selectClassName = 'input w-full'
 
 function toNullableNumber(value: unknown): number | null {
   if (value === '' || value === null || value === undefined) return null

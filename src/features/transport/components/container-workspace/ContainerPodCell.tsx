@@ -9,6 +9,7 @@ import {
   podContainerNumber,
   podTransactionNumber,
 } from '../../utils/transportPod.helpers'
+import { movementAllowsFinalCustomerPod } from '../../utils/transportMovement.helpers'
 import { workspacePodState, workspacePodStateLabel } from '../../utils/containerWorkspace.helpers'
 import type { TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
@@ -30,10 +31,16 @@ export function ContainerPodCell({ orderId, trip, pod, onOpen }: ContainerPodCel
   const canDownload = Boolean(pod && hasPermission(TRANSPORT_POD_PERMISSIONS.download))
   const tripReady =
     trip?.status === 'delivered' || trip?.status === 'completed'
+  const allowsFinalPod = movementAllowsFinalCustomerPod(trip)
   const canOpen =
     Boolean(trip) &&
+    allowsFinalPod &&
     canShow &&
     (state === 'awaiting_proof' || state === 'confirmed' || (tripReady && canUpdate))
+
+  if (!allowsFinalPod) {
+    return null
+  }
 
   return (
     <div className="min-w-0">

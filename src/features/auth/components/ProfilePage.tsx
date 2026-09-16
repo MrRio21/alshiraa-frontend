@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { getUserAccountStatusLabel, isUserActive } from '@/features/users/utils/userStatus'
 import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
 
@@ -138,8 +139,8 @@ export function ProfilePage() {
             </p>
           </div>
           <StatusBadge
-            variant={user.status === 1 ? 'success' : 'danger'}
-            label={user.status_label || (user.status === 1 ? t('نشط') : t('غير نشط'))}
+            variant={isUserActive(user) ? 'success' : 'danger'}
+            label={getUserAccountStatusLabel(user)}
           />
         </div>
         {user.roles.length > 0 && (

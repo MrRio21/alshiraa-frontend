@@ -31,6 +31,7 @@ import { UserAvatar } from '@/components/shared/UserAvatar'
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
 import { getCoverageAreaDisplayName } from '@/features/representative-coverage-areas/types/representativeCoverageArea.type'
 import { normalizeUserRoleList, getRoleName } from '../utils/userRoles'
+import { getUserAccountStatusLabel, isUserActive } from '../utils/userStatus'
 import {
   coverageAreasForUser,
   extractCoverageAreaIds,
@@ -117,7 +118,7 @@ export function UserDetailPage() {
 
   const handleToggleStatus = () => {
     if (!user) return
-    const nextStatus = user.status === 1 ? 0 : 1
+    const nextStatus = isUserActive(user) ? 0 : 1
     const verb = nextStatus === 1 ? 'تفعيل' : 'إيقاف'
     if (confirm(`هل تريد ${verb} حساب "${user.name}"؟`)) {
       changeStatus({ id: user.id, data: { status: nextStatus } })
@@ -173,7 +174,7 @@ export function UserDetailPage() {
               ) : (
                 <Power className="h-4 w-4 ml-2" />
               )}
-              {user.status === 1 ? 'إيقاف الحساب' : 'تفعيل الحساب'}
+              {isUserActive(user) ? 'إيقاف الحساب' : 'تفعيل الحساب'}
             </Button>
           </Can>
           <Can permission="users.update">
@@ -200,7 +201,7 @@ export function UserDetailPage() {
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab} dir="rtl">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="overview" className="text-right">
             نظرة عامة
@@ -249,8 +250,8 @@ export function UserDetailPage() {
                   label="الحالة:"
                   value={
                     <StatusBadge
-                      variant={user.status === 1 ? 'success' : 'danger'}
-                      label={user.status_label || (user.status === 1 ? 'نشط' : 'غير نشط')}
+                      variant={isUserActive(user) ? 'success' : 'danger'}
+                      label={getUserAccountStatusLabel(user)}
                     />
                   }
                 />

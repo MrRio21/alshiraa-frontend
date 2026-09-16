@@ -23,7 +23,7 @@ import { getValidationErrors } from '@/lib/axios'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
 import { t } from '@/i18n/t'
 
-const selectClassName = 'w-full border rounded-md px-3 py-2 text-sm bg-background'
+const selectClassName = 'input w-full'
 
 const CREATE_DEFAULTS: ShippingLineFormInput = {
   code: '',

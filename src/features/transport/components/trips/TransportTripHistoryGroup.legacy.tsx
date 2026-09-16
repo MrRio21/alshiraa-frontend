@@ -50,6 +50,7 @@ const TONE_DOT: Record<ContainerOperationalTone, string> = {
   planned: 'bg-slate-400',
   heading: 'bg-sky-500',
   transit: 'bg-amber-500',
+  at_yard: 'bg-sky-600',
   delivered: 'bg-emerald-600',
   completed: 'bg-emerald-700',
   cancelled: 'bg-red-500',

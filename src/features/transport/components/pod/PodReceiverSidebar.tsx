@@ -68,9 +68,14 @@ function PodReceiverEditFields({ formId }: { formId: string }) {
       <div className="space-y-1">
         <Label htmlFor={fieldId('receiver_name')} className="text-xs text-slate-600">
           
-          {t('اسم المستلم')} <span className="text-red-600">*</span>
+          {t('اسم المستلم')}
         </Label>
-        <input id={fieldId('receiver_name')} className="input h-9" {...register('receiver_name')} />
+        <input
+          id={fieldId('receiver_name')}
+          className="input h-9"
+          placeholder={t('اختياري')}
+          {...register('receiver_name')}
+        />
         {errors.receiver_name && (
           <p className="text-xs text-red-500">{errors.receiver_name.message}</p>
         )}
@@ -84,6 +89,7 @@ function PodReceiverEditFields({ formId }: { formId: string }) {
           id={fieldId('receiver_phone')}
           className="input h-9"
           dir="ltr"
+          placeholder={t('اختياري')}
           {...register('receiver_phone')}
         />
       </div>
@@ -95,6 +101,7 @@ function PodReceiverEditFields({ formId }: { formId: string }) {
         <input
           id={fieldId('receiver_job_title')}
           className="input h-9"
+          placeholder={t('اختياري')}
           {...register('receiver_job_title')}
         />
       </div>

@@ -166,7 +166,7 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
               <Label>{t('الحالة')}</Label>
               <select
                 {...register('status')}
-                className="w-full border rounded-md px-3 py-2 text-sm bg-background"
+                className="input w-full"
                 disabled={isView}
               >
                 {YARD_SLOT_STATUSES.map((status) => (

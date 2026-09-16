@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
-import { Can } from '@/components/shared/Can'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { useTransportTrips } from '../../hooks/useTransportTrips'
 import {
@@ -68,20 +66,9 @@ export function TransportTripsListPageLegacy() {
 
   return (
     <div className="animate-slide-up space-y-2 overflow-x-hidden">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <div className="min-w-0">
-          <h1 className="text-base font-bold leading-tight text-slate-900">{t('سجل الرحلات')}</h1>
-          <p className="text-[11px] leading-4 text-slate-500">{t('متابعة سجل تنفيذ النقل حسب المعاملة')}</p>
-        </div>
-        <Can permission="transport-trips.store">
-          <Link
-            to="/transport/trips/create"
-            className="shrink-0 text-[11px] text-slate-400 hover:text-slate-600 hover:underline"
-          >
-            
-            {t('إنشاء رحلة للشحن غير الحاويات')}
-          </Link>
-        </Can>
+      <div className="min-w-0">
+        <h1 className="text-base font-bold leading-tight text-slate-900">{t('سجل الرحلات')}</h1>
+        <p className="text-[11px] leading-4 text-slate-500">{t('متابعة سجل تنفيذ النقل حسب المعاملة')}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 rounded border border-slate-200 bg-white px-2 py-1.5">

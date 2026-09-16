@@ -70,6 +70,7 @@ export interface FollowUpTransportCounts {
   planned: number
   unplanned: number
   cancelled: number
+  atYard: number
 }
 
 export interface FollowUpTransportSummaryView {
@@ -115,6 +116,7 @@ function countFromTones(tones: ContainerOperationalTone[]): FollowUpTransportCou
     planned: 0,
     unplanned: 0,
     cancelled: 0,
+    atYard: 0,
   }
   for (const tone of tones) {
     switch (tone) {
@@ -135,6 +137,9 @@ function countFromTones(tones: ContainerOperationalTone[]): FollowUpTransportCou
         break
       case 'cancelled':
         counts.cancelled += 1
+        break
+      case 'at_yard':
+        counts.atYard += 1
         break
       default:
         counts.unplanned += 1
@@ -157,6 +162,7 @@ function countsFromProgressSummary(
       planned: 0,
       unplanned: fallbackTotal,
       cancelled: 0,
+      atYard: 0,
     }
   }
   return {
@@ -168,6 +174,7 @@ function countsFromProgressSummary(
     planned: (summary.planned_containers ?? 0) + (summary.assigned_containers ?? 0),
     unplanned: summary.unplanned_containers ?? 0,
     cancelled: 0,
+    atYard: summary.at_yard_containers ?? 0,
   }
 }
 
@@ -176,6 +183,7 @@ function formatCountsLine(counts: FollowUpTransportCounts, sea: boolean): string
   if (counts.completed > 0) parts.push(`${counts.completed} مكتملة`)
   if (counts.delivered > 0) parts.push(`${counts.delivered} تم التسليم`)
   if (counts.inTransit > 0) parts.push(`${counts.inTransit} في الطريق`)
+  if (counts.atYard > 0) parts.push(`${counts.atYard} في الساحة`)
   if (counts.heading > 0) parts.push(`${counts.heading} جاري التوجه`)
   if (counts.planned > 0) parts.push(`${counts.planned} مخططة`)
   if (counts.unplanned > 0) {
@@ -203,6 +211,7 @@ function deriveHeadline(
     (tone) =>
       tone === 'heading' ||
       tone === 'transit' ||
+      tone === 'at_yard' ||
       tone === 'delivered' ||
       tone === 'completed' ||
       tone === 'planned'
@@ -444,6 +453,7 @@ export function buildFollowUpSummaryFromShipment(args: {
             (summary?.planned_containers ?? 0) + (summary?.assigned_containers ?? 0),
           unplanned: summary?.unplanned_containers ?? 0,
           cancelled: 0,
+          atYard: summary?.at_yard_containers ?? 0,
         }
       : countFromTones(tones)
 

@@ -16,10 +16,16 @@ import type {
   RawUserAccessResponse,
 } from '../types/user.types'
 import { normalizeUserRoleList } from '../utils/userRoles'
+import { getUserAccountStatusLabel, normalizeUserStatus } from '../utils/userStatus'
 
-function normalizeUser(raw: User): User {
+type RawUserPayload = User & { is_active?: unknown; status?: unknown }
+
+function normalizeUser(raw: RawUserPayload): User {
+  const status = normalizeUserStatus(raw.status, raw.is_active)
   return {
     ...raw,
+    status,
+    status_label: getUserAccountStatusLabel({ status }),
     roles: normalizeUserRoleList(raw.roles),
     permissions: raw.permissions ?? [],
     client: raw.client ?? null,
@@ -31,7 +37,11 @@ function normalizeUser(raw: User): User {
 }
 
 function appendFormValue(form: FormData, key: string, value: unknown) {
-  if (value === undefined || value === null) return
+  if (value === undefined) return
+  if (value === null) {
+    form.append(key, '')
+    return
+  }
   if (value instanceof File) {
     form.append(key, value)
     return

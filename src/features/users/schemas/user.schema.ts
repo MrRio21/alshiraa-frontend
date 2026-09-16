@@ -24,7 +24,7 @@ export const createUserSchema = z
     email: emailField,
     password: passwordField,
     password_confirmation: z.string().min(1, 'تأكيد كلمة المرور مطلوب'),
-    department_id: z.number().int().positive('القسم مطلوب'),
+    department_id: z.number().int().positive().nullable(),
     representative_coverage_area_ids: coverageIdsField,
     requires_representative_coverage: z.boolean(),
   })
