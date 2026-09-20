@@ -51,7 +51,8 @@ export function isFollowUpWorkspaceStage(stage: ShipmentStage | null | undefined
     stage === 'transport' ||
     stage === 'yard' ||
     stage === 'closure' ||
-    stage === 'closed'
+    stage === 'closed' ||
+    stage === 'settled'
   )
 }
 
@@ -66,6 +67,7 @@ export function followUpReadOnlyReason(options: {
   if (
     options.listTab === 'completed' ||
     options.stage === 'closed' ||
+    options.stage === 'settled' ||
     options.stage === 'closure' ||
     options.stage === 'yard'
   ) {

@@ -14,7 +14,7 @@ import {
 import { Can } from '@/components/shared/Can'
 import { canCorrectReception, canEditOperationShipment } from '../utils/shipmentWorkflow'
 import { useAuthStore } from '@/store/authStore'
-import { t } from '@/i18n/t'
+import { t, useI18nLanguage } from '@/i18n/t'
 
 interface UseShipmentColumnsOptions {
   page: number
@@ -25,6 +25,7 @@ interface UseShipmentColumnsOptions {
 }
 
 export function useShipmentColumns(options: UseShipmentColumnsOptions) {
+  const language = useI18nLanguage()
   const { page, pageSize = 10, onView, onEdit, onDelete } = options
   const user = useAuthStore((state) => state.user)
   const hasUpdate = useAuthStore((state) => state.hasPermission('shipments.update'))
@@ -205,5 +206,5 @@ export function useShipmentColumns(options: UseShipmentColumnsOptions) {
     ]
 
     return columns
-  }, [page, pageSize, onView, onEdit, onDelete, user, hasUpdate, hasOverride])
+  }, [language, page, pageSize, onView, onEdit, onDelete, user, hasUpdate, hasOverride])
 }

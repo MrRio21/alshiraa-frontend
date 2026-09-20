@@ -11,6 +11,8 @@ export const RESPONSIBLE_DEPARTMENT_LABELS: Partial<Record<ShipmentStage, string
   entry: 'الإدخال',
   follow_up: 'خدمة العملاء',
   transport: 'النقل',
+  yard: 'الساحة',
+  closure: 'الحسابات',
 }
 
 export const WORKFLOW_STRIP_STEPS: { stage: ShipmentStage; label: string }[] = [
@@ -24,7 +26,7 @@ const STRIP_STAGE_SET = new Set<ShipmentStage>(
   WORKFLOW_STRIP_STEPS.map((step) => step.stage)
 )
 
-const LATER_STAGES: ShipmentStage[] = ['yard', 'closure', 'closed']
+const LATER_STAGES: ShipmentStage[] = ['yard', 'closure', 'closed', 'settled']
 
 export function getResponsibleDepartmentLabel(stage: ShipmentStage | null | undefined): string {
   if (!stage) return '—'
@@ -81,9 +83,11 @@ export function getNextActionSummary(shipment: Pick<Shipment, 'current_stage'>):
     case 'yard':
       return t('الشحنة في مرحلة الساحة')
     case 'closure':
-      return t('الشحنة في مرحلة الإغلاق')
+      return t('الشحنة لدى الحسابات — أصدر الفاتورة ثم أغلق الشحنة')
     case 'closed':
       return t('الشحنة مغلقة')
+    case 'settled':
+      return t('تم تحصيل كل فواتير الشحنة')
     case 'cancelled':
       return t('الشحنة ملغاة')
     default:
@@ -102,9 +106,11 @@ export function getStageOwnershipMessage(stage: ShipmentStage): string {
     case 'yard':
       return t('الشحنة في مرحلة الساحة. لا تُعرض إجراءات التشغيل.')
     case 'closure':
-      return t('الشحنة في مرحلة الإغلاق. لا تُعرض إجراءات التشغيل.')
+      return t('الشحنة لدى الحسابات. الفوترة ثم الإغلاق من صلاحية الحسابات.')
     case 'closed':
       return t('الشحنة مغلقة. البيانات للعرض فقط.')
+    case 'settled':
+      return t('الشحنة مسوّاة بعد تحصيل الفواتير. البيانات للعرض فقط.')
     case 'cancelled':
       return t('الشحنة ملغاة. البيانات للعرض فقط.')
     default:

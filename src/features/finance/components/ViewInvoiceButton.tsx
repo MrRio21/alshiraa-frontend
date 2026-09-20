@@ -15,12 +15,15 @@ import { t } from '@/i18n/t'
 interface ViewInvoiceButtonProps {
   request: PaymentRequest
   className?: string
+  compact?: boolean
 }
 
-export function ViewInvoiceButton({ request, className }: ViewInvoiceButtonProps) {
+export function ViewInvoiceButton({ request, className, compact }: ViewInvoiceButtonProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const available = hasInvoiceFile(request)
+
+  if (compact && !available) return null
 
   return (
     <Can permission={SHIPMENT_CHARGES_SHOW_PERMISSION}>

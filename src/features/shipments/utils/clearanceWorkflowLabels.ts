@@ -141,6 +141,7 @@ export const STAGE_TRANSITION_TARGETS: ShipmentStage[] = [
   'yard',
   'closure',
   'closed',
+  'settled',
   'cancelled',
 ]
 

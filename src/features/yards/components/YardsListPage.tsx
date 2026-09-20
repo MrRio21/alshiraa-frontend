@@ -10,7 +10,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
-import { useCities } from '@/features/cities/hooks/useCities'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { t } from '@/i18n/t'
 
 export function YardsListPage() {
@@ -26,10 +26,9 @@ export function YardsListPage() {
     status: activeFilter,
   })
   const { mutate: deleteYard } = useDeleteYard()
-  const { data: citiesData } = useCities({ per_page: 200, status: 'all' })
-  const cities = getPaginatedItems(citiesData)
+  const { data: cities } = useResourceOptions('cities')
   const cityNameById = useMemo(
-    () => new Map(cities.map((city) => [city.id, city.name_ar || city.name])),
+    () => new Map((cities ?? []).map((city) => [city.id, city.name])),
     [cities]
   )
 

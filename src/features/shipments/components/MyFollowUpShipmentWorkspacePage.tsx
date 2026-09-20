@@ -43,7 +43,7 @@ import {
   isTransportNotRequired,
 } from '../utils/shipmentTransportRequirement'
 import type { ShipmentStage } from '../types/shipment.type'
-import { t } from '@/i18n/t'
+import { t, useI18nLanguage } from '@/i18n/t'
 
 function parseTab(value: string | null): 'active' | 'transport' | 'completed' {
   if (value === 'transport' || value === 'completed') return value
@@ -62,7 +62,7 @@ function transportReadinessPresentation(options: {
   if (stage === 'transport') {
     return { label: t('في النقل'), readyTone: 'done' }
   }
-  if (stage === 'yard' || stage === 'closure' || stage === 'closed') {
+  if (stage === 'yard' || stage === 'closure' || stage === 'closed' || stage === 'settled') {
     return { label: t('انتهى النقل'), readyTone: 'done' }
   }
   if (options.ready) {
@@ -102,7 +102,8 @@ export function MyFollowUpShipmentWorkspacePage() {
     shipment?.current_stage === 'transport' ||
     shipment?.current_stage === 'yard' ||
     shipment?.current_stage === 'closure' ||
-    shipment?.current_stage === 'closed'
+    shipment?.current_stage === 'closed' ||
+    shipment?.current_stage === 'settled'
   const transportOnlyView = tab === 'transport' || tab === 'completed' || leftFollowUp
   const canWrite = canWriteFollowUpWorkspace({ shipment, user, readOnly: readOnlyByTab })
   const deliveryOrderApplicable =
@@ -151,6 +152,7 @@ export function MyFollowUpShipmentWorkspacePage() {
   const backHref = `/shipments/my?tab=${tab}`
   const canSeeHistory = hasPermission('daily-updates.index') || hasPermission('daily-updates.show')
 
+  const language = useI18nLanguage()
   const headerBits = useMemo(() => {
     if (!shipment) return []
     return [
@@ -165,7 +167,7 @@ export function MyFollowUpShipmentWorkspacePage() {
       [t('تاريخ الوصول المتوقع'), lastEta ? formatShipmentDateTime(lastEta) : '—'],
       [t('حالة النقل'), readinessView.label],
     ]
-  }, [bayanNumber, lastEta, readinessView.label, shipment])
+  }, [bayanNumber, language, lastEta, readinessView.label, shipment])
 
   if (isLoading) {
     return (

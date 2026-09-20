@@ -1,5 +1,6 @@
 export { freightForwarderService } from '@/features/freight-forwarders/api/freightForwarderService'
 export { agentService } from '@/features/agents/api/agentService'
+export { brokerService } from '@/features/brokers/api/brokerService'
 export { clientService } from '@/features/clients/api/clientService'
 export { supplierService } from '@/features/suppliers/api/supplierService'
 export { portService } from '@/features/ports/api/portService'

@@ -22,8 +22,9 @@ export const STAGE_LABELS: Record<ShipmentStage, string> = {
   follow_up: 'المتابعة',
   transport: 'النقل',
   yard: 'الساحة',
-  closure: 'الإغلاق',
+  closure: 'جاهزة للحسابات',
   closed: 'مغلقة',
+  settled: 'مسوّاة',
   cancelled: 'ملغاة',
 }
 

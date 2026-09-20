@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Ship, Anchor, Warehouse, Users, Building2, UserCheck, GitBranch, ClipboardList, ClipboardCheck, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, } from 'lucide-react';
+import { Ship, Anchor, Warehouse, Users, Building2, UserCheck, Handshake, GitBranch, ClipboardList, ClipboardCheck, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, } from '@/features/management/constants/permissions';
 export interface ModuleNavItem {
     path: string;
@@ -147,6 +147,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 permission: 'freight-forwarders.index',
             },
             { path: '/agents', label: 'clients.agents', icon: UserCheck, permission: 'agents.index' },
+            { path: '/brokers', label: 'clients.brokers', icon: Handshake, permission: 'brokers.index' },
             { path: '/suppliers', label: 'clients.suppliers', icon: Building2, permission: 'suppliers.index' },
             {
                 path: '/document-types',
@@ -159,6 +160,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 label: 'clients.chargeTypes',
                 icon: Receipt,
                 permission: 'shipment-charge-types.index',
+            },
+            {
+                path: '/extra-service-types',
+                label: 'clients.extraServiceTypes',
+                icon: Briefcase,
+                permission: 'shipment-extra-service-types.index',
             },
             {
                 path: '/shipment-update-statuses',
@@ -268,6 +275,8 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                     'client-advances.index',
                     'employee-advances.index',
                     'general-expenses.index',
+                    'shipment-extra-services.index',
+                    'transport-expenses.index',
                     'accounts-chart.index',
                     'client-ledgers.index',
                     'finance-settings.index',
@@ -292,6 +301,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 anyPermissions: ['client-invoices.index', 'client-invoices.show'],
             },
             {
+                path: '/finance/broker-commissions',
+                label: 'finance.brokerCommissions',
+                icon: Handshake,
+                anyPermissions: ['client-invoices.index', 'client-invoices.collect'],
+            },
+            {
                 path: '/finance/invoicing',
                 label: 'finance.invoicing',
                 icon: FileText,
@@ -314,6 +329,18 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 label: 'finance.expenses',
                 icon: Receipt,
                 anyPermissions: ['general-expenses.index', 'general-expenses.store'],
+            },
+            {
+                path: '/finance/transport-expenses',
+                label: 'finance.transportExpenses',
+                icon: Truck,
+                anyPermissions: ['transport-expenses.index', 'transport-expenses.show'],
+            },
+            {
+                path: '/finance/extra-services',
+                label: 'finance.extraServices',
+                icon: Receipt,
+                anyPermissions: ['shipment-extra-services.index', 'shipment-extra-services.store'],
             },
             {
                 path: '/finance/accounts',

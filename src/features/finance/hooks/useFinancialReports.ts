@@ -74,3 +74,49 @@ export function useClientStatement(
     retry: noRetry403,
   })
 }
+
+export function useClientsReport(
+  params?: { from_date?: string; to_date?: string },
+  enabled = true
+) {
+  const can = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.reportClients))
+  return useQuery({
+    queryKey: financialReportKeys.clients(params),
+    queryFn: () => financialReportService.clients(params),
+    enabled: enabled && can,
+    retry: noRetry403,
+  })
+}
+
+export function useUninvoicedFeesReport(
+  params?: { from_date?: string; to_date?: string },
+  enabled = true
+) {
+  const can = useAuthStore((state) =>
+    state.hasPermission(FINANCE_PERMISSIONS.reportUninvoicedFees)
+  )
+  return useQuery({
+    queryKey: financialReportKeys.uninvoicedFees(params),
+    queryFn: () => financialReportService.uninvoicedFees(params),
+    enabled: enabled && can,
+    retry: noRetry403,
+  })
+}
+
+export function useOperationalExpensesReport(
+  params?: {
+    from_date?: string
+    to_date?: string
+    source?: string
+    transport_kind?: string | null
+  },
+  enabled = true
+) {
+  const can = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.reportExpenses))
+  return useQuery({
+    queryKey: financialReportKeys.expenses(params),
+    queryFn: () => financialReportService.expenses(params),
+    enabled: enabled && can,
+    retry: noRetry403,
+  })
+}

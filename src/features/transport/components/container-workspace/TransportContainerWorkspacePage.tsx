@@ -170,6 +170,11 @@ export function TransportContainerWorkspacePage() {
         bayanNumber={bayanNumber}
         containerCount={containers.length}
         expectedDepartureAt={workItemQuery.data?.expected_departure_at}
+        shipmentStage={
+          shipment?.current_stage ??
+          order.shipment?.current_stage ??
+          workItemQuery.data?.current_stage
+        }
       />
 
       <ClientAttachmentsSection

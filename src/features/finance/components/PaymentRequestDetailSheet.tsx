@@ -54,16 +54,32 @@ export function PaymentRequestDetailSheet({
 
   const statusLabel = paymentRequestStatusLabel(request.status)
   const pending = request.status === 'pending'
+  const chargeLabel = chargeTypeDisplay(request)
+  const invoiceType = invoiceTypeDisplay(request)
+  const badgeVariant =
+    request.status === 'pending'
+      ? 'warning'
+      : request.status === 'cancelled'
+        ? 'danger'
+        : 'success'
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="left" className="w-full max-w-md overflow-y-auto p-6">
         <SheetHeader>
-          <SheetTitle>{t('طلب السداد')}</SheetTitle>
+          <SheetTitle>{chargeLabel ?? t('طلب السداد')}</SheetTitle>
         </SheetHeader>
 
-        <div className="mt-4">
-          <StatusBadge variant={pending ? 'warning' : 'success'} label={statusLabel} />
+        <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs text-slate-500">{t('المبلغ')}</p>
+              <p className="mt-1 text-2xl font-bold text-navy-800">
+                {amountDisplay(request) ?? '—'}
+              </p>
+            </div>
+            <StatusBadge variant={badgeVariant} label={statusLabel} />
+          </div>
         </div>
 
         <div className="mt-4">
@@ -71,11 +87,11 @@ export function PaymentRequestDetailSheet({
           <DetailRow label={t('العميل')} value={clientDisplayName(request)} />
           <DetailRow label={t('رقم البوليصة')} value={blNumberDisplay(request)} />
           <DetailRow label="H B/L" value={secondaryBlNumberDisplay(request)} />
-          <DetailRow label={t('نوع الفاتورة')} value={invoiceTypeDisplay(request)} />
           <DetailRow label={t('القسم المصدر')} value={sourceDepartmentDisplay(request)} />
           <DetailRow label={t('رفع بواسطة')} value={uploadedByDisplay(request)} />
-          <DetailRow label={t('نوع الرسم')} value={chargeTypeDisplay(request)} />
-          <DetailRow label={t('المبلغ')} value={amountDisplay(request)} />
+          {invoiceType && invoiceType !== chargeLabel ? (
+            <DetailRow label={t('نوع الفاتورة')} value={invoiceType} />
+          ) : null}
           <DetailRow label={t('رقم الفاتورة')} value={invoiceNumberDisplay(request)} />
           <DetailRow label={t('الجهة المصدرة')} value={issuerDisplay(request)} />
           <DetailRow label={t('طالب السداد')} value={requestedByDisplay(request)} />
@@ -83,7 +99,6 @@ export function PaymentRequestDetailSheet({
             label={t('تاريخ الطلب')}
             value={request.requested_at ? formatShipmentDateTime(request.requested_at) : null}
           />
-          <DetailRow label={t('حالة الطلب')} value={statusLabel} />
           <DetailRow label={t('ملاحظات')} value={request.notes?.trim() || null} />
         </div>
 
@@ -93,11 +108,10 @@ export function PaymentRequestDetailSheet({
           {pending && canMarkPaid && onMarkPaid && (
             <button
               type="button"
-              className="btn-primary btn-sm"
+              className="btn-primary w-full"
               onClick={() => onMarkPaid(request)}
             >
-              
-              {t('تعليم كمسدد')}
+              {t('سداد')}
             </button>
           )}
         </div>

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { ChevronLeft } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { disconnectEcho, isReverbConfigured, subscribeUserChannel } from '@/lib/echo'
-import { notificationKeys, paymentRequestKeys } from '@/lib/query-keys'
+import { financeTransportExpenseKeys, notificationKeys, paymentRequestKeys } from '@/lib/query-keys'
 import { useAuthStore } from '@/store/authStore'
 import { API_CONFIG } from '@/lib/apiConfig'
 import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
@@ -51,20 +51,25 @@ export function useRealtimeNotifications() {
   const canOpenPaymentRequests = useAuthStore((state) =>
     state.hasPermission('payment-requests.index')
   )
+  const canOpenFinanceTransportExpenses = useAuthStore((state) =>
+    state.hasPermission('transport-expenses.index')
+  )
   const canOpenTransportWorkQueue = useAuthStore((state) =>
     state.hasPermission('transport-work-queue.index')
   )
   const canOpenPaymentRequestsRef = useRef(canOpenPaymentRequests)
+  const canOpenFinanceTransportExpensesRef = useRef(canOpenFinanceTransportExpenses)
   const canOpenTransportWorkQueueRef = useRef(canOpenTransportWorkQueue)
   const openRepresentativeWorkRef = useRef(isRepresentativeSession(user))
   const openTransportWorkRef = useRef(isTransportDepartmentOnlyUser(user))
 
   useEffect(() => {
     canOpenPaymentRequestsRef.current = canOpenPaymentRequests
+    canOpenFinanceTransportExpensesRef.current = canOpenFinanceTransportExpenses
     canOpenTransportWorkQueueRef.current = canOpenTransportWorkQueue
     openRepresentativeWorkRef.current = isRepresentativeSession(user)
     openTransportWorkRef.current = isTransportDepartmentOnlyUser(user)
-  }, [canOpenPaymentRequests, canOpenTransportWorkQueue, user])
+  }, [canOpenPaymentRequests, canOpenFinanceTransportExpenses, canOpenTransportWorkQueue, user])
 
   useEffect(() => {
     seenRealtimeIds.clear()
@@ -101,9 +106,13 @@ export function useRealtimeNotifications() {
       if (payload.event_type.startsWith('payment_request_')) {
         queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })
       }
+      if (payload.event_type === 'expense_submitted') {
+        queryClient.invalidateQueries({ queryKey: financeTransportExpenseKeys.all })
+      }
 
       const path = pathForNotification(payload, {
         canOpenPaymentRequests: canOpenPaymentRequestsRef.current,
+        canOpenFinanceTransportExpenses: canOpenFinanceTransportExpensesRef.current,
         openRepresentativeWork: openRepresentativeWorkRef.current,
         openTransportWork: openTransportWorkRef.current,
         canOpenTransportWorkQueue: canOpenTransportWorkQueueRef.current,

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { ChargeTypeSelect } from '@/features/charge-types/components/ChargeTypeSelect'
 import { ShipmentClearanceInvoiceCard } from '@/features/finance/components/ShipmentClearanceInvoiceCard'
+import { ShipmentExtraServicesSection } from '@/features/finance/components/ShipmentExtraServicesTable'
 import { ShipmentInvoicesSection } from '../invoices/ShipmentInvoicesSection'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { formatQty } from '../../utils/shipmentLabels'
@@ -347,6 +348,8 @@ export function ShipmentChargesTab({
           </div>
         </div>
       </div>
+
+      <ShipmentExtraServicesSection shipmentId={shipmentId} />
     </div>
   )
 }

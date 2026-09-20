@@ -291,7 +291,7 @@ export function FollowUpReadinessCard({
             <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
           ) : transportNotRequired ? (
             <span className="inline-flex items-center rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800">
-              {TRANSPORT_NOT_REQUIRED_LABEL_AR}
+              {t(TRANSPORT_NOT_REQUIRED_LABEL_AR)}
             </span>
           ) : (
             <span

@@ -11,6 +11,7 @@ const AUDIT_TARGET_ROUTES: Record<string, (id: number) => string> = {
   yard: (id) => `/yards/${id}`,
   yard_entry: (id) => `/yard-entries/${id}`,
   agent: (id) => `/agents/${id}`,
+  broker: (id) => `/brokers/${id}`,
   role: (id) => `/roles/${id}`,
 }
 

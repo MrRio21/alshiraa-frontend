@@ -13,7 +13,7 @@ import { useUIStore } from '@/store/uiStore'
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 
 export function AppShell() {
-  const { t } = useTranslation('shell')
+  const { t, i18n } = useTranslation('shell')
   const sidebarOpen = useUIStore((state) => state.sidebarOpen)
   const toggleSidebar = useUIStore((state) => state.toggleSidebar)
   const closeSidebar = useUIStore((state) => state.closeSidebar)
@@ -98,7 +98,7 @@ export function AppShell() {
         </header>
 
         <main className="min-w-0 p-4 animate-fade-in sm:p-6">
-          <Outlet />
+          <Outlet key={i18n.language} />
         </main>
       </div>
 

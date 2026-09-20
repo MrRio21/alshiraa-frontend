@@ -74,6 +74,7 @@ export function ShipmentMasterDataTab({ shipment }: ShipmentMasterDataTabProps) 
           />
           <DetailField label={t('المورد')} value={entityName(shipment.supplier, shipment.supplier_id)} />
           <DetailField label={t('الوكيل')} value={entityName(shipment.agent, shipment.agent_id)} />
+          <DetailField label={t('الوسيط')} value={entityName(shipment.broker, shipment.broker_id)} />
           <DetailField
             label={t('وكيل الشحن')}
             value={entityName(shipment.freight_forwarder, shipment.freight_forwarder_id)}

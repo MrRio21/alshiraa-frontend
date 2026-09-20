@@ -1,26 +1,32 @@
 import { useLayoutEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { DirectionProvider } from '@radix-ui/react-direction'
 import { Navigate, Outlet, useLocation, useParams } from 'react-router'
-import i18n from '@/i18n/config'
 import {
   applyDocumentLocale,
   DEFAULT_LOCALE,
   isAppLocale,
   localeDir,
 } from '@/i18n/locale'
-import { t } from '@/i18n/t'
 
 export function LocaleLayout() {
   const { lang } = useParams()
   const location = useLocation()
+  const { i18n } = useTranslation()
+
+  const localeReady =
+    isAppLocale(lang) &&
+    (i18n.language === lang || i18n.language.startsWith(`${lang}-`))
 
   useLayoutEffect(() => {
     if (!isAppLocale(lang)) return
     applyDocumentLocale(lang)
-    void i18n.changeLanguage(lang).then(() => {
-      document.title = t('appTitle', { ns: 'common' })
-    })
-  }, [lang])
+    if (!localeReady) {
+      void i18n.changeLanguage(lang)
+      return
+    }
+    document.title = String(i18n.t('appTitle', { ns: 'common', defaultValue: 'appTitle' }))
+  }, [lang, i18n, localeReady])
 
   if (!isAppLocale(lang)) {
     const first = location.pathname.split('/').filter(Boolean)[0] ?? ''
@@ -35,6 +41,10 @@ export function LocaleLayout() {
         replace
       />
     )
+  }
+
+  if (!localeReady) {
+    return null
   }
 
   return (

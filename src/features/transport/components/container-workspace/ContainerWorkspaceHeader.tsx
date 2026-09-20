@@ -7,6 +7,7 @@ import { orderClientName, orderRouteLabel } from '../../utils/containerWorkspace
 import { EditTransportOrderDefaultsAction } from '../orders/EditTransportOrderDefaultsAction'
 import { TransportOrderStatusBadge } from '../orders/TransportOrderStatusBadge'
 import type { TransportOrder } from '../../types/transportOrder.type'
+import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
 import { t } from '@/i18n/t'
 
 interface ContainerWorkspaceHeaderProps {
@@ -16,6 +17,7 @@ interface ContainerWorkspaceHeaderProps {
   bayanNumber: string | null
   containerCount: number
   expectedDepartureAt?: string | null
+  shipmentStage?: string | null
 }
 
 function LtrValue({ children, className }: { children: ReactNode; className?: string }) {
@@ -52,6 +54,7 @@ export function ContainerWorkspaceHeader({
   bayanNumber,
   containerCount,
   expectedDepartureAt,
+  shipmentStage,
 }: ContainerWorkspaceHeaderProps) {
   const departure =
     formatExpectedDepartureDisplay(expectedDepartureAt) || formatTransportDateTime(expectedDepartureAt)
@@ -86,6 +89,11 @@ export function ContainerWorkspaceHeader({
             {t('تفاصيل متقدمة')}
           </Link>
           <EditTransportOrderDefaultsAction order={order} from="workspace" compact />
+          <HandShipmentToAccountsButton
+            shipmentId={order.shipment_id}
+            currentStage={shipmentStage ?? order.shipment?.current_stage}
+            orderStatus={order.status}
+          />
         </div>
       </div>
 

@@ -1,5 +1,4 @@
-import { useDepartments } from '../hooks/useDepartments'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { t } from '@/i18n/t'
 
 interface DepartmentSelectProps {
@@ -12,7 +11,6 @@ interface DepartmentSelectProps {
   className?: string
 }
 
-/** Active-department picker for employee create/edit. */
 export function DepartmentSelect({
   value,
   onChange,
@@ -22,30 +20,18 @@ export function DepartmentSelect({
   selectedLabel,
   className = 'input w-full',
 }: DepartmentSelectProps) {
-  const { data, isLoading } = useDepartments({ per_page: 200, status: 'active' })
-  const departments = getPaginatedItems(data)
-  const hasSelected = value != null && departments.some((d) => d.id === value)
-
   return (
-    <select
+    <ResourceOptionSelect
+      resourcePath="departments"
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      allowEmpty={allowEmpty}
+      emptyLabel={emptyLabel}
       className={className}
-      disabled={disabled || isLoading}
-      value={value ?? ''}
-      onChange={(e) => {
-        const raw = e.target.value
-        onChange(raw === '' ? null : Number(raw))
-      }}
-    >
-      {(allowEmpty || value == null) && <option value="">{emptyLabel}</option>}
-      {!hasSelected && value != null && (
-        <option value={value}>{selectedLabel || `قسم #${value}`}</option>
-      )}
-      {departments.map((department) => (
-        <option key={department.id} value={department.id}>
-          {department.name_ar}
-          {department.code ? ` (${department.code})` : ''}
-        </option>
-      ))}
-    </select>
+      selectedFallback={
+        value != null && selectedLabel ? { id: value, name: selectedLabel } : null
+      }
+    />
   )
 }

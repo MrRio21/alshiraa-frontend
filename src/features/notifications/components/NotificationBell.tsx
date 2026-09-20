@@ -52,6 +52,9 @@ export function NotificationBell() {
   const canOpenPaymentRequests = useAuthStore((state) =>
     state.hasPermission('payment-requests.index')
   )
+  const canOpenFinanceTransportExpenses = useAuthStore((state) =>
+    state.hasPermission('transport-expenses.index')
+  )
   const canOpenTransportWorkQueue = useAuthStore((state) =>
     state.hasPermission('transport-work-queue.index')
   )
@@ -108,6 +111,7 @@ export function NotificationBell() {
     if (!notification.read_at) markRead(notification.id)
     const path = pathForNotification(notification, {
       canOpenPaymentRequests,
+      canOpenFinanceTransportExpenses,
       openRepresentativeWork,
       openTransportWork,
       canOpenTransportWorkQueue,

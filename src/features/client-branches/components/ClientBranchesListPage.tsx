@@ -4,7 +4,7 @@ import { Plus, Search, Pencil, Trash2, Eye, GitBranch } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { useClientBranches } from '../hooks/useClientBranches'
 import { useDeleteClientBranch } from '../hooks/useDeleteClientBranch'
-import { useClients } from '@/features/clients/hooks/useClients'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
@@ -25,17 +25,16 @@ export function ClientBranchesListPage() {
     search: search || undefined,
     client_id: clientId === '' ? undefined : clientId,
   })
-  const { data: clientsData } = useClients({ per_page: 100 })
+  const { data: clientsData } = useResourceOptions('clients')
   const { mutate: deleteClientBranch } = useDeleteClientBranch()
-
   const branches = getPaginatedItems(data)
   const total = getTotalCount(data)
-  const clients = getPaginatedItems(clientsData)
+  const clients = clientsData ?? []
 
   const clientNameMap = useMemo(() => {
     const map = new Map<number, string>()
     for (const client of clients) {
-      map.set(client.id, client.name || client.name_ar)
+      map.set(client.id, client.name)
     }
     return map
   }, [clients])
@@ -102,8 +101,7 @@ export function ClientBranchesListPage() {
           <option value="">{t('كل العملاء')}</option>
           {clients.map((client) => (
             <option key={client.id} value={client.id}>
-              {client.name || client.name_ar}
-              {client.code ? ` — ${client.code}` : ''}
+              {client.name}
             </option>
           ))}
         </select>

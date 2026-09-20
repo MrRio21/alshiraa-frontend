@@ -1,4 +1,6 @@
 import type { Shipment } from '../types/shipment.type'
+import { t } from '@/i18n/t'
+
 
 export const REPRESENTATIVE_UNASSIGNED = 'REPRESENTATIVE_UNASSIGNED'
 export const REPRESENTATIVE_COVERAGE_MISMATCH = 'REPRESENTATIVE_COVERAGE_MISMATCH'
@@ -97,7 +99,7 @@ export function getAssignedRepresentativeDisplay(
 ): string {
   return (
     assignedRepresentativeName(shipment) ??
-    (shipment?.assigned_representative_id ? 'مسند لمندوب' : 'غير مسند لمندوب')
+    (shipment?.assigned_representative_id ? t('مسند لمندوب') : t('غير مسند لمندوب'))
   )
 }
 

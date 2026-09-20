@@ -181,11 +181,12 @@ function renderForm(
     progressStatus?: string | null
     container?: TransportOrderContainer
     canEditPrice?: boolean
+    permissions?: string[]
   }
 ) {
   seedAuthUser({
     roles: ['transport'],
-    permissions: [
+    permissions: options?.permissions ?? [
       'transport-trips.store',
       'transport-carriers.update',
       'transport-drivers.availability',
@@ -636,5 +637,19 @@ describe('ContainerDispatchForm', () => {
     await user.click(screen.getByTestId('dispatch-submit'))
     expect(submitted(onSubmit).payload.execution_type).toBe('internal')
     expect(submitted(onSubmit).payload.destination_type).toBe('customer')
+  })
+
+  it('does not collect trip expenses on dispatch', () => {
+    renderForm(vi.fn(), {
+      permissions: [
+        'transport-trips.store',
+        'transport-carriers.update',
+        'transport-drivers.availability',
+        'transport-vehicles.availability',
+        'transport-expenses.store',
+      ],
+    })
+    expect(screen.queryByTestId('dispatch-trip-expenses')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('trip-expense-form')).not.toBeInTheDocument()
   })
 })

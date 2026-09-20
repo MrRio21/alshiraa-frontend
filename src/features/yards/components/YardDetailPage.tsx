@@ -16,7 +16,7 @@ import {
 import { useYard, useDeleteYard } from '../hooks/useYards'
 import { useYardSlots } from '../hooks/useYardSlots'
 import { useYardEntries } from '@/features/yard-entries/hooks/useYardEntries'
-import { useCities } from '@/features/cities/hooks/useCities'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { getYardDisplayName } from '../types/yard.type'
 import {
   ENTRY_STATUS_COLORS,
@@ -71,8 +71,7 @@ export function YardDetailPage() {
   const [tab, setTab] = useState<YardTab>('overview')
   const { data: yard, isLoading } = useYard(yardId)
   const { mutate: deleteYard, isPending: isDeleting } = useDeleteYard()
-  const { data: citiesData } = useCities({ per_page: 200, status: 'all' })
-  const cities = getPaginatedItems(citiesData)
+  const { data: cities } = useResourceOptions('cities')
   const { data: slotsData } = useYardSlots(yardId, { per_page: 1 }, !!yard)
   const { data: activeEntriesData } = useYardEntries(
     { yard_id: yardId, status: 'active', per_page: 1 },
@@ -103,7 +102,7 @@ export function YardDetailPage() {
   const cityName =
     yard.city?.name_ar ??
     yard.city?.name ??
-    cities.find((city) => city.id === yard.city_id)?.name_ar ??
+    cities?.find((city) => city.id === yard.city_id)?.name ??
     '—'
 
   const tabs: { id: YardTab; label: string; icon: React.ReactNode }[] = [

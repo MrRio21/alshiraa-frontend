@@ -17,6 +17,7 @@ export const authKeys = {
 
 // ── Master Data ───────────────────────────────────────────────────────────────
 export const agentKeys = createQueryKeys('agents')
+export const brokerKeys = createQueryKeys('brokers')
 export const clientKeys = createQueryKeys('clients')
 export const clientAttachmentKeys = {
   all: (clientId: number) => ['clients', clientId, 'attachments'] as const,
@@ -36,6 +37,7 @@ export const terminalKeys = createQueryKeys('terminals')
 export const shippingLineKeys = createQueryKeys('shipping-lines')
 export const documentTypeKeys = createQueryKeys('document-types')
 export const chargeTypeKeys = createQueryKeys('shipment-charge-types')
+export const extraServiceTypeKeys = createQueryKeys('shipment-extra-service-types')
 export const shipmentUpdateStatusKeys = createQueryKeys('shipment-update-statuses')
 /** @deprecated legacy lookup — not in Postman V5; kept for out-of-scope consumers */
 export const shipmentStatusKeys = createQueryKeys('shipment-statuses')
@@ -145,10 +147,13 @@ export const clientInvoiceKeys = {
   readyToIssueClearance: (params?: unknown) =>
     ['client-invoices', 'clearance-ready-to-issue', params] as const,
   byShipment: (params?: unknown) => ['client-invoices', 'by-shipment', params] as const,
+  brokerCommissions: (params?: unknown) => ['client-invoices', 'broker-commissions', params] as const,
 }
 export const clientAdvanceKeys = createQueryKeys('client-advances')
 export const employeeAdvanceKeys = createQueryKeys('employee-advances')
 export const generalExpenseKeys = createQueryKeys('general-expenses')
+export const financeTransportExpenseKeys = createQueryKeys('finance-transport-expenses')
+export const shipmentExtraServiceKeys = createQueryKeys('shipment-extra-services')
 export const todoKeys = {
   ...createQueryKeys('todos'),
   my: (params?: unknown) => ['todos', 'my', params] as const,

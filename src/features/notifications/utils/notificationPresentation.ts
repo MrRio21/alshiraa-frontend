@@ -112,7 +112,7 @@ export function notificationToneStyles(tone: NotificationTone): ToneStyle {
 
 /** Icon representing the notification's domain (transport, payment, docs, …). */
 export function notificationIcon(eventType: string): ComponentType<{ className?: string }> {
-  if (eventType.startsWith('payment_request') || eventType === 'charge_paid') return Banknote
+  if (eventType.startsWith('payment_request') || eventType === 'charge_paid' || eventType === 'expense_submitted') return Banknote
   if (eventType.startsWith('transport_')) return Truck
   if (eventType.startsWith('document_')) return FileText
   if (eventType === 'todo_assigned') return ClipboardList

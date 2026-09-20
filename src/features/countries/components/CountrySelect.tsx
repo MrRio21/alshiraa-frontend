@@ -1,5 +1,4 @@
-import { useCountries } from '../hooks/useCountries'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { t } from '@/i18n/t'
 
 interface CountrySelectProps {
@@ -11,7 +10,6 @@ interface CountrySelectProps {
   className?: string
 }
 
-/** Simple reusable country picker backed by GET /countries. */
 export function CountrySelect({
   value,
   onChange,
@@ -20,26 +18,15 @@ export function CountrySelect({
   emptyLabel = t('— اختر الدولة —'),
   className = 'input w-full',
 }: CountrySelectProps) {
-  const { data, isLoading } = useCountries({ per_page: 100, status: 'active' })
-  const countries = getPaginatedItems(data)
-
   return (
-    <select
+    <ResourceOptionSelect
+      resourcePath="countries"
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      allowEmpty={allowEmpty}
+      emptyLabel={emptyLabel}
       className={className}
-      disabled={disabled || isLoading}
-      value={value ?? ''}
-      onChange={(e) => {
-        const raw = e.target.value
-        onChange(raw === '' ? null : Number(raw))
-      }}
-    >
-      {(allowEmpty || value == null) && <option value="">{emptyLabel}</option>}
-      {countries.map((country) => (
-        <option key={country.id} value={country.id}>
-          {country.name_ar}
-          {country.iso2 ? ` (${country.iso2})` : ''}
-        </option>
-      ))}
-    </select>
+    />
   )
 }

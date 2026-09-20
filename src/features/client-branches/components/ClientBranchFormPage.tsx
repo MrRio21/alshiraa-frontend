@@ -12,8 +12,7 @@ import type {
   CreateClientBranchInput,
   UpdateClientBranchInput,
 } from '../types/clientBranch.type'
-import { useClients } from '@/features/clients/hooks/useClients'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -81,8 +80,8 @@ export function ClientBranchFormPage() {
   )
   const { mutate: createBranch, isPending: isCreating } = useCreateClientBranch()
   const { mutate: updateBranch, isPending: isUpdating } = useUpdateClientBranch()
-  const { data: clientsData } = useClients({ per_page: 100, status: 'active' })
-  const clients = getPaginatedItems(clientsData)
+  const { data: clients } = useResourceOptions('clients')
+  const clientOptions = clients ?? []
   const isPending = isCreating || isUpdating
 
   const {
@@ -174,10 +173,9 @@ export function ClientBranchFormPage() {
               </Label>
               <select {...register('client_id', clientIdField)} className={selectClassName}>
                 <option value="">{t('— اختر العميل —')}</option>
-                {clients.map((client) => (
+                {clientOptions.map((client) => (
                   <option key={client.id} value={client.id}>
-                    {client.name || client.name_ar}
-                    {client.code ? ` — ${client.code}` : ''}
+                    {client.name}
                   </option>
                 ))}
               </select>

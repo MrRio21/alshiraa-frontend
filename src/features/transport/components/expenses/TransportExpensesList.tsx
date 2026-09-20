@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eye, Loader2, Pencil, CheckCircle, Ban, Trash2, FileText } from 'lucide-react'
+import { Eye, Loader2, Pencil, CheckCircle, Ban, Trash2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { Pagination } from '@/components/shared/Pagination'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
@@ -14,13 +14,15 @@ import {
   TRANSPORT_EXPENSE_STATUS_FILTER_OPTIONS,
   getTransportExpenseTypeLabel,
 } from '../../constants/transportExpense.constants'
-import { useTransportExpenses, useViewTransportExpenseReceipt } from '../../hooks/useTransportExpenses'
+import { useTransportExpenses, useUploadTransportExpenseReceipt, useViewTransportExpenseReceipt } from '../../hooks/useTransportExpenses'
 import {
   canApproveExpense,
   canCancelExpense,
   canDeleteExpense,
   canEditExpense,
+  canManageExpenseReceipt,
   expenseHasReceipt,
+  expenseCreatedByName,
 } from '../../utils/transportExpense.helpers'
 import {
   formatTransportDate,
@@ -28,6 +30,7 @@ import {
   formatTransportMoney,
 } from '../../utils/transportOrder.helpers'
 import { TransportExpenseStatusBadge } from './TransportExpenseStatusBadge'
+import { ExpenseReceiptCell } from './ExpenseReceiptCell'
 import type { TransportExpense, TransportExpenseListParams, TransportExpenseStatus } from '../../types/transportExpense.type'
 import { t } from '@/i18n/t'
 
@@ -44,6 +47,7 @@ interface TransportExpensesListProps {
 
 export function TransportExpensesList({
   tripId,
+  orderId,
   enabled = true,
   onView,
   onEdit,
@@ -54,7 +58,9 @@ export function TransportExpensesList({
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
-  const { mutate: viewReceipt, isPending: isViewingReceipt } = useViewTransportExpenseReceipt()
+  const { mutate: viewReceipt, isPending: isViewingReceipt, variables: viewVars } = useViewTransportExpenseReceipt()
+  const { mutate: uploadReceipt, isPending: isUploadingReceipt, variables: uploadVars } =
+    useUploadTransportExpenseReceipt()
 
   const params: TransportExpenseListParams = {
     page,
@@ -143,8 +149,8 @@ export function TransportExpensesList({
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('تاريخ المصروف')}</th>
                 <th className="px-3 py-2 text-start font-medium">{t('ملاحظات')}</th>
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('الحالة')}</th>
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('الإيصال')}</th>
-                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('مقدّم بواسطة')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('المستند')}</th>
+                <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('أنشئ بواسطة')}</th>
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('الاعتماد / الإلغاء')}</th>
                 <th className="px-3 py-2 text-start font-medium whitespace-nowrap">{t('إجراءات')}</th>
               </tr>
@@ -178,29 +184,41 @@ export function TransportExpensesList({
                       <TransportExpenseStatusBadge status={expense.status} />
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
-                      {expenseHasReceipt(expense) ? (
-                        <Can
-                          permission={TRANSPORT_EXPENSE_PERMISSIONS.show}
-                          fallback={<span className="text-emerald-700">{t('متوفر')}</span>}
-                        >
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900"
-                            title={t('عرض الإيصال')}
-                            disabled={isViewingReceipt}
-                            onClick={() => viewReceipt({ tripId, expenseId: expense.id })}
-                          >
-                            <FileText className="h-3.5 w-3.5" />
-                            
-                            {t('متوفر')}
-                          </button>
-                        </Can>
-                      ) : (
-                        <span className="text-slate-400">{t('غير مرفق')}</span>
-                      )}
+                      <Can
+                        anyOf={[
+                          TRANSPORT_EXPENSE_PERMISSIONS.update,
+                          TRANSPORT_EXPENSE_PERMISSIONS.store,
+                        ]}
+                        fallback={
+                          <ExpenseReceiptCell
+                            hasReceipt={expenseHasReceipt(expense)}
+                            onView={
+                              expenseHasReceipt(expense)
+                                ? () => viewReceipt({ tripId, expenseId: expense.id })
+                                : undefined
+                            }
+                            viewing={isViewingReceipt && viewVars?.expenseId === expense.id}
+                          />
+                        }
+                      >
+                        <ExpenseReceiptCell
+                          hasReceipt={expenseHasReceipt(expense)}
+                          canUpload={canManageExpenseReceipt(expense)}
+                          onView={
+                            expenseHasReceipt(expense)
+                              ? () => viewReceipt({ tripId, expenseId: expense.id })
+                              : undefined
+                          }
+                          onUpload={(file) =>
+                            uploadReceipt({ tripId, expenseId: expense.id, file, orderId })
+                          }
+                          viewing={isViewingReceipt && viewVars?.expenseId === expense.id}
+                          uploading={isUploadingReceipt && uploadVars?.expenseId === expense.id}
+                        />
+                      </Can>
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
-                      {expense.submitted_by_user?.name ?? '—'}
+                      {expenseCreatedByName(expense) ?? '—'}
                     </td>
                     <td className="px-3 py-2 text-xs leading-5">
                       {expense.status === 'approved' ? (

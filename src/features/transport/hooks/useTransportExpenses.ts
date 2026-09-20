@@ -3,6 +3,7 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { getValidationErrors, getErrorMessage, isGloballyHandledHttpError } from '@/lib/axios'
 import {
+  financeTransportExpenseKeys,
   transportExpenseKeys,
   transportOrderKeys,
   transportTripKeys,
@@ -37,6 +38,7 @@ export function invalidateTransportExpenseQueries(
 ) {
   queryClient.invalidateQueries({ queryKey: transportExpenseKeys.lists() })
   queryClient.invalidateQueries({ queryKey: transportExpenseKeys.list(tripId) })
+  queryClient.invalidateQueries({ queryKey: financeTransportExpenseKeys.lists() })
   if (expenseId) {
     queryClient.invalidateQueries({
       queryKey: transportExpenseKeys.detail(tripId, expenseId),

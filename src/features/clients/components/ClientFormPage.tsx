@@ -22,8 +22,7 @@ import { toDateInputValue } from '../utils/clientAttachments'
 import { InvoiceType, PaymentResponsibility } from '@/features/master-data/types'
 import { CountrySelect } from '@/features/countries/components/CountrySelect'
 import { AgentSelect } from '@/features/agents/components/AgentSelect'
-import { useUsers } from '@/features/users/hooks/useUsers'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -167,18 +166,10 @@ export function ClientFormPage() {
   const { data: client, isLoading: isLoadingClient } = useClient(isEdit ? clientId : undefined)
   const { mutate: createClient, isPending: isCreating } = useCreateClient()
   const { mutate: updateClient, isPending: isUpdating } = useUpdateClient()
-  const { data: officersData } = useUsers({
-    user_type: 'employee',
-    status: 'active',
-    per_page: 100,
-  })
-  const { data: portalUsersData } = useUsers({
-    user_type: 'client',
-    status: 'active',
-    per_page: 100,
-  })
-  const officers = getPaginatedItems(officersData)
-  const portalUsers = getPaginatedItems(portalUsersData)
+  const { data: officersData } = useResourceOptions('users', { user_type: 'employee' })
+  const { data: portalUsersData } = useResourceOptions('users', { user_type: 'client' })
+  const officers = officersData ?? []
+  const portalUsers = portalUsersData ?? []
   const isPending = isCreating || isUpdating
 
   const {
@@ -500,7 +491,7 @@ export function ClientFormPage() {
                   )}
                 {officers.map((user) => (
                   <option key={user.id} value={user.id}>
-                    {user.name} — {user.email}
+                    {user.name}
                   </option>
                 ))}
               </select>
@@ -516,7 +507,7 @@ export function ClientFormPage() {
                 <option value="">{t('— بدون —')}</option>
                 {portalUsers.map((user) => (
                   <option key={user.id} value={user.id}>
-                    {user.name} — {user.email}
+                    {user.name}
                   </option>
                 ))}
               </select>

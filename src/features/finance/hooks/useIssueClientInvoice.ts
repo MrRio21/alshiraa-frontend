@@ -16,6 +16,7 @@ import type {
   CollectClientInvoiceResult,
   IssueClientInvoicePayload,
   IssueCombinedClientInvoicePayload,
+  PayBrokerCommissionPayload,
 } from '../types/clientInvoice.type'
 import { t } from '@/i18n/t'
 
@@ -138,5 +139,24 @@ export function useCollectClientInvoice() {
       toast.success(t('تم تحصيل الفاتورة وطباعة الإيصال'))
     },
     onError: (error: unknown) => toastIssueError(error, t('تعذر تحصيل الفاتورة')),
+  })
+}
+
+export function usePayBrokerCommission() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number
+      payload: PayBrokerCommissionPayload
+    }) => clientInvoiceService.payBrokerCommission(id, payload, { skipGlobalErrorHandler: true }),
+    onSuccess: (invoice) => {
+      queryClient.invalidateQueries({ queryKey: clientInvoiceKeys.all })
+      queryClient.setQueryData(clientInvoiceKeys.detail(invoice.id), invoice)
+      toast.success(t('تم سداد عمولة الوسيط'))
+    },
+    onError: (error: unknown) => toastIssueError(error, t('تعذر سداد عمولة الوسيط')),
   })
 }

@@ -238,7 +238,7 @@ export function CreateTransportOrderFromShipmentPage() {
               autoFillPickupCityFromLocation
               arrivalPortName={defaults.arrivalPortName}
               pickupDefaultLocationType={0}
-              helperText="مدينة الاستلام من منفذ الوصول. الموقع اختياري."
+              helperText={t('مدينة الاستلام من منفذ الوصول. الموقع اختياري.')}
               sources={{
                 pickupCity: planningSourceKind(
                   pickupCityId,

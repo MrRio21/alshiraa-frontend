@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { t } from '@/i18n/t'
+
 
 const nameField = z.string().min(1, 'الاسم مطلوب')
 const emailField = z.string().email('البريد الإلكتروني غير صالح')
@@ -13,7 +15,7 @@ function requireCoverageWhenRepresentative(
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['representative_coverage_area_ids'],
-      message: 'نطاق عمل المندوب مطلوب',
+      message: t('نطاق عمل المندوب مطلوب'),
     })
   }
 }

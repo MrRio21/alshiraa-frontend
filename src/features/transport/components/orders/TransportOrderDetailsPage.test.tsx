@@ -103,6 +103,7 @@ function renderPage() {
       'transport-order-containers.index',
       'transport-order-container-progress.show',
       'transport-trips.index',
+      'transport-expenses.index',
     ],
   })
   const client = new QueryClient({
@@ -138,5 +139,13 @@ describe('TransportOrderDetailsPage', () => {
     expect(screen.getByText('غير جاهز للفوترة')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'عرض الحاويات' })[0])
     expect(screen.getByRole('columnheader', { name: 'رقم الحاوية' })).toBeInTheDocument()
+  })
+
+  it('lists trip expenses on the financial costs tab', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: 'التكاليف' }))
+    expect(screen.getByText('ملخص تكلفة النقل')).toBeInTheDocument()
+    expect(screen.getByTestId('order-finance-expenses')).toHaveTextContent('مصروفات الرحلات')
   })
 })

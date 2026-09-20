@@ -6,6 +6,7 @@ export const SHIPMENT_STAGES = [
   'yard',
   'closure',
   'closed',
+  'settled',
   'cancelled',
 ] as const
 

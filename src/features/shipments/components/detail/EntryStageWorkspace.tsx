@@ -190,8 +190,10 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
                   {t('حفظ رقم البيان')}
                 </Button>
               ) : null}
-              {!documentTypesLoading && !documentsLoading && (
-                <div className="border-t border-slate-100 pt-3">
+              <div className="border-t border-slate-100 pt-3">
+                {documentTypesLoading || documentsLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+                ) : (
                   <EntryDocumentSlot
                     compact
                     shipmentId={shipment.id}
@@ -203,8 +205,8 @@ export function EntryStageWorkspace({ shipment }: EntryStageWorkspaceProps) {
                     documentTypeId={bayanDocumentTypeId}
                     typeMissing={bayanTypeMissing}
                   />
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
         </DetailPanel>

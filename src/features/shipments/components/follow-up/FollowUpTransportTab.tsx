@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   CheckCircle2,
   ChevronDown,
@@ -17,6 +17,7 @@ import {
 } from '@/features/transport/utils/transportPod.helpers'
 import type { Shipment } from '../../types/shipment.type'
 import { isTransportNotRequired, TRANSPORT_NOT_REQUIRED_LABEL_AR } from '../../utils/shipmentTransportRequirement'
+import { HandShipmentToAccountsButton } from '../workflow/HandShipmentToAccountsButton'
 import { useFollowUpTransportTracking } from '../../hooks/useFollowUpTransportTracking'
 import {
   followUpTransportEventContainer,
@@ -85,7 +86,13 @@ function progressPercent(summary: FollowUpTransportSummaryView): number {
   return Math.min(100, Math.round((done / total) * 100))
 }
 
-function TransportHero({ summary }: { summary: FollowUpTransportSummaryView }) {
+function TransportHero({
+  summary,
+  action,
+}: {
+  summary: FollowUpTransportSummaryView
+  action?: ReactNode
+}) {
   const percent = progressPercent(summary)
   const finished = summary.transportFinished || summary.headlineStatus === 'completed'
 
@@ -153,6 +160,7 @@ function TransportHero({ summary }: { summary: FollowUpTransportSummaryView }) {
             
             {t('آخر تحديث')} {formatFollowUpRelativeTime(summary.lastUpdateAt)}
           </p>
+          {action ? <div className="mt-2">{action}</div> : null}
         </div>
       </div>
     </section>
@@ -486,7 +494,7 @@ export function FollowUpTransportTab({ shipment }: FollowUpTransportTabProps) {
   if (transportNotRequired) {
     return (
       <section className="rounded-xl border border-sky-200 bg-sky-50/70 p-4">
-        <h2 className="text-sm font-semibold text-sky-950">{TRANSPORT_NOT_REQUIRED_LABEL_AR}</h2>
+        <h2 className="text-sm font-semibold text-sky-950">{t(TRANSPORT_NOT_REQUIRED_LABEL_AR)}</h2>
         <p className="mt-1 text-sm text-sky-900">
           
           {t('Clearance Only — Transport Not Required. لا يُعرض نقص أمر النقل أو الرحلة أو إثبات التسليم كخطأ لهذه الشحنة.')}
@@ -497,7 +505,16 @@ export function FollowUpTransportTab({ shipment }: FollowUpTransportTabProps) {
 
   return (
     <div className="space-y-2.5 animate-slide-up">
-      <TransportHero summary={tracking.summary} />
+      <TransportHero
+        summary={tracking.summary}
+        action={
+          <HandShipmentToAccountsButton
+            shipmentId={shipment.id}
+            currentStage={shipment.current_stage}
+            transportFinished={tracking.summary.transportFinished}
+          />
+        }
+      />
 
       {tracking.backendGaps.map((gap) => (
         <p

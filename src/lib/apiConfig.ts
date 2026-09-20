@@ -24,6 +24,7 @@ export const API_ROUTES = {
   },
   users: {
     list: '/users',
+    options: '/users/options',
     detail: (id: number) => `/users/${id}`,
     status: (id: number) => `/users/${id}/status`,
     roles: (id: number) => `/users/${id}/roles`,
@@ -64,6 +65,7 @@ export const API_ROUTES = {
   clearanceStatuses: '/clearance-statuses',
   vesselStatuses: '/vessel-statuses',
   agents: '/agents',
+  brokers: '/brokers',
   contracts: {
     list: '/contracts',
     detail: (id: number) => `/contracts/${id}`,

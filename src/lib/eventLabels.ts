@@ -12,6 +12,7 @@ export const EVENT_TYPE_LABELS: Record<string, string> = {
   shipment_status_changed: 'تم تحديث حالة الشحنة',
   shipment_override_used: 'تم تجاوز متطلبات المرحلة',
   shipment_closed: 'تم إغلاق الشحنة',
+  shipment_settled: 'تم تسوية الشحنة (تحصيل كل الفواتير)',
   shipment_cancelled: 'تم إلغاء الشحنة',
   shipment_ready_for_transport: 'الشحنة جاهزة للنقل',
   shipment_transferred_to_transport: 'شحنة محوّلة إلى النقل',
@@ -73,6 +74,7 @@ export const EVENT_TYPE_LABELS: Record<string, string> = {
   document_requirement_updated: 'تم تحديث متطلب مستند',
   invoice_issued: 'تم إصدار فاتورة عميل',
   invoice_collected: 'تم تحصيل فاتورة عميل',
+  expense_submitted: 'تم تسجيل مصروف نقل',
   todo_assigned: 'تم تعيين مهمة',
 }
 

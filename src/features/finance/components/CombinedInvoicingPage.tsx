@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { FileText, Search } from 'lucide-react'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
@@ -8,18 +9,15 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useShipments } from '@/features/shipments/hooks/useShipments'
 import { formatShipmentNumber, STAGE_LABELS } from '@/features/shipments/utils/shipmentLabels'
-import type { Shipment } from '@/features/shipments/types/shipment.type'
 import { CLIENT_INVOICE_PERMISSIONS } from '../constants/clientInvoice.constants'
 import { formatFinancePartyName } from '../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from './FinanceQueryError'
-import { IssueCombinedInvoiceDialog } from './IssueCombinedInvoiceDialog'
 import { t } from '@/i18n/t'
 
 export function CombinedInvoicingPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 400)
-  const [target, setTarget] = useState<Shipment | null>(null)
 
   const params = useMemo(
     () => ({
@@ -109,14 +107,12 @@ export function CombinedInvoicingPage() {
                     </td>
                     <td className="table-cell">
                       <Can permission={CLIENT_INVOICE_PERMISSIONS.store}>
-                        <button
-                          type="button"
+                        <Link
+                          to={`/finance/invoicing/${shipment.id}/review`}
                           className="btn-primary btn-sm"
-                          onClick={() => setTarget(shipment)}
                         >
-                          
-                          {t('إصدار فاتورة مجمّعة')}
-                        </button>
+                          {t('مراجعة وإصدار')}
+                        </Link>
                       </Can>
                     </td>
                   </tr>
@@ -130,16 +126,6 @@ export function CombinedInvoicingPage() {
       {!isLoading && shipments.length > 0 ? (
         <Pagination meta={data?.meta} onPageChange={setPage} />
       ) : null}
-
-      <IssueCombinedInvoiceDialog
-        shipmentId={target?.id ?? null}
-        contextLabel={target ? formatShipmentNumber(target) : ''}
-        clientLabel={target ? formatFinancePartyName(target.client) : undefined}
-        open={target != null}
-        onOpenChange={(open) => {
-          if (!open) setTarget(null)
-        }}
-      />
     </div>
   )
 }

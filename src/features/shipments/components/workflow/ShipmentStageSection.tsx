@@ -14,9 +14,11 @@ import {
   getResponsibleDepartmentLabel,
 } from '../../utils/shipmentDetailPresentation'
 import { getApprovedNextStages } from '../../utils/shipmentWorkflow'
+import { FINANCE_CLOSE_SHIPMENT_PERMISSION } from '../../utils/shipmentFinanceHandoff'
 import { formatShipmentDateTime } from '../../utils/shipmentTableConstants'
 import type { Shipment, ShipmentStage } from '../../types/shipment.type'
 import { DetailNotice, DetailPanel } from '../detail/DetailLayout'
+import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 
 interface ShipmentStageSectionProps {
@@ -29,6 +31,8 @@ interface ShipmentStageSectionProps {
 function stageOptionLabel(stage: ShipmentStage): string {
   if (stage === 'follow_up') return t('إكمال الإدخال → خدمة العملاء')
   if (stage === 'transport') return t('نقل إلى النقل')
+  if (stage === 'closure') return t('تسليم للحسابات')
+  if (stage === 'closed') return t('إغلاق الشحنة')
   return getDetailStageLabel(stage)
 }
 
@@ -38,7 +42,10 @@ export function ShipmentStageSection({
   hideTransfer = false,
 }: ShipmentStageSectionProps) {
   const approved = getApprovedNextStages(shipment.current_stage)
-  const defaultNext = approved[0] ?? ''
+  const canClose = useAuthStore((state) =>
+    state.hasPermission(FINANCE_CLOSE_SHIPMENT_PERMISSION)
+  )
+  const defaultNext = (approved.filter((stage) => stage !== 'closed' || canClose)[0] ?? '') as ShipmentStage | ''
   const [toStage, setToStage] = useState<ShipmentStage | ''>(defaultNext)
   const [notes, setNotes] = useState('')
   const [useOverride, setUseOverride] = useState(false)
@@ -51,6 +58,8 @@ export function ShipmentStageSection({
 
   const isCompleteEntry = shipment.current_stage === 'entry' && toStage === 'follow_up'
   const isTransferToTransport = toStage === 'transport'
+  const isHandOffToAccounts = toStage === 'closure'
+  const isFinanceClose = toStage === 'closed'
   const stageColors = STAGE_COLORS[shipment.current_stage] ?? {
     bg: 'bg-slate-100',
     text: 'text-slate-800',
@@ -73,8 +82,8 @@ export function ShipmentStageSection({
     )
   }
 
-  const targets = [...approved]
-  if (shipment.current_stage !== 'cancelled' && shipment.current_stage !== 'closed') {
+  const targets = approved.filter((stage) => stage !== 'closed' || canClose)
+  if (shipment.current_stage !== 'cancelled' && shipment.current_stage !== 'closed' && shipment.current_stage !== 'settled') {
     if (!targets.includes('cancelled')) targets.push('cancelled')
   }
 
@@ -156,7 +165,13 @@ export function ShipmentStageSection({
                       ) : (
                         <RefreshCw className="h-3.5 w-3.5" />
                       )}
-                      {isCompleteEntry ? t('إكمال الإدخال') : t('نقل المرحلة')}
+                      {isCompleteEntry
+                        ? t('إكمال الإدخال')
+                        : isHandOffToAccounts
+                          ? t('تسليم للحسابات')
+                          : isFinanceClose
+                            ? t('إغلاق الشحنة')
+                            : t('نقل المرحلة')}
                     </Button>
                   </div>
                 </div>
@@ -171,6 +186,12 @@ export function ShipmentStageSection({
                     {t('استخدم زر «نقل إلى النقل» في تبويب جاهزية النقل عندما تكون النتيجة READY.')}
                   </p>
                 )}
+
+                {shipment.current_stage === 'closure' ? (
+                  <DetailNotice tone="slate">
+                    {t('الحسابات تصدر الفاتورة من لوحة الفوترة ثم تغلق الشحنة.')}
+                  </DetailNotice>
+                ) : null}
 
                 <Can permission="shipment-stages.override-requirements">
                   <label className="flex items-center gap-2 text-xs text-slate-600">

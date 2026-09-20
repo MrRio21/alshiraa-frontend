@@ -29,9 +29,11 @@ interface ShipmentWizardReviewStepProps {
   portOfEntryName?: string
   terminalName?: string
   agentName?: string
+  brokerName?: string
   shippingLineName?: string
   freightForwarderName?: string
   supplierName?: string
+  operationAssigneeName?: string
   documents: WizardDocumentSlot[]
 }
 
@@ -66,9 +68,11 @@ export function ShipmentWizardReviewStep({
   portOfEntryName,
   terminalName,
   agentName,
+  brokerName,
   shippingLineName,
   freightForwarderName,
   supplierName,
+  operationAssigneeName,
   documents,
 }: ShipmentWizardReviewStepProps) {
   const containers = getValidContainers(values.containers)
@@ -102,7 +106,9 @@ export function ShipmentWizardReviewStep({
           { label: t('العميل'), value: display(clientName ?? values.client_id) },
           { label: t('العميل الفرعي'), value: display(subClientName) },
           { label: t('خدمة العملاء'), value: display(customerServiceName) },
+          { label: t('موظف التشغيل'), value: display(operationAssigneeName) },
           { label: t('الوكيل الملاحي المحلي'), value: display(agentName) },
+          { label: t('الوسيط'), value: display(brokerName) },
           { label: t('شركة / خط الشحن'), value: display(shippingLineName) },
           { label: t('وكيل الشحن'), value: display(freightForwarderName) },
           ...(supplierName

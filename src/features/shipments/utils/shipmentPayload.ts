@@ -74,6 +74,7 @@ function buildOperationFields(data: ShipmentFormInput): UpdateShipmentInput {
   assignIfPresent(payload, 'supplier_id', optionalId(data.supplier_id))
   assignIfPresent(payload, 'freight_forwarder_id', optionalId(data.freight_forwarder_id))
   assignIfPresent(payload, 'agent_id', optionalId(data.agent_id))
+  assignIfPresent(payload, 'broker_id', optionalId(data.broker_id))
   assignIfPresent(payload, 'shipping_line_id', optionalId(data.shipping_line_id))
   assignIfPresent(payload, 'gross_weight', data.gross_weight)
   assignIfPresent(payload, 'net_weight', data.net_weight)
@@ -102,6 +103,7 @@ function buildOperationFields(data: ShipmentFormInput): UpdateShipmentInput {
 export function toShipmentPayload(data: ShipmentFormInput): CreateShipmentInput {
   const payload = buildOperationFields(data)
   payload.client_id = data.client_id
+  assignIfPresent(payload, 'operation_assignee_id', optionalId(data.operation_assignee_id))
   return payload as CreateShipmentInput
 }
 
@@ -111,9 +113,13 @@ export function toShipmentPayload(data: ShipmentFormInput): CreateShipmentInput 
  */
 export function toShipmentUpdatePayload(
   data: ShipmentFormInput,
-  originalClientId: number
+  originalClientId: number,
+  options: { canEditTransactionNumber?: boolean } = {}
 ): UpdateShipmentInput {
   const payload = buildOperationFields(data)
+  if (!options.canEditTransactionNumber) {
+    delete payload.transaction_number
+  }
   if (data.client_id !== originalClientId) {
     payload.client_id = data.client_id
   }

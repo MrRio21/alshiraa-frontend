@@ -9,7 +9,12 @@ import { Button } from '@/components/ui/button'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { FINANCE_PERMISSIONS } from '../constants/finance.constants'
 import { generalExpenseService } from '../api/generalExpenseService'
-import { useGeneralExpenses } from '../hooks/useGeneralExpenses'
+import {
+  useGeneralExpenses,
+  useUploadGeneralExpenseReceipt,
+  useViewGeneralExpenseReceipt,
+} from '../hooks/useGeneralExpenses'
+import { ExpenseReceiptCell } from '@/features/transport/components/expenses/ExpenseReceiptCell'
 import {
   authorizedDownloadError,
   openBlobInNewTab,
@@ -23,6 +28,10 @@ export function GeneralExpensesPage() {
   const [page, setPage] = useState(1)
   const { data, isLoading, isError, error, refetch } = useGeneralExpenses({ page, per_page: 20 })
   const expenses = getPaginatedItems(data)
+  const { mutate: uploadReceipt, isPending: isUploadingReceipt, variables: uploadVars } =
+    useUploadGeneralExpenseReceipt()
+  const { mutate: viewReceipt, isPending: isViewingReceipt, variables: viewVars } =
+    useViewGeneralExpenseReceipt()
 
   if (isError) {
     return (
@@ -45,14 +54,12 @@ export function GeneralExpensesPage() {
           <div>
             <h1 className="text-xl font-bold text-slate-800">{t('المصروفات العامة')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              
-              {t('مصروفات إدارية مدفوعة من حساب صندوق أو بنك ترحيلي')}
+              {t('مصروف عادي أو فاتورة مشتريات مدفوعة من صندوق أو بنك، مع مستند لكل بند.')}
             </p>
           </div>
         </div>
         <Can permission={FINANCE_PERMISSIONS.expensesStore}>
           <Link to="/finance/expenses/create" className="btn-primary">
-            
             {t('تسجيل مصروف عام')}
           </Link>
         </Can>
@@ -64,19 +71,21 @@ export function GeneralExpensesPage() {
             <thead>
               <tr className="table-header">
                 <th className="table-cell">{t('الرقم')}</th>
+                <th className="table-cell">{t('النوع')}</th>
                 <th className="table-cell">{t('الوصف')}</th>
                 <th className="table-cell">{t('البنود')}</th>
                 <th className="table-cell">{t('المبلغ')}</th>
                 <th className="table-cell">{t('الحساب')}</th>
+                <th className="table-cell">{t('المستند')}</th>
                 <th className="table-cell">{t('التاريخ')}</th>
                 <th className="table-cell">{t('طباعة')}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={7} />
+                <TableSkeleton rows={8} cols={9} />
               ) : expenses.length === 0 ? (
-                <EmptyState title={t('لا توجد مصروفات عامة')} colSpan={7} />
+                <EmptyState title={t('لا توجد مصروفات عامة')} colSpan={9} />
               ) : (
                 expenses.map((expense) => (
                   <tr key={expense.id} className="table-row">
@@ -84,8 +93,15 @@ export function GeneralExpensesPage() {
                       {expense.voucher_number ?? expense.expense_number}
                     </td>
                     <td className="table-cell">
+                      {expense.is_purchase_invoice ? t('فاتورة مشتريات') : t('مصروف عادي')}
+                    </td>
+                    <td className="table-cell">
                       <div className="font-medium text-slate-800">{expense.description}</div>
-                      <div className="text-xs text-slate-500">{expense.category}</div>
+                      <div className="text-xs text-slate-500">
+                        {expense.is_purchase_invoice
+                          ? expense.invoice_number || expense.supplier?.name_ar || expense.category
+                          : expense.category}
+                      </div>
                     </td>
                     <td className="table-cell">
                       {expense.lines_count ?? expense.lines?.length ?? 1}
@@ -97,6 +113,37 @@ export function GeneralExpensesPage() {
                       {expense.account
                         ? `${expense.account.code} — ${expense.account.name_ar || expense.account.code}`
                         : '—'}
+                    </td>
+                    <td className="table-cell">
+                      <Can
+                        permission={FINANCE_PERMISSIONS.expensesStore}
+                        fallback={
+                          <ExpenseReceiptCell
+                            hasReceipt={expense.receipt_exists === true}
+                            onView={
+                              expense.receipt_exists
+                                ? () => viewReceipt({ expenseId: expense.id })
+                                : undefined
+                            }
+                            viewing={isViewingReceipt && viewVars?.expenseId === expense.id}
+                            testId={`general-expense-doc-${expense.id}`}
+                          />
+                        }
+                      >
+                        <ExpenseReceiptCell
+                          hasReceipt={expense.receipt_exists === true}
+                          canUpload
+                          onView={
+                            expense.receipt_exists
+                              ? () => viewReceipt({ expenseId: expense.id })
+                              : undefined
+                          }
+                          onUpload={(file) => uploadReceipt({ expenseId: expense.id, file })}
+                          viewing={isViewingReceipt && viewVars?.expenseId === expense.id}
+                          uploading={isUploadingReceipt && uploadVars?.expenseId === expense.id}
+                          testId={`general-expense-doc-${expense.id}`}
+                        />
+                      </Can>
                     </td>
                     <td className="table-cell">{formatInvoiceDate(expense.expense_date)}</td>
                     <td className="table-cell">
@@ -141,7 +188,6 @@ function PrintVoucherButton({ expense }: { expense: GeneralExpense }) {
           }}
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-          
           {t('طباعة')}
         </Button>
         {error ? <span className="text-xs text-red-600">{error}</span> : null}

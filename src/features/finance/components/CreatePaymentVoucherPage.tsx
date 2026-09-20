@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Loader2, Plus, Receipt, Trash2 } from 'lucide-react'
+import { ArrowRight, Loader2, Paperclip, Plus, Receipt, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { SupplierSelect } from '@/features/suppliers/components/SupplierSelect'
+import { validateExpenseReceiptFile } from '@/features/transport/utils/expenseFileValidation'
 import { todayIsoDate } from '../constants/finance.constants'
 import { useCashBankAccounts } from '../hooks/useAccountsChart'
 import { useCreateGeneralExpense } from '../hooks/useGeneralExpenses'
 import { openBlobInNewTab } from '../utils/authorizedDownload'
 import { formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import type { FinanceAccount } from '../types/financeAccount.type'
+import { toast } from 'sonner'
 import { t } from '@/i18n/t'
 
 interface LineDraft {
@@ -16,6 +19,7 @@ interface LineDraft {
   category: string
   description: string
   amount: string
+  file: File | null
 }
 
 function newLine(): LineDraft {
@@ -24,17 +28,22 @@ function newLine(): LineDraft {
     category: '',
     description: '',
     amount: '',
+    file: null,
   }
 }
 
 export function CreatePaymentVoucherPage() {
   const navigate = useNavigate()
+  const [isPurchaseInvoice, setIsPurchaseInvoice] = useState(false)
   const [lines, setLines] = useState<LineDraft[]>(() => [newLine()])
   const [headerId, setHeaderId] = useState<number | ''>('')
   const [accountId, setAccountId] = useState<number | ''>('')
   const [expenseDate, setExpenseDate] = useState(() => todayIsoDate())
   const [reference, setReference] = useState('')
   const [notes, setNotes] = useState('')
+  const [supplierId, setSupplierId] = useState<number | null>(null)
+  const [invoiceNumber, setInvoiceNumber] = useState('')
+  const [taxAmount, setTaxAmount] = useState('0')
   const [printVoucher, setPrintVoucher] = useState(true)
   const { mutate, isPending } = useCreateGeneralExpense()
   const { data: headers = [], isLoading: accountsLoading } = useCashBankAccounts(true)
@@ -55,22 +64,32 @@ export function CreatePaymentVoucherPage() {
     }
   }, [children, accountId])
 
+  const parsedTax = Number(taxAmount)
+  const taxOk = taxAmount.trim() === '' || (Number.isFinite(parsedTax) && parsedTax >= 0)
+
   const parsedLines = useMemo(() => {
     return lines.map((line) => {
       const category = line.category.trim()
       const description = line.description.trim()
       const amount = Number(line.amount)
-      const valid =
-        Boolean(category) && Boolean(description) && Number.isFinite(amount) && amount > 0
-      return { category, description, amount, valid }
+      const valid = isPurchaseInvoice
+        ? Boolean(description) && Number.isFinite(amount) && amount > 0
+        : Boolean(category) && Boolean(description) && Number.isFinite(amount) && amount > 0
+      return { category, description, amount, file: line.file, valid }
     })
-  }, [lines])
+  }, [lines, isPurchaseInvoice])
 
-  const total = parsedLines.reduce((sum, line) => (line.valid ? sum + line.amount : sum), 0)
+  const net = parsedLines.reduce((sum, line) => (line.valid ? sum + line.amount : sum), 0)
+  const tax = isPurchaseInvoice && taxOk && taxAmount.trim() !== '' ? parsedTax : 0
+  const total = net + tax
   const allLinesOk = parsedLines.length > 0 && parsedLines.every((line) => line.valid)
-
+  const purchaseOk =
+    supplierId != null && supplierId > 0 && invoiceNumber.trim() !== '' && allLinesOk && taxOk
   const canSubmit =
-    !isPending && allLinesOk && typeof accountId === 'number' && accountId > 0
+    !isPending &&
+    typeof accountId === 'number' &&
+    accountId > 0 &&
+    (isPurchaseInvoice ? purchaseOk : allLinesOk)
 
   const updateLine = (key: string, patch: Partial<LineDraft>) => {
     setLines((prev) => prev.map((line) => (line.key === key ? { ...line, ...patch } : line)))
@@ -80,19 +99,34 @@ export function CreatePaymentVoucherPage() {
     setLines((prev) => (prev.length <= 1 ? prev : prev.filter((line) => line.key !== key)))
   }
 
+  const attachLineFile = (key: string, file: File | undefined) => {
+    if (!file) return
+    const check = validateExpenseReceiptFile(file)
+    if (!check.valid) {
+      toast.error(check.message ?? t('نوع الملف غير مدعوم'))
+      return
+    }
+    updateLine(key, { file })
+  }
+
   const confirm = () => {
     if (!canSubmit || typeof accountId !== 'number') return
     mutate(
       {
         account_id: accountId,
+        is_purchase_invoice: isPurchaseInvoice,
         expense_date: expenseDate || undefined,
-        reference: reference.trim() || undefined,
+        reference: isPurchaseInvoice ? invoiceNumber.trim() : reference.trim() || undefined,
         notes: notes.trim() || undefined,
+        supplier_id: isPurchaseInvoice ? supplierId : null,
+        invoice_number: isPurchaseInvoice ? invoiceNumber.trim() : null,
+        tax_amount: isPurchaseInvoice ? tax : undefined,
         print: printVoucher,
         lines: parsedLines.map((line) => ({
-          category: line.category,
+          category: isPurchaseInvoice ? 'purchase' : line.category,
           description: line.description,
           amount: line.amount,
+          file: line.file,
         })),
       },
       {
@@ -116,8 +150,7 @@ export function CreatePaymentVoucherPage() {
           <div>
             <h1 className="text-xl font-bold text-slate-800">{t('تسجيل مصروف عام')}</h1>
             <p className="mt-0.5 text-sm text-slate-500">
-              
-              {t('أدخل البيانات الأساسية ثم أضف بنود المصروف في الجدول')}
+              {t('اختر مصروف عادي أو فاتورة مشتريات، ثم أرفق مستنداً مع كل بند.')}
             </p>
           </div>
         </div>
@@ -126,17 +159,44 @@ export function CreatePaymentVoucherPage() {
           className="btn-secondary btn-sm inline-flex items-center gap-1"
         >
           <ArrowRight className="h-4 w-4" />
-          
           {t('رجوع')}
         </Link>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-700">
-          
           {t('البيانات الأساسية')}
         </div>
         <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="sm:col-span-2 lg:col-span-3">
+            <p className="mb-2 text-sm font-medium text-slate-700">{t('نوع المصروف')}</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="expense-type-normal"
+                className={`rounded-xl border px-3 py-2 text-sm font-medium ${
+                  !isPurchaseInvoice
+                    ? 'border-navy-600 bg-navy-50 text-navy-800'
+                    : 'border-slate-200 text-slate-600'
+                }`}
+                onClick={() => setIsPurchaseInvoice(false)}
+              >
+                {t('مصروف عادي')}
+              </button>
+              <button
+                type="button"
+                data-testid="expense-type-purchase"
+                className={`rounded-xl border px-3 py-2 text-sm font-medium ${
+                  isPurchaseInvoice
+                    ? 'border-navy-600 bg-navy-50 text-navy-800'
+                    : 'border-slate-200 text-slate-600'
+                }`}
+                onClick={() => setIsPurchaseInvoice(true)}
+              >
+                {t('فاتورة مشتريات')}
+              </button>
+            </div>
+          </div>
           <div>
             <Label htmlFor="expense-header">{t('الحساب الرئيسي')}</Label>
             <select
@@ -196,15 +256,48 @@ export function CreatePaymentVoucherPage() {
               onChange={(e) => setExpenseDate(e.target.value)}
             />
           </div>
-          <div>
-            <Label htmlFor="expense-ref">{t('المرجع')}</Label>
-            <input
-              id="expense-ref"
-              className="input mt-1 w-full"
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-            />
-          </div>
+          {isPurchaseInvoice ? (
+            <>
+              <div className="sm:col-span-2">
+                <Label>{t('المورد')}</Label>
+                <div className="mt-1">
+                  <SupplierSelect value={supplierId} onChange={setSupplierId} allowEmpty />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="expense-invoice">{t('رقم الفاتورة')}</Label>
+                <input
+                  id="expense-invoice"
+                  className="input mt-1 w-full"
+                  value={invoiceNumber}
+                  onChange={(e) => setInvoiceNumber(e.target.value)}
+                  data-testid="purchase-invoice-number"
+                />
+              </div>
+              <div>
+                <Label htmlFor="expense-tax">{t('الضريبة')}</Label>
+                <input
+                  id="expense-tax"
+                  className="input mt-1 w-full"
+                  inputMode="decimal"
+                  dir="ltr"
+                  value={taxAmount}
+                  onChange={(e) => setTaxAmount(e.target.value)}
+                  data-testid="purchase-tax-amount"
+                />
+              </div>
+            </>
+          ) : (
+            <div>
+              <Label htmlFor="expense-ref">{t('المرجع')}</Label>
+              <input
+                id="expense-ref"
+                className="input mt-1 w-full"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
+            </div>
+          )}
           <div className="sm:col-span-2">
             <Label htmlFor="expense-notes">{t('ملاحظات')}</Label>
             <textarea
@@ -221,7 +314,6 @@ export function CreatePaymentVoucherPage() {
                 checked={printVoucher}
                 onChange={(e) => setPrintVoucher(e.target.checked)}
               />
-              
               {t('طباعة المصروف بعد التأكيد')}
             </label>
           </div>
@@ -230,7 +322,9 @@ export function CreatePaymentVoucherPage() {
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-          <span className="text-sm font-medium text-slate-700">{t('بنود المصروف')}</span>
+          <span className="text-sm font-medium text-slate-700">
+            {isPurchaseInvoice ? t('المحتوى والسعر') : t('بنود المصروف')}
+          </span>
           <Button
             type="button"
             variant="outline"
@@ -238,7 +332,6 @@ export function CreatePaymentVoucherPage() {
             onClick={() => setLines((prev) => [...prev, newLine()])}
           >
             <Plus className="h-4 w-4" />
-            
             {t('إضافة بند')}
           </Button>
         </div>
@@ -247,9 +340,19 @@ export function CreatePaymentVoucherPage() {
             <thead>
               <tr className="table-header">
                 <th className="table-cell w-12">#</th>
-                <th className="table-cell min-w-[140px]">{t('التصنيف')}</th>
-                <th className="table-cell min-w-[180px]">{t('الوصف')}</th>
-                <th className="table-cell w-40">{t('المبلغ')}</th>
+                {isPurchaseInvoice ? (
+                  <>
+                    <th className="table-cell min-w-[180px]">{t('المحتوى')}</th>
+                    <th className="table-cell w-40">{t('السعر')}</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="table-cell min-w-[140px]">{t('التصنيف')}</th>
+                    <th className="table-cell min-w-[180px]">{t('الوصف')}</th>
+                    <th className="table-cell w-40">{t('المبلغ')}</th>
+                  </>
+                )}
+                <th className="table-cell min-w-[140px]">{t('المستند')}</th>
                 <th className="table-cell w-20">{t('حذف')}</th>
               </tr>
             </thead>
@@ -257,37 +360,76 @@ export function CreatePaymentVoucherPage() {
               {lines.map((line, index) => (
                 <tr key={line.key} className="table-row align-top">
                   <td className="table-cell text-slate-500">{index + 1}</td>
+                  {isPurchaseInvoice ? (
+                    <>
+                      <td className="table-cell">
+                        <input
+                          className="input w-full"
+                          value={line.description}
+                          onChange={(e) => updateLine(line.key, { description: e.target.value })}
+                          placeholder={t('المحتوى')}
+                          maxLength={255}
+                          data-testid={`purchase-item-description-${index}`}
+                        />
+                      </td>
+                      <td className="table-cell">
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          className="input w-full"
+                          dir="ltr"
+                          value={line.amount}
+                          onChange={(e) => updateLine(line.key, { amount: e.target.value })}
+                          placeholder="0.00"
+                          data-testid={`purchase-item-amount-${index}`}
+                        />
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="table-cell">
+                        <input
+                          className="input w-full"
+                          value={line.category}
+                          onChange={(e) => updateLine(line.key, { category: e.target.value })}
+                          placeholder={t('التصنيف')}
+                          maxLength={100}
+                          data-testid={`normal-item-category-${index}`}
+                        />
+                      </td>
+                      <td className="table-cell">
+                        <input
+                          className="input w-full"
+                          value={line.description}
+                          onChange={(e) => updateLine(line.key, { description: e.target.value })}
+                          placeholder={t('وصف البند')}
+                          maxLength={255}
+                          data-testid={`normal-item-description-${index}`}
+                        />
+                      </td>
+                      <td className="table-cell">
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          className="input w-full"
+                          dir="ltr"
+                          value={line.amount}
+                          onChange={(e) => updateLine(line.key, { amount: e.target.value })}
+                          placeholder="0.00"
+                          data-testid={`normal-item-amount-${index}`}
+                        />
+                      </td>
+                    </>
+                  )}
                   <td className="table-cell">
-                    <input
-                      className="input w-full"
-                      value={line.category}
-                      onChange={(e) => updateLine(line.key, { category: e.target.value })}
-                      placeholder={t('التصنيف')}
-                      maxLength={100}
-                      aria-label={`تصنيف البند ${index + 1}`}
-                    />
-                  </td>
-                  <td className="table-cell">
-                    <input
-                      className="input w-full"
-                      value={line.description}
-                      onChange={(e) => updateLine(line.key, { description: e.target.value })}
-                      placeholder={t('وصف البند')}
-                      maxLength={255}
-                      aria-label={`وصف البند ${index + 1}`}
-                    />
-                  </td>
-                  <td className="table-cell">
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      className="input w-full"
-                      dir="ltr"
-                      value={line.amount}
-                      onChange={(e) => updateLine(line.key, { amount: e.target.value })}
-                      placeholder="0.00"
-                      aria-label={`مبلغ البند ${index + 1}`}
+                    <LineFileInput
+                      lineKey={line.key}
+                      file={line.file}
+                      index={index}
+                      onPick={(file) => attachLineFile(line.key, file)}
+                      onClear={() => updateLine(line.key, { file: null })}
                     />
                   </td>
                   <td className="table-cell">
@@ -307,14 +449,16 @@ export function CreatePaymentVoucherPage() {
             </tbody>
             <tfoot>
               <tr className="border-t border-slate-200 bg-slate-50">
-                <td className="table-cell font-semibold text-slate-800" colSpan={3}>
-                  
+                <td
+                  className="table-cell font-semibold text-slate-800"
+                  colSpan={isPurchaseInvoice ? 2 : 3}
+                >
                   {t('الإجمالي')}
                 </td>
                 <td className="table-cell font-semibold text-slate-800" dir="ltr">
                   {formatInvoiceMoney(total)}
                 </td>
-                <td className="table-cell" />
+                <td className="table-cell" colSpan={2} />
               </tr>
             </tfoot>
           </table>
@@ -328,15 +472,67 @@ export function CreatePaymentVoucherPage() {
           disabled={isPending}
           onClick={() => navigate('/finance/expenses')}
         >
-          
           {t('إلغاء')}
         </Button>
-        <Button type="button" className="btn-primary" disabled={!canSubmit} onClick={confirm}>
+        <Button
+          type="button"
+          className="btn-primary"
+          disabled={!canSubmit}
+          onClick={confirm}
+          data-testid="save-general-expense"
+        >
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          
           {t('حفظ المصروف')}
         </Button>
       </div>
+    </div>
+  )
+}
+
+function LineFileInput({
+  lineKey,
+  file,
+  index,
+  onPick,
+  onClear,
+}: {
+  lineKey: string
+  file: File | null
+  index: number
+  onPick: (file: File | undefined) => void
+  onClear: () => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  return (
+    <div className="space-y-1">
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+        className="sr-only"
+        data-testid={`line-file-${index}`}
+        onChange={(event) => {
+          onPick(event.target.files?.[0])
+          if (inputRef.current) inputRef.current.value = ''
+        }}
+      />
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 text-sm text-navy-700 hover:text-navy-900"
+        onClick={() => inputRef.current?.click()}
+      >
+        <Paperclip className="h-3.5 w-3.5" />
+        {file ? t('تغيير المستند') : t('رفع مستند')}
+      </button>
+      {file ? (
+        <p className="max-w-[160px] truncate text-xs text-slate-600" title={`${lineKey}:${file.name}`}>
+          {file.name}
+          <button type="button" className="ms-1 text-red-600" onClick={onClear}>
+            {t('حذف')}
+          </button>
+        </p>
+      ) : null}
     </div>
   )
 }

@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { toast } from 'sonner'
-import { paymentRequestKeys, shipmentKeys } from '@/lib/query-keys'
+import {
+  clientInvoiceKeys,
+  paymentRequestKeys,
+  shipmentKeys,
+  transportOrderKeys,
+  transportWorkQueueKeys,
+} from '@/lib/query-keys'
 import {
   getErrorMessage,
   getValidationErrors,
@@ -98,6 +104,9 @@ export function useTransferShipmentStage(
       queryClient.setQueryData(shipmentKeys.detail(shipmentId), shipment)
       queryClient.refetchQueries({ queryKey: shipmentKeys.detail(shipmentId) })
       invalidateShipmentLists(queryClient)
+      queryClient.invalidateQueries({ queryKey: clientInvoiceKeys.all })
+      queryClient.invalidateQueries({ queryKey: transportOrderKeys.all })
+      queryClient.invalidateQueries({ queryKey: transportWorkQueueKeys.all })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.stageHistory(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.assignmentHistory(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
@@ -118,13 +127,14 @@ export function useFinishWithoutTransport(shipmentId: number) {
       queryClient.setQueryData(shipmentKeys.detail(shipmentId), shipment)
       queryClient.refetchQueries({ queryKey: shipmentKeys.detail(shipmentId) })
       invalidateShipmentLists(queryClient)
+      queryClient.invalidateQueries({ queryKey: clientInvoiceKeys.all })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.followUp(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.stageHistory(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.assignmentHistory(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.transportReadiness(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.closureChecks(shipmentId) })
       queryClient.invalidateQueries({ queryKey: shipmentKeys.activity(shipmentId) })
-      toast.success(t('تم إنهاء التخليص بدون نقل'))
+      toast.success(t('تم تسليم الشحنة للحسابات'))
     },
     onError: (error: unknown) => showMutationError(error, t('فشل إنهاء التخليص بدون نقل')),
   })

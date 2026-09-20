@@ -73,6 +73,8 @@ export const shipmentSchema = z
     supplier_id: z.number().int().positive().nullable().optional(),
     freight_forwarder_id: z.number().int().positive().nullable().optional(),
     agent_id: z.number().int().positive().nullable().optional(),
+    broker_id: z.number().int().positive().nullable().optional(),
+    operation_assignee_id: z.number().int().positive().nullable().optional(),
     shipping_line_id: z.number().int().positive().nullable().optional(),
     gross_weight: z.number().min(0).nullable().optional(),
     net_weight: z.number().min(0).nullable().optional(),

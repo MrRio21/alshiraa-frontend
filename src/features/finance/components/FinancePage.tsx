@@ -2,10 +2,13 @@ import { Link } from 'react-router-dom'
 import {
   BarChart3,
   BookOpen,
+  Briefcase,
+  Handshake,
   FileText,
   Landmark,
   Receipt,
   Settings,
+  Truck,
   Wallet,
 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
@@ -27,6 +30,13 @@ const CARDS = [
     description: 'عرض وتحصيل فواتير التخليص والنقل والساحات والمجمّعة',
     icon: FileText,
     anyOf: [CLIENT_INVOICE_PERMISSIONS.index, CLIENT_INVOICE_PERMISSIONS.show],
+  },
+  {
+    to: '/finance/broker-commissions',
+    title: 'عمولات الوسطاء',
+    description: 'سداد عمولة الوسيط من الصندوق أو البنك إلى حساب الوسيط',
+    icon: Handshake,
+    anyOf: [CLIENT_INVOICE_PERMISSIONS.index, CLIENT_INVOICE_PERMISSIONS.collect],
   },
   {
     to: '/finance/invoicing',
@@ -58,6 +68,24 @@ const CARDS = [
     description: 'مصروفات إدارية مدفوعة من حساب صندوق أو بنك ترحيلي',
     icon: Receipt,
     anyOf: [FINANCE_PERMISSIONS.expensesIndex, FINANCE_PERMISSIONS.expensesStore],
+  },
+  {
+    to: '/finance/transport-expenses',
+    title: 'مصروفات النقل',
+    description: 'مصروف مركبة ومصروف رحلة على حساب مصروفات النقل، مع فاتورة مشتريات عند الترحيل',
+    icon: Truck,
+    anyOf: ['transport-expenses.index', 'transport-expenses.show'],
+  },
+  {
+    to: '/finance/extra-services',
+    title: 'خدمات إضافية',
+    description:
+      'خدمات تُضاف على الشحنة وتُفوتر مع الفاتورة المجمّعة، مع مصروف الشركة من الصندوق أو البنك',
+    icon: Briefcase,
+    anyOf: [
+      FINANCE_PERMISSIONS.extraServicesIndex,
+      FINANCE_PERMISSIONS.extraServicesStore,
+    ],
   },
   {
     to: '/finance/accounts',

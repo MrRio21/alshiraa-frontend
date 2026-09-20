@@ -50,7 +50,7 @@ export function shipmentTransportStatusPresentation(options: {
 }): { label: string; tone: TransportReadyTone; hint: string } {
   if (options.transportNotRequired) {
     return {
-      label: TRANSPORT_NOT_REQUIRED_LABEL_AR,
+      label: t(TRANSPORT_NOT_REQUIRED_LABEL_AR),
       tone: 'done',
       hint: 'Clearance Only — Transport Not Required',
     }
@@ -63,7 +63,7 @@ export function shipmentTransportStatusPresentation(options: {
       hint: t('الشحنة محوّلة للنقل — تابع حالة الأمر والرحلات أدناه'),
     }
   }
-  if (stage === 'yard' || stage === 'closure' || stage === 'closed') {
+  if (stage === 'yard' || stage === 'closure' || stage === 'closed' || stage === 'settled') {
     return {
       label: t('انتهى النقل'),
       tone: 'done',
@@ -100,7 +100,8 @@ export function isTransportOperationalStage(stage: ShipmentStage | null | undefi
     stage === 'transport' ||
     stage === 'yard' ||
     stage === 'closure' ||
-    stage === 'closed'
+    stage === 'closed' ||
+    stage === 'settled'
   )
 }
 

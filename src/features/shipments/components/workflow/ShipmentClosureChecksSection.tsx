@@ -55,7 +55,7 @@ export function ShipmentClosureChecksSection({
         title={t('قائمة إغلاق الشحنة')}
         description={`${formatShipmentNumber(shipment)} — ${
           transportNotRequired
-            ? TRANSPORT_NOT_REQUIRED_LABEL_AR
+            ? t(TRANSPORT_NOT_REQUIRED_LABEL_AR)
             : readOnly
               ? t('للعرض فقط؛ الإغلاق الكامل بعد مرحلة النقل')
               : data

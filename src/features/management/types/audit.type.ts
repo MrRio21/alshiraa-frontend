@@ -115,6 +115,7 @@ export const AUDIT_ENTITY_TYPES = [
   'yard_exit',
   'yard_service_rate',
   'agent',
+  'broker',
   'supplier',
   'freight_forwarder',
   'shipping_line',

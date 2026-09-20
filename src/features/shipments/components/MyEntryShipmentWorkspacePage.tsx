@@ -77,8 +77,9 @@ function historyStageLabel(stage: string | null) {
   if (stage === 'operation') return t('التشغيل')
   if (stage === 'transport') return t('النقل')
   if (stage === 'yard') return t('الساحة')
-  if (stage === 'closure') return t('الإغلاق')
+  if (stage === 'closure') return t('جاهزة للحسابات')
   if (stage === 'closed') return t('مغلقة')
+  if (stage === 'settled') return t('مسوّاة')
   if (stage === 'cancelled') return t('ملغاة')
   return stage
 }
@@ -243,6 +244,7 @@ export function MyEntryShipmentWorkspacePage() {
     [t('ميناء الشحن'), shipment.port_of_loading?.name_ar ?? shipment.port_of_loading?.name ?? ''],
     [t('المورد'), shipment.supplier?.name_ar ?? shipment.supplier?.name ?? ''],
     [t('الوكيل'), shipment.agent?.name_ar ?? shipment.agent?.name ?? ''],
+    [t('الوسيط'), shipment.broker?.name_ar ?? shipment.broker?.name_en ?? shipment.broker?.name ?? ''],
     [t('الخط الملاحي'), shipment.shipping_line?.name_ar ?? shipment.shipping_line?.name ?? ''],
   ].filter((item) => hasText(item[1]))
 

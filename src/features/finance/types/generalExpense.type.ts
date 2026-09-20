@@ -6,6 +6,7 @@ export interface GeneralExpenseLine {
   description: string
   amount?: string | number | null
   sort_order?: number | null
+  receipt_exists?: boolean
 }
 
 export interface GeneralExpense extends BaseEntity {
@@ -29,6 +30,17 @@ export interface GeneralExpense extends BaseEntity {
   expense_date?: string | null
   reference?: string | null
   notes?: string | null
+  is_purchase_invoice?: boolean
+  supplier_id?: number | null
+  supplier?: {
+    id: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+  invoice_number?: string | null
+  tax_amount?: string | number | null
+  receipt_exists?: boolean
   lines?: GeneralExpenseLine[]
   lines_count?: number | null
   created_by?: number | null
@@ -42,19 +54,25 @@ export interface GeneralExpense extends BaseEntity {
 export type GeneralExpenseListParams = PaginationParams
 
 export interface CreateGeneralExpenseLinePayload {
-  category: string
+  category?: string
   description: string
   amount: number
+  file?: File | null
 }
 
 /** POST /general-expenses — one voucher with one or more expense lines. */
 export interface CreateGeneralExpensePayload {
   account_id: number
   lines: CreateGeneralExpenseLinePayload[]
+  is_purchase_invoice?: boolean
+  supplier_id?: number | null
+  invoice_number?: string | null
+  tax_amount?: number
   expense_date?: string
   currency_code?: string
   reference?: string
   notes?: string
+  file?: File | null
   /** Default true — store responds with payment-voucher PDF. */
   print?: boolean
   download?: boolean
@@ -63,3 +81,9 @@ export interface CreateGeneralExpensePayload {
 export type CreateGeneralExpenseResult =
   | { kind: 'voucher'; voucher: Blob }
   | { kind: 'expense'; expense: GeneralExpense }
+
+export interface GeneralExpenseReceiptDownloadResult {
+  blob: Blob
+  filename: string
+  mimeType?: string
+}

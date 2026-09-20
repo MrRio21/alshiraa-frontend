@@ -56,6 +56,23 @@ describe('H B/L payload', () => {
     const payload = toShipmentUpdatePayload(form({ cargo_form: 'bulk', secondary_bl_number: '  ' }), 7)
     expect(payload.secondary_bl_number).toBeNull()
   })
+
+  it('sends operation_assignee_id on create when selected', () => {
+    const payload = toShipmentPayload(form({ operation_assignee_id: 42 }))
+    expect(payload.operation_assignee_id).toBe(42)
+  })
+
+  it('omits operation_assignee_id from update payload', () => {
+    const payload = toShipmentUpdatePayload(form({ operation_assignee_id: 42 }), 7)
+    expect(payload.operation_assignee_id).toBeUndefined()
+  })
+
+  it('omits transaction_number on update unless developer or super-admin', () => {
+    expect(toShipmentUpdatePayload(form(), 7).transaction_number).toBeUndefined()
+    expect(
+      toShipmentUpdatePayload(form(), 7, { canEditTransactionNumber: true }).transaction_number
+    ).toBe('TXN-1')
+  })
 })
 
 describe('transport not required', () => {

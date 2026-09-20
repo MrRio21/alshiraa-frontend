@@ -97,7 +97,7 @@ export function getMyShipmentOpenActionLabel(
   }
   if (shipment.current_stage === 'follow_up') return t('متابعة العملاء')
   if (shipment.current_stage === 'transport') return t('عرض المتابعة')
-  if (shipment.current_stage === 'closed' || shipment.current_stage === 'closure') {
+  if (shipment.current_stage === 'closed' || shipment.current_stage === 'closure' || shipment.current_stage === 'settled') {
     return t('عرض المتابعة')
   }
   return t('فتح المعاملة')
@@ -121,7 +121,8 @@ export function getMyShipmentOpenPath(
     shipment.current_stage === 'transport' ||
     shipment.current_stage === 'yard' ||
     shipment.current_stage === 'closure' ||
-    shipment.current_stage === 'closed'
+    shipment.current_stage === 'closed' ||
+    shipment.current_stage === 'settled'
   ) {
     return `/shipments/my/follow-up/${shipment.id}${suffix}`
   }

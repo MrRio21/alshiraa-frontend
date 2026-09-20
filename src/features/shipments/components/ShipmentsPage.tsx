@@ -11,7 +11,7 @@ import { getPaginatedItems, getPageCount, getTotalCount } from '@/lib/normalizeP
 import { Pagination } from '@/components/shared/Pagination'
 import { Can } from '@/components/shared/Can'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { useClients } from '@/features/clients/hooks/useClients'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import {
   CARGO_FORM_LABELS,
   CARGO_FORMS,
@@ -23,7 +23,7 @@ import {
 } from '../utils/shipmentLabels'
 import type { CargoForm, OperationType, ShipmentMode, ShipmentStage } from '../types/shipment.type'
 import { formatShipmentNumber } from '../utils/shipmentLabels'
-import { t } from '@/i18n/t'
+import { t, useI18nLanguage } from '@/i18n/t'
 
 const STAGES: ShipmentStage[] = [
   'operation',
@@ -33,6 +33,7 @@ const STAGES: ShipmentStage[] = [
   'yard',
   'closure',
   'closed',
+  'settled',
   'cancelled',
 ]
 
@@ -48,6 +49,7 @@ const EMPTY_FILTERS = {
 const FILTER_SELECT_CLASS = 'input min-w-0 py-2 lg:w-[150px]'
 
 export function ShipmentsPage() {
+  const language = useI18nLanguage()
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
@@ -72,8 +74,8 @@ export function ShipmentsPage() {
 
   const { data, isLoading, isError, error, refetch } = useShipments(listParams)
   const { mutate: deleteShipment } = useDeleteShipment()
-  const { data: clientsData } = useClients({ per_page: 100 })
-  const clients = getPaginatedItems(clientsData)
+  const { data: clients } = useResourceOptions('clients')
+  const clientOptions = clients ?? []
 
   const shipments = getPaginatedItems(data)
   const pageCount = getPageCount(data)
@@ -106,14 +108,14 @@ export function ShipmentsPage() {
       })
     }
     if (filters.client_id) {
-      const client = clients.find((item) => String(item.id) === filters.client_id)
+      const client = clientOptions.find((item) => String(item.id) === filters.client_id)
       chips.push({
         key: 'client_id',
-        label: client?.name_ar || client?.name || t('عميل محدد'),
+        label: client?.name || t('عميل محدد'),
       })
     }
     return chips
-  }, [clients, filters.cargo_form, filters.client_id, filters.current_stage, filters.operation_type, filters.shipment_mode])
+  }, [clientOptions, filters.cargo_form, filters.client_id, filters.current_stage, filters.operation_type, filters.shipment_mode, language])
 
   const activeFiltersCount = activeFilterChips.length
 
@@ -289,9 +291,9 @@ export function ShipmentsPage() {
               className={cn(FILTER_SELECT_CLASS, 'col-span-2 lg:w-[180px]')}
             >
               <option value="">{t('العميل')}</option>
-              {clients.map((c) => (
+              {clientOptions.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name_ar || c.name}
+                  {c.name}
                 </option>
               ))}
             </select>

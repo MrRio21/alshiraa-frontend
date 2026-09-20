@@ -10,8 +10,7 @@ import {
 } from 'lucide-react'
 import { useClientBranch } from '../hooks/useClientBranch'
 import { useDeleteClientBranch } from '../hooks/useDeleteClientBranch'
-import { useClients } from '@/features/clients/hooks/useClients'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { Button } from '@/components/ui/button'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
@@ -49,15 +48,9 @@ export function ClientBranchDetailPage() {
   const branchId = id ? parseInt(id, 10) : 0
   const { data: branch, isLoading } = useClientBranch(branchId)
   const { mutate: deleteClientBranch, isPending: isDeleting } = useDeleteClientBranch()
-  const { data: clientsData } = useClients({ per_page: 100 })
-  const clients = getPaginatedItems(clientsData)
-
-  const parentClient = clients.find((c) => c.id === branch?.client_id)
-  const parentClientName = parentClient
-    ? parentClient.name || parentClient.name_ar
-    : branch
-      ? `#${branch.client_id}`
-      : '—'
+  const { data: clients } = useResourceOptions('clients')
+  const parentClient = clients?.find((c) => c.id === branch?.client_id)
+  const parentClientName = parentClient?.name ?? (branch ? `#${branch.client_id}` : '—')
 
   const handleDelete = () => {
     if (!branch) return

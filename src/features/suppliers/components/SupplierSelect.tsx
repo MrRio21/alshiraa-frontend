@@ -1,5 +1,4 @@
-import { useSuppliers } from '../hooks/useSuppliers'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { t } from '@/i18n/t'
 
 interface SupplierSelectProps {
@@ -19,25 +18,15 @@ export function SupplierSelect({
   emptyLabel = t('— اختر المورد —'),
   className = 'input w-full',
 }: SupplierSelectProps) {
-  const { data, isLoading } = useSuppliers({ per_page: 100, status: 'active' })
-  const items = getPaginatedItems(data)
-
   return (
-    <select
+    <ResourceOptionSelect
+      resourcePath="suppliers"
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      allowEmpty={allowEmpty}
+      emptyLabel={emptyLabel}
       className={className}
-      disabled={disabled || isLoading}
-      value={value ?? ''}
-      onChange={(e) => {
-        const raw = e.target.value
-        onChange(raw === '' ? null : Number(raw))
-      }}
-    >
-      {(allowEmpty || value == null) && <option value="">{emptyLabel}</option>}
-      {items.map((item) => (
-        <option key={item.id} value={item.id}>
-          {item.name_ar}
-        </option>
-      ))}
-    </select>
+    />
   )
 }

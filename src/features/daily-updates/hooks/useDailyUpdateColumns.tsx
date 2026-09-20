@@ -19,7 +19,7 @@ import {
   resolveLookupName,
 } from '../utils/dailyUpdateConstants'
 import { cn } from '@/lib/utils'
-import { t } from '@/i18n/t'
+import { t, useI18nLanguage } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
 
 interface UseDailyUpdateColumnsOptions {
@@ -42,6 +42,7 @@ function renderStatusName(name: string) {
 }
 
 export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
+  const language = useI18nLanguage()
   const {
     sortBy,
     sortDir,
@@ -288,6 +289,7 @@ export function useDailyUpdateColumns(options: UseDailyUpdateColumnsOptions) {
       },
     ]
   }, [
+    language,
     sortBy,
     sortDir,
     onSortChange,

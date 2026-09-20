@@ -24,19 +24,24 @@ export const TRANSPORT_EXPENSE_STATUS_FILTER_OPTIONS = [
   ...TRANSPORT_EXPENSE_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
 ]
 
-/**
- * Autocomplete suggestions only. Backend `expense_type` is a free string —
- * these values are not a catalog and are never submitted unless the user picks them.
- */
-export const TRANSPORT_EXPENSE_TYPE_SUGGESTIONS = [
-  { value: 'وقود', label: 'وقود' },
-  { value: 'تحميل', label: 'تحميل' },
-  { value: 'انتظار', label: 'انتظار' },
-  { value: 'رسوم طريق', label: 'رسوم طريق' },
-  { value: 'مواقف', label: 'مواقف' },
-  { value: 'صيانة', label: 'صيانة' },
-  { value: 'أخرى', label: 'أخرى' },
-]
+/** Backend `TransportExpenseClassification::internalValues()` — required on internal trips. */
+export const INTERNAL_TRANSPORT_EXPENSE_TYPES = [
+  { value: 'fuel', label: 'وقود' },
+  { value: 'loading', label: 'تحميل' },
+  { value: 'waiting', label: 'انتظار' },
+  { value: 'road_fee', label: 'رسوم طريق' },
+  { value: 'parking', label: 'مواقف' },
+  { value: 'maintenance', label: 'صيانة' },
+  { value: 'other', label: 'أخرى' },
+] as const
+
+/** Backend `TransportExpenseClassification::externalValues()` — one carrier purchase per external trip. */
+export const CARRIER_PURCHASE_EXPENSE_TYPE = 'carrier_purchase' as const
+
+export const TRANSPORT_EXPENSE_TYPE_SUGGESTIONS = INTERNAL_TRANSPORT_EXPENSE_TYPES.map((option) => ({
+  value: option.value,
+  label: option.label,
+}))
 
 const EXPENSE_TYPE_DISPLAY_ALIASES: Record<string, string> = {
   fuel: 'وقود',
@@ -46,6 +51,7 @@ const EXPENSE_TYPE_DISPLAY_ALIASES: Record<string, string> = {
   parking: 'مواقف',
   maintenance: 'صيانة',
   other: 'أخرى',
+  carrier_purchase: 'تكلفة الناقل',
   وقود: 'وقود',
   تحميل: 'تحميل',
   انتظار: 'انتظار',
@@ -53,6 +59,7 @@ const EXPENSE_TYPE_DISPLAY_ALIASES: Record<string, string> = {
   مواقف: 'مواقف',
   صيانة: 'صيانة',
   أخرى: 'أخرى',
+  'تكلفة الناقل': 'تكلفة الناقل',
 }
 
 export const EXPENSE_RECEIPT_MAX_BYTES = 5 * 1024 * 1024

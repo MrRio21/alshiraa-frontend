@@ -22,6 +22,20 @@ function relatedLooksLikePaymentRequest(relatedType: string | null | undefined):
   return relatedLooksLike(relatedType, ['paymentrequest', 'payment_request'])
 }
 
+function relatedLooksLikeTransportExpense(relatedType: string | null | undefined): boolean {
+  return relatedLooksLike(relatedType, ['transportexpense', 'transport_expense'])
+}
+
+export function isTransportExpenseNotification(notification: AppNotification): boolean {
+  if (notification.event_type === 'expense_submitted') return true
+  if (notification.action?.type === 'transport_expense') return true
+  return relatedLooksLikeTransportExpense(notification.related_type)
+}
+
+export function financeTransportExpensePath(): string {
+  return '/finance/transport-expenses'
+}
+
 function stringMeta(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
@@ -172,6 +186,7 @@ export function pathForNotification(
   notification: AppNotification,
   options?: {
     canOpenPaymentRequests?: boolean
+    canOpenFinanceTransportExpenses?: boolean
     openRepresentativeWork?: boolean
     openTransportWork?: boolean
     canOpenTransportWorkQueue?: boolean
@@ -179,6 +194,18 @@ export function pathForNotification(
 ): string | null {
   const paymentRequestId = paymentRequestIdFromNotification(notification)
   const shipmentId = shipmentIdFromNotification(notification)
+
+  if (isTransportExpenseNotification(notification)) {
+    if (options?.openTransportWork) {
+      const tripPath = transportOperationalPath(notification)
+      if (tripPath) return tripPath
+    }
+    if (options?.canOpenFinanceTransportExpenses) {
+      return financeTransportExpensePath()
+    }
+    const tripPath = transportOperationalPath(notification)
+    if (tripPath) return tripPath
+  }
 
   if (notification.event_type === 'payment_request_created') {
     if (options?.canOpenPaymentRequests) {

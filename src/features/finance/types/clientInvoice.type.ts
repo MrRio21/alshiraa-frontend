@@ -46,11 +46,31 @@ export interface ClientInvoice extends BaseEntity {
   client_id?: number | null
   client?: ClientInvoiceClientSummary | null
   shipment_id?: number | null
+  broker_id?: number | null
+  broker?: {
+    id: number
+    name_ar?: string | null
+    name_en?: string | null
+    percentage?: number | string | null
+    account_id?: number | null
+  } | null
+  broker_commission_percentage?: string | number | null
+  broker_commission_amount?: string | number | null
+  broker_commission_paid_amount?: string | number | null
+  broker_commission_remaining_amount?: string | number | null
+  broker_commission_payments?: ClientInvoicePayment[] | null
   transaction_number?: string | null
   shipment?: {
     id: number
     transaction_number?: string | null
     client_id?: number | null
+    bl_number?: string | null
+    sub_client_id?: number | null
+    sub_client?: {
+      id: number
+      name_ar?: string | null
+      name_en?: string | null
+    } | null
   } | null
   source?: ClientInvoiceSource | string | null
   transport_order_id?: number | null
@@ -176,10 +196,26 @@ export interface IssueCombinedClientInvoicePayload extends IssueClientInvoicePay
   include_yard?: boolean
   transport_order_id?: number
   yard_exit_id?: number
+  transport_service_amount?: number
+  customer_price?: number
+  trip_fees?: Array<{ trip_id: number; amount: number }>
 }
 
 /** @deprecated Use IssueClientInvoicePayload */
 export type IssueTransportInvoicePayload = IssueClientInvoicePayload
+
+export interface BrokerCommissionListParams extends PaginationParams {
+  broker_id?: number
+  transaction_number?: string
+  status?: 'outstanding' | 'paid' | 'all'
+}
+
+export interface PayBrokerCommissionPayload {
+  amount?: number
+  account_id: number
+  paid_at?: string
+  notes?: string
+}
 
 export interface CollectClientInvoicePayload {
   amount?: number
@@ -222,11 +258,18 @@ export interface ShipmentInvoiceBoardOpportunity {
   subtotal_service?: string | number | null
   subtotal_reimbursement?: string | number | null
   needs_clearance_service_amount?: boolean
+  contract_minimum_amount?: string | number | null
+  clearance_default_amount?: string | number | null
+  transport_contract_minimum?: string | number | null
+  transport_default_amount?: string | number | null
   transport_order_id?: number | null
   order_number?: string | null
   yard_exit_id?: number | null
   issue_url?: string | null
   reasons?: ShipmentInvoiceBoardReason[]
+  transport_orders_ready?: number | null
+  yard_exits_count?: number | null
+  extra_services_count?: number | null
 }
 
 export interface ShipmentInvoiceBoardInvoices {
@@ -240,6 +283,7 @@ export interface ShipmentInvoiceBoardInvoices {
 export interface ShipmentInvoiceBoardCard {
   shipment_id: number
   transaction_number?: string | null
+  current_stage?: string | null
   client?: ClientInvoiceClientSummary | null
   ready_to_issue: ShipmentInvoiceBoardOpportunity[]
   not_ready_to_issue: ShipmentInvoiceBoardOpportunity[]

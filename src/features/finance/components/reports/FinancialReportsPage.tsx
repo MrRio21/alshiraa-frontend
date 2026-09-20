@@ -15,14 +15,17 @@ import {
   useAccountStatement,
   useBalanceSheet,
   useClientStatement,
+  useClientsReport,
+  useOperationalExpensesReport,
   useProfitAndLoss,
   useTrialBalance,
+  useUninvoicedFeesReport,
 } from '../../hooks/useFinancialReports'
 import { formatFinancePartyName, formatInvoiceMoney } from '../../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from '../FinanceQueryError'
 import { moneyCell, ReportTable } from './ReportTable'
 import type { FinanceAccount } from '../../types/financeAccount.type'
-import type { TrialBalanceRow } from '../../types/financialReport.type'
+import type { TransportExpenseKind, TrialBalanceRow } from '../../types/financialReport.type'
 import { t } from '@/i18n/t'
 
 type ReportKind =
@@ -31,6 +34,22 @@ type ReportKind =
   | 'balance-sheet'
   | 'account-statement'
   | 'client-statement'
+  | 'clients'
+  | 'uninvoiced-fees'
+  | 'expenses'
+  | 'general-expenses'
+  | 'transport-expenses'
+
+const PERIOD_REPORTS: ReportKind[] = [
+  'profit-loss',
+  'account-statement',
+  'client-statement',
+  'clients',
+  'uninvoiced-fees',
+  'expenses',
+  'general-expenses',
+  'transport-expenses',
+]
 
 const REPORT_OPTIONS: Array<{
   value: ReportKind
@@ -50,7 +69,32 @@ const REPORT_OPTIONS: Array<{
     label: 'كشف عميل',
     permission: FINANCE_PERMISSIONS.reportClientStatement,
   },
+  { value: 'clients', label: 'جميع العملاء', permission: FINANCE_PERMISSIONS.reportClients },
+  {
+    value: 'uninvoiced-fees',
+    label: 'رسوم بدون فاتورة',
+    permission: FINANCE_PERMISSIONS.reportUninvoicedFees,
+  },
+  { value: 'expenses', label: 'كل المصروفات', permission: FINANCE_PERMISSIONS.reportExpenses },
+  { value: 'general-expenses', label: 'المصروفات العامة', permission: FINANCE_PERMISSIONS.reportExpenses },
+  {
+    value: 'transport-expenses',
+    label: 'مصروفات النقل',
+    permission: FINANCE_PERMISSIONS.reportExpenses,
+  },
 ]
+
+const TRANSPORT_KIND_LABELS: Record<TransportExpenseKind, string> = {
+  trip: 'رحلات',
+  vehicle: 'حسب المركبة',
+  general: 'عامة',
+}
+
+const EXPENSE_SOURCE_LABELS: Record<string, string> = {
+  general: 'مصروف عام',
+  transport: 'نقل',
+  extra_service: 'خدمة إضافية',
+}
 
 export function FinancialReportsPage() {
   const hasPermission = useAuthStore((state) => state.hasPermission)
@@ -61,6 +105,7 @@ export function FinancialReportsPage() {
   const [toDate, setToDate] = useState(() => todayIsoDate())
   const [accountId, setAccountId] = useState<number | null>(null)
   const [clientId, setClientId] = useState<number | null>(null)
+  const [transportKind, setTransportKind] = useState<TransportExpenseKind | 'all'>('all')
 
   if (available.length === 0) {
     return (
@@ -114,7 +159,7 @@ export function FinancialReportsPage() {
             />
           </div>
         )}
-        {(kind === 'profit-loss' || kind === 'account-statement' || kind === 'client-statement') && (
+        {PERIOD_REPORTS.includes(kind) && (
           <>
             <div>
               <label className="mb-1 block text-xs text-slate-500">{t('من')}</label>
@@ -135,6 +180,21 @@ export function FinancialReportsPage() {
               />
             </div>
           </>
+        )}
+        {kind === 'transport-expenses' && (
+          <div>
+            <label className="mb-1 block text-xs text-slate-500">{t('نوع مصروف النقل')}</label>
+            <select
+              className="input"
+              value={transportKind}
+              onChange={(e) => setTransportKind(e.target.value as TransportExpenseKind | 'all')}
+            >
+              <option value="all">{t('الكل')}</option>
+              <option value="trip">{t('رحلات')}</option>
+              <option value="vehicle">{t('حسب المركبة')}</option>
+              <option value="general">{t('عامة')}</option>
+            </select>
+          </div>
         )}
       </div>
 
@@ -179,6 +239,51 @@ export function FinancialReportsPage() {
                 onClientChange={setClientId}
                 fromDate={fromDate || undefined}
                 toDate={toDate || undefined}
+              />
+            ) : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportClients}>
+            {kind === 'clients' ? (
+              <ClientsReportPanel
+                fromDate={fromDate || undefined}
+                toDate={toDate || undefined}
+                canOpenStatement={hasPermission(FINANCE_PERMISSIONS.reportClientStatement)}
+                onOpenStatement={(id) => {
+                  setClientId(id)
+                  setKind('client-statement')
+                }}
+              />
+            ) : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportUninvoicedFees}>
+            {kind === 'uninvoiced-fees' ? (
+              <UninvoicedFeesPanel fromDate={fromDate || undefined} toDate={toDate || undefined} />
+            ) : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportExpenses}>
+            {kind === 'expenses' ? (
+              <OperationalExpensesPanel
+                fromDate={fromDate || undefined}
+                toDate={toDate || undefined}
+                source="all"
+                title={t('كل المصروفات')}
+              />
+            ) : null}
+            {kind === 'general-expenses' ? (
+              <OperationalExpensesPanel
+                fromDate={fromDate || undefined}
+                toDate={toDate || undefined}
+                source="general"
+                title={t('المصروفات العامة')}
+              />
+            ) : null}
+            {kind === 'transport-expenses' ? (
+              <OperationalExpensesPanel
+                fromDate={fromDate || undefined}
+                toDate={toDate || undefined}
+                source="transport"
+                transportKind={transportKind === 'all' ? null : transportKind}
+                title={t('مصروفات النقل')}
               />
             ) : null}
           </Can>
@@ -691,5 +796,197 @@ function ClientStatementPanel({
         </LoadingOrError>
       )}
     </div>
+  )
+}
+
+function ClientsReportPanel({
+  fromDate,
+  toDate,
+  canOpenStatement,
+  onOpenStatement,
+}: {
+  fromDate?: string
+  toDate?: string
+  canOpenStatement: boolean
+  onOpenStatement: (clientId: number) => void
+}) {
+  const query = useClientsReport({ from_date: fromDate, to_date: toDate })
+  const rows = (query.data?.clients ?? []).map((row) => ({
+    code: row.code ?? '—',
+    name: formatFinancePartyName(row),
+    phone: row.phone ?? '—',
+    tax: row.tax_number ?? '—',
+    cr: row.commercial_registration ?? '—',
+    status: row.is_active === false ? t('غير نشط') : t('نشط'),
+    opening: moneyCell(row.opening_balance),
+    debit: moneyCell(row.debit),
+    credit: moneyCell(row.credit),
+    closing: moneyCell(row.closing_balance),
+    action: canOpenStatement ? (
+      <button
+        type="button"
+        className="text-navy-700 underline"
+        onClick={() => onOpenStatement(row.id)}
+      >
+        {t('كشف العميل')}
+      </button>
+    ) : (
+      '—'
+    ),
+  }))
+
+  return (
+    <LoadingOrError
+      isLoading={query.isLoading}
+      isError={query.isError}
+      error={query.error}
+      refetch={() => query.refetch()}
+    >
+      <ReportTable
+        title={t('أرصدة العملاء')}
+        columns={[
+          { key: 'code', header: t('الرمز') },
+          { key: 'name', header: t('العميل') },
+          { key: 'phone', header: t('الهاتف') },
+          { key: 'tax', header: t('الرقم الضريبي') },
+          { key: 'cr', header: t('السجل التجاري') },
+          { key: 'status', header: t('الحالة') },
+          { key: 'opening', header: t('أول المدة'), align: 'end', money: true },
+          { key: 'debit', header: t('مدين'), align: 'end', money: true },
+          { key: 'credit', header: t('دائن'), align: 'end', money: true },
+          { key: 'closing', header: t('آخر المدة'), align: 'end', money: true },
+          { key: 'action', header: t('التفاصيل') },
+        ]}
+        rows={rows}
+        emptyMessage={t('لا يوجد عملاء')}
+        footer={
+          <LedgerTotals>
+            <span>
+              {t('مدين الفترة:')}{' '}
+              <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.debit)}</span>
+            </span>
+            <span>
+              {t('دائن الفترة:')}{' '}
+              <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.credit)}</span>
+            </span>
+            <span>
+              {t('إجمالي الأرصدة:')}{' '}
+              <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.closing_balance)}</span>
+            </span>
+          </LedgerTotals>
+        }
+      />
+    </LoadingOrError>
+  )
+}
+
+function UninvoicedFeesPanel({ fromDate, toDate }: { fromDate?: string; toDate?: string }) {
+  const query = useUninvoicedFeesReport({ from_date: fromDate, to_date: toDate })
+  const rows = (query.data?.rows ?? []).map((row) => ({
+    date: row.date ?? '—',
+    kind: row.kind === 'reimbursement' ? t('رسوم معاد تحميلها') : t('خدمة إضافية'),
+    txn: row.transaction_number ?? '—',
+    client: formatFinancePartyName(row.client),
+    name: row.name ?? '—',
+    amount: moneyCell(row.amount),
+  }))
+
+  return (
+    <LoadingOrError
+      isLoading={query.isLoading}
+      isError={query.isError}
+      error={query.error}
+      refetch={() => query.refetch()}
+    >
+      <ReportTable
+        title={t('رسوم وخدمات لم تُصدر لها فاتورة')}
+        columns={[
+          { key: 'date', header: t('التاريخ') },
+          { key: 'kind', header: t('النوع') },
+          { key: 'txn', header: t('رقم المعاملة') },
+          { key: 'client', header: t('العميل') },
+          { key: 'name', header: t('البيان') },
+          { key: 'amount', header: t('المبلغ'), align: 'end', money: true },
+        ]}
+        rows={rows}
+        emptyMessage={t('لا توجد رسوم معلّقة')}
+        footer={
+          <LedgerTotals>
+            <span>
+              {t('الإجمالي:')} <span dir="ltr">{formatInvoiceMoney(query.data?.total)}</span>
+            </span>
+          </LedgerTotals>
+        }
+      />
+    </LoadingOrError>
+  )
+}
+
+function OperationalExpensesPanel({
+  fromDate,
+  toDate,
+  source,
+  transportKind,
+  title,
+}: {
+  fromDate?: string
+  toDate?: string
+  source: 'all' | 'general' | 'transport'
+  transportKind?: TransportExpenseKind | null
+  title: string
+}) {
+  const query = useOperationalExpensesReport({
+    from_date: fromDate,
+    to_date: toDate,
+    source,
+    transport_kind: transportKind,
+  })
+  const showTransportCols = source !== 'general'
+  const rows = (query.data?.rows ?? []).map((row) => ({
+    date: row.date ?? '—',
+    source: t(EXPENSE_SOURCE_LABELS[row.source ?? ''] ?? row.source ?? '—'),
+    kind:
+      row.source === 'transport'
+        ? t(
+            TRANSPORT_KIND_LABELS[(row.kind as TransportExpenseKind) ?? 'general'] ??
+              row.kind ??
+              '—'
+          )
+        : t(EXPENSE_SOURCE_LABELS[row.kind ?? ''] ?? '—'),
+    number: row.number ?? row.trip_number ?? '—',
+    name: row.name ?? '—',
+    vehicle: row.vehicle ?? '—',
+    amount: moneyCell(row.amount),
+  }))
+
+  return (
+    <LoadingOrError
+      isLoading={query.isLoading}
+      isError={query.isError}
+      error={query.error}
+      refetch={() => query.refetch()}
+    >
+      <ReportTable
+        title={title}
+        columns={[
+          { key: 'date', header: t('التاريخ') },
+          { key: 'source', header: t('المصدر') },
+          { key: 'kind', header: t('النوع') },
+          { key: 'number', header: t('الرقم') },
+          { key: 'name', header: t('البيان') },
+          ...(showTransportCols ? [{ key: 'vehicle', header: t('المركبة') }] : []),
+          { key: 'amount', header: t('المبلغ'), align: 'end' as const, money: true },
+        ]}
+        rows={rows}
+        emptyMessage={t('لا توجد مصروفات في الفترة')}
+        footer={
+          <LedgerTotals>
+            <span>
+              {t('الإجمالي:')} <span dir="ltr">{formatInvoiceMoney(query.data?.total)}</span>
+            </span>
+          </LedgerTotals>
+        }
+      />
+    </LoadingOrError>
   )
 }

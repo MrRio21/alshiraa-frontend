@@ -21,9 +21,9 @@ import {
 import { shipmentArrivalPortName } from '../utils/representativeQueue'
 import { canViewTransportReadiness } from '../utils/shipmentDepartmentSession'
 import { useAuthStore } from '@/store/authStore'
-import { t } from '@/i18n/t'
+import { t, useI18nLanguage } from '@/i18n/t'
 
-const TRANSFERRED_STAGES: ShipmentStage[] = ['transport', 'yard', 'closure', 'closed']
+const TRANSFERRED_STAGES: ShipmentStage[] = ['transport', 'yard', 'closure', 'closed', 'settled']
 
 function followUpEta(shipment: Shipment): string {
   return formatShipmentDateTime(
@@ -56,6 +56,7 @@ function ReadinessCell({ shipment }: { shipment: Shipment }) {
 }
 
 export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
+  const language = useI18nLanguage()
   const user = useAuthStore((state) => state.user)
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const showReadiness = canViewTransportReadiness(user, hasPermission)
@@ -181,5 +182,5 @@ export function useMyShipmentColumns(tab: MyShipmentListTab = 'active') {
     ]
 
     return columns
-  }, [showReadiness, tab])
+  }, [language, showReadiness, tab])
 }

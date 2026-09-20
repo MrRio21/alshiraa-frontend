@@ -1,11 +1,5 @@
 import { Filter, RotateCcw } from 'lucide-react'
-import { useClients } from '@/features/clients/hooks/useClients'
-import { useClientBranches } from '@/features/client-branches/hooks/useClientBranches'
-import { useClearanceStatuses } from '@/features/master-data/hooks/useClearanceStatuses'
-import { useVesselStatuses } from '@/features/master-data/hooks/useVesselStatuses'
-import { usePorts } from '@/features/master-data/hooks/usePorts'
-import { useUsers } from '@/features/users/hooks/useUsers'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import type { DailyUpdateFilterState } from '../types/dailyUpdate.type'
 import { t } from '@/i18n/t'
 
@@ -26,23 +20,23 @@ export function DailyUpdateFiltersPanel({
   onApply,
   onClear,
 }: DailyUpdateFiltersPanelProps) {
-  const lookupParams = { per_page: 100 }
-  const { data: clientsData } = useClients(lookupParams)
-  const { data: subClientsData } = useClientBranches({
-    per_page: 100,
-    ...(draft.client_id ? { client_id: Number(draft.client_id) } : {}),
-  } as Parameters<typeof useClientBranches>[0])
-  const { data: clearanceData } = useClearanceStatuses(lookupParams)
-  const { data: vesselData } = useVesselStatuses(lookupParams)
-  const { data: portsData } = usePorts(lookupParams)
-  const { data: usersData } = useUsers(lookupParams)
+  const { data: clients } = useResourceOptions('clients')
+  const { data: subClients } = useResourceOptions(
+    'sub-clients',
+    draft.client_id ? { client_id: Number(draft.client_id) } : undefined,
+    { enabled: Boolean(draft.client_id) }
+  )
+  const { data: clearanceStatuses } = useResourceOptions('clearance-statuses')
+  const { data: vesselStatuses } = useResourceOptions('vessel-statuses')
+  const { data: ports } = useResourceOptions('ports')
+  const { data: users } = useResourceOptions('users', { user_type: 'employee' })
 
-  const clients = getPaginatedItems(clientsData)
-  const subClients = getPaginatedItems(subClientsData)
-  const clearanceStatuses = getPaginatedItems(clearanceData)
-  const vesselStatuses = getPaginatedItems(vesselData)
-  const ports = getPaginatedItems(portsData)
-  const users = getPaginatedItems(usersData)
+  const clientOptions = clients ?? []
+  const subClientOptions = subClients ?? []
+  const clearanceOptions = clearanceStatuses ?? []
+  const vesselOptions = vesselStatuses ?? []
+  const portOptions = ports ?? []
+  const userOptions = users ?? []
 
   if (!open) return null
 
@@ -73,9 +67,9 @@ export function DailyUpdateFiltersPanel({
             onChange={(e) => setField('client_id', e.target.value)}
           >
             <option value="">{t('الكل')}</option>
-            {clients.map((c) => (
+            {clientOptions.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name_ar}
+                {c.name}
               </option>
             ))}
           </select>
@@ -90,9 +84,9 @@ export function DailyUpdateFiltersPanel({
             onChange={(e) => setField('sub_client_id', e.target.value)}
           >
             <option value="">{t('الكل')}</option>
-            {subClients.map((sc) => (
+            {subClientOptions.map((sc) => (
               <option key={sc.id} value={sc.id}>
-                {sc.name_ar ?? sc.name}
+                {sc.name}
               </option>
             ))}
           </select>
@@ -106,9 +100,9 @@ export function DailyUpdateFiltersPanel({
             onChange={(e) => setField('clearance_status_id', e.target.value)}
           >
             <option value="">{t('الكل')}</option>
-            {clearanceStatuses.map((s) => (
+            {clearanceOptions.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name_ar}
+                {s.name}
               </option>
             ))}
           </select>
@@ -122,9 +116,9 @@ export function DailyUpdateFiltersPanel({
             onChange={(e) => setField('vessel_status_id', e.target.value)}
           >
             <option value="">{t('الكل')}</option>
-            {vesselStatuses.map((s) => (
+            {vesselOptions.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name_ar}
+                {s.name}
               </option>
             ))}
           </select>
@@ -138,9 +132,9 @@ export function DailyUpdateFiltersPanel({
             onChange={(e) => setField('port_of_entry_id', e.target.value)}
           >
             <option value="">{t('الكل')}</option>
-            {ports.map((p) => (
+            {portOptions.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name_ar}
+                {p.name}
               </option>
             ))}
           </select>
@@ -214,7 +208,7 @@ export function DailyUpdateFiltersPanel({
             onChange={(e) => setField('created_by', e.target.value)}
           >
             <option value="">{t('الكل')}</option>
-            {users.map((u) => (
+            {userOptions.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
               </option>

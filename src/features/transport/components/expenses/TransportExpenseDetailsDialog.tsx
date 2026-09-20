@@ -94,8 +94,8 @@ export function TransportExpenseDetailsDialog({
               <DetailRow label={t('تاريخ المصروف')} value={formatTransportDate(record.expense_date)} />
               <DetailRow label={t('ملاحظات')} value={record.notes?.trim() ? record.notes : '—'} />
               <DetailRow
-                label={t('مقدّم بواسطة')}
-                value={record.submitted_by_user?.name ?? '—'}
+                label={t('أنشئ بواسطة')}
+                value={record.created_by_user?.name ?? record.submitted_by_user?.name ?? '—'}
               />
               {record.status === 'approved' && (
                 <>

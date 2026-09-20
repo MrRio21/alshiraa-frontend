@@ -17,6 +17,7 @@ import {
   usePaymentRequest,
   usePaymentRequests,
 } from '../hooks/usePaymentRequests'
+import { groupPaymentRequestsByShipment } from '../utils/paymentRequestDisplay'
 import type {
   PaymentRequest,
   PaymentRequestListParams,
@@ -27,7 +28,7 @@ import { t } from '@/i18n/t'
 /** Matches IndexPaymentRequestsRequest. */
 type StatusFilter = '' | PaymentRequestStatus
 
-const STATUS_OPTIONS: Array<{ value: StatusFilter; label: string }> = [
+const STATUS_TABS: Array<{ value: StatusFilter; label: string }> = [
   { value: 'pending', label: 'معلقة' },
   { value: 'paid', label: 'مسددة' },
   { value: 'cancelled', label: 'ملغاة' },
@@ -65,10 +66,11 @@ export function PaymentRequestsPage() {
     return params
   }, [status, page, debouncedTxn, clientId])
 
-  const hasFilters = Boolean(status || debouncedTxn.trim() || clientId)
+  const hasSearchFilters = Boolean(debouncedTxn.trim() || clientId)
+  const hasFilters = hasSearchFilters || status !== 'pending'
 
   const resetFilters = () => {
-    setStatus('')
+    setStatus('pending')
     setTransactionNumber('')
     setClientId(null)
     setPage(1)
@@ -76,6 +78,8 @@ export function PaymentRequestsPage() {
 
   const { data, isLoading, isError, error, refetch } = usePaymentRequests(listParams)
   const rows = getPaginatedItems(data)
+  const shipmentCount = groupPaymentRequestsByShipment(rows).length
+  const pendingOnPage = rows.filter((request) => request.status === 'pending').length
 
   const { data: openedRequest } = usePaymentRequest(
     Number.isFinite(requestedId) && requestedId > 0 ? requestedId : undefined,
@@ -137,7 +141,6 @@ export function PaymentRequestsPage() {
         )}
         <button type="button" onClick={() => refetch()} className="btn-primary">
           <RotateCcw className="h-4 w-4" />
-          
           {t('إعادة المحاولة')}
         </button>
       </div>
@@ -153,14 +156,38 @@ export function PaymentRequestsPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('طلبات السداد')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            
-            {t('طلبات السداد مجمّعة حسب الشحنة — وسّع الصف لسداد طلب واحد أو الكل')}
+            {t('كل شحنة في بطاقة واحدة. سدد طلباً واحداً أو كل الطلبات المعلقة معاً.')}
           </p>
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('حالة طلب السداد')}>
+        {STATUS_TABS.map((tab) => {
+          const selectedTab = tab.value === status
+          return (
+            <button
+              key={tab.value || 'all'}
+              type="button"
+              role="tab"
+              aria-selected={selectedTab}
+              className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                selectedTab
+                  ? 'border-navy-600 bg-navy-50 text-navy-800'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+              }`}
+              onClick={() => {
+                setStatus(tab.value)
+                setPage(1)
+              }}
+            >
+              {t(tab.label)}
+            </button>
+          )
+        })}
+      </div>
+
       <div className="card space-y-3 px-4 py-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs text-slate-500">{t('رقم المعاملة')}</label>
             <div className="relative">
@@ -168,7 +195,7 @@ export function PaymentRequestsPage() {
               <input
                 className="input w-full pe-9"
                 dir="ltr"
-                placeholder="TXN-..."
+                placeholder={t('ابحث برقم المعاملة')}
                 value={transactionNumber}
                 onChange={(e) => {
                   setTransactionNumber(e.target.value)
@@ -188,38 +215,27 @@ export function PaymentRequestsPage() {
               emptyLabel={t('كل العملاء')}
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs text-slate-500">{t('الحالة')}</label>
-            <select
-              className="input w-full"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value as StatusFilter)
-                setPage(1)
-              }}
-            >
-              {STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value || 'all'} value={opt.value}>
-                  {t(opt.label)}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
         {hasFilters ? (
           <button type="button" className="btn-secondary btn-sm" onClick={resetFilters}>
             <X className="h-4 w-4" />
-            
             {t('إعادة ضبط الفلاتر')}
           </button>
         ) : null}
       </div>
 
+      {!isLoading && rows.length > 0 ? (
+        <p className="text-sm text-slate-500">
+          {shipmentCount} {t('شحنة')} · {rows.length} {t('طلب')}
+          {pendingOnPage > 0 ? ` · ${pendingOnPage} ${t('معلق')}` : ''}
+        </p>
+      ) : null}
+
       <PaymentRequestTable
         requests={rows}
         isLoading={isLoading}
         emptyMessage={
-          hasFilters
+          hasSearchFilters || status
             ? t('لا توجد طلبات تطابق عوامل التصفية.')
             : t('لا توجد طلبات سداد.')
         }

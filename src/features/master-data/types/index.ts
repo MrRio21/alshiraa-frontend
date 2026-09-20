@@ -48,6 +48,12 @@ export type {
 } from '@/features/agents/types/agent.type'
 
 export type {
+  Broker,
+  CreateBrokerInput,
+  UpdateBrokerInput,
+} from '@/features/brokers/types/broker.type'
+
+export type {
   Client,
   CreateClientInput,
   UpdateClientInput,

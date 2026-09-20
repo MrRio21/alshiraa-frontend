@@ -56,6 +56,7 @@ export interface TransportTripOrderSummary {
     bayan_number?: string | null
     cargo_form?: string | null
     shipment_mode?: string | null
+    current_stage?: string | null
   } | null
   weight_kg?: number | string | null
   quantity?: number | string | null

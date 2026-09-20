@@ -9,6 +9,7 @@ import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
 import { OrderPodDownloadButton } from '../pod/OrderPodDownloadButton'
 import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
+import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
 import { t } from '@/i18n/t'
 
 function Ltr({ children, className }: { children: ReactNode; className?: string }) {
@@ -55,6 +56,7 @@ interface TransportOrderDetailsHeaderProps {
   seaContainer: boolean
   billingReady: boolean
   canShowShipment: boolean
+  shipmentStage?: string | null
 }
 
 export function TransportOrderDetailsHeader({
@@ -69,6 +71,7 @@ export function TransportOrderDetailsHeader({
   seaContainer,
   billingReady,
   canShowShipment,
+  shipmentStage,
 }: TransportOrderDetailsHeaderProps) {
   const identity = transactionNumber || order.order_number
 
@@ -139,7 +142,12 @@ export function TransportOrderDetailsHeader({
         ) : (
           <OrderPodDownloadButton orderId={order.id} size="sm" />
         )}
-        <EditTransportOrderDefaultsAction order={order} label="تعديل الافتراضي" />
+        <EditTransportOrderDefaultsAction order={order} label={t('تعديل الافتراضي')} />
+        <HandShipmentToAccountsButton
+          shipmentId={order.shipment_id}
+          currentStage={shipmentStage ?? order.shipment?.current_stage}
+          orderStatus={order.status}
+        />
         <TransportOrderStatusActions order={order} />
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <Link to="/transport/work-queue">

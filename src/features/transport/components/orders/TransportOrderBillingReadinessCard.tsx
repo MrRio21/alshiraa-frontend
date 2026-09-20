@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { CheckCircle2, CircleAlert, Loader2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
@@ -30,6 +31,7 @@ interface Props {
   enabled?: boolean
   workspaceHref?: string | null
   onOpenAction?: (action: TransportOrderBillingAction) => void
+  handoffAction?: ReactNode
 }
 
 export function TransportOrderBillingReadinessCard({
@@ -37,6 +39,7 @@ export function TransportOrderBillingReadinessCard({
   enabled = true,
   workspaceHref,
   onOpenAction,
+  handoffAction,
 }: Props) {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canView = hasPermission(TRANSPORT_ORDER_PERMISSIONS.billingReadiness)
@@ -53,6 +56,7 @@ export function TransportOrderBillingReadinessCard({
         error={error}
         workspaceHref={workspaceHref}
         onOpenAction={onOpenAction}
+        handoffAction={handoffAction}
       />
     </Can>
   )
@@ -64,12 +68,14 @@ function BillingReadinessPanel({
   error,
   workspaceHref,
   onOpenAction,
+  handoffAction,
 }: {
   billing: ReturnType<typeof useTransportOrderBillingReadiness>['data']
   isLoading: boolean
   error: unknown
   workspaceHref?: string | null
   onOpenAction?: (action: TransportOrderBillingAction) => void
+  handoffAction?: ReactNode
 }) {
   if (isLoading) {
     return (
@@ -98,14 +104,17 @@ function BillingReadinessPanel({
 
   if (billing.ready === true) {
     return (
-      <div className="flex items-start gap-3 rounded-2xl border border-emerald-200/90 bg-emerald-50/80 px-4 py-3">
-        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-        <div>
-          <p className="text-sm font-semibold text-emerald-950">{t('جاهز للفوترة')}</p>
-          <p className="mt-0.5 text-xs text-emerald-800">
-            {t('الأمر جاهز للفوترة بواسطة الحسابات')}
-          </p>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-emerald-200/90 bg-emerald-50/80 px-4 py-3">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+          <div>
+            <p className="text-sm font-semibold text-emerald-950">{t('جاهز للفوترة')}</p>
+            <p className="mt-0.5 text-xs text-emerald-800">
+              {t('الأمر جاهز للفوترة بواسطة الحسابات')}
+            </p>
+          </div>
         </div>
+        {handoffAction}
       </div>
     )
   }

@@ -1,5 +1,4 @@
-import { useClients } from '../hooks/useClients'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { t } from '@/i18n/t'
 
 interface ClientSelectProps {
@@ -9,7 +8,7 @@ interface ClientSelectProps {
   allowEmpty?: boolean
   emptyLabel?: string
   className?: string
-  /** When true, only active clients (Backend status=active). */
+  /** Kept for call-site compatibility; options already return active records. */
   activeOnly?: boolean
 }
 
@@ -20,44 +19,20 @@ export function ClientSelect({
   allowEmpty = true,
   emptyLabel = t('— اختر العميل —'),
   className = 'input w-full',
-  activeOnly = true,
 }: ClientSelectProps) {
-  const { data, isLoading, error } = useClients(
-    {
-      per_page: 200,
-      status: activeOnly ? 'active' : undefined,
-    },
-    { skipGlobalErrorHandler: true }
-  )
-  const clients = getPaginatedItems(data)
-
-  if (error) {
-    return (
-      <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-        
-        {t('تعذر تحميل قائمة العملاء. تأكد أن لديك صلاحية عرض العملاء أو صلاحية مالية تتيح اختيار العميل.')}
-      </p>
-    )
-  }
-
   return (
-    <select
+    <ResourceOptionSelect
+      resourcePath="clients"
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      allowEmpty={allowEmpty}
+      emptyLabel={emptyLabel}
       className={className}
-      disabled={disabled || isLoading}
-      value={value ?? ''}
-      onChange={(e) => {
-        const raw = e.target.value
-        onChange(raw === '' ? null : Number(raw))
-      }}
-    >
-      {(allowEmpty || value == null) && (
-        <option value="">{isLoading ? t('جارٍ التحميل...') : emptyLabel}</option>
+      skipGlobalErrorHandler
+      errorMessage={t(
+        'تعذر تحميل قائمة العملاء. تأكد أن لديك صلاحية عرض العملاء أو صلاحية مالية تتيح اختيار العميل.'
       )}
-      {clients.map((client) => (
-        <option key={client.id} value={client.id}>
-          {client.name_ar || client.name} ({client.code ?? client.id})
-        </option>
-      ))}
-    </select>
+    />
   )
 }

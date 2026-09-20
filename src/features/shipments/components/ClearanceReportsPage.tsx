@@ -57,7 +57,10 @@ export function ClearanceReportsPage() {
   const followUpCount = shipments.filter((shipment) => shipment.current_stage === 'follow_up').length
   const transportCount = shipments.filter((shipment) => shipment.current_stage === 'transport').length
   const closedCount = shipments.filter(
-    (shipment) => shipment.lifecycle_status === 'closed' || shipment.current_stage === 'closed'
+    (shipment) =>
+      shipment.lifecycle_status === 'closed' ||
+      shipment.current_stage === 'closed' ||
+      shipment.current_stage === 'settled'
   ).length
   const cancelledCount = shipments.filter(
     (shipment) =>

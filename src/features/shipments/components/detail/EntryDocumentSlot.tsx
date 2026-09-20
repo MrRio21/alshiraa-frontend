@@ -130,7 +130,7 @@ export function EntryDocumentSlot({
           ) : (
             <span className="text-xs text-slate-400">{t('لم يُرفق بعد')}</span>
           )}
-          {canWrite && (
+          {canWrite ? (
             <Can permission="documents.store">
               <Button
                 type="button"
@@ -142,7 +142,7 @@ export function EntryDocumentSlot({
                 {document ? t('استبدال') : t('إرفاق')}
               </Button>
             </Can>
-          )}
+          ) : null}
         </div>
       </div>
       {canWrite && pickerOpen && (

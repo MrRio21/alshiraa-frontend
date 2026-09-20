@@ -10,6 +10,7 @@ import { SHIPMENT_MODE_LABELS } from '@/features/shipments/utils/shipmentLabels'
 import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
 import { useTransportOrder, useTransportOrderBillingReadiness, useTransportOrderContainerProgress } from '../../hooks/useTransportOrders'
 import { TransportOrderDetailsHeader } from './TransportOrderDetailsHeader'
+import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
 import { TransportOrderSummaryCard } from './TransportOrderSummaryCard'
 import {
   TransportOrderBillingReadinessCard,
@@ -149,6 +150,7 @@ export function TransportOrderDetailsPage() {
         seaContainer={seaContainer}
         billingReady={billingReady}
         canShowShipment={canShowShipment}
+        shipmentStage={shipment?.current_stage ?? order.shipment?.current_stage}
       />
 
       {seaContainer && containerProgress?.summary ? (
@@ -165,6 +167,13 @@ export function TransportOrderDetailsPage() {
         enabled
         workspaceHref={workspaceHref}
         onOpenAction={handleBillingAction}
+        handoffAction={
+          <HandShipmentToAccountsButton
+            shipmentId={order.shipment_id}
+            currentStage={shipment?.current_stage ?? order.shipment?.current_stage}
+            orderStatus={order.status}
+          />
+        }
       />
 
       <div className="sticky top-14 z-10 -mx-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)] backdrop-blur-sm">

@@ -33,9 +33,7 @@ import { t } from '@/i18n/t'
 
 const TABLE_COLS = 10
 const LIST_SORT_OPTIONS = TRANSPORT_ORDER_SORT_OPTIONS
-const LIST_STATUS_FILTER_OPTIONS = TRANSPORT_ORDER_STATUS_FILTER_OPTIONS.filter(
-  (option) => option.value !== 'completed'
-)
+const LIST_STATUS_FILTER_OPTIONS = TRANSPORT_ORDER_STATUS_FILTER_OPTIONS
 export function TransportOrdersListPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -55,7 +53,7 @@ export function TransportOrdersListPage() {
   }
 
   const { data, isLoading, error } = useTransportOrders(params)
-  const orders = getPaginatedItems(data).filter((order) => order.status !== 'completed')
+  const orders = getPaginatedItems(data)
   const extrasByShipmentId = useOrderShipmentTransportFields(orders)
   const defaultSort = sortBy === 'created_at' && sortDir === 'desc'
   const statusLabel = LIST_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
@@ -780,9 +778,9 @@ function getOrderPrimaryAction(
   const seaContainer = isSeaContainerOrder(order, extra)
   const isActive = order.status !== 'completed' && order.status !== 'cancelled'
   if (seaContainer && isActive) {
-    return { label: 'فتح التشغيل', to: transportContainerWorkspacePath(order.id), variant: 'primary' }
+    return { label: t('فتح التشغيل'), to: transportContainerWorkspacePath(order.id), variant: 'primary' }
   }
-  return { label: 'عرض التفاصيل', to: `/transport/orders/${order.id}`, variant: 'ghost' }
+  return { label: t('عرض التفاصيل'), to: `/transport/orders/${order.id}`, variant: 'ghost' }
 }
 
 function useOrderShipmentTransportFields(orders: TransportOrder[]): Map<number, ShipmentTransportFields> {

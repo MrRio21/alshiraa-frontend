@@ -1,6 +1,8 @@
 import { Label } from '@/components/ui/label'
 import { RepresentativeCoverageAreaMultiSelect } from '@/features/representative-coverage-areas/components/RepresentativeCoverageAreaMultiSelect'
 import type { RepresentativeCoverageArea } from '@/features/representative-coverage-areas/types/representativeCoverageArea.type'
+import { t } from '@/i18n/t'
+
 
 interface RepresentativeCoverageFieldProps {
   value: number[]
@@ -20,7 +22,8 @@ export function RepresentativeCoverageField({
   return (
     <div className="space-y-2 md:col-span-2">
       <Label>
-        نطاق عمل المندوب <span className="text-red-500">*</span>
+        
+        {t('نطاق عمل المندوب')} <span className="text-red-500">*</span>
       </Label>
       <p className="text-xs text-slate-500" dir="ltr">
         Representative Coverage

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import {
   Dialog,
@@ -12,11 +12,21 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from 'sonner'
+import { getPaginatedItems } from '@/lib/normalizePagination'
 import { todayIsoDate } from '../constants/finance.constants'
 import { CLIENT_INVOICE_PERMISSIONS } from '../constants/clientInvoice.constants'
 import { useIssueCombinedInvoice } from '../hooks/useIssueClientInvoice'
+import { useShipmentInvoiceBoard } from '../hooks/useClientInvoices'
 import { clientInvoiceService } from '../api/clientInvoiceService'
 import { authorizedDownloadError, openBlobInNewTab } from '../utils/authorizedDownload'
+import {
+  contractFloor,
+  feeInputIsValid,
+  feeIsBelowFloor,
+  formatFeeDefault,
+  parseFeeAmount,
+} from '../utils/invoiceFeeReview'
+import { summarizeBoardCard } from '../utils/shipmentInvoiceBoard'
 import type { ClientInvoice } from '../types/clientInvoice.type'
 import { t } from '@/i18n/t'
 
@@ -32,6 +42,11 @@ interface Props {
   defaultIncludeYard?: boolean
   transportOrderId?: number | null
   yardExitId?: number | null
+  needsClearanceServiceAmount?: boolean
+  clearanceContractMinimum?: number
+  clearanceDefaultAmount?: number
+  transportContractMinimum?: number
+  transportDefaultAmount?: number
 }
 
 export function IssueCombinedInvoiceDialog({
@@ -46,6 +61,11 @@ export function IssueCombinedInvoiceDialog({
   defaultIncludeYard = false,
   transportOrderId = null,
   yardExitId = null,
+  needsClearanceServiceAmount = true,
+  clearanceContractMinimum,
+  clearanceDefaultAmount,
+  transportContractMinimum,
+  transportDefaultAmount,
 }: Props) {
   const canPrint = useAuthStore((s) => s.hasPermission(CLIENT_INVOICE_PERMISSIONS.print))
   const [issueDate, setIssueDate] = useState(todayIsoDate)
@@ -56,30 +76,106 @@ export function IssueCombinedInvoiceDialog({
   const [includeYard, setIncludeYard] = useState(false)
   const [printAfter, setPrintAfter] = useState(true)
   const [notes, setNotes] = useState('')
+  const [clearanceServiceAmount, setClearanceServiceAmount] = useState('')
+  const [transportServiceAmount, setTransportServiceAmount] = useState('')
   const [printing, setPrinting] = useState(false)
   const { mutate, isPending } = useIssueCombinedInvoice()
   const busy = isPending || printing
+
+  const { data: boardData } = useShipmentInvoiceBoard(
+    { shipment_id: shipmentId ?? undefined, status: 'ready_to_issue', per_page: 1 },
+    open && shipmentId != null
+  )
+  const boardSummary = useMemo(() => {
+    const card = getPaginatedItems(boardData)[0]
+    return card ? summarizeBoardCard(card) : null
+  }, [boardData])
+
+  const clearanceFloor = contractFloor(
+    clearanceContractMinimum ?? boardSummary?.clearanceContractMinimum
+  )
+  const transportFloor = contractFloor(
+    transportContractMinimum ?? boardSummary?.transportContractMinimum
+  )
+  const clearancePrefill = formatFeeDefault(
+    clearanceDefaultAmount ?? boardSummary?.clearanceDefaultAmount ?? clearanceFloor
+  )
+  const transportPrefill = formatFeeDefault(
+    transportDefaultAmount ?? boardSummary?.transportDefaultAmount ?? transportFloor
+  )
+  const includeClearanceResolved = boardSummary?.includeClearance ?? defaultIncludeClearance
+  const includeTransportResolved = boardSummary?.includeTransport ?? defaultIncludeTransport
+  const includeYardResolved = boardSummary?.includeYard ?? defaultIncludeYard
+  const transportOrderResolved = transportOrderId ?? boardSummary?.transportOrderId ?? null
+  const yardExitResolved = yardExitId ?? boardSummary?.yardExitId ?? null
 
   useEffect(() => {
     if (!open) return
     setIssueDate(todayIsoDate())
     setDueDate('')
     setApplyAdvances(true)
-    setIncludeClearance(defaultIncludeClearance)
-    setIncludeTransport(defaultIncludeTransport)
-    setIncludeYard(defaultIncludeYard)
+    setIncludeClearance(includeClearanceResolved)
+    setIncludeTransport(includeTransportResolved)
+    setIncludeYard(includeYardResolved)
     setPrintAfter(true)
     setNotes('')
-  }, [open, defaultIncludeClearance, defaultIncludeTransport, defaultIncludeYard])
+    setClearanceServiceAmount(clearancePrefill)
+    setTransportServiceAmount(transportPrefill)
+  }, [
+    open,
+    includeClearanceResolved,
+    includeTransportResolved,
+    includeYardResolved,
+    clearancePrefill,
+    transportPrefill,
+  ])
 
   const close = () => {
     if (busy) return
     onOpenChange(false)
   }
 
+  const clearanceValid = feeInputIsValid(
+    clearanceServiceAmount,
+    clearanceFloor,
+    includeClearance && needsClearanceServiceAmount
+  )
+  const transportValid = feeInputIsValid(
+    transportServiceAmount,
+    transportFloor,
+    includeTransport
+  )
+
   const confirm = () => {
     if (!shipmentId) return
     if (!includeClearance && !includeTransport && !includeYard) return
+
+    if (includeClearance && needsClearanceServiceAmount) {
+      const amountNum = parseFeeAmount(clearanceServiceAmount)
+      if (amountNum == null || amountNum <= 0) {
+        toast.error(t('أدخل مبلغ رسوم التخليص'))
+        return
+      }
+      if (feeIsBelowFloor(clearanceServiceAmount, clearanceFloor)) {
+        toast.error(t('لا يمكن أن يكون المبلغ أقل من حد العقد'))
+        return
+      }
+    }
+
+    if (includeTransport) {
+      const amountNum = parseFeeAmount(transportServiceAmount)
+      if (amountNum == null || amountNum <= 0) {
+        toast.error(t('أدخل مبلغ رسوم النقل'))
+        return
+      }
+      if (feeIsBelowFloor(transportServiceAmount, transportFloor)) {
+        toast.error(t('لا يمكن أن يكون المبلغ أقل من حد العقد'))
+        return
+      }
+    }
+
+    const clearanceNum = parseFeeAmount(clearanceServiceAmount)
+    const transportNum = parseFeeAmount(transportServiceAmount)
 
     mutate(
       {
@@ -91,8 +187,17 @@ export function IssueCombinedInvoiceDialog({
           include_clearance: includeClearance,
           include_transport: includeTransport,
           include_yard: includeYard,
-          transport_order_id: includeTransport && transportOrderId ? transportOrderId : undefined,
-          yard_exit_id: includeYard && yardExitId ? yardExitId : undefined,
+          transport_order_id:
+            includeTransport && transportOrderResolved ? transportOrderResolved : undefined,
+          yard_exit_id: includeYard && yardExitResolved ? yardExitResolved : undefined,
+          clearance_service_amount:
+            includeClearance && clearanceNum != null && clearanceNum > 0
+              ? clearanceNum
+              : undefined,
+          transport_service_amount:
+            includeTransport && transportNum != null && transportNum > 0
+              ? transportNum
+              : undefined,
           notes: notes.trim() || undefined,
         },
       },
@@ -122,10 +227,9 @@ export function IssueCombinedInvoiceDialog({
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('إصدار فاتورة مجمّعة')}</DialogTitle>
+          <DialogTitle>{t('مراجعة الرسوم والإصدار')}</DialogTitle>
           <DialogDescription>
-            
-            {t('فاتورة واحدة واحدة تغطي التخليص و/أو النقل و/أو الساحة لهذه الشحنة، ثم طباعتها كملف PDF واحد.')}
+            {t('راجع رسوم الشحنة والنقل. يمكن الزيادة عن العقد وليس النقصان.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -145,36 +249,27 @@ export function IssueCombinedInvoiceDialog({
             ) : null}
           </div>
 
-          <div className="space-y-2 rounded-md border border-slate-100 px-3 py-2">
-            <p className="text-xs font-medium text-slate-600">{t('المصادر المضمّنة')}</p>
-            <label className="flex items-center gap-2 text-slate-700">
-              <input
-                type="checkbox"
-                checked={includeClearance}
-                onChange={(e) => setIncludeClearance(e.target.checked)}
-              />
-              
-              {t('تخليص')}
-            </label>
-            <label className="flex items-center gap-2 text-slate-700">
-              <input
-                type="checkbox"
-                checked={includeTransport}
-                onChange={(e) => setIncludeTransport(e.target.checked)}
-              />
-              
-              {t('نقل')}
-            </label>
-            <label className="flex items-center gap-2 text-slate-700">
-              <input
-                type="checkbox"
-                checked={includeYard}
-                onChange={(e) => setIncludeYard(e.target.checked)}
-              />
-              
-              {t('ساحة')}
-            </label>
-          </div>
+          {includeClearance ? (
+            <FeeField
+              id="combined-clearance-amount"
+              label={t('رسوم الشحنة')}
+              value={clearanceServiceAmount}
+              onChange={setClearanceServiceAmount}
+              floor={clearanceFloor}
+              testId="combined-clearance-amount"
+            />
+          ) : null}
+
+          {includeTransport ? (
+            <FeeField
+              id="combined-transport-amount"
+              label={t('رسوم الرحلات')}
+              value={transportServiceAmount}
+              onChange={setTransportServiceAmount}
+              floor={transportFloor}
+              testId="combined-transport-amount"
+            />
+          ) : null}
 
           <div>
             <Label htmlFor="combined-issue-date">{t('تاريخ الإصدار')}</Label>
@@ -204,7 +299,6 @@ export function IssueCombinedInvoiceDialog({
               checked={applyAdvances}
               onChange={(e) => setApplyAdvances(e.target.checked)}
             />
-            
             {t('تطبيق الدفعات المقدمة المتاحة')}
           </label>
 
@@ -215,7 +309,6 @@ export function IssueCombinedInvoiceDialog({
                 checked={printAfter}
                 onChange={(e) => setPrintAfter(e.target.checked)}
               />
-              
               {t('فتح PDF الفاتورة بعد الإصدار')}
             </label>
           ) : null}
@@ -234,7 +327,6 @@ export function IssueCombinedInvoiceDialog({
 
         <DialogFooter className="gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={close}>
-            
             {t('إلغاء')}
           </Button>
           <Button
@@ -243,16 +335,54 @@ export function IssueCombinedInvoiceDialog({
             disabled={
               busy ||
               !shipmentId ||
-              (!includeClearance && !includeTransport && !includeYard)
+              (!includeClearance && !includeTransport && !includeYard) ||
+              !clearanceValid ||
+              !transportValid
             }
             onClick={confirm}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            
             {t('تأكيد الإصدار')}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function FeeField({
+  id,
+  label,
+  value,
+  onChange,
+  floor,
+  testId,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+  floor: number
+  testId: string
+}) {
+  const below = feeIsBelowFloor(value, floor)
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <input
+        id={id}
+        className="input mt-1 w-full"
+        dir="ltr"
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        data-testid={testId}
+      />
+      <p className={`mt-1 text-xs ${below ? 'text-red-600' : 'text-slate-500'}`}>
+        {floor > 0
+          ? `${t('الحد الأدنى للعقد')}: ${floor.toFixed(2)}`
+          : t('لا يوجد سعر في العقد — أدخل المبلغ')}
+      </p>
+    </div>
   )
 }

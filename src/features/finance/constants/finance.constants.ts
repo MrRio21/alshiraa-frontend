@@ -16,6 +16,12 @@ export const FINANCE_PERMISSIONS = {
   expensesShow: 'general-expenses.show',
   expensesStore: 'general-expenses.store',
   expensesPrint: 'general-expenses.print',
+  extraServicesIndex: 'shipment-extra-services.index',
+  extraServicesShow: 'shipment-extra-services.show',
+  extraServicesStore: 'shipment-extra-services.store',
+  extraServicesUpdate: 'shipment-extra-services.update',
+  extraServicesDestroy: 'shipment-extra-services.destroy',
+  extraServicesExpense: 'shipment-extra-services.expense',
   ledgersIndex: 'client-ledgers.index',
   ledgersShow: 'client-ledgers.show',
   fiscalPreview: 'fiscal-years.preview',
@@ -25,6 +31,15 @@ export const FINANCE_PERMISSIONS = {
   reportTrialBalance: 'financial-reports.trial-balance',
   reportProfitLoss: 'financial-reports.profit-loss',
   reportBalanceSheet: 'financial-reports.balance-sheet',
+} as const
+
+export const EXTRA_SERVICE_PERMISSIONS = {
+  index: 'shipment-extra-services.index',
+  show: 'shipment-extra-services.show',
+  store: 'shipment-extra-services.store',
+  update: 'shipment-extra-services.update',
+  destroy: 'shipment-extra-services.destroy',
+  expense: 'shipment-extra-services.expense',
 } as const
 
 export const FINANCE_HUB_PERMISSIONS = [
@@ -37,6 +52,9 @@ export const FINANCE_HUB_PERMISSIONS = [
   'employee-advances.store',
   'general-expenses.index',
   'general-expenses.store',
+  'shipment-extra-services.index',
+  'shipment-extra-services.store',
+  'transport-expenses.index',
   'accounts-chart.index',
   'accounts-chart.store',
   'client-ledgers.index',

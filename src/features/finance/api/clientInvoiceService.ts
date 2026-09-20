@@ -8,12 +8,14 @@ import { downloadAuthorizedFile } from '../utils/authorizedDownload'
 import type {
   ClearanceReadyToIssueItem,
   ClearanceReadyToIssueParams,
+  BrokerCommissionListParams,
   ClientInvoice,
   ClientInvoiceListParams,
   CollectClientInvoicePayload,
   CollectClientInvoiceResult,
   IssueClientInvoicePayload,
   IssueCombinedClientInvoicePayload,
+  PayBrokerCommissionPayload,
   ShipmentInvoiceBoardCard,
   ShipmentInvoiceBoardParams,
   UnexportedClearanceInvoiceParams,
@@ -81,6 +83,20 @@ export const clientInvoiceService = {
   ): Promise<PaginatedResponse<ShipmentInvoiceBoardCard>> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<ShipmentInvoiceBoardCard>>(
       '/client-invoices/by-shipment',
+      {
+        params,
+        skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+      }
+    )
+    return normalizePaginatedResponse(res.data)
+  },
+
+  listBrokerCommissions: async (
+    params?: BrokerCommissionListParams,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<PaginatedResponse<ClientInvoice>> => {
+    const res = await axiosInstance.get<LaravelPaginatedPayload<ClientInvoice>>(
+      '/client-invoices/broker-commissions',
       {
         params,
         skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
@@ -184,6 +200,24 @@ export const clientInvoiceService = {
       skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
     })
     return { kind: 'invoice', invoice: res.data }
+  },
+
+  payBrokerCommission: async (
+    id: number,
+    payload: PayBrokerCommissionPayload,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<ClientInvoice> => {
+    const res = await axiosInstance.post<ClientInvoice>(
+      `/client-invoices/${id}/broker-commission/pay`,
+      {
+        account_id: payload.account_id,
+        amount: payload.amount,
+        paid_at: payload.paid_at,
+        notes: payload.notes,
+      },
+      { skipGlobalErrorHandler: options?.skipGlobalErrorHandler }
+    )
+    return res.data
   },
 
   /** Open PDF. Pass markExported/download to also leave the unexported queue. */

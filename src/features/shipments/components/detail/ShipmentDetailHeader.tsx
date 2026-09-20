@@ -31,6 +31,8 @@ import {
   resolveRepresentativeAssignmentState,
 } from '../../utils/representativeAssignment'
 import { DetailMetaChip } from './DetailLayout'
+import { t } from '@/i18n/t'
+
 
 interface ShipmentDetailHeaderProps {
   shipment: Shipment
@@ -54,10 +56,11 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-xs text-blue-100/75">
             <Link to="/shipments" className="hover:text-white">
-              الشحنات
+              
+              {t('الشحنات')}
             </Link>
             <ChevronLeft className="h-3.5 w-3.5" />
-            <span className="text-blue-50/90">تفاصيل الشحنة</span>
+            <span className="text-blue-50/90">{t('تفاصيل الشحنة')}</span>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -70,13 +73,16 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
               label={getDetailStageLabel(stage)}
             />
             <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-xs text-blue-50/90">
-              دورة الحياة:{' '}
-              {LIFECYCLE_LABELS[shipment.lifecycle_status as ShipmentLifecycleStatus] ??
-                shipment.lifecycle_status}
+              
+              {t('دورة الحياة:')}{' '}
+              {t(
+                LIFECYCLE_LABELS[shipment.lifecycle_status as ShipmentLifecycleStatus] ??
+                  shipment.lifecycle_status
+              )}
             </span>
             {isTransportNotRequired(shipment) ? (
               <span className="rounded-full border border-sky-200/40 bg-sky-400/20 px-2.5 py-0.5 text-xs text-sky-50">
-                {TRANSPORT_NOT_REQUIRED_LABEL_AR}
+                {t(TRANSPORT_NOT_REQUIRED_LABEL_AR)}
               </span>
             ) : null}
           </div>
@@ -91,7 +97,8 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
             to="/shipments"
             className="inline-flex items-center rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-blue-50 hover:bg-white/15 hover:text-white"
           >
-            العودة إلى الشحنات
+            
+            {t('العودة إلى الشحنات')}
           </Link>
           <Can permission="daily-updates.index">
             <Link
@@ -99,7 +106,8 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-blue-50 hover:bg-white/15 hover:text-white"
             >
               <ClipboardList className="h-3.5 w-3.5" />
-              فتح التحديث اليومي
+              
+              {t('فتح التحديث اليومي')}
             </Link>
           </Can>
           {showOperationEdit ? (
@@ -110,7 +118,8 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
                 className="h-8 rounded-xl bg-white px-3 text-xs font-medium text-[#1a3460] hover:bg-blue-50"
               >
                 <Pencil className="ml-1 h-3.5 w-3.5" />
-                تعديل بيانات الشحنة
+                
+                {t('تعديل بيانات الشحنة')}
               </Button>
             </Can>
           ) : showReceptionCorrection ? (
@@ -121,7 +130,8 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
                 className="h-8 rounded-xl bg-white px-3 text-xs font-medium text-[#1a3460] hover:bg-blue-50"
               >
                 <Pencil className="ml-1 h-3.5 w-3.5" />
-                تصحيح بيانات الاستقبال
+                
+                {t('تصحيح بيانات الاستقبال')}
               </Button>
             </Can>
           ) : null}
@@ -131,19 +141,19 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
       <div className="border-t border-white/10 bg-[#254876] px-5 py-3">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
           <DetailMetaChip
-            label="العميل"
+            label={t('العميل')}
             value={entityName(shipment.client, shipment.client_id)}
           />
           {shipment.sub_client_id ? (
             <DetailMetaChip
-              label="العميل الفرعي"
+              label={t('العميل الفرعي')}
               value={entityName(shipment.sub_client, shipment.sub_client_id)}
             />
           ) : (
-            <DetailMetaChip label="العميل الفرعي" value="—" />
+            <DetailMetaChip label={t('العميل الفرعي')} value="—" />
           )}
           <DetailMetaChip
-            label="رقم البوليصة"
+            label={t('رقم البوليصة')}
             value={shipment.bl_number?.trim() || '—'}
             mono
           />
@@ -155,18 +165,18 @@ export function ShipmentDetailHeader({ shipment, onEdit }: ShipmentDetailHeaderP
             />
           ) : null}
           <DetailMetaChip
-            label="القسم المسؤول"
+            label={t('القسم المسؤول')}
             value={getResponsibleDepartmentLabel(stage)}
           />
           <DetailMetaChip
-            label="المسؤول الحالي"
-            value={shipment.current_assignee?.name ?? 'لا يوجد مسؤول معيّن'}
+            label={t('المسؤول الحالي')}
+            value={shipment.current_assignee?.name ?? t('لا يوجد مسؤول معيّن')}
           />
           <DetailMetaChip
-            label="المندوب المسند"
+            label={t('المندوب المسند')}
             value={assignedRepresentativeChipValue(shipment)}
           />
-          <DetailMetaChip label="الإجراء التالي" value={getNextActionSummary(shipment)} />
+          <DetailMetaChip label={t('الإجراء التالي')} value={getNextActionSummary(shipment)} />
         </div>
       </div>
     </header>

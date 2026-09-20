@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/authStore'
 import { CLIENT_INVOICE_PERMISSIONS } from '../constants/clientInvoice.constants'
 import { clientInvoiceService } from '../api/clientInvoiceService'
 import type {
+  BrokerCommissionListParams,
   ClearanceReadyToIssueParams,
   ClientInvoice,
   ClientInvoiceListParams,
@@ -28,7 +29,20 @@ export function useClientInvoices(params?: ClientInvoiceListParams, enabled = tr
   })
 }
 
-/** Shipment invoice board — GET /client-invoices/by-shipment */
+export function useBrokerCommissions(params?: BrokerCommissionListParams, enabled = true) {
+  const canIndex = useAuthStore((state) => state.hasPermission(CLIENT_INVOICE_PERMISSIONS.index))
+  return useQuery({
+    queryKey: clientInvoiceKeys.brokerCommissions(params),
+    queryFn: () =>
+      clientInvoiceService.listBrokerCommissions(params, { skipGlobalErrorHandler: true }),
+    enabled: enabled && canIndex,
+    placeholderData: keepPreviousData,
+    retry: (count, error) => {
+      if (axios.isAxiosError(error) && error.response?.status === 403) return false
+      return count < 1
+    },
+  })
+}
 export function useShipmentInvoiceBoard(params?: ShipmentInvoiceBoardParams, enabled = true) {
   const canIndex = useAuthStore((state) => state.hasPermission(CLIENT_INVOICE_PERMISSIONS.index))
   return useQuery({

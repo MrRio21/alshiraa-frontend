@@ -15,7 +15,7 @@
   },
   "clients": {
     "title": "Master data",
-    "description": "Clients, contracts, suppliers, agents, ports, and terminals"
+    "description": "Clients, contracts, suppliers, agents, brokers, ports, and terminals"
   },
   "yards": {
     "title": "Yards",

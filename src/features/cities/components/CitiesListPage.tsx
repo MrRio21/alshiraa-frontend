@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, MapPin } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { useCities, useDeleteCity } from '../hooks/useCities'
-import { useCountries } from '@/features/countries/hooks/useCountries'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
@@ -28,14 +28,14 @@ export function CitiesListPage() {
     country_id: countryId ?? undefined,
     status,
   })
-  const { data: countriesData } = useCountries({ per_page: 100, status: 'active' })
-  const countries = getPaginatedItems(countriesData)
+  const { data: countries } = useResourceOptions('countries')
+  const countryOptions = countries ?? []
   const { mutate: deleteCity } = useDeleteCity()
   const cities = getPaginatedItems(data)
   const total = getTotalCount(data)
 
   const countryName = (id: number) =>
-    countries.find((c) => c.id === id)?.name_ar ?? `#${id}`
+    countryOptions.find((c) => c.id === id)?.name ?? `#${id}`
 
   if (error) {
     return (

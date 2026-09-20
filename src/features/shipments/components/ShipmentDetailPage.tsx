@@ -72,6 +72,8 @@ export function ShipmentDetailPage() {
     'payment-requests.show',
     'payment-requests.store',
     'payment-requests.update',
+    'shipment-extra-services.index',
+    'shipment-extra-services.store',
   ])
 
   const tabs = useMemo(() => {

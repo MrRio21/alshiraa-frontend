@@ -16,6 +16,7 @@ import { clientInvoiceService } from '../api/clientInvoiceService'
 import { authorizedDownloadError, openBlobInNewTab } from '../utils/authorizedDownload'
 import { formatFinancePartyName, formatInvoiceDate, formatInvoiceMoney } from '../utils/clientInvoiceDisplay'
 import { CollectInvoiceDialog } from './CollectInvoiceDialog'
+import { PayBrokerCommissionDialog } from './PayBrokerCommissionDialog'
 import { ViewClientInvoiceButton } from './ViewClientInvoiceButton'
 import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import type { ClientInvoicePayment, ClientInvoiceSource } from '../types/clientInvoice.type'
@@ -42,6 +43,7 @@ export function ClientInvoiceDetailPage() {
   const invoiceId = id ? Number.parseInt(id, 10) : 0
   const { data: invoice, isLoading, isError, error, refetch } = useClientInvoice(invoiceId)
   const [collectOpen, setCollectOpen] = useState(false)
+  const [payCommissionOpen, setPayCommissionOpen] = useState(false)
   const [printingPaymentId, setPrintingPaymentId] = useState<number | null>(null)
   const [paymentPrintError, setPaymentPrintError] = useState<string | null>(null)
 
@@ -86,6 +88,7 @@ export function ClientInvoiceDetailPage() {
   }
 
   const canCollect = invoice.status === 'issued' || invoice.status === 'partially_paid'
+  const commissionRemaining = Number(invoice.broker_commission_remaining_amount ?? 0)
   const sourceLabel =
     t(CLIENT_INVOICE_SOURCE_LABELS[invoice.source as ClientInvoiceSource]) ?? invoice.source ?? '—'
   const payments = invoice.payments ?? []
@@ -121,8 +124,16 @@ export function ClientInvoiceDetailPage() {
           <Can permission={CLIENT_INVOICE_PERMISSIONS.collect}>
             {canCollect ? (
               <button type="button" className="btn-primary btn-sm" onClick={() => setCollectOpen(true)}>
-                
                 {t('تحصيل')}
+              </button>
+            ) : null}
+            {commissionRemaining > 0 ? (
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => setPayCommissionOpen(true)}
+              >
+                {t('سداد العمولة')}
               </button>
             ) : null}
           </Can>
@@ -139,6 +150,12 @@ export function ClientInvoiceDetailPage() {
         <div className="card space-y-3 p-6">
           <h2 className="font-semibold text-slate-800">{t('بيانات الفاتورة')}</h2>
           <DetailRow label={t('العميل')} value={formatFinancePartyName(invoice.client)} />
+          {invoice.shipment?.sub_client_id || invoice.shipment?.sub_client ? (
+            <DetailRow
+              label={t('العميل الفرعي')}
+              value={formatFinancePartyName(invoice.shipment.sub_client)}
+            />
+          ) : null}
           <DetailRow label={t('المصدر')} value={sourceLabel} />
           <DetailRow label={t('تاريخ الإصدار')} value={formatInvoiceDate(invoice.issue_date)} />
           <DetailRow label={t('تاريخ الاستحقاق')} value={formatInvoiceDate(invoice.due_date)} />
@@ -174,6 +191,26 @@ export function ClientInvoiceDetailPage() {
             label={t('خدمات')}
             value={formatInvoiceMoney(invoice.subtotal_service, invoice.currency_code)}
           />
+          {invoice.broker_commission_amount != null &&
+          Number(invoice.broker_commission_amount) > 0 ? (
+            <>
+              <DetailRow
+                label={
+                  invoice.broker_commission_percentage != null
+                    ? `${t('عمولة الوسيط')} (${Number(invoice.broker_commission_percentage)}%)`
+                    : t('عمولة الوسيط')
+                }
+                value={formatInvoiceMoney(invoice.broker_commission_amount, invoice.currency_code)}
+              />
+              <DetailRow
+                label={t('المتبقي من العمولة')}
+                value={formatInvoiceMoney(
+                  invoice.broker_commission_remaining_amount,
+                  invoice.currency_code
+                )}
+              />
+            </>
+          ) : null}
           <DetailRow
             label={t('مصاريف مستردة')}
             value={formatInvoiceMoney(invoice.subtotal_reimbursement, invoice.currency_code)}
@@ -320,6 +357,12 @@ export function ClientInvoiceDetailPage() {
         open={collectOpen}
         onOpenChange={setCollectOpen}
         onCollected={() => refetch()}
+      />
+      <PayBrokerCommissionDialog
+        invoice={invoice}
+        open={payCommissionOpen}
+        onOpenChange={setPayCommissionOpen}
+        onPaid={() => refetch()}
       />
     </div>
   )

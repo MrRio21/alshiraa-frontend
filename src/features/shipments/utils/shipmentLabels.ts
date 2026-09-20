@@ -41,8 +41,9 @@ export const STAGE_LABELS: Record<ShipmentStage, string> = {
   follow_up: 'المتابعة',
   transport: 'النقل',
   yard: 'الساحة',
-  closure: 'الإغلاق',
+  closure: 'جاهزة للحسابات',
   closed: 'مغلقة',
+  settled: 'مسوّاة',
   cancelled: 'ملغاة',
 }
 
@@ -126,5 +127,6 @@ export const STAGE_COLORS: Record<ShipmentStage, { bg: string; text: string }> =
   yard: { bg: 'bg-amber-100', text: 'text-amber-800' },
   closure: { bg: 'bg-teal-100', text: 'text-teal-800' },
   closed: { bg: 'bg-slate-100', text: 'text-slate-800' },
+  settled: { bg: 'bg-emerald-100', text: 'text-emerald-800' },
   cancelled: { bg: 'bg-red-100', text: 'text-red-800' },
 }

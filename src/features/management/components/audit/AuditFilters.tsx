@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Filter, Search, X } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
-import { useUsers } from '@/features/users/hooks/useUsers'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import {
   AUDIT_ACTIONS,
   AUDIT_CATEGORIES,
@@ -41,11 +40,12 @@ function ActorFilter({
   value: string
   onChange: (id: string) => void
 }) {
-  const { data, isLoading } = useUsers(
-    { user_type: 'employee', per_page: 100 },
+  const { data, isLoading } = useResourceOptions(
+    'users',
+    { user_type: 'employee' },
     { skipGlobalErrorHandler: true }
   )
-  const users = getPaginatedItems(data)
+  const users = data ?? []
 
   return (
     <select

@@ -32,7 +32,7 @@ import {
 } from '../utils/shipmentWorkflow'
 import { formatBayanNumberDisplay } from './detail/BayanDisplayCard'
 import { userFacingError } from '../utils/shipmentDetailPresentation'
-import { useAuthStore } from '@/store/authStore'
+import { SUPER_ROLES, useAuthStore } from '@/store/authStore'
 import {
   existingDocumentToSlot,
   uploadPendingWizardDocuments,
@@ -49,6 +49,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { SubClientSelect } from '@/features/client-branches/components/SubClientSelect'
 import { PortSelect } from '@/features/ports/components/PortSelect'
@@ -56,15 +57,13 @@ import { TerminalSelect } from '@/features/terminals/components/TerminalSelect'
 import { ShippingLineSelect } from '@/features/shipping-lines/components/ShippingLineSelect'
 import { FreightForwarderSelect } from '@/features/freight-forwarders/components/FreightForwarderSelect'
 import { AgentSelect } from '@/features/agents/components/AgentSelect'
+import { BrokerSelect } from '@/features/brokers/components/BrokerSelect'
+import { EmployeeUserSelect } from './shared/EmployeeUserSelect'
+import { isOperationSession } from '../utils/shipmentDepartmentSession'
+import { useDepartments } from '@/features/departments/hooks/useDepartments'
+import { OPERATION_DEPARTMENT_CODE } from '@/features/departments/types/department.type'
 import { SupplierSelect } from '@/features/suppliers/components/SupplierSelect'
 import { useClient } from '@/features/clients/hooks/useClient'
-import { useClientBranches } from '@/features/client-branches/hooks/useClientBranches'
-import { usePorts } from '@/features/ports/hooks/usePorts'
-import { useTerminals } from '@/features/terminals/hooks/useTerminals'
-import { useAgents } from '@/features/agents/hooks/useAgents'
-import { useShippingLines } from '@/features/shipping-lines/hooks/useShippingLines'
-import { useFreightForwarders } from '@/features/freight-forwarders/hooks/useFreightForwarders'
-import { useSuppliers } from '@/features/suppliers/hooks/useSuppliers'
 import {
   CARGO_FORM_LABELS,
   CARGO_FORMS,
@@ -126,7 +125,7 @@ const STEP_FIELDS: Record<OperationWizardStepKey, (keyof ShipmentFormInput)[]> =
     'secondary_bl_number',
   ],
   attachments: [],
-  review: [],
+  review: ['operation_assignee_id'],
 }
 
 const optionalNumber = {
@@ -183,6 +182,9 @@ export function ShipmentFormPage() {
     state.hasPermission('shipments.override-operation-lock')
   )
   const user = useAuthStore((state) => state.user)
+  const canEditTransactionNumber = useAuthStore((state) => state.hasRole([...SUPER_ROLES]))
+  const canListDepartments = useAuthStore((state) => state.hasPermission('departments.index'))
+  const needsOperationPicker = !isExisting && !isOperationSession(user)
   const { data: shipment, isLoading, isError } = useShipment(isRouteEdit ? routeId : undefined)
   const { data: nextNumber } = useLatestShipmentNumber(!isRouteEdit && !createdId)
   const isCorrection = canCorrectReception(shipment, hasUpdate, hasOverride)
@@ -201,6 +203,7 @@ export function ShipmentFormPage() {
     setValue,
     setError,
     trigger,
+    getValues,
     formState: { errors },
   } = useForm<ShipmentFormInput>({
     resolver: zodResolver(shipmentSchema),
@@ -223,21 +226,35 @@ export function ShipmentFormPage() {
   )
   const { data: selectedClient } = useClient(clientId || undefined)
 
-  const { data: portsData } = usePorts({ per_page: 200, status: 'active' })
-  const { data: terminalsData } = useTerminals({
-    per_page: 200,
-    status: 'active',
-    port_id: portOfEntryId ?? undefined,
-  })
-  const { data: agentsData } = useAgents({ per_page: 200, status: 'active' })
-  const { data: shippingLinesData } = useShippingLines({ per_page: 200, status: 'active' })
-  const { data: freightForwardersData } = useFreightForwarders({
-    per_page: 200,
-    status: 'active',
-  })
-  const { data: suppliersData } = useSuppliers({ per_page: 200, status: 'active' })
-  const { data: subClientsData } = useClientBranches(
-    clientId ? { client_id: clientId, per_page: 200, status: 'active' } : undefined
+  const { data: portsData } = useResourceOptions('ports')
+  const { data: terminalsData } = useResourceOptions(
+    'terminals',
+    portOfEntryId ? { port_id: portOfEntryId } : undefined
+  )
+  const { data: agentsData } = useResourceOptions('agents')
+  const { data: brokersData } = useResourceOptions('brokers')
+  const { data: shippingLinesData } = useResourceOptions('shipping-lines')
+  const { data: freightForwardersData } = useResourceOptions('freight-forwarders')
+  const { data: suppliersData } = useResourceOptions('suppliers', undefined, { enabled: isRouteEdit })
+  const { data: subClientsData } = useResourceOptions(
+    'sub-clients',
+    clientId ? { client_id: clientId } : undefined,
+    { enabled: Boolean(clientId) }
+  )
+  const { data: departmentsData } = useDepartments(
+    { per_page: 200 },
+    { enabled: canListDepartments && needsOperationPicker }
+  )
+  const operationDepartmentId = needsOperationPicker
+    ? getPaginatedItems(departmentsData).find((department) => department.code === OPERATION_DEPARTMENT_CODE)?.id
+    : undefined
+  const { data: operationUsersData } = useResourceOptions(
+    'users',
+    {
+      user_type: 'employee',
+      ...(operationDepartmentId ? { department_id: operationDepartmentId } : {}),
+    },
+    { enabled: needsOperationPicker, skipGlobalErrorHandler: true }
   )
 
   useEffect(() => {
@@ -329,6 +346,17 @@ export function ShipmentFormPage() {
       const ok = await trigger(fieldsToCheck, { shouldFocus: true })
       if (!ok) return false
     }
+    if (
+      targetStep === 'review' &&
+      needsOperationPicker &&
+      !getValues('operation_assignee_id')
+    ) {
+      setError('operation_assignee_id', {
+        type: 'manual',
+        message: t('موظف التشغيل مطلوب'),
+      })
+      return false
+    }
     if (targetStep === 'attachments' && showContainersSection) {
       const items = watch('containers') ?? []
       if (items.some((item) => !item.container_number?.trim())) {
@@ -386,7 +414,21 @@ export function ShipmentFormPage() {
       let nextId = savedId
 
       if (!nextId) {
-        const created = await shipmentService.create(toShipmentPayload(data))
+        if (needsOperationPicker && !data.operation_assignee_id) {
+          setStepKey('review')
+          setError('operation_assignee_id', {
+            type: 'manual',
+            message: t('موظف التشغيل مطلوب'),
+          })
+          toast.error(t('موظف التشغيل مطلوب'))
+          setIsSubmitting(false)
+          return
+        }
+        const payload = toShipmentPayload(data)
+        if (!needsOperationPicker) {
+          delete payload.operation_assignee_id
+        }
+        const created = await shipmentService.create(payload)
         nextId = created.id
         createdInSessionRef.current = true
         originalClientIdRef.current = created.client_id ?? data.client_id
@@ -394,7 +436,10 @@ export function ShipmentFormPage() {
         window.history.replaceState(null, '', `/shipments/${nextId}/edit`)
       } else {
         const originalClientId = originalClientIdRef.current ?? shipment?.client_id ?? data.client_id
-        await shipmentService.update(nextId, toShipmentUpdatePayload(data, originalClientId))
+        await shipmentService.update(
+          nextId,
+          toShipmentUpdatePayload(data, originalClientId, { canEditTransactionNumber })
+        )
       }
 
       if (usesContainers(data.cargo_form) && data.shipment_mode !== 'air') {
@@ -769,6 +814,16 @@ export function ShipmentFormPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
+                    <Label>{t('الوسيط')}</Label>
+                    <Controller
+                      name="broker_id"
+                      control={control}
+                      render={({ field }) => (
+                        <BrokerSelect value={field.value ?? null} onChange={field.onChange} allowEmpty />
+                      )}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
                     <Label>{t('شركة / خط الشحن')}</Label>
                     <Controller
                       name="shipping_line_id"
@@ -933,25 +988,62 @@ export function ShipmentFormPage() {
           {stepKey === 'review' && (
             <>
               <FormSection title={t('المراجعة والحفظ')} icon={ClipboardCheck} />
+              {!isExisting && (
+                <section className="mb-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 sm:p-4">
+                  <FormSection title={t('العميل والأطراف')} icon={Users} />
+                  {needsOperationPicker ? (
+                    <div className="space-y-1.5">
+                      <Label>
+                        {t('موظف التشغيل')} <span className="text-red-500">*</span>
+                      </Label>
+                      <p className="text-xs text-slate-500">
+                        {t('يجب تعيين موظف من قسم التشغيل قبل حفظ الشحنة.')}
+                      </p>
+                      <Controller
+                        name="operation_assignee_id"
+                        control={control}
+                        render={({ field }) => (
+                          <EmployeeUserSelect
+                            value={field.value ?? null}
+                            onChange={field.onChange}
+                            departmentId={operationDepartmentId}
+                            skipGlobalErrorHandler
+                          />
+                        )}
+                      />
+                      {errors.operation_assignee_id && (
+                        <p className="text-sm text-red-500">{t(errors.operation_assignee_id.message)}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-600">
+                      {t('سيتم تعيينك مسؤولاً عن هذه المعاملة في قسم التشغيل.')}
+                    </div>
+                  )}
+                </section>
+              )}
               <ShipmentWizardReviewStep
                 values={values}
                 bayanNumber={shipment?.bayan_number}
                 clientName={selectedClient?.name_ar ?? selectedClient?.name}
-                subClientName={entityName(getPaginatedItems(subClientsData), values.sub_client_id)}
+                subClientName={entityName(subClientsData, values.sub_client_id)}
                 customerServiceName={selectedClient?.default_follow_up_user?.name}
-                portOfLoadingName={entityName(getPaginatedItems(portsData), values.port_of_loading_id)}
-                portOfEntryName={entityName(getPaginatedItems(portsData), values.port_of_entry_id)}
-                terminalName={entityName(getPaginatedItems(terminalsData), values.terminal_id)}
-                agentName={entityName(getPaginatedItems(agentsData), values.agent_id)}
-                shippingLineName={entityName(getPaginatedItems(shippingLinesData), values.shipping_line_id)}
-                freightForwarderName={entityName(
-                  getPaginatedItems(freightForwardersData),
-                  values.freight_forwarder_id
-                )}
+                portOfLoadingName={entityName(portsData, values.port_of_loading_id)}
+                portOfEntryName={entityName(portsData, values.port_of_entry_id)}
+                terminalName={entityName(terminalsData, values.terminal_id)}
+                agentName={entityName(agentsData, values.agent_id)}
+                brokerName={entityName(brokersData, values.broker_id)}
+                shippingLineName={entityName(shippingLinesData, values.shipping_line_id)}
+                freightForwarderName={entityName(freightForwardersData, values.freight_forwarder_id)}
                 supplierName={
-                  isRouteEdit
-                    ? entityName(getPaginatedItems(suppliersData), values.supplier_id)
-                    : undefined
+                  isRouteEdit ? entityName(suppliersData, values.supplier_id) : undefined
+                }
+                operationAssigneeName={
+                  needsOperationPicker
+                    ? operationUsersData?.find((item) => item.id === values.operation_assignee_id)?.name
+                    : !isExisting
+                      ? user?.name
+                      : undefined
                 }
                 documents={docSlots}
               />

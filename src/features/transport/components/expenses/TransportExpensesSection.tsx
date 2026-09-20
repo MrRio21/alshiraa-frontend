@@ -1,29 +1,31 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { TRANSPORT_EXPENSE_PERMISSIONS } from '../../constants/transportExpense.constants'
 import { TransportExpensesList } from './TransportExpensesList'
+import { TripFinanceExpensesList } from './TripFinanceExpensesList'
 import { TransportExpenseFormDialog } from './TransportExpenseFormDialog'
 import { TransportExpenseDetailsDialog } from './TransportExpenseDetailsDialog'
 import { ApproveTransportExpenseDialog } from './ApproveTransportExpenseDialog'
 import { CancelTransportExpenseDialog } from './CancelTransportExpenseDialog'
 import { DeleteTransportExpenseDialog } from './DeleteTransportExpenseDialog'
+import { TransportTripExpenseFormGate } from './TransportTripExpenseForm'
 import type { TransportExpense } from '../../types/transportExpense.type'
+import type { TransportTrip } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
 
 interface TransportExpensesSectionProps {
-  tripId: number
+  trip: Pick<TransportTrip, 'id' | 'execution_mode' | 'execution_type'>
   orderId?: number
+  currencyCode?: string | null
   enabled?: boolean
 }
 
 export function TransportExpensesSection({
-  tripId,
+  trip,
   orderId,
+  currencyCode,
   enabled = true,
 }: TransportExpensesSectionProps) {
-  const [createOpen, setCreateOpen] = useState(false)
   const [editExpense, setEditExpense] = useState<TransportExpense | null>(null)
   const [viewExpense, setViewExpense] = useState<TransportExpense | null>(null)
   const [approveExpense, setApproveExpense] = useState<TransportExpense | null>(null)
@@ -31,59 +33,63 @@ export function TransportExpensesSection({
   const [deleteExpense, setDeleteExpense] = useState<TransportExpense | null>(null)
 
   return (
-    <div className="card p-6 space-y-4">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h2 className="font-semibold text-slate-800">{t('مصروفات الرحلة')}</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            
-            {t('المصروف قيد المراجعة يمنع جاهزية الفوترة حتى الاعتماد أو الإلغاء. التكلفة التشغيلية تعتمد على المصروفات المعتمدة فقط.')}
-          </p>
-        </div>
-        <Can permission={TRANSPORT_EXPENSE_PERMISSIONS.store}>
-          <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4 ms-1" />
-            
-            {t('إضافة مصروف')}
-          </Button>
-        </Can>
+    <div className="space-y-4" data-testid="trip-expenses-tab">
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="font-semibold text-slate-800">{t('مصروفات الرحلة')}</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          {t('أضف المصروفات من هذا التبويب بعد تشغيل الحركة. يمكنك إرفاق فاتورة أو إيصال مع كل مصروف.')}
+        </p>
       </div>
+
+      <TransportTripExpenseFormGate
+        trip={trip}
+        orderId={orderId}
+        currencyCode={currencyCode}
+        enabled={enabled}
+      />
 
       <Can
         permission={TRANSPORT_EXPENSE_PERMISSIONS.index}
         fallback={
           <div className="rounded-md border border-dashed border-slate-200 p-6 text-sm text-slate-500">
-            
             {t('ليست لديك صلاحية عرض مصروفات الرحلة.')}
           </div>
         }
       >
         {enabled ? (
-          <TransportExpensesList
-            tripId={tripId}
-            orderId={orderId}
-            enabled={enabled}
-            onView={setViewExpense}
-            onEdit={setEditExpense}
-            onApprove={setApproveExpense}
-            onCancel={setCancelExpense}
-            onDelete={setDeleteExpense}
-          />
+          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+            <h3 className="text-sm font-semibold text-slate-800">{t('سجل المصروفات')}</h3>
+            <TripFinanceExpensesList
+              tripId={trip.id}
+              currencyCode={currencyCode}
+              enabled={enabled}
+              onSelect={setViewExpense}
+            />
+            <details className="rounded-xl border border-slate-200 bg-slate-50/60">
+              <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium text-slate-500 marker:content-none [&::-webkit-details-marker]:hidden">
+                {t('إدارة تفصيلية')}
+              </summary>
+              <div className="border-t border-slate-200 bg-white p-3">
+                <TransportExpensesList
+                  tripId={trip.id}
+                  orderId={orderId}
+                  enabled={enabled}
+                  onView={setViewExpense}
+                  onEdit={setEditExpense}
+                  onApprove={setApproveExpense}
+                  onCancel={setCancelExpense}
+                  onDelete={setDeleteExpense}
+                />
+              </div>
+            </details>
+          </div>
         ) : null}
       </Can>
 
       <TransportExpenseFormDialog
-        mode="create"
-        tripId={tripId}
-        orderId={orderId}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-      />
-
-      <TransportExpenseFormDialog
         key={editExpense ? `edit-${editExpense.id}` : 'edit-closed'}
         mode="edit"
-        tripId={tripId}
+        tripId={trip.id}
         orderId={orderId}
         expense={editExpense}
         open={editExpense != null}
@@ -93,7 +99,7 @@ export function TransportExpensesSection({
       />
 
       <TransportExpenseDetailsDialog
-        tripId={tripId}
+        tripId={trip.id}
         orderId={orderId}
         expense={viewExpense}
         open={viewExpense != null}
@@ -103,7 +109,7 @@ export function TransportExpensesSection({
       />
 
       <ApproveTransportExpenseDialog
-        tripId={tripId}
+        tripId={trip.id}
         orderId={orderId}
         expense={approveExpense}
         open={approveExpense != null}
@@ -113,7 +119,7 @@ export function TransportExpensesSection({
       />
 
       <CancelTransportExpenseDialog
-        tripId={tripId}
+        tripId={trip.id}
         orderId={orderId}
         expense={cancelExpense}
         open={cancelExpense != null}
@@ -123,7 +129,7 @@ export function TransportExpensesSection({
       />
 
       <DeleteTransportExpenseDialog
-        tripId={tripId}
+        tripId={trip.id}
         orderId={orderId}
         expense={deleteExpense}
         open={deleteExpense != null}

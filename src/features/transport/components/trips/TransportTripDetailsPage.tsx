@@ -44,6 +44,7 @@ import {
 } from '../../constants/transportTrip.constants'
 import { TRANSPORT_POD_PERMISSIONS } from '../../constants/transportPod.constants'
 import { TRANSPORT_WORK_QUEUE_PERMISSIONS } from '../../constants/transportWorkQueue.constants'
+import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
 import { t } from '@/i18n/t'
 
 const TABS = [
@@ -206,7 +207,14 @@ export function TransportTripDetailsPage() {
           </div>
         </div>
 
-        <div className="shrink-0 self-start">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-start">
+          <HandShipmentToAccountsButton
+            shipmentId={shipmentId}
+            currentStage={
+              shipment?.current_stage ?? planningOrder?.shipment?.current_stage
+            }
+            orderStatus={planningOrder?.status}
+          />
           <TransportTripActions trip={trip} />
         </div>
       </header>
@@ -248,6 +256,11 @@ export function TransportTripDetailsPage() {
               key={`${trip.id}-${trip.status}`}
               trip={trip}
               seaContainer={seaContainer}
+              shipmentId={shipmentId}
+              shipmentStage={
+                shipment?.current_stage ?? planningOrder?.shipment?.current_stage
+              }
+              orderStatus={planningOrder?.status}
             />
             <TripOperationalAside
               trip={trip}
@@ -322,8 +335,9 @@ export function TransportTripDetailsPage() {
           }
         >
           <TransportExpensesSection
-            tripId={trip.id}
+            trip={trip}
             orderId={trip.transport_order_id}
+            currencyCode={planningOrder?.currency_code ?? trip.currency_code}
             enabled
           />
         </Can>

@@ -5,7 +5,7 @@ import { financeAccountKeys } from '@/lib/query-keys'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { accountChartService } from '../api/accountChartService'
-import { FINANCE_PERMISSIONS } from '../constants/finance.constants'
+import { FINANCE_PERMISSIONS, EXTRA_SERVICE_PERMISSIONS } from '../constants/finance.constants'
 import type {
   CreatePostingAccountPayload,
   PostingAccountKind,
@@ -29,7 +29,12 @@ export function useAccountsChart(enabled = true) {
 
 /** Cash/bank headers + children — permitted via payment-requests.update on backend. */
 export function useCashBankAccounts(enabled = true) {
-  const canPay = useAuthStore((state) => state.hasPermission('payment-requests.update'))
+  const canPay = useAuthStore((state) =>
+    state.hasPermission('payment-requests.update') ||
+    state.hasPermission(FINANCE_PERMISSIONS.expensesStore) ||
+    state.hasPermission(EXTRA_SERVICE_PERMISSIONS.expense) ||
+    state.hasPermission('client-invoices.collect')
+  )
   return useQuery({
     queryKey: financeAccountKeys.cashBank(),
     queryFn: () => accountChartService.cashBank({ skipGlobalErrorHandler: true }),

@@ -27,16 +27,23 @@ import {
 import { isYardDestination } from '../../utils/transportMovement.helpers'
 import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import type { TransportTrip } from '../../types/transportTrip.type'
+import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
 import { t } from '@/i18n/t'
 
 interface TransportTripExecutionActionProps {
   trip: TransportTrip
   seaContainer: boolean
+  shipmentId?: number
+  shipmentStage?: string | null
+  orderStatus?: string | null
 }
 
 export function TransportTripExecutionAction({
   trip,
   seaContainer,
+  shipmentId,
+  shipmentStage,
+  orderStatus,
 }: TransportTripExecutionActionProps) {
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const canTransition = hasPermission(TRANSPORT_TRIP_PERMISSIONS.transition)
@@ -114,11 +121,20 @@ export function TransportTripExecutionAction({
     trip.status === 'cancelled' ? (
       <p className="text-sm text-red-800">{t('هذه الرحلة ملغاة ولا يمكن متابعة تنفيذها.')}</p>
     )     : trip.status === 'completed' ? (
-      <p className="text-sm text-emerald-800">
-        {isYardDestination(trip)
-          ? t('اكتملت حركة الساحة — الحاوية في الساحة وليست تسليماً للعميل.')
-          : t('اكتملت هذه الرحلة — لا يوجد إجراء تنفيذ.')}
-      </p>
+      <div className="space-y-2">
+        <p className="text-sm text-emerald-800">
+          {isYardDestination(trip)
+            ? t('اكتملت حركة الساحة — الحاوية في الساحة وليست تسليماً للعميل.')
+            : t('اكتملت هذه الرحلة — لا يوجد إجراء تنفيذ.')}
+        </p>
+        {shipmentId ? (
+          <HandShipmentToAccountsButton
+            shipmentId={shipmentId}
+            currentStage={shipmentStage}
+            orderStatus={orderStatus}
+          />
+        ) : null}
+      </div>
     ) : null
 
   return (

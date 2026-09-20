@@ -4,66 +4,71 @@ import { getModuleIdFromPath, getModuleNav } from '@/config/moduleNavigation';
 import { stripLocale } from '@/i18n/locale';
 import { t } from '@/i18n/t';
 const ROUTE_LABELS: Record<string, string> = {
-    '': t('لوحة التحكم'),
-    shipments: t('الشحنات'),
-    my: t('معاملاتي'),
-    representative: t('أذونات التسليم'),
-    'follow-up': t('متابعة العملاء'),
-    'daily-updates': t('التحديث اليومي'),
-    details: t('تفاصيل الشحنة'),
-    clients: t('العملاء'),
-    'client-branches': t('العميل الفرعي'),
-    contracts: t('العقود'),
-    create: t('إضافة جديد'),
-    edit: t('تعديل'),
-    agents: t('الوكلاء'),
-    drivers: t('السائقين'),
-    finance: t('الحسابات'),
-    'payment-requests': t('طلبات السداد'),
-    'transport-invoices': t('فوترة النقل'),
-    invoicing: t('فوترة الشحنات'),
-    invoices: t('سجل الفواتير'),
-    advances: t('الدفعات المقدمة'),
-    'employee-advances': t('عهدة الموظفين'),
-    expenses: t('المصروفات العامة'),
-    accounts: t('دليل الحسابات'),
-    ledgers: t('كشف العميل'),
-    suppliers: t('الموردون'),
-    ports: t('الموانئ'),
-    terminals: t('المحطات'),
-    'attachment-names': t('أسماء المرفقات'),
-    'freight-forwarders': t('وكلاء الشحن'),
-    'shipping-lines': t('شركات الشحن'),
-    'shipment-statuses': t('حالات الشحنات'),
-    departments: t('الأقسام'),
-    admin: t('الإدارة'),
-    users: t('المستخدمون'),
-    roles: t('الأدوار والصلاحيات'),
-    settings: t('الإعدادات'),
-    company: t('بيانات الشركة'),
-    clearance: t('التخليص'),
-    reports: t('التقارير'),
-    transport: t('النقل'),
-    'work-queue': t('قائمة العمل'),
-    orders: t('سجل أوامر النقل'),
-    trips: t('سجل الرحلات'),
-    carriers: t('شركات النقل'),
-    vehicles: t('المركبات'),
-    notifications: t('الإشعارات'),
-    tasks: t('المهام العامة'),
-    workspace: t('تشغيل الشحنة'),
-    dispatch: t('تجهيز النقل'),
-    yards: t('الساحات'),
-    dashboard: t('نظرة عامة'),
-    inbound: t('دخول دفعة'),
-    outbound: t('تسجيل خروج'),
-    'yard-entries': t('سجلات الدخول والخروج'),
-    'yard-service-rates': t('أسعار وخدمات الساحات'),
-    management: t('مركز التحكم'),
-    exceptions: t('التنبيهات التشغيلية'),
-    workloads: t('أحمال العمل'),
-    audit: t('سجل النشاط'),
-    'access-control': t('التحكم في الوصول'),
+    '': 'لوحة التحكم',
+    shipments: 'الشحنات',
+    my: 'معاملاتي',
+    representative: 'أذونات التسليم',
+    'follow-up': 'متابعة العملاء',
+    'daily-updates': 'التحديث اليومي',
+    details: 'تفاصيل الشحنة',
+    clients: 'العملاء',
+    'client-branches': 'العميل الفرعي',
+    contracts: 'العقود',
+    create: 'إضافة جديد',
+    edit: 'تعديل',
+    agents: 'الوكلاء',
+    brokers: 'الوسطاء',
+    drivers: 'السائقين',
+    finance: 'الحسابات',
+    'payment-requests': 'طلبات السداد',
+    'transport-invoices': 'فوترة النقل',
+    invoicing: 'فوترة الشحنات',
+    invoices: 'سجل الفواتير',
+    'broker-commissions': 'عمولات الوسطاء',
+    advances: 'الدفعات المقدمة',
+    'employee-advances': 'عهدة الموظفين',
+    expenses: 'المصروفات العامة',
+    'transport-expenses': 'مصروفات النقل',
+    'extra-services': 'خدمات إضافية',
+    'extra-service-types': 'أنواع الخدمات الإضافية',
+    accounts: 'دليل الحسابات',
+    ledgers: 'كشف العميل',
+    suppliers: 'الموردون',
+    ports: 'الموانئ',
+    terminals: 'المحطات',
+    'attachment-names': 'أسماء المرفقات',
+    'freight-forwarders': 'وكلاء الشحن',
+    'shipping-lines': 'شركات الشحن',
+    'shipment-statuses': 'حالات الشحنات',
+    departments: 'الأقسام',
+    admin: 'الإدارة',
+    users: 'المستخدمون',
+    roles: 'الأدوار والصلاحيات',
+    settings: 'الإعدادات',
+    company: 'بيانات الشركة',
+    clearance: 'التخليص',
+    reports: 'التقارير',
+    transport: 'النقل',
+    'work-queue': 'قائمة العمل',
+    orders: 'سجل أوامر النقل',
+    trips: 'سجل الرحلات',
+    carriers: 'شركات النقل',
+    vehicles: 'المركبات',
+    notifications: 'الإشعارات',
+    tasks: 'المهام العامة',
+    workspace: 'تشغيل الشحنة',
+    dispatch: 'تجهيز النقل',
+    yards: 'الساحات',
+    dashboard: 'نظرة عامة',
+    inbound: 'دخول دفعة',
+    outbound: 'تسجيل خروج',
+    'yard-entries': 'سجلات الدخول والخروج',
+    'yard-service-rates': 'أسعار وخدمات الساحات',
+    management: 'مركز التحكم',
+    exceptions: 'التنبيهات التشغيلية',
+    workloads: 'أحمال العمل',
+    audit: 'سجل النشاط',
+    'access-control': 'التحكم في الوصول',
 };
 function resolveCurrentLabel(segments: string[]): string {
     if (segments.length === 0)
@@ -106,25 +111,28 @@ function resolveCurrentLabel(segments: string[]): string {
         return t('تعديل القسم');
     }
     if (segments[0] === 'shipments' && segments[1] === 'representative') {
-        return t(segments.length >= 3 ? t('تفاصيل الإذن') : ROUTE_LABELS.representative);
+        return t(segments.length >= 3 ? 'تفاصيل الإذن' : ROUTE_LABELS.representative);
     }
     if (segments[0] === 'shipments' && segments[1] === 'my' && segments[2] === 'follow-up') {
         return t('متابعة العملاء');
     }
     if (segments[0] === 'finance' && segments[1] === 'invoices') {
-        return t(segments.length >= 3 ? t('تفاصيل الفاتورة') : ROUTE_LABELS.invoices);
+        return t(segments.length >= 3 ? 'تفاصيل الفاتورة' : ROUTE_LABELS.invoices);
     }
     if (segments[0] === 'finance' && segments[1] === 'expenses' && segments[2] === 'create') {
         return t('تسجيل مصروف عام');
     }
     if (segments[0] === 'finance' && segments[1] === 'invoicing') {
+        if (segments[3] === 'review') {
+            return t('مراجعة الرسوم والإصدار');
+        }
         return t(ROUTE_LABELS.invoicing);
     }
     if (segments[0] === 'finance' && segments[1] === 'clearance-invoices') {
-        return t(segments.length >= 4 && segments[2] === 'issue' ? t('إصدار فاتورة تخليص') : ROUTE_LABELS.invoicing);
+        return t(segments.length >= 4 && segments[2] === 'issue' ? 'إصدار فاتورة تخليص' : ROUTE_LABELS.invoicing);
     }
     if (segments[0] === 'finance' && segments[1] === 'transport-invoices') {
-        return t(segments.length >= 3 ? t('سياق فاتورة النقل') : ROUTE_LABELS.invoicing);
+        return t(segments.length >= 3 ? 'سياق فاتورة النقل' : ROUTE_LABELS.invoicing);
     }
     if (segments[0] === 'transport' && last === 'workspace') {
         return t('تشغيل الشحنة');

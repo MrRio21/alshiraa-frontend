@@ -78,6 +78,7 @@ export const ACTIVITY_FIELD_LABELS: Record<string, string> = {
   status: 'حالة إذن التسليم',
   delivery_order_agent_id: 'وكيل إذن التسليم',
   agent_id: 'وكيل إذن التسليم',
+  broker_id: 'الوسيط',
   delivery_order_issued_at: 'تاريخ إصدار الإذن',
   issued_at: 'تاريخ إصدار الإذن',
   delivery_order_expires_at: 'تاريخ انتهاء الإذن',

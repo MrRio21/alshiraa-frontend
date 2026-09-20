@@ -1,6 +1,7 @@
 import type { Shipment } from '../types/shipment.type'
 import type { ShipmentFollowUp } from '../types/followUp.type'
 import type { TransportReadiness } from '../types/clearanceWorkflow.type'
+import { t } from '@/i18n/t'
 
 export const TRANSPORT_NOT_REQUIRED_LABEL_AR = 'تخليص فقط — النقل غير مطلوب'
 export const TRANSPORT_NOT_REQUIRED_LABEL_EN = 'Clearance Only — Transport Not Required'
@@ -22,7 +23,7 @@ export function transportRequirementLabel(
   shipment: Pick<Shipment, 'transport' | 'transport_required'> | null | undefined
 ): string | null {
   if (!isTransportNotRequired(shipment)) return null
-  return TRANSPORT_NOT_REQUIRED_LABEL_AR
+  return t(TRANSPORT_NOT_REQUIRED_LABEL_AR)
 }
 
 export function isReadyForClearanceStatus(status: {

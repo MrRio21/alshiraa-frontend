@@ -26,6 +26,7 @@ export type ShipmentStage =
   | 'yard'
   | 'closure'
   | 'closed'
+  | 'settled'
   | 'cancelled'
 
 /** Backend ShipmentLifecycleStatus */
@@ -50,6 +51,7 @@ export interface NamedEntity {
   name_ar?: string
   name_en?: string | null
   name?: string
+  percentage?: number | string | null
 }
 
 /** Nested `assigned_representative` on ShipmentResource when the relation is loaded. */
@@ -204,6 +206,8 @@ export interface Shipment extends BaseEntity {
   freight_forwarder?: NamedEntity | null
   agent_id: number | null
   agent?: NamedEntity | null
+  broker_id: number | null
+  broker?: NamedEntity | null
   shipping_line_id: number | null
   shipping_line?: NamedEntity | null
 
@@ -406,6 +410,8 @@ export interface CreateShipmentInput {
   supplier_id?: number
   freight_forwarder_id?: number
   agent_id?: number
+  broker_id?: number
+  operation_assignee_id?: number
   shipping_line_id?: number
   gross_weight?: number
   net_weight?: number

@@ -30,7 +30,9 @@ export function ShipmentTransportTab({
   const operational = isTransportOperationalStage(shipment.current_stage)
   const transportNotRequired = isTransportNotRequired(shipment)
   const showClosureOpen =
-    shipment.current_stage === 'closure' || shipment.current_stage === 'closed'
+    shipment.current_stage === 'closure' ||
+    shipment.current_stage === 'closed' ||
+    shipment.current_stage === 'settled'
 
   return (
     <div className="space-y-4" key={`transport-${shipment.id}`}>
