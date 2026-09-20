@@ -353,6 +353,9 @@ export function AppRoutes() {
                 'financial-reports.balance-sheet',
                 'financial-reports.account-statement',
                 'financial-reports.client-statement',
+                'financial-reports.clients',
+                'financial-reports.uninvoiced-fees',
+                'financial-reports.expenses',
             ]}>
               <FinancialReportsPage />
             </ProtectedRoute>}/>

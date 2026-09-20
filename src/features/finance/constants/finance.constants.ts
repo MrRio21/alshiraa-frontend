@@ -31,6 +31,9 @@ export const FINANCE_PERMISSIONS = {
   reportTrialBalance: 'financial-reports.trial-balance',
   reportProfitLoss: 'financial-reports.profit-loss',
   reportBalanceSheet: 'financial-reports.balance-sheet',
+  reportClients: 'financial-reports.clients',
+  reportUninvoicedFees: 'financial-reports.uninvoiced-fees',
+  reportExpenses: 'financial-reports.expenses',
 } as const
 
 export const EXTRA_SERVICE_PERMISSIONS = {
@@ -65,6 +68,9 @@ export const FINANCE_HUB_PERMISSIONS = [
   'financial-reports.balance-sheet',
   'financial-reports.account-statement',
   'financial-reports.client-statement',
+  'financial-reports.clients',
+  'financial-reports.uninvoiced-fees',
+  'financial-reports.expenses',
 ] as const
 
 export const CLIENT_INVOICE_SOURCE_LABELS: Record<ClientInvoiceSource, string> = {

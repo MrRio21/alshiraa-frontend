@@ -6,7 +6,7 @@ export const brokerSchema = z.object({
   name_en: z.string().trim().min(1, t('الاسم بالإنجليزية مطلوب')).max(255),
   phone: z.string().trim().min(1, t('رقم الهاتف مطلوب')).max(50),
   percentage: z
-    .number({ required_error: t('النسبة مطلوبة') })
+    .number({ error: t('النسبة مطلوبة') })
     .min(0, t('النسبة لا يمكن أن تكون سالبة'))
     .max(100, t('النسبة لا يمكن أن تتجاوز 100')),
   address: z.string().trim().max(500).optional().or(z.literal('')),

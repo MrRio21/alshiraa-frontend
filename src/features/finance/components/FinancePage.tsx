@@ -112,6 +112,9 @@ const CARDS = [
       FINANCE_PERMISSIONS.reportBalanceSheet,
       FINANCE_PERMISSIONS.reportAccountStatement,
       FINANCE_PERMISSIONS.reportClientStatement,
+      FINANCE_PERMISSIONS.reportClients,
+      FINANCE_PERMISSIONS.reportUninvoicedFees,
+      FINANCE_PERMISSIONS.reportExpenses,
     ],
   },
   {

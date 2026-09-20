@@ -175,6 +175,10 @@ export const financialReportKeys = {
   trialBalance: (asOf?: string) => [...financialReportKeys.all, 'trial-balance', asOf] as const,
   profitLoss: (params?: unknown) => [...financialReportKeys.all, 'profit-loss', params] as const,
   balanceSheet: (asOf?: string) => [...financialReportKeys.all, 'balance-sheet', asOf] as const,
+  clients: (params?: unknown) => [...financialReportKeys.all, 'clients', params] as const,
+  uninvoicedFees: (params?: unknown) =>
+    [...financialReportKeys.all, 'uninvoiced-fees', params] as const,
+  expenses: (params?: unknown) => [...financialReportKeys.all, 'expenses', params] as const,
 }
 
 export const financeSettingKeys = {
