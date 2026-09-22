@@ -309,11 +309,14 @@ export const shipmentDeliveryService = {
   updateOrder: async (
     shipmentId: number,
     orderId: number,
-    data: import('../types/clearanceWorkflow.type').UpdateDeliveryOrderInput
+    data: import('../types/clearanceWorkflow.type').UpdateDeliveryOrderInput,
+    options?: { skipGlobalErrorHandler?: boolean }
   ) => {
     const res = await axiosInstance.put<
       import('../types/clearanceWorkflow.type').ShipmentDeliveryOrder
-    >(`${base(shipmentId)}/delivery-orders/${orderId}`, data)
+    >(`${base(shipmentId)}/delivery-orders/${orderId}`, data, {
+      skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+    })
     return res.data
   },
 

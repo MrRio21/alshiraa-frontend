@@ -17,6 +17,7 @@ import { useRepresentativeQueue } from '../../hooks/useRepresentativeQueue'
 import { useRepresentativeQueueColumns } from '../../hooks/useRepresentativeQueueColumns'
 import {
   canAttachRepresentativeDoInvoice,
+  isRepresentativeDepartmentOnlyUser,
   REPRESENTATIVE_QUEUE_PAGE_LABEL,
 } from '../../utils/representativeQueue'
 import type { RepresentativeStatusFilter } from '../../types/shipment.type'
@@ -54,9 +55,21 @@ export function RepresentativeQueuePage() {
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1)
   const search = searchParams.get('search') ?? ''
   const debouncedSearch = useDebouncedValue(search, 400)
+  const user = useAuthStore((state) => state.user)
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canAttachInvoice = canAttachRepresentativeDoInvoice(hasPermission)
+  const ownAssignmentsOnly = isRepresentativeDepartmentOnlyUser(user)
   const currentTab = TABS.find((item) => item.id === tab) ?? TABS[0]
+  const description = ownAssignmentsOnly
+    ? currentTab.id === 'completed'
+      ? 'المعاملات المسندة إليك التي اكتمل إذن تسليمها وصورة رجوع الحاوية.'
+      : 'المعاملات المسندة إليك فقط. تظهر الشحنة من لحظة إنشائها ما دام إذن التسليم أو صورة رجوع الحاوية ما زال مطلوبًا.'
+    : currentTab.description
+  const emptyTitle = ownAssignmentsOnly
+    ? currentTab.id === 'completed'
+      ? 'لا توجد معاملات مكتملة مسندة إليك.'
+      : 'لا توجد معاملات مسندة إليك تحتاج إجراء حاليًا.'
+    : currentTab.empty
 
   const params = useMemo(
     () => ({
@@ -140,7 +153,7 @@ export function RepresentativeQueuePage() {
     <div className="min-w-0 space-y-5 animate-slide-up">
       <div>
         <h1 className="text-xl font-bold text-slate-800">{t(REPRESENTATIVE_QUEUE_PAGE_LABEL)}</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{t(currentTab.description)}</p>
+        <p className="mt-0.5 text-sm text-slate-500">{t(description)}</p>
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
@@ -199,8 +212,12 @@ export function RepresentativeQueuePage() {
                 <TableSkeleton rows={8} cols={columns.length - 1} />
               ) : table.getRowModel().rows.length === 0 ? (
                 <EmptyState
-                  title={t(currentTab.empty)}
-                  description={t('ستظهر هنا الشحنات حسب التبويب والبحث الحالي فقط.')}
+                  title={t(emptyTitle)}
+                  description={t(
+                    ownAssignmentsOnly
+                      ? 'ستظهر هنا المعاملات المسندة إليك حسب التبويب والبحث الحالي.'
+                      : 'ستظهر هنا الشحنات حسب التبويب والبحث الحالي فقط.'
+                  )}
                   icon={Inbox}
                   colSpan={columns.length}
                 />

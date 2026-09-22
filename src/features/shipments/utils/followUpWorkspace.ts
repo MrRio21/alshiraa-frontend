@@ -1,4 +1,5 @@
 import type { AuthUser } from '@/features/auth/types/auth.type'
+import { calendarDateFromValue } from '@/lib/businessTime'
 import { REPRESENTATIVE_DEPARTMENT_CODE } from '@/features/departments/types/department.type'
 import type { ChargeType } from '@/features/charge-types/types/chargeType.type'
 import type { PaymentRequest, ShipmentCharge } from '../types/clearanceWorkflow.type'
@@ -211,10 +212,23 @@ export function toBackendDateTime(value: string | null | undefined): string | nu
 
 export function toDateInputValue(value: string | null | undefined): string {
   if (!value) return ''
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value
-  const parsed = new Date(value)
-  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10)
-  return value.length >= 10 ? value.slice(0, 10) : value
+  return calendarDateFromValue(value) ?? ''
+}
+
+export function resolveRepresentativeReturnDate(options: {
+  deliveryOrderDate?: string | null
+  shipmentDate?: string | null
+  containers?: Array<{ return_due_date?: string | null; return_due_at?: string | null }>
+}): string {
+  const fromOrder = toDateInputValue(options.deliveryOrderDate)
+  if (fromOrder) return fromOrder
+  const fromShipment = toDateInputValue(options.shipmentDate)
+  if (fromShipment) return fromShipment
+  for (const container of options.containers ?? []) {
+    const due = toDateInputValue(container.return_due_date ?? container.return_due_at)
+    if (due) return due
+  }
+  return ''
 }
 
 export function latestFollowUpEta(
@@ -253,6 +267,7 @@ export function buildFollowUpDeliveryOrderPayload(input: {
   issuedAt?: string
   expiresAt?: string
   notes: string
+  containerReturnDate?: string
 }): UpdateFollowUpDeliveryOrderInput {
   const payload: UpdateFollowUpDeliveryOrderInput = {
     status: input.status,
@@ -265,6 +280,9 @@ export function buildFollowUpDeliveryOrderPayload(input: {
   }
   if (input.expiresAt !== undefined) {
     payload.expires_at = input.expiresAt.trim() || null
+  }
+  if (input.containerReturnDate !== undefined) {
+    payload.container_return_date = input.containerReturnDate.trim() || null
   }
   return payload
 }

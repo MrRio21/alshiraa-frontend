@@ -8,8 +8,10 @@ import { financeTransportExpenseKeys, notificationKeys, paymentRequestKeys } fro
 import { useAuthStore } from '@/store/authStore'
 import { API_CONFIG } from '@/lib/apiConfig'
 import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
+import { canOpenFinanceModule } from '@/features/shipments/utils/shipmentDepartmentSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { pathForNotification } from '../utils/notificationNavigation'
+import { notificationExistsInInbox, upsertNotificationInPage } from '../utils/notificationInboxCache'
 import {
   notificationBody,
   notificationIcon,
@@ -18,7 +20,6 @@ import {
   notificationToneStyles,
 } from '../utils/notificationPresentation'
 import type { AppNotification } from '../types/notification.type'
-import type { PaginatedResponse } from '@/types/api.type'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/t'
 
@@ -26,33 +27,16 @@ const TOAST_DURATION_MS = 7000
 const TOAST_DURATION_URGENT_MS = 12000
 const seenRealtimeIds = new Set<string>()
 
-function prependNotification(
-  current: unknown,
-  payload: AppNotification
-): unknown {
-  if (!current || typeof current !== 'object' || !('data' in current)) return current
-  const page = current as PaginatedResponse<AppNotification>
-  if (!Array.isArray(page.data)) return current
-  if (page.data.some((item) => item.id === payload.id)) return current
-  return {
-    ...page,
-    data: [{ ...payload, read_at: payload.read_at ?? null }, ...page.data],
-    meta: page.meta
-      ? { ...page.meta, total: (page.meta.total ?? page.data.length) + 1 }
-      : page.meta,
-  }
-}
-
 export function useRealtimeNotifications() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const userId = useAuthStore((state) => state.user?.id)
   const user = useAuthStore((state) => state.user)
   const canOpenPaymentRequests = useAuthStore((state) =>
-    state.hasPermission('payment-requests.index')
+    state.hasPermission('payment-requests.index') && canOpenFinanceModule(state.user)
   )
   const canOpenFinanceTransportExpenses = useAuthStore((state) =>
-    state.hasPermission('transport-expenses.index')
+    state.hasPermission('transport-expenses.index') && canOpenFinanceModule(state.user)
   )
   const canOpenTransportWorkQueue = useAuthStore((state) =>
     state.hasPermission('transport-work-queue.index')
@@ -95,13 +79,21 @@ export function useRealtimeNotifications() {
     if (!token) return
 
     const applyRealtime = (payload: AppNotification) => {
-      if (!payload?.id || seenRealtimeIds.has(payload.id)) return
+      if (!payload?.id) return
+
+      const alreadySeen = seenRealtimeIds.has(payload.id)
       seenRealtimeIds.add(payload.id)
 
-      queryClient.setQueryData<number>(notificationKeys.unreadCount(), (current) => (current ?? 0) + 1)
+      const cachedLists = queryClient.getQueriesData({ queryKey: notificationKeys.lists() })
+      const alreadyInInbox = cachedLists.some(([, data]) => notificationExistsInInbox(data, payload.id).exists)
+
       queryClient.setQueriesData({ queryKey: notificationKeys.lists() }, (current) =>
-        prependNotification(current, payload)
+        upsertNotificationInPage(current, payload).next
       )
+
+      if (!alreadySeen && !alreadyInInbox && payload.read_at == null) {
+        queryClient.setQueryData<number>(notificationKeys.unreadCount(), (current) => (current ?? 0) + 1)
+      }
 
       if (payload.event_type.startsWith('payment_request_')) {
         queryClient.invalidateQueries({ queryKey: paymentRequestKeys.lists() })

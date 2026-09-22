@@ -17,6 +17,7 @@ import {
 } from '@/features/shipments/utils/representativeQueue'
 import { isAccountsDepartmentOnlyUser } from '@/features/finance/utils/accountsSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
+import { isFollowUpDepartmentOnlyUser } from '@/features/shipments/utils/shipmentDepartmentSession'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
 import { cn } from '@/lib/utils'
@@ -60,6 +61,8 @@ export function Sidebar() {
           hideClearanceForTransport: isTransportDepartmentOnlyUser(user),
           hideMyShipmentsForPrivileged: hasRepresentativeQueuePrivilegedRole(user),
           hideForSuperRoles: hasRole([...SUPER_ROLES]),
+          hideFromFollowUpDepartment: isFollowUpDepartmentOnlyUser(user),
+          hideMasterDataFromRepresentative: isRepresentativeDepartmentOnlyUser(user),
         })
       : []
 

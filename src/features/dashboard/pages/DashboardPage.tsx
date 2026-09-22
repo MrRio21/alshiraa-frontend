@@ -4,6 +4,8 @@ import { SUPER_ROLES, useAuthStore } from '@/store/authStore';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { Button } from '@/components/ui/button';
 import { transportHomePath } from '@/features/transport/utils/transportSession';
+import { isFollowUpDepartmentOnlyUser } from '@/features/shipments/utils/shipmentDepartmentSession';
+import { isRepresentativeDepartmentOnlyUser } from '@/features/shipments/utils/representativeQueue';
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
 import { ModuleCard } from '../components/ModuleCard';
 import { DASHBOARD_MODULES, filterDashboardModules } from '../constants/modules';
@@ -18,6 +20,8 @@ export default function DashboardPage() {
     const visibleModules = filterDashboardModules(DASHBOARD_MODULES, {
         hasAnyPermission,
         isSuperRole: hasRole([...SUPER_ROLES]),
+        hideFromFollowUpDepartment: isFollowUpDepartmentOnlyUser(user),
+        hideFromRepresentativeDepartment: isRepresentativeDepartmentOnlyUser(user),
     }).map((module) => module.id === 'transport'
         ? { ...module, route: transportHomePath(hasPermission) }
         : module);

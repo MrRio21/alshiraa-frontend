@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Shield, Users, Truck, Warehouse, Wallet, Settings, CheckSquare, Building2, Gauge, } from 'lucide-react';
+import { Shield, Users, Truck, Warehouse, Wallet, Settings, CheckSquare, Building2, Gauge, Container, } from 'lucide-react';
 import { MANAGEMENT_ANY_PERMISSION } from '@/features/management/constants/permissions';
 export interface DashboardModule {
     id: string;
@@ -12,12 +12,22 @@ export interface DashboardModule {
     requiredAnyPermission?: string[];
     /** Hide from developer / super-admin (permission bypass still applies to routes). */
     hideFromSuperRoles?: boolean;
+    /** Hide from follow-up department employees (privileged roles still see it). */
+    hideFromFollowUpDepartment?: boolean;
+    /** Hide from representative-department employees (privileged roles still see it). */
+    hideFromRepresentativeDepartment?: boolean;
 }
 export function filterDashboardModules(modules: DashboardModule[], options: {
     hasAnyPermission: (permissions: string[]) => boolean;
     isSuperRole?: boolean;
+    hideFromFollowUpDepartment?: boolean;
+    hideFromRepresentativeDepartment?: boolean;
 }): DashboardModule[] {
     return modules.filter((module) => {
+        if (module.hideFromFollowUpDepartment && options.hideFromFollowUpDepartment)
+            return false;
+        if (module.hideFromRepresentativeDepartment && options.hideFromRepresentativeDepartment)
+            return false;
         if (module.hideFromSuperRoles && options.isSuperRole)
             return false;
         if (!module.requiredAnyPermission)
@@ -61,12 +71,13 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         ],
     },
     {
-        id: 'clients',
-        title: 'clients.title',
-        description: 'clients.description',
-        icon: Users,
-        color: '#3b82f6',
-        route: '/clients',
+        id: 'container-extensions',
+        title: 'containerExtensions.title',
+        description: 'containerExtensions.description',
+        icon: Container,
+        color: '#c2410c',
+        route: '/container-extensions',
+        requiredAnyPermission: ['container-extensions.index'],
     },
     {
         id: 'yards',
@@ -82,12 +93,22 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         ],
     },
     {
+        id: 'clients',
+        title: 'clients.title',
+        description: 'clients.description',
+        icon: Users,
+        color: '#3b82f6',
+        route: '/clients',
+        hideFromRepresentativeDepartment: true,
+    },
+    {
         id: 'finance',
         title: 'finance.title',
         description: 'finance.description',
         icon: Wallet,
         color: '#0d9488',
         route: '/finance',
+        hideFromFollowUpDepartment: true,
         requiredAnyPermission: [
             'shipment-charges.index',
             'shipment-charges.show',

@@ -6,6 +6,7 @@ import { Pagination } from '@/components/shared/Pagination'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
+import { canOpenFinanceModule } from '@/features/shipments/utils/shipmentDepartmentSession'
 import {
   isTransportDepartmentOnlyUser,
 } from '@/features/transport/utils/transportSession'
@@ -34,8 +35,10 @@ export function NotificationsPage() {
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const canOpenPaymentRequests = hasPermission('payment-requests.index')
-  const canOpenFinanceTransportExpenses = hasPermission('transport-expenses.index')
+  const canOpenPaymentRequests =
+    hasPermission('payment-requests.index') && canOpenFinanceModule(user)
+  const canOpenFinanceTransportExpenses =
+    hasPermission('transport-expenses.index') && canOpenFinanceModule(user)
   const openRepresentativeWork = isRepresentativeSession(user)
   const openTransportWork = isTransportDepartmentOnlyUser(user)
   const canOpenTransportWorkQueue = hasPermission('transport-work-queue.index')

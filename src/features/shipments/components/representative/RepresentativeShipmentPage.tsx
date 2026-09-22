@@ -3,7 +3,6 @@ import { useAuthStore } from '@/store/authStore'
 import { getErrorMessage } from '@/lib/axios'
 import { useShipment } from '../../hooks/useShipments'
 import { useFollowUpDeliveryOrder } from '../../hooks/useFollowUp'
-import { useShipmentInvoices } from '../../hooks/useShipmentInvoices'
 import { useContainerReturnEir } from '../../hooks/useContainerReturnEir'
 import { useRepresentativeDoInvoice } from '../../hooks/useRepresentativeDoInvoice'
 import { ShipmentActivityTimeline } from '../activity/ShipmentActivityTimeline'
@@ -13,10 +12,10 @@ import { RepresentativeDoInvoiceCard } from './RepresentativeDoInvoiceCard'
 import { RepresentativeEirCard } from './RepresentativeEirCard'
 import { RepresentativeWorkflowProgress } from './RepresentativeStepHeader'
 import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
-import { ShipmentInvoicesSection } from '../invoices/ShipmentInvoicesSection'
 import { CARGO_FORM_LABELS, HOUSE_BL_LABEL, SHIPMENT_MODE_LABELS, STAGE_COLORS, STAGE_LABELS, showsHouseBl } from '../../utils/shipmentLabels'
 import { entityName, isHttpStatus } from '../../utils/shipmentDetailPresentation'
-import { isFollowUpDoLinked } from '../../utils/followUpWorkspace'
+import { isFollowUpDoLinked, resolveRepresentativeReturnDate } from '../../utils/followUpWorkspace'
+import { useContainers } from '../../hooks/useContainers'
 import type { Shipment } from '../../types/shipment.type'
 import {
   canAttachRepresentativeDoInvoice,
@@ -27,15 +26,10 @@ import {
   shipmentArrivalPortName,
   shipmentContainerCount,
 } from '../../utils/representativeQueue'
-import {
-  canViewShipmentInvoices,
-  hasDeliveryOrderInvoice,
-} from '../../utils/shipmentInvoiceAccess'
 import { t } from '@/i18n/t'
 
 export function RepresentativeShipmentPage() {
   const { id } = useParams()
-  const user = useAuthStore((state) => state.user)
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const hasAnyPermission = useAuthStore((state) => state.hasAnyPermission)
   const shipmentId = id ? Number.parseInt(id, 10) : 0
@@ -45,7 +39,6 @@ export function RepresentativeShipmentPage() {
   })
   const canAttachInvoice = canAttachRepresentativeDoInvoice(hasPermission)
   const canAttachEir = canAttachInvoice
-  const canSeeInvoices = canViewShipmentInvoices(user, hasPermission)
 
   if (isLoading) {
     return (
@@ -167,7 +160,6 @@ export function RepresentativeShipmentPage() {
         canWriteDo={canWriteDo}
         canAttachInvoice={canAttachInvoice}
         canAttachEir={canAttachEir}
-        canSeeInvoices={canSeeInvoices}
       />
 
       <ShipmentActivityTimeline shipmentId={shipment.id} emphasized />
@@ -180,24 +172,30 @@ function RepresentativeWorkspace({
   canWriteDo,
   canAttachInvoice,
   canAttachEir,
-  canSeeInvoices,
 }: {
   shipment: Shipment
   canWriteDo: boolean
   canAttachInvoice: boolean
   canAttachEir: boolean
-  canSeeInvoices: boolean
 }) {
-  const { data: invoices = [] } = useShipmentInvoices(shipment.id, canSeeInvoices)
   const doInvoice = useRepresentativeDoInvoice(shipment)
   const eir = useContainerReturnEir(shipment.id)
   const { data: dedicatedDo } = useFollowUpDeliveryOrder(shipment.id)
+  const { data: containers = [] } = useContainers(shipment.id)
   const linked = isFollowUpDoLinked(dedicatedDo?.status ?? shipment.delivery_order_status)
-  const hasInvoice = doInvoice.hasInvoice || hasDeliveryOrderInvoice(invoices)
+  const hasInvoice = doInvoice.hasInvoice
+  const hasReturnDate = Boolean(
+    resolveRepresentativeReturnDate({
+      deliveryOrderDate: dedicatedDo?.container_return_date,
+      shipmentDate: shipment.container_return_date,
+      containers,
+    })
+  )
   const steps = representativeWorkflowSteps({
     hasInvoice,
     linked,
     hasEir: eir.hasImage,
+    hasReturnDate,
   })
 
   return (
@@ -208,7 +206,6 @@ function RepresentativeWorkspace({
         canAttach={canAttachInvoice}
         stepState={steps[0].state}
       />
-      {canSeeInvoices ? <ShipmentInvoicesSection shipmentId={shipment.id} compact /> : null}
       <RepresentativeDeliveryOrderForm
         shipment={shipment}
         canWrite={canWriteDo}

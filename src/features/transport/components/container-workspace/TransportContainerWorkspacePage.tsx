@@ -175,6 +175,7 @@ export function TransportContainerWorkspacePage() {
           order.shipment?.current_stage ??
           workItemQuery.data?.current_stage
         }
+        containerReturnDate={shipment?.container_return_date ?? null}
       />
 
       <ClientAttachmentsSection

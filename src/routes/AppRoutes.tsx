@@ -12,13 +12,17 @@ import { MyEntryShipmentWorkspacePage } from '@/features/shipments/components/My
 import { MyFollowUpShipmentWorkspacePage } from '@/features/shipments/components/MyFollowUpShipmentWorkspacePage';
 import { RepresentativeAccessGuard } from '@/features/shipments/components/representative/RepresentativeAccessGuard';
 import { HideMyShipmentsForRepresentative } from '@/features/shipments/components/representative/HideMyShipmentsForRepresentative';
+import { HideMasterDataFromRepresentative } from '@/features/shipments/components/representative/HideMasterDataFromRepresentative';
 import { HideClearanceOperationsFromTransport } from '@/features/shipments/components/HideClearanceOperationsFromTransport';
+import { HideFinanceFromFollowUp } from '@/features/finance/components/HideFinanceFromFollowUp';
 import { RepresentativeQueuePage } from '@/features/shipments/components/representative/RepresentativeQueuePage';
 import { RepresentativeShipmentPage } from '@/features/shipments/components/representative/RepresentativeShipmentPage';
 import { ClearanceReportsPage } from '@/features/shipments/components/ClearanceReportsPage';
 import { ShipmentDetailPage } from '@/features/shipments/components/ShipmentDetailPage';
 import { ShipmentFormPage } from '@/features/shipments/components/ShipmentFormPage';
 import DailyUpdatesPage from '@/features/daily-updates/components/DailyUpdatesPage';
+import ContainerExtensionsWorkspacePage from '@/features/container-extensions/components/ContainerExtensionsWorkspacePage';
+import ContainerExtensionShipmentPage from '@/features/container-extensions/components/ContainerExtensionShipmentPage';
 import { ContractsListPage } from '@/features/contracts/components/ContractsListPage';
 import { ContractFormPage } from '@/features/contracts/components/ContractFormPage';
 import { ContractDetailPage } from '@/features/contracts/components/ContractDetailPage';
@@ -143,6 +147,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute>
             <AppShell />
           </ProtectedRoute>}>
+        <Route element={<HideMasterDataFromRepresentative />}>
         <Route path="shipments/create" element={<ProtectedRoute requiredPermission="shipments.store">
               <HideClearanceOperationsFromTransport>
                 <ShipmentFormPage />
@@ -191,6 +196,12 @@ export function AppRoutes() {
               <HideClearanceOperationsFromTransport>
                 <DailyUpdatesPage />
               </HideClearanceOperationsFromTransport>
+            </ProtectedRoute>}/>
+        <Route path="container-extensions/shipments/:shipmentId" element={<ProtectedRoute requiredPermission="container-extensions.show">
+              <ContainerExtensionShipmentPage />
+            </ProtectedRoute>}/>
+        <Route path="container-extensions" element={<ProtectedRoute requiredPermission="container-extensions.index">
+              <ContainerExtensionsWorkspacePage />
             </ProtectedRoute>}/>
         <Route path="contracts/create" element={<ProtectedRoute requiredPermission="contracts.store">
               <ContractFormPage />
@@ -298,6 +309,7 @@ export function AppRoutes() {
         <Route path="brokers" element={<ProtectedRoute requiredPermission="brokers.index">
               <BrokersListPage />
             </ProtectedRoute>}/>
+        <Route element={<HideFinanceFromFollowUp />}>
         <Route path="finance" element={<ProtectedRoute requiredAnyPermission={[
                 'shipment-charges.index',
                 'shipment-charges.show',
@@ -381,6 +393,7 @@ export function AppRoutes() {
               <TransportInvoiceOrderPage />
             </ProtectedRoute>}/>
         <Route path="finance/transport-invoices" element={<Navigate to="/finance/invoicing" replace/>}/>
+        </Route>
         <Route path="suppliers/create" element={<ProtectedRoute requiredPermission="suppliers.store">
               <SupplierFormPage />
             </ProtectedRoute>}/>
@@ -625,6 +638,7 @@ export function AppRoutes() {
               <Navigate to="/settings/company" replace/>
             </ProtectedRoute>}/>
         <Route path="reports" element={<Navigate to="/clearance/reports" replace/>}/>
+        </Route>
       </Route>
       </Route>
     </Routes>);

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
+import { canOpenFinanceModule } from '@/features/shipments/utils/shipmentDepartmentSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import {
   useCanReadNotifications,
@@ -50,10 +51,10 @@ export function NotificationBell() {
   const canRead = useCanReadNotifications()
   const user = useAuthStore((state) => state.user)
   const canOpenPaymentRequests = useAuthStore((state) =>
-    state.hasPermission('payment-requests.index')
+    state.hasPermission('payment-requests.index') && canOpenFinanceModule(state.user)
   )
   const canOpenFinanceTransportExpenses = useAuthStore((state) =>
-    state.hasPermission('transport-expenses.index')
+    state.hasPermission('transport-expenses.index') && canOpenFinanceModule(state.user)
   )
   const canOpenTransportWorkQueue = useAuthStore((state) =>
     state.hasPermission('transport-work-queue.index')

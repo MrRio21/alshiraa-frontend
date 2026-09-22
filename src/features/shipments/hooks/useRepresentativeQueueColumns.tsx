@@ -24,27 +24,28 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
   return useMemo<ColumnDef<Shipment>[]>(
     () => [
       {
-        accessorKey: 'bl_number',
-        header: t('رقم البوليصة'),
-        cell: ({ row }) => (
-          <Link
-            to={`/shipments/representative/${row.original.id}`}
-            className="mono break-all text-[12px] font-semibold text-navy-700 hover:text-navy-900 hover:underline"
-          >
-            {row.original.bl_number?.trim() || '—'}
-          </Link>
-        ),
-      },
-      {
         accessorKey: 'transaction_number',
         header: t('رقم المعاملة'),
-        meta: { className: 'hidden lg:table-cell' },
+        meta: { className: 'w-[8.5rem] min-w-[7rem]' },
         cell: ({ row }) => (
           <Link
             to={`/shipments/representative/${row.original.id}`}
             className="mono break-all text-[11px] font-semibold text-navy-700 hover:text-navy-900 hover:underline"
           >
             {row.original.transaction_number ?? '—'}
+          </Link>
+        ),
+      },
+      {
+        accessorKey: 'bl_number',
+        header: t('رقم البوليصة'),
+        meta: { className: 'w-[12rem] min-w-[10rem]' },
+        cell: ({ row }) => (
+          <Link
+            to={`/shipments/representative/${row.original.id}`}
+            className="mono break-words text-[12px] font-semibold text-navy-700 hover:text-navy-900 hover:underline"
+          >
+            {row.original.bl_number?.trim() || '—'}
           </Link>
         ),
       },
@@ -107,16 +108,6 @@ export function useRepresentativeQueueColumns(canAttachInvoice: boolean) {
             </span>
           )
         },
-      },
-      {
-        accessorKey: 'delivery_order_number',
-        header: t('رقم الإذن'),
-        meta: { className: 'hidden lg:table-cell' },
-        cell: ({ row }) => (
-          <span className="mono text-[11px] text-slate-700">
-            {row.original.delivery_order_number?.trim() || '—'}
-          </span>
-        ),
       },
       {
         id: 'assigned_representative',

@@ -48,7 +48,7 @@ export function RepresentativeDoInvoiceCard({
         </div>
       ) : (
         <p className="text-xs text-slate-500">
-          {t('أرفق فاتورة إذن التسليم قبل ربط الإذن. يمكن إرفاق أكثر من فاتورة.')}
+          {t('أرفق فاتورة إذن التسليم قبل ربط الإذن. يمكن إرفاق فاتورة واحدة أو اثنتين فقط.')}
         </p>
       )}
 
@@ -81,7 +81,7 @@ export function RepresentativeDoInvoiceCard({
       />
 
       <div className="flex flex-wrap gap-1.5">
-        {canAttach && (
+        {canAttach && invoice.canAttachMore ? (
           <Button
             type="button"
             className="btn-primary btn-sm h-8"
@@ -95,7 +95,9 @@ export function RepresentativeDoInvoiceCard({
             )}
             {invoice.hasInvoice ? t('إرفاق فاتورة أخرى') : t('إرفاق فاتورة إذن التسليم')}
           </Button>
-        )}
+        ) : canAttach ? (
+          <p className="text-xs text-slate-500">{t('تم إرفاق الحد الأقصى: فاتورتان.')}</p>
+        ) : null}
         {invoice.hasInvoice && invoice.invoiceDocuments.length === 0 && (
           <Button type="button" variant="outline" className="btn-sm h-8" onClick={invoice.viewInvoice}>
             {t('عرض الفاتورة')}

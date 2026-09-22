@@ -19,6 +19,7 @@ import type { Shipment } from '../types/shipment.type'
 import { chargeHasInvoice, findChargeByCode, isChargePaid } from '../utils/followUpWorkspace'
 import {
   DELIVERY_ORDER_FEE_CODE,
+  MAX_REPRESENTATIVE_DO_INVOICES,
   isDeliveryOrderInvoiceDocument,
 } from '../utils/representativeQueue'
 import { isBillOfLadingDocumentType } from '../utils/entryDocuments'
@@ -100,6 +101,7 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
   const invoiceDocument = invoiceDocuments[0]
   const paid = isChargePaid(charge)
   const hasInvoice = chargeHasInvoice(charge) || invoiceDocuments.length > 0
+  const canAttachMore = invoiceDocuments.length < MAX_REPRESENTATIVE_DO_INVOICES
 
   const pickTypeId = (types: DocumentType[]): number | null => {
     const usable = types.filter(
@@ -175,6 +177,10 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
 
   const attachInvoice = (file: File | undefined) => {
     if (!file) return
+    if (!canAttachMore) {
+      setActionError(t('يمكن إرفاق فاتورتين كحد أقصى.'))
+      return
+    }
     setActionError(null)
     void attachAsDocument(file)
   }
@@ -206,6 +212,7 @@ export function useRepresentativeDoInvoice(shipment: Shipment) {
     paid,
     hasInvoice,
     invoiceDocuments,
+    canAttachMore,
     attaching: attachingDocument,
     actionError,
     attachInvoice,

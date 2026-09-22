@@ -64,6 +64,7 @@ export function RepresentativeDeliveryOrderForm({
       linked_by: shipment.delivery_order_linked_by ?? null,
       notes: shipment.delivery_order_notes ?? null,
       container_return_email: shipment.container_return_email ?? null,
+      container_return_date: shipment.container_return_date ?? null,
     },
   })
 
@@ -78,9 +79,12 @@ export function RepresentativeDeliveryOrderForm({
   const [doExpiry, setDoExpiry] = useState('')
   const [agentId, setAgentId] = useState<number | null>(null)
   const [doNotes, setDoNotes] = useState('')
+  const [returnDeadline, setReturnDeadline] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null)
 
+  /* Existing DO form hydrates controlled fields from the loaded record. */
+  /* eslint-disable react-hooks/set-state-in-effect -- hydrate from follow-up DO source */
   useEffect(() => {
     setDoStatus(normalizeFollowUpDoStatus(doSource.status))
     setDoNumber(doSource.delivery_order_number ?? '')
@@ -88,6 +92,7 @@ export function RepresentativeDeliveryOrderForm({
     setDoExpiry(toDateInputValue(doSource.expires_at))
     setAgentId(doSource.agent_id)
     setDoNotes(doSource.notes ?? '')
+    setReturnDeadline(toDateInputValue(doSource.container_return_date))
   }, [
     doSource.agent_id,
     doSource.delivery_order_number,
@@ -95,7 +100,9 @@ export function RepresentativeDeliveryOrderForm({
     doSource.issued_at,
     doSource.notes,
     doSource.status,
+    doSource.container_return_date,
   ])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const submit = () => {
     setFormError(null)
@@ -113,6 +120,7 @@ export function RepresentativeDeliveryOrderForm({
         issuedAt: doIssuedAt,
         expiresAt: doExpiry,
         notes: doNotes,
+        containerReturnDate: returnDeadline,
       }),
       {
         onSuccess: () => {
@@ -255,6 +263,25 @@ export function RepresentativeDeliveryOrderForm({
                   disabled={!canWrite}
                   onChange={(e) => setDoExpiry(e.target.value)}
                 />
+              </div>
+              <div className="min-w-0">
+                <Label htmlFor="container-return-deadline">{t('آخر موعد لرجوع الحاويات')}</Label>
+                <input
+                  id="container-return-deadline"
+                  type="date"
+                  className="input mt-1 w-full min-w-0 max-w-full py-2"
+                  value={returnDeadline}
+                  disabled={!canWrite}
+                  onChange={(e) => setReturnDeadline(e.target.value)}
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {t('الموعد الابتدائي لرجوع الحاويات من إذن التسليم أو ورقة الرجوع. اختياري للشحنات القديمة.')}
+                </p>
+                {fieldError(fieldErrors, 'container_return_date') && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {fieldError(fieldErrors, 'container_return_date')}
+                  </p>
+                )}
               </div>
               <div className="md:col-span-2">
                 <Label>{t('ملاحظات')}</Label>

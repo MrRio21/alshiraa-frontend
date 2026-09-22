@@ -159,6 +159,12 @@ export const todoKeys = {
   my: (params?: unknown) => ['todos', 'my', params] as const,
 }
 
+export const containerExtensionKeys = {
+  all: ['containerExtensions'] as const,
+  workspace: (params?: unknown) => [...containerExtensionKeys.all, 'workspace', params] as const,
+  shipment: (shipmentId: number) => [...containerExtensionKeys.all, 'shipment', shipmentId] as const,
+}
+
 export const clientLedgerKeys = {
   all: ['client-ledgers'] as const,
   list: (clientId: number, params?: unknown) =>

@@ -5,12 +5,14 @@ import {
   Bell,
   CircleCheck,
   ClipboardList,
+  Container,
   FileText,
   PackageCheck,
   Truck,
   XCircle,
 } from 'lucide-react'
 import { EVENT_TYPE_LABELS, getEventTypeLabel } from '@/lib/eventLabels'
+import { formatBusinessDate } from '@/lib/businessTime'
 import { getDateLocale } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import type { AppNotification } from '../types/notification.type'
@@ -50,6 +52,11 @@ const URGENT_EVENT_TYPES = new Set([
   'payment_request_created',
   'shipment_override_used',
   'shipment_representative_work_available',
+  'container_return_deadline_final_day',
+  'container_return_deadline_overdue',
+  'container_extension_request_stale',
+  'container_extension_awaiting_confirmation',
+  'container_extension_invoice_payment_pending',
 ])
 
 function isCancelledEvent(eventType: string): boolean {
@@ -116,6 +123,7 @@ export function notificationIcon(eventType: string): ComponentType<{ className?:
   if (eventType.startsWith('transport_')) return Truck
   if (eventType.startsWith('document_')) return FileText
   if (eventType === 'todo_assigned') return ClipboardList
+  if (eventType.startsWith('container_')) return Container
   if (isCancelledEvent(eventType)) return XCircle
   if (eventType.includes('override')) return AlertTriangle
   if (isPositiveEvent(eventType)) return CircleCheck
@@ -139,5 +147,5 @@ export function formatNotificationRelativeTime(
   if (hours < 24) return `منذ ${hours.toLocaleString(getDateLocale())} ساعة`
   const days = Math.round(hours / 24)
   if (days < 7) return `منذ ${days.toLocaleString(getDateLocale())} يوم`
-  return new Date(value).toLocaleDateString(getDateLocale())
+  return formatBusinessDate(value)
 }

@@ -124,6 +124,7 @@ export interface ShipmentContainer extends BaseEntity {
   free_days: number | null
   last_free_day: string | null
   return_due_at: string | null
+  return_due_date?: string | null
   current_status: ShipmentContainerStatus | string
   notes: string | null
 }
@@ -137,6 +138,7 @@ export interface CreateShipmentContainerInput {
   free_days?: number | null
   last_free_day?: string | null
   return_due_at?: string | null
+  return_due_date?: string | null
   current_status?: ShipmentContainerStatus
   notes?: string | null
 }

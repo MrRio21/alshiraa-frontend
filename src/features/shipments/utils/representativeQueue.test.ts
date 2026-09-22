@@ -80,4 +80,14 @@ describe('representative invoice-first workflow', () => {
     const steps = representativeWorkflowSteps({ hasInvoice: false, linked: true, hasEir: false })
     expect(steps.map((item) => item.state)).toEqual(['current', 'done', 'current'])
   })
+
+  it('keeps the return step current until both the image and the return date exist', () => {
+    const steps = representativeWorkflowSteps({
+      hasInvoice: true,
+      linked: true,
+      hasEir: true,
+      hasReturnDate: false,
+    })
+    expect(steps.map((item) => item.state)).toEqual(['done', 'done', 'current'])
+  })
 })

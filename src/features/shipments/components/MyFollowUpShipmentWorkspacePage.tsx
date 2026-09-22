@@ -26,7 +26,7 @@ import {
   STAGE_LABELS,
   showsHouseBl,
 } from '../utils/shipmentLabels'
-import { formatShipmentDateTime } from '../utils/shipmentTableConstants'
+import { formatShipmentDate, formatShipmentDateTime } from '../utils/shipmentTableConstants'
 import { entityName, isHttpStatus } from '../utils/shipmentDetailPresentation'
 import {
   FOLLOW_UP_DO_UPDATE_PERMISSION,
@@ -166,7 +166,11 @@ export function MyFollowUpShipmentWorkspacePage() {
       [t('المرحلة الحالية'), t(STAGE_LABELS[shipment.current_stage]) ?? shipment.current_stage],
       [t('تاريخ الوصول المتوقع'), lastEta ? formatShipmentDateTime(lastEta) : '—'],
       [t('حالة النقل'), readinessView.label],
-    ]
+      [
+        t('آخر موعد للرجوع'),
+        shipment.container_return_date ? formatShipmentDate(shipment.container_return_date) : null,
+      ],
+    ].filter((entry): entry is [string, string] => Boolean(entry[1]))
   }, [bayanNumber, language, lastEta, readinessView.label, shipment])
 
   if (isLoading) {

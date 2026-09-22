@@ -257,6 +257,7 @@ export interface ShipmentDeliveryOrder extends BaseEntity {
   linked_by: number | null
   notes: string | null
   container_return_email?: string | null
+  container_return_date?: string | null
 }
 
 export interface CreateDeliveryOrderInput {
@@ -267,6 +268,7 @@ export interface CreateDeliveryOrderInput {
   expires_at?: string | null
   notes?: string | null
   container_return_email?: string | null
+  container_return_date?: string | null
 }
 
 export type UpdateDeliveryOrderInput = Partial<CreateDeliveryOrderInput>

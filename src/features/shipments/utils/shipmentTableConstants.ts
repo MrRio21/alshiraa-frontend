@@ -1,4 +1,9 @@
-import { getDateLocale } from '@/i18n/locale'
+import {
+  formatBusinessDate,
+  formatBusinessDateTime,
+  formatBusinessTime,
+} from '@/lib/businessTime'
+
 export const TRANSACTION_TYPE_COLORS: Record<
   number,
   { bg: string; text: string; label: string }
@@ -29,22 +34,15 @@ export const PAYMENT_STATUS_COLORS: Record<
 }
 
 export function formatShipmentDate(date: string | null | undefined) {
-  if (!date) return '—'
-  return new Date(date).toLocaleDateString(getDateLocale())
+  return formatBusinessDate(date)
 }
 
 export function formatShipmentDateTime(date: string | null | undefined) {
-  if (!date) return '—'
-  const parsed = new Date(date)
-  if (Number.isNaN(parsed.getTime())) return '—'
-  return parsed.toLocaleString(getDateLocale())
+  return formatBusinessDateTime(date)
 }
 
 export function formatShipmentTime(date: string | null | undefined) {
-  if (!date) return '—'
-  const parsed = new Date(date)
-  if (Number.isNaN(parsed.getTime())) return '—'
-  return parsed.toLocaleTimeString(getDateLocale(), { hour: '2-digit', minute: '2-digit' })
+  return formatBusinessTime(date)
 }
 
 export const SHIPMENT_TYPE_COLORS: Record<

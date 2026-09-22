@@ -22,7 +22,7 @@ export function DeliveryOrderInvoiceCell({ shipment, canAttach }: DeliveryOrderI
       >
         {invoice.paid ? t('مسدد') : t('غير مسدد')}
       </span>
-      {canAttach && (
+      {canAttach && invoice.canAttachMore && (
         <>
           <input
             ref={fileRef}

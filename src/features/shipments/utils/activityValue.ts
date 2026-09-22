@@ -1,3 +1,4 @@
+import { formatCalendarDate, isCalendarDateOnly, isDateOnlyField } from '@/lib/businessTime'
 import { formatShipmentDateTime } from './shipmentTableConstants'
 import { STAGE_LABELS } from './shipmentLabels'
 import {
@@ -66,6 +67,9 @@ export function formatActivityScalar(value: unknown, field?: string | null): str
     }
     if (field && field.includes('charge') && FOLLOW_UP_CODE_LIKE.test(trimmed)) {
       return chargeTypeLabel(trimmed)
+    }
+    if (isDateOnlyField(field) || isCalendarDateOnly(trimmed)) {
+      return formatCalendarDate(trimmed)
     }
     if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return formatShipmentDateTime(trimmed)
     const doStatusFallback = deliveryOrderStatusLabel(trimmed)

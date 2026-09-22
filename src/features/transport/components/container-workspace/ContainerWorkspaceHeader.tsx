@@ -2,7 +2,7 @@ import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { formatExpectedDepartureDisplay } from '../../utils/transportWorkQueue.helpers'
-import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
+import { formatTransportDate, formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { orderClientName, orderRouteLabel } from '../../utils/containerWorkspace.helpers'
 import { EditTransportOrderDefaultsAction } from '../orders/EditTransportOrderDefaultsAction'
 import { TransportOrderStatusBadge } from '../orders/TransportOrderStatusBadge'
@@ -18,6 +18,7 @@ interface ContainerWorkspaceHeaderProps {
   containerCount: number
   expectedDepartureAt?: string | null
   shipmentStage?: string | null
+  containerReturnDate?: string | null
 }
 
 function LtrValue({ children, className }: { children: ReactNode; className?: string }) {
@@ -55,6 +56,7 @@ export function ContainerWorkspaceHeader({
   containerCount,
   expectedDepartureAt,
   shipmentStage,
+  containerReturnDate,
 }: ContainerWorkspaceHeaderProps) {
   const departure =
     formatExpectedDepartureDisplay(expectedDepartureAt) || formatTransportDateTime(expectedDepartureAt)
@@ -107,6 +109,9 @@ export function ContainerWorkspaceHeader({
           label={t('المغادرة المتوقعة')}
           value={expectedDepartureAt ? departure || '—' : '—'}
         />
+        {containerReturnDate ? (
+          <MetaItem label={t('آخر موعد للرجوع')} value={formatTransportDate(containerReturnDate)} />
+        ) : null}
       </div>
     </header>
   )

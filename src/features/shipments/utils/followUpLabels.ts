@@ -73,6 +73,7 @@ export const ACTIVITY_FIELD_LABELS: Record<string, string> = {
   delivery_order_status: 'حالة إذن التسليم',
   delivery_order_number: 'رقم إذن التسليم',
   container_return_email: 'صورة رجوع الحاوية',
+  container_return_date: 'موعد رجوع الحاوية',
   eir: 'صورة رجوع الحاوية',
   eir_email: 'صورة رجوع الحاوية',
   status: 'حالة إذن التسليم',

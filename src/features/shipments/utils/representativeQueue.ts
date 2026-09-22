@@ -63,6 +63,9 @@ export function canWriteRepresentativeDeliveryOrder(options: {
   return options.hasDoPermission
 }
 
+/** Representative workspace: one delivery-order invoice, or two at most. */
+export const MAX_REPRESENTATIVE_DO_INVOICES = 2
+
 /**
  * Invoice attach on the representative workspace. Visibility is documents.store only —
  * super-roles already pass via hasPermission().
@@ -86,7 +89,9 @@ export function representativeWorkflowSteps(options: {
   hasInvoice: boolean
   linked: boolean
   hasEir: boolean
+  hasReturnDate?: boolean
 }): { step: 1 | 2 | 3; label: string; state: RepresentativeStepState }[] {
+  const returnStepDone = options.hasEir && options.hasReturnDate !== false
   return [
     { step: 1, label: t('فاتورة الإذن'), state: options.hasInvoice ? 'done' : 'current' },
     {
@@ -97,7 +102,7 @@ export function representativeWorkflowSteps(options: {
     {
       step: 3,
       label: t('صورة الرجوع'),
-      state: !options.linked ? 'locked' : options.hasEir ? 'done' : 'current',
+      state: !options.linked ? 'locked' : returnStepDone ? 'done' : 'current',
     },
   ]
 }

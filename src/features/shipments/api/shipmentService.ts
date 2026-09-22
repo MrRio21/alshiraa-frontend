@@ -71,7 +71,9 @@ export const shipmentService = {
 
   /**
    * Official Representative Work Queue.
-   * Sends `representative_status=pending` or `completed`. Does not add extra filters.
+   * Sends `representative_status=pending` or `completed`.
+   * Representative-department users are scoped server-side to shipments
+   * assigned to them. Supervisors receive the full queue.
    */
   getRepresentativeQueue: async (
     params?: ShipmentListParams

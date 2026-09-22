@@ -76,6 +76,16 @@ export const EVENT_TYPE_LABELS: Record<string, string> = {
   invoice_collected: 'تم تحصيل فاتورة عميل',
   expense_submitted: 'تم تسجيل مصروف نقل',
   todo_assigned: 'تم تعيين مهمة',
+  container_return_deadline_approaching: 'موعد رجوع الحاوية يقترب',
+  container_return_deadline_final_day: 'اليوم الأخير لرجوع الحاوية',
+  container_return_deadline_overdue: 'تجاوز موعد رجوع الحاوية',
+  container_extension_request_created: 'تم إنشاء طلب تمديد حاوية',
+  container_extension_request_stale: 'طلب تمديد ينتظر الإجراء',
+  container_extension_awaiting_confirmation: 'طلب تمديد بانتظار تأكيد الوكيل',
+  container_extension_confirmed: 'تم تأكيد تمديد الحاوية',
+  container_extension_invoice_uploaded: 'تم إرفاق فاتورة تمديد',
+  container_extension_invoice_payment_pending: 'فاتورة تمديد بانتظار السداد',
+  container_empty_returned: 'تم رجوع الحاوية',
 }
 
 const SNAKE_WORD_AR: Record<string, string> = {

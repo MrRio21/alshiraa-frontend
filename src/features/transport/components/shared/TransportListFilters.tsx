@@ -67,6 +67,7 @@ export function TransportListFilters({
             <input
               className={TRANSPORT_SEARCH_CONTROL}
               placeholder={searchPlaceholder}
+              aria-label={t('بحث')}
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
             />

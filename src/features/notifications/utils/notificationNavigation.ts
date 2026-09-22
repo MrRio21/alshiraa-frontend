@@ -1,3 +1,4 @@
+import { containerExtensionShipmentPath } from '@/features/container-extensions/constants/permissions'
 import { getMyShipmentOpenPath } from '@/features/shipments/utils/shipmentWorkflow'
 import { representativeShipmentPath } from '@/features/shipments/utils/representativeQueue'
 import { workQueueShipmentPath } from '@/features/transport/utils/transportSession'
@@ -182,6 +183,42 @@ function transportOperationalPath(notification: AppNotification): string | null 
   return null
 }
 
+const CONTAINER_EXTENSION_EVENTS = new Set([
+  'container_return_deadline_approaching',
+  'container_return_deadline_final_day',
+  'container_return_deadline_overdue',
+  'container_extension_request_created',
+  'container_extension_request_stale',
+  'container_extension_awaiting_confirmation',
+  'container_extension_confirmed',
+  'container_extension_invoice_uploaded',
+  'container_extension_invoice_payment_pending',
+  'container_empty_returned',
+])
+
+export function isContainerExtensionNotification(notification: AppNotification): boolean {
+  if (CONTAINER_EXTENSION_EVENTS.has(notification.event_type)) return true
+  if (notification.action?.type === 'container_extensions') return true
+  if (notification.meta?.route === 'container-extensions.shipment') return true
+  const event = notification.event_type.toLowerCase()
+  return (
+    event.startsWith('container_return_deadline_') ||
+    event.startsWith('container_extension_') ||
+    event === 'container_empty_returned'
+  )
+}
+
+export function containerExtensionPathFromNotification(notification: AppNotification): string | null {
+  const shipmentId =
+    shipmentIdFromNotification(notification) ??
+    numericId(notification.action?.id)
+  if (!shipmentId) return null
+  return containerExtensionShipmentPath(shipmentId, {
+    requestId: numericId(notification.action?.extension_request_id ?? notification.meta?.extension_request_id),
+    containerId: numericId(notification.action?.container_id ?? notification.meta?.container_id),
+  })
+}
+
 export function pathForNotification(
   notification: AppNotification,
   options?: {
@@ -194,6 +231,11 @@ export function pathForNotification(
 ): string | null {
   const paymentRequestId = paymentRequestIdFromNotification(notification)
   const shipmentId = shipmentIdFromNotification(notification)
+
+  if (isContainerExtensionNotification(notification)) {
+    const extensionPath = containerExtensionPathFromNotification(notification)
+    if (extensionPath) return extensionPath
+  }
 
   if (isTransportExpenseNotification(notification)) {
     if (options?.openTransportWork) {

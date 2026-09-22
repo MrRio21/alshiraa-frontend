@@ -84,5 +84,9 @@
   "tasks": {
     "title": "المهام",
     "general": "المهام العامة"
+  },
+  "containerExtensions": {
+    "title": "تمديد الحاويات",
+    "workspace": "تمديد الحاويات"
   }
 }

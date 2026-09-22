@@ -58,6 +58,21 @@ export function isFollowUpSession(user: AuthUser | null | undefined): boolean {
   )
 }
 
+/** Follow-up officers only — not admin / super-admin / developer. */
+export function isFollowUpDepartmentOnlyUser(user: AuthUser | null | undefined): boolean {
+  return isFollowUpSession(user) && !hasRepresentativeQueuePrivilegedRole(user)
+}
+
+export function followUpHomePath(hasPermission: (permission: string) => boolean): string {
+  if (hasPermission('shipments.index')) return '/shipments/my'
+  return '/'
+}
+
+/** Accounts surfaces stay hidden for follow-up officers even if they hold finance permissions. */
+export function canOpenFinanceModule(user: AuthUser | null | undefined): boolean {
+  return !isFollowUpDepartmentOnlyUser(user)
+}
+
 /**
  * Transport readiness is a follow-up concern.
  * Operations and Entry sessions should not see the column or tab.

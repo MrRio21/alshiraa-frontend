@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Ship, Anchor, Warehouse, Users, Building2, UserCheck, Handshake, GitBranch, ClipboardList, ClipboardCheck, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, } from 'lucide-react';
+import { Ship, Anchor, Warehouse, Users, Building2, UserCheck, Handshake, GitBranch, ClipboardList, ClipboardCheck, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, Container, } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, } from '@/features/management/constants/permissions';
 export interface ModuleNavItem {
     path: string;
@@ -24,6 +24,8 @@ export interface ModuleNavItem {
     hideFromPrivilegedRoles?: boolean;
     /** Hide from developer / super-admin. Regular admin still sees the item. */
     hideFromSuperRoles?: boolean;
+    /** Hide from follow-up department employees (privileged roles still see it). */
+    hideFromFollowUpDepartment?: boolean;
 }
 export interface ModuleNavConfig {
     id: string;
@@ -216,6 +218,19 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 label: 'transport.vehicles',
                 icon: Truck,
                 permission: 'transport-vehicles.index',
+            },
+        ],
+    },
+    {
+        id: 'container-extensions',
+        title: 'containerExtensions.title',
+        homeRoute: '/container-extensions',
+        items: [
+            {
+                path: '/container-extensions',
+                label: 'containerExtensions.workspace',
+                icon: Container,
+                permission: 'container-extensions.index',
             },
         ],
     },
@@ -449,6 +464,13 @@ export function getModuleIdFromPath(pathname: string): string | null {
     const match = PATH_PREFIXES.find(({ prefix }) => normalized === prefix || normalized.startsWith(`${prefix}/`));
     return match?.moduleId ?? null;
 }
+const CLIENTS_PATH_PREFIXES = (MODULE_NAV_CONFIG.find((module) => module.id === 'clients')?.items ?? [])
+    .map((item) => item.path)
+    .sort((a, b) => b.length - a.length);
+export function isClientsModulePath(pathname: string): boolean {
+    const normalized = pathname.replace(/^\/(ar|en)(?=\/|$)/, '') || '/';
+    return CLIENTS_PATH_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`));
+}
 export function getModuleNav(moduleId: string | null): ModuleNavConfig | null {
     if (!moduleId)
         return null;
@@ -462,9 +484,14 @@ export function filterNavItemsByPermission(items: ModuleNavItem[], hasPermission
     hideClearanceForTransport?: boolean;
     hideMyShipmentsForPrivileged?: boolean;
     hideForSuperRoles?: boolean;
+    hideFromFollowUpDepartment?: boolean;
+    hideMasterDataFromRepresentative?: boolean;
 }): ModuleNavItem[] {
     return items.filter((item) => {
         if (item.hideFromRepresentativeDepartment && options?.hideMyShipmentsForRepresentative) {
+            return false;
+        }
+        if (options?.hideMasterDataFromRepresentative && isClientsModulePath(item.path)) {
             return false;
         }
         if (item.hideFromAccountsDepartment && options?.hideMyShipmentsForAccounts) {
@@ -477,6 +504,9 @@ export function filterNavItemsByPermission(items: ModuleNavItem[], hasPermission
             return false;
         }
         if (item.hideFromSuperRoles && options?.hideForSuperRoles) {
+            return false;
+        }
+        if ((item.hideFromFollowUpDepartment || item.path.startsWith('/finance')) && options?.hideFromFollowUpDepartment) {
             return false;
         }
         if (item.requiresRepresentativeAccess) {

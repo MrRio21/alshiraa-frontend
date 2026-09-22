@@ -1,18 +1,17 @@
-import { useEffect, useState } from 'react'
-import { Loader2, Save } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { ContainerReturnEirField } from './ContainerReturnEirField'
 import { RepresentativeStepHeader } from './RepresentativeStepHeader'
 import { useFollowUpDeliveryOrder } from '../../hooks/useFollowUp'
 import {
   followUpMutationError,
-  useFollowUpUpdateDeliveryOrder,
+  useUpdateContainerReturnDate,
 } from '../../hooks/useFollowUpMutations'
-import { useContainerReturnEir } from '../../hooks/useContainerReturnEir'
 import type { Shipment } from '../../types/shipment.type'
 import type { RepresentativeStepState } from '../../utils/representativeQueue'
-import { toDateInputValue } from '../../utils/followUpWorkspace'
+import { resolveRepresentativeReturnDate } from '../../utils/followUpWorkspace'
+import { useContainers } from '../../hooks/useContainers'
 import { t } from '@/i18n/t'
 
 interface RepresentativeEirCardProps {
@@ -30,33 +29,32 @@ export function RepresentativeEirCard({
   linked,
   stepState,
 }: RepresentativeEirCardProps) {
-  const eir = useContainerReturnEir(shipment.id)
   const { data: dedicatedDo } = useFollowUpDeliveryOrder(shipment.id)
-  const { mutate: saveDate, isPending } = useFollowUpUpdateDeliveryOrder(shipment.id)
-  const savedDate = toDateInputValue(
-    dedicatedDo?.container_return_date ?? shipment.container_return_date
-  )
-  const [returnDate, setReturnDate] = useState(savedDate)
+  const { data: containers = [] } = useContainers(shipment.id)
+  const { mutate: saveDate, isPending } = useUpdateContainerReturnDate(shipment.id)
+  const savedDate = resolveRepresentativeReturnDate({
+    deliveryOrderDate: dedicatedDo?.container_return_date,
+    shipmentDate: shipment.container_return_date,
+    containers,
+  })
+  const [editedDate, setEditedDate] = useState<string | null>(null)
+  const [persistedDate, setPersistedDate] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
+  const returnDate = editedDate ?? persistedDate ?? savedDate
 
-  useEffect(() => {
-    setReturnDate(savedDate)
-  }, [savedDate])
-
-  const submitDate = () => {
+  const submitDate = (nextDate: string) => {
     setDateError(null)
-    if (!returnDate) {
-      setDateError(t('أدخل التاريخ المكتوب في ورقة الرجوع'))
-      return
-    }
-    saveDate(
-      { container_return_date: returnDate },
-      {
-        onError: (error) => {
-          setDateError(followUpMutationError(error, t('فشل حفظ تاريخ ورقة الرجوع')))
-        },
-      }
-    )
+    setEditedDate(nextDate)
+    if (!nextDate || nextDate === (persistedDate ?? savedDate)) return
+    saveDate(nextDate, {
+      onSuccess: () => {
+        setPersistedDate(nextDate)
+        setEditedDate(null)
+      },
+      onError: (error) => {
+        setDateError(followUpMutationError(error, t('فشل حفظ تاريخ ورقة الرجوع')))
+      },
+    })
   }
 
   return (
@@ -65,7 +63,7 @@ export function RepresentativeEirCard({
         step={3}
         title={t('صورة رجوع الحاوية (EIR)')}
         state={stepState}
-        description={t('بعد ربط إذن التسليم أرفق صورة الرجوع ثم اكتب التاريخ الظاهر على الورقة.')}
+        description={t('بعد ربط إذن التسليم أرفق صورة الرجوع وأدخل موعد رجوع الحاوية الظاهر على الورقة.')}
       />
 
       {!linked ? (
@@ -78,39 +76,32 @@ export function RepresentativeEirCard({
           {stepState === 'current' && (
             <p className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-950">
               
-              {t('إذن التسليم مربوط، أرفق صورة رجوع الحاوية لإكمال المهمة.')}
+              {t('إذن التسليم مربوط. أرفق صورة الرجوع وأدخل موعد رجوع الحاوية لإكمال المهمة.')}
             </p>
           )}
-          <ContainerReturnEirField shipmentId={shipment.id} canAttach={canAttach} hideLabel />
-          {eir.hasImage ? (
-            <div className="grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 md:grid-cols-[minmax(0,16rem)_auto] md:items-end">
-              <div className="min-w-0">
-                <Label>{t('تاريخ ورقة الرجوع')}</Label>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:items-start">
+            <ContainerReturnEirField shipmentId={shipment.id} canAttach={canAttach} hideLabel />
+            <div className="min-w-0 space-y-2">
+              <div>
+                <Label htmlFor="eir-container-return-deadline">{t('موعد رجوع الحاوية')}</Label>
                 <p className="mt-0.5 text-[11px] text-slate-500">
-                  {t('التاريخ المكتوب على ورقة EIR، وليس تاريخ الرفع.')}
+                  {t('التاريخ المكتوب على ورقة الرجوع. منه يُحسب الموعد في موديول التمديدات.')}
                 </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 <input
+                  id="eir-container-return-deadline"
                   type="date"
-                  className="input mt-1 w-full min-w-0 max-w-full py-2"
+                  className="input w-[10.5rem] max-w-full py-1.5 text-sm"
                   value={returnDate}
                   disabled={!canWriteDate}
-                  onChange={(event) => setReturnDate(event.target.value)}
+                  onChange={(event) => submitDate(event.target.value)}
                 />
+                {isPending ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" /> : null}
               </div>
-              {canWriteDate ? (
-                <Button
-                  type="button"
-                  className="btn-primary btn-sm w-full md:w-auto"
-                  disabled={isPending}
-                  onClick={submitDate}
-                >
-                  {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {t('حفظ التاريخ')}
-                </Button>
-              ) : null}
-              {dateError ? <p className="text-xs text-red-600 md:col-span-2">{dateError}</p> : null}
+              {dateError ? <p className="text-xs text-red-600">{dateError}</p> : null}
             </div>
-          ) : null}
+          </div>
         </>
       )}
     </section>
