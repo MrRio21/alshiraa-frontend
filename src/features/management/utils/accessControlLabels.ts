@@ -86,6 +86,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'payment-requests': 'طلبات السداد',
   'shipment-invoices': 'فواتير الشحنة',
   'client-invoices': 'فواتير العملاء',
+  'carrier-payables': 'ذمم الناقلين',
   'shipment-extra-services': 'خدمات إضافية',
   'shipment-extra-service-types': 'أنواع الخدمات الإضافية',
   'accounts-chart': 'دليل الحسابات',
@@ -120,6 +121,8 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   'sync-roles': 'تعيين الأدوار',
   'sync-permissions': 'تعيين الصلاحيات',
   'bulk-assign-follow-up': 'تعيين المتابعة بالجملة',
+  collect: 'تحصيل',
+  pay: 'سداد',
 }
 
 export const ASSIGNEE_CAPABILITY_LABELS: Record<string, string> = {

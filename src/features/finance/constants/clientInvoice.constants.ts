@@ -3,6 +3,12 @@ import type { ClientInvoiceStatus } from '../types/clientInvoice.type'
 import { t } from '@/i18n/t'
 
 
+export const CARRIER_PAYABLE_PERMISSIONS = {
+  index: 'carrier-payables.index',
+  show: 'carrier-payables.show',
+  pay: 'carrier-payables.pay',
+} as const
+
 export const CLIENT_INVOICE_PERMISSIONS = {
   index: 'client-invoices.index',
   show: 'client-invoices.show',

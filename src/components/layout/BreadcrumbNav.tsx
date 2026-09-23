@@ -25,6 +25,7 @@ const ROUTE_LABELS: Record<string, string> = {
     invoicing: 'فوترة الشحنات',
     invoices: 'سجل الفواتير',
     'broker-commissions': 'عمولات الوسطاء',
+    'carrier-payables': 'ذمم الناقلين',
     advances: 'الدفعات المقدمة',
     'employee-advances': 'عهدة الموظفين',
     expenses: 'المصروفات العامة',
@@ -118,6 +119,9 @@ function resolveCurrentLabel(segments: string[]): string {
     }
     if (segments[0] === 'finance' && segments[1] === 'invoices') {
         return t(segments.length >= 3 ? 'تفاصيل الفاتورة' : ROUTE_LABELS.invoices);
+    }
+    if (segments[0] === 'finance' && segments[1] === 'carrier-payables') {
+        return t(segments.length >= 3 ? 'تفاصيل ذمة الناقل' : ROUTE_LABELS['carrier-payables']);
     }
     if (segments[0] === 'finance' && segments[1] === 'expenses' && segments[2] === 'create') {
         return t('تسجيل مصروف عام');

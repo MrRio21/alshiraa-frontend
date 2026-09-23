@@ -81,6 +81,7 @@ export const FINANCE_HUB_PERMISSIONS = [
   'financial-reports.paid-returned-fees',
   'financial-reports.vehicles',
   'financial-reports.expenses',
+  'carrier-payables.index',
 ] as const
 
 export const CLIENT_INVOICE_SOURCE_LABELS: Record<ClientInvoiceSource, string> = {

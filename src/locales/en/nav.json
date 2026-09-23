@@ -58,6 +58,7 @@
     "invoices": "Invoice register",
     "invoicing": "Shipment invoicing",
     "brokerCommissions": "Broker commissions",
+    "carrierPayables": "Carrier payables",
     "advances": "Client advances",
     "employeeAdvances": "Employee advances",
     "expenses": "General expenses",

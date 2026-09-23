@@ -52,6 +52,8 @@ import { IssueClearanceInvoicePage } from '@/features/finance/components/IssueCl
 import { ShipmentInvoicingBoardPage } from '@/features/finance/components/ShipmentInvoicingBoardPage';
 import { ReviewIssueShipmentInvoicePage } from '@/features/finance/components/ReviewIssueShipmentInvoicePage';
 import { BrokerCommissionsPage } from '@/features/finance/components/BrokerCommissionsPage';
+import { CarrierPayablesPage } from '@/features/finance/components/CarrierPayablesPage';
+import { CarrierPayableDetailPage } from '@/features/finance/components/CarrierPayableDetailPage';
 import { ClientInvoicesPage } from '@/features/finance/components/ClientInvoicesPage';
 import { ClientInvoiceDetailPage } from '@/features/finance/components/ClientInvoiceDetailPage';
 import { ClientAdvancesPage } from '@/features/finance/components/ClientAdvancesPage';
@@ -329,6 +331,12 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="finance/broker-commissions" element={<ProtectedRoute requiredPermission="client-invoices.index">
               <BrokerCommissionsPage />
+            </ProtectedRoute>}/>
+        <Route path="finance/carrier-payables/:id" element={<ProtectedRoute requiredAnyPermission={['carrier-payables.show', 'carrier-payables.index']}>
+              <CarrierPayableDetailPage />
+            </ProtectedRoute>}/>
+        <Route path="finance/carrier-payables" element={<ProtectedRoute requiredPermission="carrier-payables.index">
+              <CarrierPayablesPage />
             </ProtectedRoute>}/>
         <Route path="finance/invoices/:id" element={<ProtectedRoute requiredPermission="client-invoices.show">
               <ClientInvoiceDetailPage />

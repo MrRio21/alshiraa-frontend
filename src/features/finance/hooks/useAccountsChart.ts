@@ -33,7 +33,8 @@ export function useCashBankAccounts(enabled = true) {
     state.hasPermission('payment-requests.update') ||
     state.hasPermission(FINANCE_PERMISSIONS.expensesStore) ||
     state.hasPermission(EXTRA_SERVICE_PERMISSIONS.expense) ||
-    state.hasPermission('client-invoices.collect')
+    state.hasPermission('client-invoices.collect') ||
+    state.hasPermission('carrier-payables.pay')
   )
   return useQuery({
     queryKey: financeAccountKeys.cashBank(),

@@ -39,6 +39,13 @@ const CARDS = [
     anyOf: [CLIENT_INVOICE_PERMISSIONS.index, CLIENT_INVOICE_PERMISSIONS.collect],
   },
   {
+    to: '/finance/carrier-payables',
+    title: 'ذمم الناقلين',
+    description: 'عرض ذمم الناقلين الخارجيين وسداد المتبقي من الصندوق أو البنك',
+    icon: Truck,
+    anyOf: ['carrier-payables.index', 'carrier-payables.show'],
+  },
+  {
     to: '/finance/invoicing',
     title: 'فوترة الشحنات',
     description: 'لوحة واحدة: تخليص ونقل وساحة ومجمّعة حسب الشحنة',

@@ -328,6 +328,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 anyPermissions: ['client-invoices.index', 'client-invoices.collect'],
             },
             {
+                path: '/finance/carrier-payables',
+                label: 'finance.carrierPayables',
+                icon: Truck,
+                anyPermissions: ['carrier-payables.index', 'carrier-payables.show'],
+            },
+            {
                 path: '/finance/invoicing',
                 label: 'finance.invoicing',
                 icon: FileText,

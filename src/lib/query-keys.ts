@@ -155,6 +155,7 @@ export const clientInvoiceKeys = {
   byShipment: (params?: unknown) => ['client-invoices', 'by-shipment', params] as const,
   brokerCommissions: (params?: unknown) => ['client-invoices', 'broker-commissions', params] as const,
 }
+export const carrierPayableKeys = createQueryKeys('carrier-payables')
 export const clientAdvanceKeys = createQueryKeys('client-advances')
 export const employeeAdvanceKeys = createQueryKeys('employee-advances')
 export const generalExpenseKeys = createQueryKeys('general-expenses')
