@@ -373,6 +373,7 @@ export function AppRoutes() {
                 'financial-reports.account-statement',
                 'financial-reports.client-statement',
                 'financial-reports.clients',
+                'financial-reports.shipments',
                 'financial-reports.uninvoiced-fees',
                 'financial-reports.paid-returned-fees',
                 'financial-reports.vehicles',

@@ -76,13 +76,26 @@ export function useClientStatement(
 }
 
 export function useClientsReport(
-  params?: { from_date?: string; to_date?: string },
+  params?: { from_date?: string; to_date?: string; page?: number; per_page?: number },
   enabled = true
 ) {
   const can = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.reportClients))
   return useQuery({
     queryKey: financialReportKeys.clients(params),
     queryFn: () => financialReportService.clients(params),
+    enabled: enabled && can,
+    retry: noRetry403,
+  })
+}
+
+export function useShipmentsReport(
+  params?: { from_date?: string; to_date?: string; page?: number; per_page?: number },
+  enabled = true
+) {
+  const can = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.reportShipments))
+  return useQuery({
+    queryKey: financialReportKeys.shipments(params),
+    queryFn: () => financialReportService.shipments(params),
     enabled: enabled && can,
     retry: noRetry403,
   })

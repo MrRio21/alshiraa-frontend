@@ -11,6 +11,7 @@ export interface ReportAccountSummary {
 export interface StatementEntry {
   date?: string | null
   entry_number?: string | null
+  entry_type?: string | null
   description?: string | null
   reference_type?: string | null
   reference_id?: number | null
@@ -33,6 +34,8 @@ export interface ClientStatementReport {
   from_date?: string | null
   to_date?: string | null
   opening_balance?: string | number | null
+  total_debit?: string | number | null
+  total_credit?: string | number | null
   closing_balance?: string | number | null
   entries?: StatementEntry[]
 }
@@ -81,18 +84,20 @@ export interface ClientsReportRow {
   name_en?: string | null
   phone?: string | null
   is_active?: boolean
-  /** Sum of invoice remaining amounts. */
-  remaining_balance?: string | number | null
-  /** Count of invoices still carrying a remaining balance. */
-  remaining_count?: number | null
-  /** Service income (subtotal_service). */
-  total_income?: string | number | null
-  /** Returned/reimbursement fees recovered from collections. */
-  total_returned_fees_paid?: string | number | null
-  /** Same as remaining_balance — unpaid amount. */
-  total_unpaid?: string | number | null
-  /** Sum of invoice totals. */
-  total_everything?: string | number | null
+  shipments_count?: number | null
+  issued_invoices_count?: number | null
+  not_issued_count?: number | null
+  collected_invoices_count?: number | null
+  open_invoices_count?: number | null
+}
+
+export interface ReportPaginationMeta {
+  total?: number
+  per_page?: number
+  current_page?: number
+  last_page?: number
+  from?: number | null
+  to?: number | null
 }
 
 export interface ClientsReport {
@@ -100,13 +105,40 @@ export interface ClientsReport {
   to_date?: string | null
   clients?: ClientsReportRow[]
   totals?: {
-    remaining_balance?: string | number | null
-    remaining_count?: number | null
-    total_income?: string | number | null
-    total_returned_fees_paid?: string | number | null
-    total_unpaid?: string | number | null
-    total_everything?: string | number | null
+    shipments_count?: number | null
+    issued_invoices_count?: number | null
+    not_issued_count?: number | null
+    collected_invoices_count?: number | null
+    open_invoices_count?: number | null
   }
+  meta?: ReportPaginationMeta
+}
+
+export interface ShipmentsReportRow {
+  shipment_id: number
+  transaction_number?: string | null
+  invoice_count?: number | null
+  total?: string | number | null
+  collected?: string | number | null
+  remaining?: string | number | null
+  client?: {
+    id: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+}
+
+export interface ShipmentsReport {
+  from_date?: string | null
+  to_date?: string | null
+  shipments?: ShipmentsReportRow[]
+  totals?: {
+    total_all?: string | number | null
+    total_collected?: string | number | null
+    total_remaining?: string | number | null
+  }
+  meta?: ReportPaginationMeta
 }
 
 export interface UninvoicedFeeRow {

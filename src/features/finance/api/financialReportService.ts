@@ -7,10 +7,29 @@ import type {
   OperationalExpensesReport,
   PaidReturnedFeesReport,
   ProfitLossReport,
+  ShipmentsReport,
   TrialBalanceReport,
   UninvoicedFeesReport,
   VehiclesReport,
 } from '../types/financialReport.type'
+import { downloadAuthorizedFile } from '../utils/authorizedDownload'
+
+export type FinancialReportExportKind =
+  | 'trial-balance'
+  | 'profit-loss'
+  | 'balance-sheet'
+  | 'account-statement'
+  | 'client-statement'
+  | 'clients'
+  | 'shipments'
+  | 'uninvoiced-fees'
+  | 'paid-returned-fees'
+  | 'vehicles'
+  | 'expenses'
+  | 'general-expenses'
+  | 'transport-expenses'
+
+export type FinancialReportExportFormat = 'pdf' | 'xlsx'
 
 export const financialReportService = {
   accountStatement: async (
@@ -62,8 +81,26 @@ export const financialReportService = {
     return res.data
   },
 
-  clients: async (params?: { from_date?: string; to_date?: string }): Promise<ClientsReport> => {
+  clients: async (params?: {
+    from_date?: string
+    to_date?: string
+    page?: number
+    per_page?: number
+  }): Promise<ClientsReport> => {
     const res = await axiosInstance.get<ClientsReport>('/financial-reports/clients', {
+      params,
+      skipGlobalErrorHandler: true,
+    })
+    return res.data
+  },
+
+  shipments: async (params?: {
+    from_date?: string
+    to_date?: string
+    page?: number
+    per_page?: number
+  }): Promise<ShipmentsReport> => {
+    const res = await axiosInstance.get<ShipmentsReport>('/financial-reports/shipments', {
       params,
       skipGlobalErrorHandler: true,
     })
@@ -122,5 +159,29 @@ export const financialReportService = {
       skipGlobalErrorHandler: true,
     })
     return res.data
+  },
+
+  export: async (params: {
+    report: FinancialReportExportKind
+    format: FinancialReportExportFormat
+    account_id?: number
+    client_id?: number
+    from_date?: string
+    to_date?: string
+    as_of_date?: string
+    source?: string
+    transport_kind?: string | null
+  }): Promise<Blob> => {
+    return downloadAuthorizedFile('/financial-reports/export', {
+      report: params.report,
+      format: params.format,
+      account_id: params.account_id,
+      client_id: params.client_id,
+      from_date: params.from_date,
+      to_date: params.to_date,
+      as_of_date: params.as_of_date,
+      source: params.source,
+      transport_kind: params.transport_kind || undefined,
+    })
   },
 }

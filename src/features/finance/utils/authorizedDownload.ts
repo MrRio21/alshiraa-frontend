@@ -68,6 +68,16 @@ export function openBlobInNewTab(blob: Blob): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
+export function saveBlobAsFile(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.rel = 'noopener'
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
 export function authorizedDownloadError(error: unknown, fallback: string): string {
   return getErrorMessage(error, fallback)
 }
