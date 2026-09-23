@@ -61,6 +61,7 @@ import { FinanceTransportExpensesPage } from '@/features/finance/components/Fina
 import { ShipmentExtraServicesPage } from '@/features/finance/components/ShipmentExtraServicesPage';
 import { CreatePaymentVoucherPage } from '@/features/finance/components/CreatePaymentVoucherPage';
 import { AccountsChartPage } from '@/features/finance/components/AccountsChartPage';
+import { OpeningBalancesPage } from '@/features/finance/components/OpeningBalancesPage';
 import { ClientLedgerPage } from '@/features/finance/components/ClientLedgerPage';
 import { FinancialReportsPage } from '@/features/finance/components/reports/FinancialReportsPage';
 import { FinanceSettingsPage } from '@/features/finance/components/FinanceSettingsPage';
@@ -356,6 +357,12 @@ export function AppRoutes() {
         <Route path="finance/accounts" element={<ProtectedRoute requiredPermission="accounts-chart.index">
               <AccountsChartPage />
             </ProtectedRoute>}/>
+        <Route path="finance/opening-balances" element={<ProtectedRoute requiredAnyPermission={[
+                'opening-balances.index',
+                'opening-balances.store',
+            ]}>
+              <OpeningBalancesPage />
+            </ProtectedRoute>}/>
         <Route path="finance/ledgers" element={<ProtectedRoute requiredPermission="client-ledgers.index">
               <ClientLedgerPage />
             </ProtectedRoute>}/>
@@ -367,6 +374,8 @@ export function AppRoutes() {
                 'financial-reports.client-statement',
                 'financial-reports.clients',
                 'financial-reports.uninvoiced-fees',
+                'financial-reports.paid-returned-fees',
+                'financial-reports.vehicles',
                 'financial-reports.expenses',
             ]}>
               <FinancialReportsPage />

@@ -5,9 +5,11 @@ import type {
   ClientStatementReport,
   ClientsReport,
   OperationalExpensesReport,
+  PaidReturnedFeesReport,
   ProfitLossReport,
   TrialBalanceReport,
   UninvoicedFeesReport,
+  VehiclesReport,
 } from '../types/financialReport.type'
 
 export const financialReportService = {
@@ -73,6 +75,31 @@ export const financialReportService = {
     to_date?: string
   }): Promise<UninvoicedFeesReport> => {
     const res = await axiosInstance.get<UninvoicedFeesReport>('/financial-reports/uninvoiced-fees', {
+      params,
+      skipGlobalErrorHandler: true,
+    })
+    return res.data
+  },
+
+  paidReturnedFees: async (params?: {
+    from_date?: string
+    to_date?: string
+  }): Promise<PaidReturnedFeesReport> => {
+    const res = await axiosInstance.get<PaidReturnedFeesReport>(
+      '/financial-reports/paid-returned-fees',
+      {
+        params,
+        skipGlobalErrorHandler: true,
+      }
+    )
+    return res.data
+  },
+
+  vehicles: async (params?: {
+    from_date?: string
+    to_date?: string
+  }): Promise<VehiclesReport> => {
+    const res = await axiosInstance.get<VehiclesReport>('/financial-reports/vehicles', {
       params,
       skipGlobalErrorHandler: true,
     })

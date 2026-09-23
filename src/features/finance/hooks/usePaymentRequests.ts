@@ -29,6 +29,24 @@ export function usePaymentRequests(
   })
 }
 
+export function usePaymentRequestShipments(
+  params?: PaymentRequestListParams,
+  enabled = true
+) {
+  const canIndex = useAuthStore((state) => state.hasPermission(PAYMENT_REQUESTS_INDEX_PERMISSION))
+  return useQuery({
+    queryKey: paymentRequestKeys.byShipment(params),
+    queryFn: () =>
+      paymentRequestService.listByShipment(params, { skipGlobalErrorHandler: true }),
+    enabled: enabled && canIndex,
+    placeholderData: keepPreviousData,
+    retry: (count, error) => {
+      if (axios.isAxiosError(error) && error.response?.status === 403) return false
+      return count < 1
+    },
+  })
+}
+
 export function usePaymentRequest(id: number | undefined, enabled = true) {
   const canShow = useAuthStore((state) => state.hasPermission(PAYMENT_REQUESTS_SHOW_PERMISSION))
   return useQuery({

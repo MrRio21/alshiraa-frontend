@@ -106,12 +106,32 @@ export function ShipmentExtraServicesTable({
                     </td>
                     <td className="table-cell">
                       {service.is_expensed ? (
-                        <div>
-                          <StatusBadge variant="info" label={t('مُصروفة')} />
-                          <div className="mt-1 text-xs text-slate-500">
-                            {formatInvoiceMoney(service.expense_amount, service.currency_code)}
+                        <div className="space-y-1">
+                          <StatusBadge
+                            variant="info"
+                            label={
+                              (service.expense_count ?? service.expenses?.length ?? 0) > 1
+                                ? `${service.expense_count ?? service.expenses?.length} ${t('مصروفات')}`
+                                : t('مُصروفة')
+                            }
+                          />
+                          <div className="text-xs text-slate-500">
+                            {formatInvoiceMoney(
+                              service.expense_total ?? service.expense_amount,
+                              service.currency_code
+                            )}
                             {service.expense_date ? ` · ${formatInvoiceDate(service.expense_date)}` : ''}
                           </div>
+                          {(service.expenses?.length ?? 0) > 1 ? (
+                            <ul className="space-y-0.5 text-[11px] text-slate-500">
+                              {service.expenses!.map((line) => (
+                                <li key={line.id} dir="ltr">
+                                  {formatInvoiceMoney(line.amount, service.currency_code)}
+                                  {line.expense_date ? ` · ${formatInvoiceDate(line.expense_date)}` : ''}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
                         </div>
                       ) : (
                         <span className="text-xs text-slate-400">{t('بدون مصروف')}</span>
@@ -136,15 +156,13 @@ export function ShipmentExtraServicesTable({
                           ) : null}
                         </Can>
                         <Can permission={EXTRA_SERVICE_PERMISSIONS.expense}>
-                          {!service.is_expensed ? (
-                            <Button
-                              type="button"
-                              className="btn-primary btn-sm"
-                              onClick={() => setExpenseTarget(service)}
-                            >
-                              {t('تسجيل مصروف')}
-                            </Button>
-                          ) : null}
+                          <Button
+                            type="button"
+                            className="btn-primary btn-sm"
+                            onClick={() => setExpenseTarget(service)}
+                          >
+                            {service.is_expensed ? t('مصروف إضافي') : t('تسجيل مصروف')}
+                          </Button>
                         </Can>
                         <Can permission={EXTRA_SERVICE_PERMISSIONS.destroy}>
                           {!service.is_invoiced && !service.is_expensed ? (
@@ -382,7 +400,7 @@ function ExpenseExtraServiceDialog({
 
   useEffect(() => {
     if (!open || !service) return
-    setAmount(String(service.price ?? ''))
+    setAmount('')
     setHeaderId('')
     setAccountId('')
     setExpenseDate(todayIsoDate())
@@ -413,14 +431,27 @@ function ExpenseExtraServiceDialog({
     <Dialog open={open} onOpenChange={(next) => !isPending && onOpenChange(next)}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('تسجيل مصروف الخدمة')}</DialogTitle>
+          <DialogTitle>
+            {service?.is_expensed ? t('مصروف إضافي للخدمة') : t('تسجيل مصروف الخدمة')}
+          </DialogTitle>
           <DialogDescription>
-            {t('مدين 5500 مصروف خدمات إضافية. اختر الصندوق أو البنك الذي دُفع منه.')}
+            {t('مدين 5500 مصروف خدمات إضافية. يمكن تسجيل أكثر من مصروف لنفس الخدمة.')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <p className="rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700">
-            {service?.name} · {formatInvoiceMoney(service?.price, service?.currency_code)}
+            {service?.name} · {t('سعر العميل:')}{' '}
+            {formatInvoiceMoney(service?.price, service?.currency_code)}
+            {service?.is_expensed ? (
+              <>
+                <br />
+                {t('إجمالي المصروفات:')}{' '}
+                {formatInvoiceMoney(
+                  service.expense_total ?? service.expense_amount,
+                  service.currency_code
+                )}
+              </>
+            ) : null}
           </p>
           <div>
             <Label htmlFor="extra-expense-amount">{t('المبلغ')}</Label>

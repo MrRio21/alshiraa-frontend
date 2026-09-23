@@ -95,6 +95,16 @@ const CARDS = [
     permission: FINANCE_PERMISSIONS.accountsChartIndex,
   },
   {
+    to: '/finance/opening-balances',
+    title: 'الأرصدة الافتتاحية',
+    description: 'رصيد افتتاحي لحسابات الصندوق والبنك',
+    icon: Landmark,
+    anyOf: [
+      FINANCE_PERMISSIONS.openingBalancesIndex,
+      FINANCE_PERMISSIONS.openingBalancesStore,
+    ],
+  },
+  {
     to: '/finance/ledgers',
     title: 'كشف العميل',
     description: 'حركة الذمم والدفعات المقدمة للعميل',
@@ -114,6 +124,8 @@ const CARDS = [
       FINANCE_PERMISSIONS.reportClientStatement,
       FINANCE_PERMISSIONS.reportClients,
       FINANCE_PERMISSIONS.reportUninvoicedFees,
+      FINANCE_PERMISSIONS.reportPaidReturnedFees,
+      FINANCE_PERMISSIONS.reportVehicles,
       FINANCE_PERMISSIONS.reportExpenses,
     ],
   },

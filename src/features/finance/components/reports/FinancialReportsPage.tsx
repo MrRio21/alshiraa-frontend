@@ -17,15 +17,22 @@ import {
   useClientStatement,
   useClientsReport,
   useOperationalExpensesReport,
+  usePaidReturnedFeesReport,
   useProfitAndLoss,
   useTrialBalance,
   useUninvoicedFeesReport,
+  useVehiclesReport,
 } from '../../hooks/useFinancialReports'
 import { formatFinancePartyName, formatInvoiceMoney } from '../../utils/clientInvoiceDisplay'
 import { FinanceQueryError } from '../FinanceQueryError'
+import { ClientsReportDetailSheet } from './ClientsReportDetailSheet'
 import { moneyCell, ReportTable } from './ReportTable'
 import type { FinanceAccount } from '../../types/financeAccount.type'
-import type { TransportExpenseKind, TrialBalanceRow } from '../../types/financialReport.type'
+import type {
+  ClientsReportRow,
+  TransportExpenseKind,
+  TrialBalanceRow,
+} from '../../types/financialReport.type'
 import { t } from '@/i18n/t'
 
 type ReportKind =
@@ -36,6 +43,8 @@ type ReportKind =
   | 'client-statement'
   | 'clients'
   | 'uninvoiced-fees'
+  | 'paid-returned-fees'
+  | 'vehicles'
   | 'expenses'
   | 'general-expenses'
   | 'transport-expenses'
@@ -46,6 +55,8 @@ const PERIOD_REPORTS: ReportKind[] = [
   'client-statement',
   'clients',
   'uninvoiced-fees',
+  'paid-returned-fees',
+  'vehicles',
   'expenses',
   'general-expenses',
   'transport-expenses',
@@ -69,11 +80,21 @@ const REPORT_OPTIONS: Array<{
     label: 'كشف عميل',
     permission: FINANCE_PERMISSIONS.reportClientStatement,
   },
-  { value: 'clients', label: 'جميع العملاء', permission: FINANCE_PERMISSIONS.reportClients },
+  { value: 'clients', label: 'تقرير العملاء', permission: FINANCE_PERMISSIONS.reportClients },
   {
     value: 'uninvoiced-fees',
     label: 'رسوم بدون فاتورة',
     permission: FINANCE_PERMISSIONS.reportUninvoicedFees,
+  },
+  {
+    value: 'paid-returned-fees',
+    label: 'رسوم مستردة مسددة بدون فاتورة',
+    permission: FINANCE_PERMISSIONS.reportPaidReturnedFees,
+  },
+  {
+    value: 'vehicles',
+    label: 'تقرير المركبات',
+    permission: FINANCE_PERMISSIONS.reportVehicles,
   },
   { value: 'expenses', label: 'كل المصروفات', permission: FINANCE_PERMISSIONS.reportExpenses },
   { value: 'general-expenses', label: 'المصروفات العامة', permission: FINANCE_PERMISSIONS.reportExpenses },
@@ -244,20 +265,22 @@ export function FinancialReportsPage() {
           </Can>
           <Can permission={FINANCE_PERMISSIONS.reportClients}>
             {kind === 'clients' ? (
-              <ClientsReportPanel
-                fromDate={fromDate || undefined}
-                toDate={toDate || undefined}
-                canOpenStatement={hasPermission(FINANCE_PERMISSIONS.reportClientStatement)}
-                onOpenStatement={(id) => {
-                  setClientId(id)
-                  setKind('client-statement')
-                }}
-              />
+              <ClientsReportPanel fromDate={fromDate || undefined} toDate={toDate || undefined} />
             ) : null}
           </Can>
           <Can permission={FINANCE_PERMISSIONS.reportUninvoicedFees}>
             {kind === 'uninvoiced-fees' ? (
               <UninvoicedFeesPanel fromDate={fromDate || undefined} toDate={toDate || undefined} />
+            ) : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportPaidReturnedFees}>
+            {kind === 'paid-returned-fees' ? (
+              <PaidReturnedFeesPanel fromDate={fromDate || undefined} toDate={toDate || undefined} />
+            ) : null}
+          </Can>
+          <Can permission={FINANCE_PERMISSIONS.reportVehicles}>
+            {kind === 'vehicles' ? (
+              <VehiclesReportPanel fromDate={fromDate || undefined} toDate={toDate || undefined} />
             ) : null}
           </Can>
           <Can permission={FINANCE_PERMISSIONS.reportExpenses}>
@@ -799,84 +822,74 @@ function ClientStatementPanel({
   )
 }
 
-function ClientsReportPanel({
-  fromDate,
-  toDate,
-  canOpenStatement,
-  onOpenStatement,
-}: {
-  fromDate?: string
-  toDate?: string
-  canOpenStatement: boolean
-  onOpenStatement: (clientId: number) => void
-}) {
+function ClientsReportPanel({ fromDate, toDate }: { fromDate?: string; toDate?: string }) {
+  const [selected, setSelected] = useState<ClientsReportRow | null>(null)
   const query = useClientsReport({ from_date: fromDate, to_date: toDate })
   const rows = (query.data?.clients ?? []).map((row) => ({
-    code: row.code ?? '—',
     name: formatFinancePartyName(row),
-    phone: row.phone ?? '—',
-    tax: row.tax_number ?? '—',
-    cr: row.commercial_registration ?? '—',
-    status: row.is_active === false ? t('غير نشط') : t('نشط'),
-    opening: moneyCell(row.opening_balance),
-    debit: moneyCell(row.debit),
-    credit: moneyCell(row.credit),
-    closing: moneyCell(row.closing_balance),
-    action: canOpenStatement ? (
+    remaining: moneyCell(row.remaining_balance),
+    remainingCount: (
+      <span dir="ltr" className="font-mono tabular-nums">
+        {row.remaining_count ?? 0}
+      </span>
+    ),
+    action: (
       <button
         type="button"
-        className="text-navy-700 underline"
-        onClick={() => onOpenStatement(row.id)}
+        className="btn-secondary btn-sm"
+        onClick={() => setSelected(row)}
       >
-        {t('كشف العميل')}
+        {t('التفاصيل')}
       </button>
-    ) : (
-      '—'
     ),
   }))
 
   return (
-    <LoadingOrError
-      isLoading={query.isLoading}
-      isError={query.isError}
-      error={query.error}
-      refetch={() => query.refetch()}
-    >
-      <ReportTable
-        title={t('أرصدة العملاء')}
-        columns={[
-          { key: 'code', header: t('الرمز') },
-          { key: 'name', header: t('العميل') },
-          { key: 'phone', header: t('الهاتف') },
-          { key: 'tax', header: t('الرقم الضريبي') },
-          { key: 'cr', header: t('السجل التجاري') },
-          { key: 'status', header: t('الحالة') },
-          { key: 'opening', header: t('أول المدة'), align: 'end', money: true },
-          { key: 'debit', header: t('مدين'), align: 'end', money: true },
-          { key: 'credit', header: t('دائن'), align: 'end', money: true },
-          { key: 'closing', header: t('آخر المدة'), align: 'end', money: true },
-          { key: 'action', header: t('التفاصيل') },
-        ]}
-        rows={rows}
-        emptyMessage={t('لا يوجد عملاء')}
-        footer={
-          <LedgerTotals>
-            <span>
-              {t('مدين الفترة:')}{' '}
-              <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.debit)}</span>
-            </span>
-            <span>
-              {t('دائن الفترة:')}{' '}
-              <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.credit)}</span>
-            </span>
-            <span>
-              {t('إجمالي الأرصدة:')}{' '}
-              <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.closing_balance)}</span>
-            </span>
-          </LedgerTotals>
-        }
+    <>
+      <LoadingOrError
+        isLoading={query.isLoading}
+        isError={query.isError}
+        error={query.error}
+        refetch={() => query.refetch()}
+      >
+        <ReportTable
+          title={t('تقرير العملاء')}
+          columns={[
+            { key: 'name', header: t('العميل') },
+            { key: 'remaining', header: t('الرصيد المتبقي'), align: 'end', money: true },
+            { key: 'remainingCount', header: t('عدد الفواتير المتبقية'), align: 'end' },
+            { key: 'action', header: t('التفاصيل') },
+          ]}
+          rows={rows}
+          emptyMessage={t('لا يوجد عملاء بفواتير في هذه الفترة')}
+          footer={
+            <LedgerTotals>
+              <span>
+                {t('الرصيد المتبقي:')}{' '}
+                <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.remaining_balance)}</span>
+              </span>
+              <span>
+                {t('فواتير بمتبقي:')}{' '}
+                <span dir="ltr">{query.data?.totals?.remaining_count ?? 0}</span>
+              </span>
+              <span>
+                {t('الإجمالي الكلي:')}{' '}
+                <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.total_everything)}</span>
+              </span>
+            </LedgerTotals>
+          }
+        />
+      </LoadingOrError>
+      <ClientsReportDetailSheet
+        client={selected}
+        open={selected != null}
+        fromDate={fromDate}
+        toDate={toDate}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null)
+        }}
       />
-    </LoadingOrError>
+    </>
   )
 }
 
@@ -914,6 +927,103 @@ function UninvoicedFeesPanel({ fromDate, toDate }: { fromDate?: string; toDate?:
           <LedgerTotals>
             <span>
               {t('الإجمالي:')} <span dir="ltr">{formatInvoiceMoney(query.data?.total)}</span>
+            </span>
+          </LedgerTotals>
+        }
+      />
+    </LoadingOrError>
+  )
+}
+
+function PaidReturnedFeesPanel({ fromDate, toDate }: { fromDate?: string; toDate?: string }) {
+  const query = usePaidReturnedFeesReport({ from_date: fromDate, to_date: toDate })
+  const rows = (query.data?.rows ?? []).map((row) => ({
+    paidAt: row.paid_at ?? row.date ?? '—',
+    txn: row.transaction_number ?? '—',
+    client: formatFinancePartyName(row.client),
+    name: row.name ?? '—',
+    amount: moneyCell(row.amount),
+  }))
+
+  return (
+    <LoadingOrError
+      isLoading={query.isLoading}
+      isError={query.isError}
+      error={query.error}
+      refetch={() => query.refetch()}
+    >
+      <ReportTable
+        title={t('رسوم مستردة مسددة بدون فاتورة عميل')}
+        columns={[
+          { key: 'paidAt', header: t('تاريخ السداد') },
+          { key: 'txn', header: t('رقم المعاملة') },
+          { key: 'client', header: t('العميل') },
+          { key: 'name', header: t('البيان') },
+          { key: 'amount', header: t('المبلغ'), align: 'end', money: true },
+        ]}
+        rows={rows}
+        emptyMessage={t('لا توجد رسوم مستردة مسددة بدون فاتورة')}
+        footer={
+          <LedgerTotals>
+            <span>
+              {t('العدد:')} <span dir="ltr">{query.data?.count ?? rows.length}</span>
+            </span>
+            <span>
+              {t('الإجمالي:')} <span dir="ltr">{formatInvoiceMoney(query.data?.total)}</span>
+            </span>
+          </LedgerTotals>
+        }
+      />
+    </LoadingOrError>
+  )
+}
+
+function VehiclesReportPanel({ fromDate, toDate }: { fromDate?: string; toDate?: string }) {
+  const query = useVehiclesReport({ from_date: fromDate, to_date: toDate })
+  const rows = (query.data?.vehicles ?? []).map((row) => ({
+    code: row.vehicle_code ?? '—',
+    plate: row.plate ?? '—',
+    trips: (
+      <span dir="ltr" className="font-mono tabular-nums">
+        {row.trip_count ?? 0}
+      </span>
+    ),
+    income: moneyCell(row.income),
+    expenses: moneyCell(row.expenses),
+    net: moneyCell(row.net),
+  }))
+
+  return (
+    <LoadingOrError
+      isLoading={query.isLoading}
+      isError={query.isError}
+      error={query.error}
+      refetch={() => query.refetch()}
+    >
+      <ReportTable
+        title={t('دخل ومصروفات المركبات')}
+        columns={[
+          { key: 'code', header: t('رمز المركبة') },
+          { key: 'plate', header: t('اللوحة') },
+          { key: 'trips', header: t('الرحلات'), align: 'end' },
+          { key: 'income', header: t('الدخل'), align: 'end', money: true },
+          { key: 'expenses', header: t('المصروفات'), align: 'end', money: true },
+          { key: 'net', header: t('الصافي'), align: 'end', money: true },
+        ]}
+        rows={rows}
+        emptyMessage={t('لا توجد حركة مركبات في هذه الفترة')}
+        footer={
+          <LedgerTotals>
+            <span>
+              {t('الدخل:')}{' '}
+              <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.income)}</span>
+            </span>
+            <span>
+              {t('المصروفات:')}{' '}
+              <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.expenses)}</span>
+            </span>
+            <span>
+              {t('الصافي:')} <span dir="ltr">{formatInvoiceMoney(query.data?.totals?.net)}</span>
             </span>
           </LedgerTotals>
         }

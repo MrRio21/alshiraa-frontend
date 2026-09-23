@@ -12,9 +12,26 @@ export type {
 export interface PaymentRequestListParams {
   transaction_number?: string
   client_id?: number
+  shipment_id?: number
   status?: 'pending' | 'paid' | 'cancelled'
+  only_unpaid?: boolean | 0 | 1
   page?: number
   per_page?: number
+}
+
+export interface PaymentRequestShipmentSummary {
+  shipment_id: number
+  transaction_number?: string | null
+  bl_number?: string | null
+  client?: {
+    id: number
+    code?: string | null
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+  fees_total: number
+  fees_unpaid: number
+  unpaid_amount?: string | number | null
 }
 
 export interface ConfirmPaymentItem {

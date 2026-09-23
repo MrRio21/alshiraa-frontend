@@ -3,6 +3,8 @@ import type { ClientInvoiceSource } from '../types/clientInvoice.type'
 export const FINANCE_PERMISSIONS = {
   accountsChartIndex: 'accounts-chart.index',
   accountsChartStore: 'accounts-chart.store',
+  openingBalancesIndex: 'opening-balances.index',
+  openingBalancesStore: 'opening-balances.store',
   settingsIndex: 'finance-settings.index',
   settingsUpdate: 'finance-settings.update',
   advancesIndex: 'client-advances.index',
@@ -33,6 +35,8 @@ export const FINANCE_PERMISSIONS = {
   reportBalanceSheet: 'financial-reports.balance-sheet',
   reportClients: 'financial-reports.clients',
   reportUninvoicedFees: 'financial-reports.uninvoiced-fees',
+  reportPaidReturnedFees: 'financial-reports.paid-returned-fees',
+  reportVehicles: 'financial-reports.vehicles',
   reportExpenses: 'financial-reports.expenses',
 } as const
 
@@ -60,6 +64,8 @@ export const FINANCE_HUB_PERMISSIONS = [
   'transport-expenses.index',
   'accounts-chart.index',
   'accounts-chart.store',
+  'opening-balances.index',
+  'opening-balances.store',
   'client-ledgers.index',
   'finance-settings.index',
   'fiscal-years.preview',
@@ -70,6 +76,8 @@ export const FINANCE_HUB_PERMISSIONS = [
   'financial-reports.client-statement',
   'financial-reports.clients',
   'financial-reports.uninvoiced-fees',
+  'financial-reports.paid-returned-fees',
+  'financial-reports.vehicles',
   'financial-reports.expenses',
 ] as const
 

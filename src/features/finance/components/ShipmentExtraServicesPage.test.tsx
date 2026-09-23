@@ -156,6 +156,8 @@ describe('ShipmentExtraServicesPage', () => {
     expect(screen.getByText('مفوترة', { exact: true })).toBeInTheDocument()
 
     await user.click(screen.getAllByRole('button', { name: 'تسجيل مصروف' })[0])
+    await user.clear(screen.getByTestId('extra-expense-amount'))
+    await user.type(screen.getByTestId('extra-expense-amount'), '150')
     await user.selectOptions(screen.getByLabelText('الصندوق أو البنك'), '20')
     await user.selectOptions(screen.getByLabelText('الحساب الفرعي (ترحيل)'), '21')
     await user.click(screen.getByTestId('confirm-extra-expense'))

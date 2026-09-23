@@ -103,6 +103,34 @@ export function useUninvoicedFeesReport(
   })
 }
 
+export function usePaidReturnedFeesReport(
+  params?: { from_date?: string; to_date?: string },
+  enabled = true
+) {
+  const can = useAuthStore((state) =>
+    state.hasPermission(FINANCE_PERMISSIONS.reportPaidReturnedFees)
+  )
+  return useQuery({
+    queryKey: financialReportKeys.paidReturnedFees(params),
+    queryFn: () => financialReportService.paidReturnedFees(params),
+    enabled: enabled && can,
+    retry: noRetry403,
+  })
+}
+
+export function useVehiclesReport(
+  params?: { from_date?: string; to_date?: string },
+  enabled = true
+) {
+  const can = useAuthStore((state) => state.hasPermission(FINANCE_PERMISSIONS.reportVehicles))
+  return useQuery({
+    queryKey: financialReportKeys.vehicles(params),
+    queryFn: () => financialReportService.vehicles(params),
+    enabled: enabled && can,
+    retry: noRetry403,
+  })
+}
+
 export function useOperationalExpensesReport(
   params?: {
     from_date?: string

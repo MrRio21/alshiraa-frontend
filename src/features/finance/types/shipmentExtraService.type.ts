@@ -7,6 +7,29 @@ export interface ShipmentExtraServiceTypeRef {
   name_en?: string | null
 }
 
+export interface ShipmentExtraServiceExpense {
+  id: number
+  shipment_extra_service_id?: number
+  amount?: string | number | null
+  expense_date?: string | null
+  notes?: string | null
+  account?: {
+    id: number
+    code: string
+    name_ar?: string | null
+    name_en?: string | null
+  } | null
+  journal_entry?: {
+    id?: number
+    entry_number?: string | null
+  } | null
+  expensed_at?: string | null
+  expensed_by?: {
+    id: number
+    name?: string | null
+  } | null
+}
+
 export interface ShipmentExtraService extends BaseEntity {
   shipment_id: number
   extra_service_type_id?: number | null
@@ -27,6 +50,9 @@ export interface ShipmentExtraService extends BaseEntity {
   notes?: string | null
   client_invoice_id?: number | null
   is_invoiced?: boolean
+  expenses?: ShipmentExtraServiceExpense[]
+  expense_count?: number | null
+  expense_total?: string | number | null
   expense_amount?: string | number | null
   expense_date?: string | null
   expense_notes?: string | null

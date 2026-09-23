@@ -64,6 +64,7 @@
     "transportExpenses": "Transport expenses",
     "extraServices": "Extra services",
     "accounts": "Chart of accounts",
+    "openingBalances": "Opening balances",
     "ledgers": "Client statement",
     "reports": "Financial reports",
     "settings": "Accounts settings"

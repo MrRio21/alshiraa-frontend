@@ -11,6 +11,7 @@ import type {
   MarkPaymentRequestPaidInput,
   PaymentRequest,
   PaymentRequestListParams,
+  PaymentRequestShipmentSummary,
   UpdatePaymentRequestInput,
 } from '../types/paymentRequest.type'
 import { downloadAuthorizedFile } from '../utils/authorizedDownload'
@@ -34,6 +35,20 @@ export const paymentRequestService = {
   ): Promise<PaginatedResponse<PaymentRequest>> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<PaymentRequest>>(
       '/payment-requests',
+      {
+        params,
+        skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
+      }
+    )
+    return normalizePaginatedResponse(res.data)
+  },
+
+  listByShipment: async (
+    params?: PaymentRequestListParams,
+    options?: { skipGlobalErrorHandler?: boolean }
+  ): Promise<PaginatedResponse<PaymentRequestShipmentSummary>> => {
+    const res = await axiosInstance.get<LaravelPaginatedPayload<PaymentRequestShipmentSummary>>(
+      '/payment-requests/by-shipment',
       {
         params,
         skipGlobalErrorHandler: options?.skipGlobalErrorHandler,

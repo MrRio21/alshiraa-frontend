@@ -80,14 +80,19 @@ export interface ClientsReportRow {
   name_ar?: string | null
   name_en?: string | null
   phone?: string | null
-  tax_number?: string | null
-  commercial_registration?: string | null
-  credit_limit?: string | number | null
   is_active?: boolean
-  opening_balance?: string | number | null
-  debit?: string | number | null
-  credit?: string | number | null
-  closing_balance?: string | number | null
+  /** Sum of invoice remaining amounts. */
+  remaining_balance?: string | number | null
+  /** Count of invoices still carrying a remaining balance. */
+  remaining_count?: number | null
+  /** Service income (subtotal_service). */
+  total_income?: string | number | null
+  /** Returned/reimbursement fees recovered from collections. */
+  total_returned_fees_paid?: string | number | null
+  /** Same as remaining_balance — unpaid amount. */
+  total_unpaid?: string | number | null
+  /** Sum of invoice totals. */
+  total_everything?: string | number | null
 }
 
 export interface ClientsReport {
@@ -95,10 +100,12 @@ export interface ClientsReport {
   to_date?: string | null
   clients?: ClientsReportRow[]
   totals?: {
-    opening_balance?: string | number | null
-    debit?: string | number | null
-    credit?: string | number | null
-    closing_balance?: string | number | null
+    remaining_balance?: string | number | null
+    remaining_count?: number | null
+    total_income?: string | number | null
+    total_returned_fees_paid?: string | number | null
+    total_unpaid?: string | number | null
+    total_everything?: string | number | null
   }
 }
 
@@ -106,6 +113,8 @@ export interface UninvoicedFeeRow {
   kind?: 'extra_service' | 'reimbursement' | string
   id: number
   date?: string | null
+  paid_at?: string | null
+  payment_status?: string | null
   name?: string | null
   amount?: string | number | null
   currency_code?: string | null
@@ -124,6 +133,34 @@ export interface UninvoicedFeesReport {
   to_date?: string | null
   rows?: UninvoicedFeeRow[]
   total?: string | number | null
+  count?: number | null
+}
+
+export type PaidReturnedFeesReport = UninvoicedFeesReport
+
+export interface VehiclesReportRow {
+  id: number
+  vehicle_code?: string | null
+  plate?: string | null
+  make?: string | null
+  model?: string | null
+  is_active?: boolean
+  trip_count?: number | null
+  income?: string | number | null
+  expenses?: string | number | null
+  net?: string | number | null
+}
+
+export interface VehiclesReport {
+  from_date?: string | null
+  to_date?: string | null
+  vehicles?: VehiclesReportRow[]
+  totals?: {
+    income?: string | number | null
+    expenses?: string | number | null
+    net?: string | number | null
+    trip_count?: number | null
+  }
 }
 
 export type OperationalExpenseSource = 'all' | 'general' | 'transport' | 'extra_service'

@@ -1,75 +1,49 @@
 import { EmptyState } from '@/components/shared/EmptyState'
-import { StatusBadge } from '@/components/shared/StatusBadge'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { Can } from '@/components/shared/Can'
-import { formatShipmentDateTime } from '@/features/shipments/utils/shipmentTableConstants'
-import { ViewInvoiceButton } from './ViewInvoiceButton'
+import { formatQty } from '@/features/shipments/utils/shipmentLabels'
 import { PAYMENT_REQUESTS_UPDATE_PERMISSION } from '../hooks/usePaymentRequests'
-import { paymentRequestStatusLabel } from '../utils/paymentRequestLabels'
-import {
-  amountDisplay,
-  chargeTypeDisplay,
-  clientDisplayName,
-  invoiceTypeDisplay,
-  blNumberDisplay,
-  secondaryBlNumberDisplay,
-  groupPaymentRequestsByShipment,
-  sourceDepartmentDisplay,
-  uploadedByDisplay,
-  sumPaymentRequestAmounts,
-  transactionNumberDisplay,
-} from '../utils/paymentRequestDisplay'
-import type { PaymentRequest } from '../types/paymentRequest.type'
+import type { PaymentRequestShipmentSummary } from '../types/paymentRequest.type'
 import { t } from '@/i18n/t'
 
 interface PaymentRequestTableProps {
-  requests: PaymentRequest[]
+  shipments: PaymentRequestShipmentSummary[]
   isLoading: boolean
   emptyMessage?: string
-  onOpen: (request: PaymentRequest) => void
-  onMarkPaid: (request: PaymentRequest) => void
-  onMarkPaidAll: (requests: PaymentRequest[]) => void
+  onOpenDetails: (shipment: PaymentRequestShipmentSummary) => void
+  onPayAllUnpaid: (shipment: PaymentRequestShipmentSummary) => void
 }
 
-function statusVariant(status: PaymentRequest['status']) {
-  if (status === 'pending') return 'warning' as const
-  if (status === 'cancelled') return 'danger' as const
-  return 'success' as const
-}
-
-function ShipmentGroupSkeleton() {
+function clientName(row: PaymentRequestShipmentSummary): string {
   return (
-    <div className="space-y-4" data-testid="payment-request-list-loading">
-      {Array.from({ length: 3 }).map((_, index) => (
-        <div key={index} className="card overflow-hidden p-4">
-          <div className="mb-4 h-6 w-40 animate-pulse rounded-lg bg-slate-100" />
-          <div className="space-y-3">
-            <div className="h-14 animate-pulse rounded-xl bg-slate-50" />
-            <div className="h-14 animate-pulse rounded-xl bg-slate-50" />
-          </div>
-        </div>
-      ))}
-    </div>
+    row.client?.name_ar?.trim() ||
+    row.client?.name_en?.trim() ||
+    row.client?.code?.trim() ||
+    t('عميل غير محدد')
   )
 }
 
 export function PaymentRequestTable({
-  requests,
+  shipments,
   isLoading,
-  emptyMessage = t('لا توجد طلبات سداد معلقة حالياً.'),
-  onOpen,
-  onMarkPaid,
-  onMarkPaidAll,
+  emptyMessage = t('لا توجد شحنات بطلبات سداد.'),
+  onOpenDetails,
+  onPayAllUnpaid,
 }: PaymentRequestTableProps) {
-  const groups = groupPaymentRequestsByShipment(requests)
+  if (isLoading) {
+    return (
+      <div className="table-container" data-testid="payment-request-list-loading">
+        <TableSkeleton rows={8} cols={5} />
+      </div>
+    )
+  }
 
-  if (isLoading) return <ShipmentGroupSkeleton />
-
-  if (groups.length === 0) {
+  if (shipments.length === 0) {
     return (
       <div className="table-container">
         <table className="w-full">
           <tbody>
-            <EmptyState title={emptyMessage} colSpan={1} />
+            <EmptyState title={emptyMessage} colSpan={5} />
           </tbody>
         </table>
       </div>
@@ -77,140 +51,86 @@ export function PaymentRequestTable({
   }
 
   return (
-    <div className="space-y-4" data-testid="payment-request-list">
-      {groups.map((group) => {
-        const first = group.requests[0]
-        const pending = group.requests.filter((request) => request.status === 'pending')
-        const bl = blNumberDisplay(first)
-        const houseBl = secondaryBlNumberDisplay(first)
-
-        return (
-          <article
-            key={group.key}
-            className="card overflow-hidden"
-            data-testid={`payment-request-group-${group.key}`}
-          >
-            <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 bg-slate-50/80 px-4 py-3.5 sm:px-5">
-              <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-slate-500">{t('رقم المعاملة')}</p>
-                <p className="text-lg font-bold text-slate-900" dir="ltr">
-                  {transactionNumberDisplay(first) ?? '—'}
-                </p>
-                <p className="text-sm font-medium text-slate-700">
-                  {clientDisplayName(first) ?? t('عميل غير محدد')}
-                </p>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs text-slate-500">
-                  {bl ? <span dir="ltr">B/L {bl}</span> : null}
-                  {houseBl ? <span dir="ltr">H B/L {houseBl}</span> : null}
-                  <span>
-                    {group.requests.length} {t('طلب')}
-                    {pending.length > 0 ? ` · ${pending.length} ${t('معلق')}` : ''}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-end gap-3 sm:flex-col sm:items-end">
-                <div className="text-start sm:text-end">
-                  <p className="text-xs text-slate-500">
-                    {pending.length > 0 ? t('المبلغ المعلق') : t('إجمالي المبالغ')}
-                  </p>
-                  <p className="text-xl font-bold text-navy-800">
-                    {sumPaymentRequestAmounts(pending.length > 0 ? pending : group.requests) ?? '—'}
-                  </p>
-                </div>
-                {pending.length > 0 ? (
-                  <Can permission={PAYMENT_REQUESTS_UPDATE_PERMISSION}>
-                    <button
-                      type="button"
-                      className="btn-primary btn-sm"
-                      onClick={() => onMarkPaidAll(pending)}
+    <div className="table-container" data-testid="payment-request-list">
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="table-header">
+              <th className="table-cell">{t('رقم المعاملة')}</th>
+              <th className="table-cell">{t('العميل')}</th>
+              <th className="table-cell">{t('رسوم غير مسددة')}</th>
+              <th className="table-cell">{t('إجمالي الرسوم')}</th>
+              <th className="table-cell">{t('إجراءات')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shipments.map((row) => {
+              const unpaid = row.fees_unpaid ?? 0
+              const total = row.fees_total ?? 0
+              return (
+                <tr
+                  key={row.shipment_id}
+                  className="table-row"
+                  data-testid={`payment-request-shipment-${row.shipment_id}`}
+                >
+                  <td className="table-cell">
+                    <div className="font-mono font-bold text-slate-900" dir="ltr">
+                      {row.transaction_number?.trim() || '—'}
+                    </div>
+                    {row.bl_number ? (
+                      <div className="mt-0.5 text-xs text-slate-500" dir="ltr">
+                        B/L {row.bl_number}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className="table-cell font-medium text-slate-800">{clientName(row)}</td>
+                  <td className="table-cell">
+                    <span
+                      className={
+                        unpaid > 0
+                          ? 'font-semibold text-amber-700'
+                          : 'text-slate-500'
+                      }
                     >
-                      {pending.length > 1
-                        ? `${t('سداد الكل')} (${pending.length})`
-                        : t('سداد')}
-                    </button>
-                  </Can>
-                ) : (
-                  <span className="text-xs text-slate-400">{t('لا طلبات معلقة')}</span>
-                )}
-              </div>
-            </header>
-
-            <ul className="divide-y divide-slate-100">
-              {group.requests.map((request) => {
-                const rowPending = request.status === 'pending'
-                const department = sourceDepartmentDisplay(request)
-                const uploadedBy = uploadedByDisplay(request)
-                const invoiceType = invoiceTypeDisplay(request)
-                const chargeLabel = chargeTypeDisplay(request)
-                const showInvoiceType = Boolean(invoiceType && invoiceType !== chargeLabel)
-
-                return (
-                  <li key={request.id} className="px-4 py-3 sm:px-5">
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                      {unpaid}
+                    </span>
+                    {unpaid > 0 && row.unpaid_amount != null ? (
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        {formatQty(row.unpaid_amount)} {t('ر.س')}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className="table-cell font-medium text-slate-800">{total}</td>
+                  <td className="table-cell">
+                    <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
-                        className="min-w-0 flex-1 text-start"
-                        onClick={() => onOpen(request)}
+                        className="btn-secondary btn-sm"
+                        onClick={() => onOpenDetails(row)}
                       >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-slate-800">
-                            {chargeLabel ?? `${t('طلب')} #${request.id}`}
-                          </span>
-                          <StatusBadge
-                            variant={statusVariant(request.status)}
-                            label={paymentRequestStatusLabel(request.status)}
-                          />
-                        </div>
-                        <p className="mt-1 text-lg font-bold text-slate-900 lg:hidden">
-                          {amountDisplay(request) ?? '—'}
-                        </p>
-                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500">
-                          {showInvoiceType ? <span>{invoiceType}</span> : null}
-                          {department ? <span>{department}</span> : null}
-                          {uploadedBy ? (
-                            <span>
-                              {t('رفع:')} {uploadedBy}
-                            </span>
-                          ) : null}
-                          {request.requested_at ? (
-                            <span>{formatShipmentDateTime(request.requested_at)}</span>
-                          ) : null}
-                        </div>
+                        {t('التفاصيل')}
                       </button>
-
-                      <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
-                        <p className="hidden text-base font-bold text-slate-900 lg:block">
-                          {amountDisplay(request) ?? '—'}
-                        </p>
-                        <ViewInvoiceButton request={request} compact />
-                        <button
-                          type="button"
-                          className="btn-ghost btn-sm"
-                          onClick={() => onOpen(request)}
-                        >
-                          {t('التفاصيل')}
-                        </button>
-                        {rowPending ? (
-                          <Can permission={PAYMENT_REQUESTS_UPDATE_PERMISSION}>
-                            <button
-                              type="button"
-                              className="btn-secondary btn-sm"
-                              onClick={() => onMarkPaid(request)}
-                            >
-                              {t('سداد')}
-                            </button>
-                          </Can>
-                        ) : null}
-                      </div>
+                      {unpaid > 0 ? (
+                        <Can permission={PAYMENT_REQUESTS_UPDATE_PERMISSION}>
+                          <button
+                            type="button"
+                            className="btn-primary btn-sm"
+                            onClick={() => onPayAllUnpaid(row)}
+                          >
+                            {unpaid > 1
+                              ? `${t('سداد الكل')} (${unpaid})`
+                              : t('سداد')}
+                          </button>
+                        </Can>
+                      ) : null}
                     </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </article>
-        )
-      })}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

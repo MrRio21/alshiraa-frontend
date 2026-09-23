@@ -1,31 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
-import { AlertCircle, RotateCcw, Search, Wallet, X } from 'lucide-react'
+import { AlertCircle, Loader2, RotateCcw, Search, Wallet, X } from 'lucide-react'
 import { Pagination } from '@/components/shared/Pagination'
-import { Can } from '@/components/shared/Can'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems } from '@/lib/normalizePagination'
-import { useAuthStore } from '@/store/authStore'
 import { PaymentRequestTable } from './PaymentRequestTable'
-import { PaymentRequestDetailSheet } from './PaymentRequestDetailSheet'
-import {
-  PAYMENT_REQUESTS_SHOW_PERMISSION,
-  PAYMENT_REQUESTS_UPDATE_PERMISSION,
-  usePaymentRequest,
-  usePaymentRequests,
-} from '../hooks/usePaymentRequests'
-import { groupPaymentRequestsByShipment } from '../utils/paymentRequestDisplay'
+import { PaymentRequestShipmentDetailSheet } from './PaymentRequestShipmentDetailSheet'
+import { usePaymentRequestShipments } from '../hooks/usePaymentRequests'
+import { paymentRequestService } from '../api/paymentRequestService'
 import type {
   PaymentRequest,
   PaymentRequestListParams,
+  PaymentRequestShipmentSummary,
   PaymentRequestStatus,
 } from '../types/paymentRequest.type'
+import { toast } from 'sonner'
 import { t } from '@/i18n/t'
 
-/** Matches IndexPaymentRequestsRequest. */
 type StatusFilter = '' | PaymentRequestStatus
 
 const STATUS_TABS: Array<{ value: StatusFilter; label: string }> = [
@@ -47,20 +41,22 @@ export function PaymentRequestsPage() {
   const [transactionNumber, setTransactionNumber] = useState('')
   const [clientId, setClientId] = useState<number | null>(null)
   const debouncedTxn = useDebouncedValue(transactionNumber, 400)
-
-  const [searchParams, setSearchParams] = useSearchParams()
-  const requestedId = Number(searchParams.get('request') ?? '')
-  const [selected, setSelected] = useState<PaymentRequest | null>(null)
+  const [selectedShipment, setSelectedShipment] = useState<PaymentRequestShipmentSummary | null>(
+    null
+  )
   const [detailOpen, setDetailOpen] = useState(false)
-  const canUpdate = useAuthStore((state) => state.hasPermission(PAYMENT_REQUESTS_UPDATE_PERMISSION))
-  const canShow = useAuthStore((state) => state.hasPermission(PAYMENT_REQUESTS_SHOW_PERMISSION))
+  const [payingShipmentId, setPayingShipmentId] = useState<number | null>(null)
 
   const listParams = useMemo((): PaymentRequestListParams => {
     const params: PaymentRequestListParams = {
       page,
-      per_page: 50,
+      per_page: 20,
     }
-    if (status) params.status = status
+    if (status === 'pending') {
+      params.only_unpaid = 1
+    } else if (status) {
+      params.status = status
+    }
     if (debouncedTxn.trim()) params.transaction_number = debouncedTxn.trim()
     if (clientId != null) params.client_id = clientId
     return params
@@ -76,54 +72,42 @@ export function PaymentRequestsPage() {
     setPage(1)
   }
 
-  const { data, isLoading, isError, error, refetch } = usePaymentRequests(listParams)
-  const rows = getPaginatedItems(data)
-  const shipmentCount = groupPaymentRequestsByShipment(rows).length
-  const pendingOnPage = rows.filter((request) => request.status === 'pending').length
+  const { data, isLoading, isError, error, refetch } = usePaymentRequestShipments(listParams)
+  const shipments = getPaginatedItems(data)
 
-  const { data: openedRequest } = usePaymentRequest(
-    Number.isFinite(requestedId) && requestedId > 0 ? requestedId : undefined,
-    canShow
-  )
-
-  useEffect(() => {
-    if (!openedRequest) return
-    setSelected(openedRequest)
+  const openDetails = (shipment: PaymentRequestShipmentSummary) => {
+    setSelectedShipment(shipment)
     setDetailOpen(true)
-  }, [openedRequest])
-
-  const openDetail = (request: PaymentRequest) => {
-    setSelected(request)
-    setDetailOpen(true)
-    if (canShow) {
-      setSearchParams(
-        (current) => {
-          const next = new URLSearchParams(current)
-          next.set('request', String(request.id))
-          return next
-        },
-        { replace: true }
-      )
-    }
-  }
-
-  const closeDetail = (open: boolean) => {
-    setDetailOpen(open)
-    if (!open) {
-      setSearchParams(
-        (current) => {
-          const next = new URLSearchParams(current)
-          next.delete('request')
-          return next
-        },
-        { replace: true }
-      )
-    }
   }
 
   const goConfirm = (requests: PaymentRequest[]) => {
     if (requests.length === 0) return
     navigate(confirmPaymentPath(requests))
+  }
+
+  const payAllUnpaidForShipment = async (shipment: PaymentRequestShipmentSummary) => {
+    setPayingShipmentId(shipment.shipment_id)
+    try {
+      const result = await paymentRequestService.list(
+        {
+          shipment_id: shipment.shipment_id,
+          status: 'pending',
+          per_page: 100,
+          page: 1,
+        },
+        { skipGlobalErrorHandler: true }
+      )
+      const pending = getPaginatedItems(result)
+      if (pending.length === 0) {
+        toast.error(t('لا توجد رسوم معلقة لهذه الشحنة'))
+        return
+      }
+      goConfirm(pending)
+    } catch (err) {
+      toast.error(getErrorMessage(err, t('تعذر تحميل الرسوم المعلقة')))
+    } finally {
+      setPayingShipmentId(null)
+    }
   }
 
   if (isError) {
@@ -156,10 +140,17 @@ export function PaymentRequestsPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('طلبات السداد')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('كل شحنة في بطاقة واحدة. سدد طلباً واحداً أو كل الطلبات المعلقة معاً.')}
+            {t('قائمة الشحنات ورسومها. افتح التفاصيل للسداد واحداً أو الكل.')}
           </p>
         </div>
       </div>
+
+      {payingShipmentId != null ? (
+        <div className="flex items-center gap-2 text-sm text-slate-600">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('جاري فتح السداد...')}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('حالة طلب السداد')}>
         {STATUS_TABS.map((tab) => {
@@ -224,40 +215,38 @@ export function PaymentRequestsPage() {
         ) : null}
       </div>
 
-      {!isLoading && rows.length > 0 ? (
+      {!isLoading && shipments.length > 0 ? (
         <p className="text-sm text-slate-500">
-          {shipmentCount} {t('شحنة')} · {rows.length} {t('طلب')}
-          {pendingOnPage > 0 ? ` · ${pendingOnPage} ${t('معلق')}` : ''}
+          {shipments.length} {t('شحنة في الصفحة')}
         </p>
       ) : null}
 
       <PaymentRequestTable
-        requests={rows}
+        shipments={shipments}
         isLoading={isLoading}
         emptyMessage={
           hasSearchFilters || status
-            ? t('لا توجد طلبات تطابق عوامل التصفية.')
-            : t('لا توجد طلبات سداد.')
+            ? t('لا توجد شحنات تطابق عوامل التصفية.')
+            : t('لا توجد شحنات بطلبات سداد.')
         }
-        onOpen={openDetail}
-        onMarkPaid={(request) => goConfirm([request])}
-        onMarkPaidAll={goConfirm}
+        onOpenDetails={openDetails}
+        onPayAllUnpaid={(shipment) => {
+          void payAllUnpaidForShipment(shipment)
+        }}
       />
 
       <Pagination meta={data?.meta} onPageChange={setPage} />
 
-      <Can permission={PAYMENT_REQUESTS_SHOW_PERMISSION}>
-        <PaymentRequestDetailSheet
-          request={selected}
-          open={detailOpen}
-          onOpenChange={closeDetail}
-          canMarkPaid={canUpdate}
-          onMarkPaid={(request) => {
-            closeDetail(false)
-            goConfirm([request])
-          }}
-        />
-      </Can>
+      <PaymentRequestShipmentDetailSheet
+        shipment={selectedShipment}
+        open={detailOpen}
+        onOpenChange={(open) => {
+          setDetailOpen(open)
+          if (!open) setSelectedShipment(null)
+        }}
+        onPayOne={(request) => goConfirm([request])}
+        onPayAll={goConfirm}
+      />
     </div>
   )
 }

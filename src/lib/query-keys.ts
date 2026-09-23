@@ -134,8 +134,14 @@ export const financeAccountKeys = {
   cashBank: () => [...financeAccountKeys.all, 'cash-bank'] as const,
 }
 
+export const openingBalanceKeys = {
+  all: ['opening-balances'] as const,
+  list: () => [...openingBalanceKeys.all, 'list'] as const,
+}
+
 export const paymentRequestKeys = {
   ...createQueryKeys('payment-requests'),
+  byShipment: (params?: unknown) => [...paymentRequestKeys.all, 'by-shipment', params] as const,
   confirmPreview: (ids: number[]) =>
     [...paymentRequestKeys.all, 'confirm-preview', [...ids].sort((a, b) => a - b)] as const,
 }
@@ -184,6 +190,9 @@ export const financialReportKeys = {
   clients: (params?: unknown) => [...financialReportKeys.all, 'clients', params] as const,
   uninvoicedFees: (params?: unknown) =>
     [...financialReportKeys.all, 'uninvoiced-fees', params] as const,
+  paidReturnedFees: (params?: unknown) =>
+    [...financialReportKeys.all, 'paid-returned-fees', params] as const,
+  vehicles: (params?: unknown) => [...financialReportKeys.all, 'vehicles', params] as const,
   expenses: (params?: unknown) => [...financialReportKeys.all, 'expenses', params] as const,
 }
 
