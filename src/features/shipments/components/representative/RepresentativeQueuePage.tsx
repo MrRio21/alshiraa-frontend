@@ -62,13 +62,13 @@ export function RepresentativeQueuePage() {
   const currentTab = TABS.find((item) => item.id === tab) ?? TABS[0]
   const description = ownAssignmentsOnly
     ? currentTab.id === 'completed'
-      ? 'المعاملات المسندة إليك التي اكتمل إذن تسليمها وصورة رجوع الحاوية.'
-      : 'المعاملات المسندة إليك فقط. تظهر الشحنة من لحظة إنشائها ما دام إذن التسليم أو صورة رجوع الحاوية ما زال مطلوبًا.'
+      ? 'معاملات موانئ نطاقك، والمعاملات المسندة إليك، التي اكتمل إذن تسليمها وصورة رجوع الحاوية.'
+      : 'كل معاملات موانئ نطاق عملك، وأي معاملة مسندة إليك. تبقى هنا ما دام إذن التسليم أو صورة رجوع الحاوية ناقصًا.'
     : currentTab.description
   const emptyTitle = ownAssignmentsOnly
     ? currentTab.id === 'completed'
-      ? 'لا توجد معاملات مكتملة مسندة إليك.'
-      : 'لا توجد معاملات مسندة إليك تحتاج إجراء حاليًا.'
+      ? 'لا توجد معاملات مكتملة في نطاقك.'
+      : 'لا توجد معاملات في نطاقك تحتاج إجراء حاليًا.'
     : currentTab.empty
 
   const params = useMemo(
@@ -215,7 +215,7 @@ export function RepresentativeQueuePage() {
                   title={t(emptyTitle)}
                   description={t(
                     ownAssignmentsOnly
-                      ? 'ستظهر هنا المعاملات المسندة إليك حسب التبويب والبحث الحالي.'
+                      ? 'ستظهر هنا معاملات موانئ نطاقك والمعاملات المسندة إليك، حسب التبويب والبحث الحالي.'
                       : 'ستظهر هنا الشحنات حسب التبويب والبحث الحالي فقط.'
                   )}
                   icon={Inbox}
