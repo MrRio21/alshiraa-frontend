@@ -95,6 +95,9 @@ export type TransportAttachmentTypeCode = (typeof TRANSPORT_ATTACHMENT_TYPE_CODE
 /** Extra files with a name the employee types — shipment or container. */
 export const OTHER_ATTACHMENT_TYPE_CODE = 'other_attachment'
 
+/** Container port (Fasah) appointment file — uploaded when preparing the movement. */
+export const PORT_APPOINTMENT_TYPE_CODE = 'fasah_appointment'
+
 /** Attachment types that belong to one container. */
 // The Fasah appointment is recorded elsewhere (not at intake) — only the client POD here.
 export const CONTAINER_ATTACHMENT_TYPE_CODES = ['client_pod'] as const

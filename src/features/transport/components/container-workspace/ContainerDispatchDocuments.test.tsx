@@ -16,6 +16,12 @@ function render(ui: ReactElement) {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })
   client.setQueryData(shipmentKeys.documents(5), { data: documentsState.current })
+  client.setQueryData(['document-types', 'transport-attachments'], {
+    shipment: [],
+    container: [],
+    other: null,
+    portAppointment: { id: 50, code: 'fasah_appointment', name_ar: 'موعد فسح', name_en: 'Fasah Appointment' },
+  })
   return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
 }
 
@@ -81,5 +87,12 @@ describe('ContainerDispatchDocuments', () => {
     seedAuthUser({ roles: ['transport'], permissions: [] })
     const { container } = render(<ContainerDispatchDocuments shipmentId={5} shipmentContainerId={11} />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('leaves the port appointment file out of the list — it has its own card', () => {
+    documentsState.current = [doc(9, 'fasah_appointment', 'موعد فسح', { shipment_container_id: 11 })]
+    render(<ContainerDispatchDocuments shipmentId={5} shipmentContainerId={11} />)
+    expect(screen.queryByText('file-9.pdf')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('dispatch-document-slot-fasah_appointment')).not.toBeInTheDocument()
   })
 })

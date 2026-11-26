@@ -1,3 +1,4 @@
+import type React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -181,6 +182,7 @@ function renderForm(
     progressStatus?: string | null
     container?: TransportOrderContainer
     permissions?: string[]
+    extra?: React.ReactNode
   }
 ) {
   seedAuthUser({
@@ -200,11 +202,11 @@ function renderForm(
       <MemoryRouter>
         <ContainerDispatchForm
           container={options?.container ?? container}
-          currencyCode="SAR"
           carriers={carriers}
           previousMovement={options?.previousMovement}
           progressStatus={options?.progressStatus}
           onSubmit={onSubmit}
+          extra={options?.extra}
           onCancel={() => undefined}
         />
       </MemoryRouter>
@@ -251,15 +253,15 @@ describe('ContainerDispatchForm', () => {
     expect(screen.queryByTestId('supplier-cost')).not.toBeInTheDocument()
   })
 
-  it('shows carrier and supplier cost for external without requiring fleet', async () => {
+  it('shows the carrier for external without fleet and without a carrier cost field', async () => {
     const user = userEvent.setup()
     renderForm()
     await user.click(screen.getByTestId('execution-external'))
     expect(screen.getByTestId('external-execution-fields')).toBeInTheDocument()
     expect(within(screen.getByTestId('external-execution-fields')).getByText('شركة النقل')).toBeInTheDocument()
-    expect(within(screen.getByTestId('external-execution-fields')).getByText('تكلفة الناقل')).toBeInTheDocument()
+    expect(screen.queryByText('تكلفة الناقل')).not.toBeInTheDocument()
     expect(screen.queryByTestId('internal-execution-fields')).not.toBeInTheDocument()
-    expect(screen.getByTestId('supplier-cost')).toBeInTheDocument()
+    expect(screen.queryByTestId('supplier-cost')).not.toBeInTheDocument()
   })
 
   it('does not render supplier identity or a supplier selector in dispatch', async () => {
@@ -293,12 +295,10 @@ describe('ContainerDispatchForm', () => {
     const onSubmit = renderForm()
     await user.click(screen.getByTestId('execution-external'))
     await user.click(screen.getByText('mock-carrier-linked'))
-    await user.type(screen.getByTestId('supplier-cost'), '900')
     const summary = screen.getByTestId('dispatch-summary')
     expect(summary).toHaveTextContent('ناقل خارجي')
     expect(summary).toHaveTextContent('ABC Transport')
-    expect(summary).toHaveTextContent('تكلفة الناقل')
-    expect(summary).toHaveTextContent('SAR')
+    expect(summary).not.toHaveTextContent('تكلفة الناقل')
     expect(summary).not.toHaveTextContent('ABC Transport Supplier')
     expect(summary.textContent).not.toMatch(/supplier_id/i)
     await user.click(screen.getByTestId('dispatch-submit'))
@@ -307,9 +307,9 @@ describe('ContainerDispatchForm', () => {
         execution_type: 'external',
         destination_type: 'customer',
         carrier_id: 3,
-        supplier_cost: 900,
       })
     )
+    expect(submitted(onSubmit).payload).not.toHaveProperty('supplier_cost')
     expect(submitted(onSubmit).payload).not.toHaveProperty('driver_id')
     expect(submitted(onSubmit).payload).not.toHaveProperty('company_yard_id')
   })
@@ -336,11 +336,44 @@ describe('ContainerDispatchForm', () => {
     expect(submitted(onSubmit).payload).not.toHaveProperty('external_yard_name')
   })
 
-  it('shows the saved delivery location in the route field', () => {
+  it('shows the saved delivery location as text and opens the selects on change', async () => {
+    const user = userEvent.setup()
     renderForm()
-    const destination = screen.getByTestId('dispatch-to')
-    expect(destination).toHaveTextContent('مستودع العميل')
-    expect(within(destination).getByTestId('mock-location-city')).toHaveTextContent('مكة')
+    const place = screen.getByTestId('dispatch-to-place')
+    expect(place).toHaveTextContent('مستودع العميل')
+    expect(place).toHaveTextContent('مكة')
+    expect(within(screen.getByTestId('dispatch-to')).queryByTestId('mock-location-city')).not.toBeInTheDocument()
+
+    await user.click(within(place).getByRole('button', { name: 'تغيير' }))
+    expect(within(screen.getByTestId('dispatch-to')).getByTestId('mock-location-city')).toHaveTextContent('مكة')
+  })
+
+  it('shows a port pickup by the port name, not the city', () => {
+    renderForm(vi.fn(), {
+      container: {
+        ...container,
+        pickup: {
+          city_id: 1,
+          city: { id: 1, name_ar: 'جدة' },
+          location_id: 10,
+          location: { id: 10, name: 'ميناء جدة الإسلامي', location_type: 0, location_code: 'PORT-JED' },
+          uses_order_defaults: true,
+        },
+      },
+    })
+    const from = screen.getByTestId('dispatch-from-place')
+    expect(from.querySelector('p')).toHaveTextContent('ميناء جدة الإسلامي')
+    expect(from).toHaveTextContent('جدة')
+  })
+
+  it('shows the delivery map link when the location has one', () => {
+    renderForm(vi.fn(), {
+      container: {
+        ...container,
+        delivery: { ...container.delivery, location_url: 'https://maps.example/site' },
+      },
+    })
+    expect(screen.getByTestId('dispatch-to-place-map')).toHaveAttribute('href', 'https://maps.example/site')
   })
 
   it('fills the linked company vehicle when a driver is selected', async () => {
@@ -388,7 +421,6 @@ describe('ContainerDispatchForm', () => {
     await user.type(screen.getByTestId('external-yard-name'), 'Third Party Yard')
     await user.click(screen.getByTestId('execution-external'))
     await user.click(screen.getByText('mock-carrier-linked'))
-    await user.type(screen.getByTestId('supplier-cost'), '500')
     await user.click(screen.getByTestId('dispatch-submit'))
     expect(submitted(onSubmit).payload).toEqual(
       expect.objectContaining({
@@ -396,7 +428,6 @@ describe('ContainerDispatchForm', () => {
         destination_type: 'external_yard',
         external_yard_name: 'Third Party Yard',
         carrier_id: 3,
-        supplier_cost: 500,
       })
     )
 
@@ -409,7 +440,6 @@ describe('ContainerDispatchForm', () => {
         destination_type: 'customer',
         execution_type: 'external',
         carrier_id: 3,
-        supplier_cost: 500,
       })
     )
     expect(submitted(onSubmit).payload).not.toHaveProperty('external_yard_name')
@@ -421,7 +451,6 @@ describe('ContainerDispatchForm', () => {
     const onSubmit = renderForm()
     await user.click(screen.getByTestId('execution-external'))
     await user.click(screen.getByText('mock-carrier-linked'))
-    await user.type(screen.getByTestId('supplier-cost'), '500')
     await user.click(screen.getByTestId('execution-internal'))
     await user.click(screen.getByText('mock-driver'))
     await user.click(screen.getByText('mock-vehicle'))
@@ -521,6 +550,14 @@ describe('ContainerDispatchForm', () => {
     )
   })
 
+  it('places the documents under the run summary in the side column', () => {
+    renderForm(vi.fn(), { extra: <div data-testid="docs-card">docs</div> })
+    const summary = screen.getByTestId('dispatch-summary')
+    const docs = screen.getByTestId('docs-card')
+    expect(summary.compareDocumentPosition(docs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(summary.closest('aside')).toContainElement(docs)
+  })
+
   it('is a full-page layout and not a modal', () => {
     renderForm()
     expect(screen.getByTestId('dispatch-page-layout')).toBeInTheDocument()
@@ -535,9 +572,10 @@ describe('ContainerDispatchForm', () => {
     const operation = screen.getByTestId('dispatch-operation-section')
     const summary = screen.getByTestId('dispatch-summary')
     expect(method.compareDocumentPosition(execution) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(execution.compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(route.compareDocumentPosition(operation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(operation.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Operation data sits right under the execution card; the route is the second column.
+    expect(execution.compareDocumentPosition(operation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(operation.compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(route.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('dispatch-from')).toHaveTextContent('من')
     expect(screen.getByTestId('dispatch-to')).toHaveTextContent('إلى')
     expect(screen.getByTestId('yard-delivery-toggle')).not.toBeChecked()

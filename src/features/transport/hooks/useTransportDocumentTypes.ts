@@ -10,6 +10,7 @@ import { getLocale } from '@/i18n/locale'
 import {
   CONTAINER_ATTACHMENT_TYPE_CODES,
   OTHER_ATTACHMENT_TYPE_CODE,
+  PORT_APPOINTMENT_TYPE_CODE,
   TRANSPORT_ATTACHMENT_TYPE_CODES,
 } from '../types/transportShipment.type'
 
@@ -20,6 +21,8 @@ export interface TransportDocumentTypes {
   container: DocumentType[]
   /** "Other attachment" — extra files with a typed name, on the shipment or a container. */
   other: DocumentType | null
+  /** The container's port (Fasah) appointment — uploaded at transport prep, not at intake. */
+  portAppointment: DocumentType | null
 }
 
 function pick(types: DocumentType[], codes: readonly string[]): DocumentType[] {
@@ -38,6 +41,7 @@ async function fetchTransportDocumentTypes(): Promise<TransportDocumentTypes> {
     shipment: pick(all, TRANSPORT_ATTACHMENT_TYPE_CODES),
     container: pick(all, CONTAINER_ATTACHMENT_TYPE_CODES),
     other: all.find((type) => type.code === OTHER_ATTACHMENT_TYPE_CODE) ?? null,
+    portAppointment: all.find((type) => type.code === PORT_APPOINTMENT_TYPE_CODE) ?? null,
   }
 }
 

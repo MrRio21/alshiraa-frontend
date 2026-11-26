@@ -550,13 +550,7 @@ export function validateContainerMovementDraft(
   if (draft.execution_type === 'external') {
     if (!draft.carrier_id) return t('اختر شركة النقل')
     if (!carrierHasLinkedSupplier(carrier)) return t(CARRIER_SUPPLIER_REQUIRED_MESSAGE)
-    const cost =
-      draft.supplier_cost == null || draft.supplier_cost === ''
-        ? null
-        : Number(draft.supplier_cost)
-    if (cost == null || !Number.isFinite(cost) || cost <= 0) {
-      return t('أدخل تكلفة الناقل لهذه الحركة')
-    }
+    // No carrier cost here: the external carrier's price is set in its contract.
   }
   if (draft.destination_type === 'company_yard' && !draft.company_yard_id) {
     return t('اختر ساحة الشركة')
@@ -594,10 +588,6 @@ export function buildContainerMovementPayload(
 
   if (draft.execution_type === 'external') {
     payload.carrier_id = draft.carrier_id ?? null
-    payload.supplier_cost =
-      draft.supplier_cost == null || draft.supplier_cost === ''
-        ? null
-        : Number(draft.supplier_cost)
   }
 
   if (draft.destination_type === 'customer') {

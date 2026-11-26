@@ -274,6 +274,8 @@ export interface TransportOrderContainer extends BaseEntity {
     container_number?: string | null
     container_size?: string | null
     container_type?: string | null
+    /** Port (Fasah) appointment for collecting the container (ISO). */
+    fasah_appointment_at?: string | null
   } | null
   customer_price?: string | number | null
   /** Backend: caller has price/update permission and the movement has not started. */

@@ -2,6 +2,7 @@ import { FileText, Loader2, Paperclip } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useShipmentDocuments } from '../../hooks/useTransportDocumentTypes'
+import { PORT_APPOINTMENT_TYPE_CODE } from '../../types/transportShipment.type'
 import { shipmentDocumentName } from '../../utils/shipmentDocument.helpers'
 import { ShipmentDocumentActions } from '../shared/ShipmentDocumentActions'
 import { t } from '@/i18n/t'
@@ -22,7 +23,7 @@ const KEY_DOCUMENTS: { code: string; label: string; scope: 'container' | 'shipme
  * Every file attached to this container and its shipment, read-only, so the
  * employee preparing the movement has the customs declaration, the container
  * POD and the exit permit at hand. Files of the shipment's other containers
- * are left out.
+ * are left out, and the port appointment has its own card on the page.
  */
 export function ContainerDispatchDocuments({ shipmentId, shipmentContainerId }: ContainerDispatchDocumentsProps) {
   const canList = useAuthStore((state) => state.hasPermission('documents.index'))
@@ -31,7 +32,9 @@ export function ContainerDispatchDocuments({ shipmentId, shipmentContainerId }: 
   if (!canList || !shipmentId) return null
 
   const documents = (query.data?.data ?? []).filter(
-    (document) => !document.shipment_container_id || document.shipment_container_id === shipmentContainerId
+    (document) =>
+      document.document_type?.code !== PORT_APPOINTMENT_TYPE_CODE &&
+      (!document.shipment_container_id || document.shipment_container_id === shipmentContainerId)
   )
 
   const keyIds = new Set<number>()

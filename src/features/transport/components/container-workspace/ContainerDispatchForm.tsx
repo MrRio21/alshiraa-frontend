@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, Building2, Loader2, MapPin, Play, Truck } from 'lucide-react'
+import { Anchor, ArrowDown, Building2, ExternalLink, Loader2, MapPin, Play, Truck } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -40,7 +40,6 @@ import {
   carrierDisplayName,
   carrierHasLinkedSupplier,
   formatDispatchRoute,
-  formatSupplierCost,
   originUsesPreviousYard,
   resolveDestinationTypeFromYardToggle,
   resolveNextMovementOrigin,
@@ -48,11 +47,8 @@ import {
   type ContainerMovementDispatchDraft,
   type MovementYardKind,
 } from '../../utils/transportMovement.helpers'
+import { planningPlace, planningPlaceLabel, type PlanningPlace } from '../../utils/planningPlace.helpers'
 import {
-  formatContainerDestination,
-} from '../../utils/transportOrderContainer.helpers'
-import {
-  formatPlanningPointLabel,
   formatTransportCityName,
   fromDatetimeLocalValue,
   planningLocationSelectFallback,
@@ -67,7 +63,6 @@ export interface ContainerDispatchSubmitValue {
 
 export interface ContainerDispatchFormProps {
   container: TransportOrderContainer
-  currencyCode?: string | null
   carriers: TransportCarrier[]
   previousMovement?: TransportTrip | null
   progressStatus?: string | null
@@ -209,9 +204,60 @@ function SummaryRow({ label, value, testId }: { label: string; value: ReactNode;
   )
 }
 
+/** A saved pickup / delivery place shown as text: the port or site first, then its city and map link. */
+function PlaceDisplay({
+  place,
+  tone,
+  testId,
+  onEdit,
+}: {
+  place: PlanningPlace
+  tone: 'sky' | 'emerald'
+  testId: string
+  onEdit: () => void
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-lg border bg-white px-3 py-2.5',
+        tone === 'sky' ? 'border-sky-100' : 'border-emerald-100'
+      )}
+      data-testid={testId}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+            {place.isPort ? <Anchor className="h-3.5 w-3.5 shrink-0 text-sky-700" /> : null}
+            <span className="truncate">{place.primary ?? '—'}</span>
+          </p>
+          {place.secondary ? <p className="text-xs text-slate-500">{place.secondary}</p> : null}
+        </div>
+        <button
+          type="button"
+          onClick={onEdit}
+          className="shrink-0 text-[11px] font-medium text-navy-700 hover:underline"
+        >
+          {t('تغيير')}
+        </button>
+      </div>
+      {place.mapUrl ? (
+        <a
+          href={place.mapUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-navy-700 hover:underline"
+          data-testid={`${testId}-map`}
+        >
+          <ExternalLink className="h-3 w-3" />
+          {t('فتح الموقع على الخريطة')}
+        </a>
+      ) : null}
+    </div>
+  )
+}
+
 export function ContainerDispatchForm({
   container,
-  currencyCode,
   carriers,
   previousMovement = null,
   progressStatus = null,
@@ -243,7 +289,6 @@ export function ContainerDispatchForm({
   const [vehicleId, setVehicleId] = useState<number | null>(null)
   const [vehicleTouched, setVehicleTouched] = useState(false)
   const [carrierId, setCarrierId] = useState<number | null>(null)
-  const [supplierCost, setSupplierCost] = useState('')
   const [deliverToYard, setDeliverToYard] = useState(false)
   const [yardKind, setYardKind] = useState<MovementYardKind>('company_yard')
   const [companyYardId, setCompanyYardId] = useState<number | null>(null)
@@ -261,6 +306,11 @@ export function ContainerDispatchForm({
   const [deliveryLocationId, setDeliveryLocationId] = useState<number | null>(
     planningPointLocationId(container.delivery)
   )
+  // The saved places are shown as read-only text; the selects open on "تغيير".
+  const pickupPlace = planningPlace(container.pickup)
+  const deliveryPlace = planningPlace(container.delivery)
+  const [editPickup, setEditPickup] = useState(() => !pickupPlace.primary)
+  const [editDelivery, setEditDelivery] = useState(() => !deliveryPlace.primary)
   const [plannedStart, setPlannedStart] = useState('')
   const [notes, setNotes] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -329,7 +379,6 @@ export function ContainerDispatchForm({
     driver_id: executionType === 'internal' ? driverId : null,
     vehicle_id: executionType === 'internal' ? vehicleId : null,
     carrier_id: executionType === 'external' ? carrierId : null,
-    supplier_cost: executionType === 'external' ? supplierCost : null,
     company_yard_id: destinationType === 'company_yard' ? companyYardId : null,
     external_yard_name: destinationType === 'external_yard' ? externalYardName : null,
     external_yard_city_id: destinationType === 'external_yard' ? externalYardCityId : null,
@@ -353,7 +402,6 @@ export function ContainerDispatchForm({
     setFormError(null)
     if (next === 'internal') {
       setCarrierId(null)
-      setSupplierCost('')
     } else {
       setDriverId(null)
       setVehicleId(null)
@@ -411,9 +459,9 @@ export function ContainerDispatchForm({
     onSubmit({ payload: buildContainerMovementPayload(draft) })
   }
 
-  const fromLabel = originLocked ? origin.label : formatPlanningPointLabel(container.pickup)
+  const fromLabel = originLocked ? origin.label : planningPlaceLabel(container.pickup)
   const toLabel = !deliverToYard
-    ? formatContainerDestination(container)
+    ? planningPlaceLabel(container.delivery)
     : yardKind === 'company_yard'
       ? selectedCompanyYard?.name?.trim() ||
         selectedCompanyYard?.name_ar?.trim() ||
@@ -453,6 +501,7 @@ export function ContainerDispatchForm({
       data-testid="dispatch-page-layout"
     >
       <div className="grid items-start gap-3 lg:grid-cols-2">
+        <div className="min-w-0 space-y-3">
         <div
           className={cn(
             'rounded-xl border border-slate-200/80 border-t-4 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.03)]',
@@ -555,26 +604,37 @@ export function ContainerDispatchForm({
                     ) : null}
                   </div>
                 ) : null}
-                <Field
-                  label={t('تكلفة الناقل')}
-                  hint={t('ما تستحقه شركة النقل مقابل هذه الحركة — ليس سعر البيع للعميل.')}
-                >
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    dir="ltr"
-                    className="input py-2 text-sm"
-                    value={supplierCost}
-                    onChange={(event) => setSupplierCost(event.target.value)}
-                    data-testid="supplier-cost"
-                  />
-                </Field>
               </div>
             )}
           </div>
         </div>
 
+        <div className="rounded-xl border border-slate-200/80 border-t-4 border-t-emerald-500 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
+          <div data-testid="dispatch-operation-section">
+            <h3 className="mb-3 text-xs font-semibold text-slate-500">{t('بيانات التشغيل')}</h3>
+            <div className="grid grid-cols-1 gap-3">
+              <Field label={t('موعد البدء المخطط')} hint={t('اختياري')}>
+                <input
+                  type="datetime-local"
+                  className="input py-2 text-sm"
+                  dir="ltr"
+                  value={plannedStart}
+                  onChange={(event) => setPlannedStart(event.target.value)}
+                />
+              </Field>
+              <Field label={t('ملاحظات')} hint={t('اختياري')}>
+                <textarea
+                  className="input min-h-[64px] py-2 text-sm"
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                />
+              </Field>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <div className="min-w-0 space-y-3">
         <Section
           title={t('مسار النقل')}
           testId="dispatch-route-section"
@@ -592,6 +652,17 @@ export function ContainerDispatchForm({
                 <div className="rounded-lg border border-sky-100 bg-white px-3 py-2.5 text-sm">
                   <p className="font-medium text-slate-800">{origin.label}</p>
                 </div>
+              ) : !editPickup ? (
+                <PlaceDisplay
+                  place={
+                    origin.kind === 'container_pickup'
+                      ? pickupPlace
+                      : { primary: origin.label, secondary: null, isPort: false, mapUrl: origin.pickup_location_url }
+                  }
+                  tone="sky"
+                  testId="dispatch-from-place"
+                  onEdit={() => setEditPickup(true)}
+                />
               ) : (
                 <div className="space-y-2">
                   <CitySelect
@@ -628,7 +699,14 @@ export function ContainerDispatchForm({
               data-testid="dispatch-to"
             >
               <Label className="text-xs font-semibold text-emerald-800">{t('إلى')}</Label>
-              {!deliverToYard ? (
+              {!deliverToYard && !editDelivery ? (
+                <PlaceDisplay
+                  place={deliveryPlace}
+                  tone="emerald"
+                  testId="dispatch-to-place"
+                  onEdit={() => setEditDelivery(true)}
+                />
+              ) : !deliverToYard ? (
                 <div className="space-y-2">
                   <CitySelect
                     value={deliveryCityId}
@@ -760,35 +838,10 @@ export function ContainerDispatchForm({
             ) : null}
           </div>
         </Section>
-
-        <div className="rounded-xl border border-slate-200/80 border-t-4 border-t-emerald-500 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
-          <div data-testid="dispatch-operation-section">
-            <h3 className="mb-3 text-xs font-semibold text-slate-500">{t('بيانات التشغيل')}</h3>
-            <div className="grid grid-cols-1 gap-3">
-              <Field label={t('موعد البدء المخطط')} hint={t('اختياري')}>
-                <input
-                  type="datetime-local"
-                  className="input py-2 text-sm"
-                  dir="ltr"
-                  value={plannedStart}
-                  onChange={(event) => setPlannedStart(event.target.value)}
-                />
-              </Field>
-              <Field label={t('ملاحظات')} hint={t('اختياري')}>
-                <textarea
-                  className="input min-h-[64px] py-2 text-sm"
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                />
-              </Field>
-            </div>
-          </div>
         </div>
-
-        {extra}
       </div>
 
-      <aside className="xl:sticky xl:top-3">
+      <aside className="min-w-0 space-y-3">
         <section
           className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.03)]"
           data-testid="dispatch-summary"
@@ -815,14 +868,7 @@ export function ContainerDispatchForm({
                   <SummaryRow label={t('السيارة')} value={vehicleLabel} />
                 </>
               ) : (
-                <>
-                  <SummaryRow label={t('شركة النقل')} value={carrierDisplayName(selectedCarrier)} />
-                  <SummaryRow
-                    label={t('تكلفة الناقل')}
-                    value={formatSupplierCost(supplierCost || null, currencyCode)}
-                    testId="summary-carrier-cost"
-                  />
-                </>
+                <SummaryRow label={t('شركة النقل')} value={carrierDisplayName(selectedCarrier)} />
               )}
               {deliverToYard ? (
                 <SummaryRow
@@ -853,6 +899,8 @@ export function ContainerDispatchForm({
             </button>
           </div>
         </section>
+
+        {extra}
       </aside>
     </div>
   )

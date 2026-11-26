@@ -143,7 +143,6 @@ describe('movement payloads', () => {
         destination_type: 'external_yard',
         execution_type: 'external',
         carrier_id: 7,
-        supplier_cost: 500,
         external_yard_name: 'Third Party Yard',
         external_yard_address: 'Jeddah industrial',
       })
@@ -197,7 +196,7 @@ describe('movement payloads', () => {
           destination_type: 'customer',
           execution_type: 'external',
           carrier_id: 3,
-          supplier_cost: 800,
+          // No carrier cost: the external carrier's price is set in its contract.
           delivery_city_id: 2,
         },
         { ...carrier, supplier_id: 9, supplier: { id: 9, name_ar: 'ABC Transport Supplier' } }

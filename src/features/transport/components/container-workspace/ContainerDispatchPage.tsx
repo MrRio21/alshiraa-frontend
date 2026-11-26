@@ -36,6 +36,7 @@ import {
 import { isTripTerminal } from '../../utils/transportTrip.helpers'
 import { ContainerDispatchForm, type ContainerDispatchSubmitValue } from './ContainerDispatchForm'
 import { ContainerDispatchDocuments } from './ContainerDispatchDocuments'
+import { ContainerPortAppointmentCard } from './ContainerPortAppointmentCard'
 import { t } from '@/i18n/t'
 
 function LtrValue({ children, className }: { children: ReactNode; className?: string }) {
@@ -239,6 +240,12 @@ export function ContainerDispatchPage() {
         </dl>
       </header>
 
+      <ContainerPortAppointmentCard
+        shipmentId={order.shipment_id ?? order.shipment?.id}
+        shipmentContainerId={container.shipment_container_id}
+        appointmentAt={container.shipment_container?.fasah_appointment_at}
+      />
+
       {submitError ? (
         <p
           className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
@@ -264,7 +271,6 @@ export function ContainerDispatchPage() {
       ) : (
         <ContainerDispatchForm
           container={container}
-          currencyCode={order.currency_code}
           carriers={carriers}
           previousMovement={previousMovement}
           progressStatus={progressStatus}
