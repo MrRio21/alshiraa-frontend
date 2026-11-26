@@ -1,14 +1,35 @@
 /** GLS Transport intake — payloads for `/transport/shipments`. */
 import type { CargoForm, OperationType, ShipmentMode } from '@/features/shipments/types/shipment.type'
 import type { ContainerSize, ContainerType } from '../constants/transportShipment.constants'
+import type { PickupPlaceType } from './transportWorkQueue.type'
 
-export interface TransportShipmentContainerInput {
+/**
+ * A container's own pickup / delivery. Omitted fields mean "same as the
+ * shipment"; sending any field of a side makes that side the container's own,
+ * and `uses_shipment_*: true` returns it to the shipment.
+ */
+export interface TransportShipmentContainerPlacesInput {
+  uses_shipment_pickup?: boolean
+  pickup_place_type?: Exclude<PickupPlaceType, 'port'> | null
+  pickup_yard_id?: number | null
+  pickup_city_id?: number | null
+  pickup_location_url?: string | null
+  uses_shipment_delivery?: boolean
+  delivery_city_id?: number | null
+  location_url?: string | null
+  recipient_name?: string | null
+  recipient_phone?: string | null
+}
+
+export interface TransportShipmentContainerInput extends TransportShipmentContainerPlacesInput {
   container_number: string
   container_size?: ContainerSize | null
   container_type?: ContainerType | null
   gross_weight?: number | null
   /** YYYY-MM-DD — overrides the shipment-wide return date for this container. */
   return_due_date?: string | null
+  /** Fasah appointment (YYYY-MM-DDTHH:mm). */
+  fasah_appointment_at?: string | null
   notes?: string | null
 }
 
@@ -22,6 +43,7 @@ export interface TransportShipmentHeaderInput {
   shipment_mode?: ShipmentMode
   cargo_form?: CargoForm
   shipping_line_id?: number | null
+  /** The port — when set it is the pickup place of every container. */
   port_of_entry_id?: number | null
   notes?: string | null
 
@@ -30,7 +52,10 @@ export interface TransportShipmentHeaderInput {
   packages_count?: number | string | null
   gross_weight?: number | string | null
 
-  pickup_city_id: number
+  pickup_place_type?: PickupPlaceType | null
+  pickup_yard_id?: number | null
+  /** Required for a city pickup; taken from the port / yard otherwise. */
+  pickup_city_id?: number | null
   pickup_location_url?: string | null
   delivery_city_id: number
   location_url?: string | null
@@ -57,6 +82,20 @@ export interface SetTransportShipmentReturnDatePayload {
   container_ids?: number[]
 }
 
-/** Attachment types the customer sends with a transport request. */
-export const TRANSPORT_ATTACHMENT_TYPE_CODES = ['transport_notice', 'exit_permit', 'transport_order'] as const
+/** Shipment-level attachment types the customer sends with a transport request. */
+export const TRANSPORT_ATTACHMENT_TYPE_CODES = [
+  'customs_declaration',
+  'exit_permit',
+  'transport_order',
+  'return_email',
+  'transport_notice',
+] as const
 export type TransportAttachmentTypeCode = (typeof TRANSPORT_ATTACHMENT_TYPE_CODES)[number]
+
+/** Extra files with a name the employee types — shipment or container. */
+export const OTHER_ATTACHMENT_TYPE_CODE = 'other_attachment'
+
+/** Attachment types that belong to one container. */
+// The Fasah appointment is recorded elsewhere (not at intake) — only the client POD here.
+export const CONTAINER_ATTACHMENT_TYPE_CODES = ['client_pod'] as const
+export type ContainerAttachmentTypeCode = (typeof CONTAINER_ATTACHMENT_TYPE_CODES)[number]

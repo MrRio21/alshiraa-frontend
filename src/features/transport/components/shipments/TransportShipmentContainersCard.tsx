@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Container, Loader2, Plus, Save, Trash2 } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { ChevronDown, Container, Loader2, Paperclip, Plus, Save, Trash2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,14 +25,32 @@ import {
 } from '../../hooks/useTransportShipments'
 import type { TransportWorkQueueContainer } from '../../types/transportWorkQueue.type'
 import { commonReturnDate, toDateInput } from '../../utils/transportShipmentForm.helpers'
+import { useShipmentDocuments, useTransportDocumentTypes } from '../../hooks/useTransportDocumentTypes'
+import { ContainerDetailsPanel } from './ContainerDetailsPanel'
+import { CONTAINER_NUMBER_MESSAGE, CONTAINER_NUMBER_PATTERN } from '../../schemas/transportShipment.schema'
+import type { AttachmentAccess } from './TransportShipmentAttachmentsCard'
 
 interface Props {
   shipmentId: number
   containers: TransportWorkQueueContainer[]
   canEdit: boolean
+  access: AttachmentAccess
+  /** The shipment is collected from a port — container pickups are locked. */
+  shipmentHasPort: boolean
 }
 
-export function TransportShipmentContainersCard({ shipmentId, containers, canEdit }: Props) {
+export function TransportShipmentContainersCard({
+  shipmentId,
+  containers,
+  canEdit,
+  access,
+  shipmentHasPort,
+}: Props) {
+  const [openId, setOpenId] = useState<number | null>(null)
+  const typesData = useTransportDocumentTypes().data
+  const documentTypes = typesData?.container ?? []
+  const otherType = typesData?.other ?? null
+  const documents = useShipmentDocuments(shipmentId).data?.data ?? []
   const [bulkDate, setBulkDate] = useState(() => commonReturnDate(containers))
   const [newNumber, setNewNumber] = useState('')
   const [newSize, setNewSize] = useState<ContainerSize | ''>('')
@@ -46,6 +65,10 @@ export function TransportShipmentContainersCard({ shipmentId, containers, canEdi
   const submitNewContainer = () => {
     if (!newNumber.trim()) {
       setAddError(t('رقم الحاوية مطلوب'))
+      return
+    }
+    if (!CONTAINER_NUMBER_PATTERN.test(newNumber.trim())) {
+      setAddError(t(CONTAINER_NUMBER_MESSAGE))
       return
     }
     setAddError(null)
@@ -107,12 +130,17 @@ export function TransportShipmentContainersCard({ shipmentId, containers, canEdi
               <th className="px-3 py-2 text-start font-semibold">{t('الحجم')}</th>
               <th className="px-3 py-2 text-start font-semibold">{t('النوع')}</th>
               <th className="px-3 py-2 text-start font-semibold">{t('موعد الرجوع')}</th>
-              {canEdit ? <th className="px-3 py-2" /> : null}
+              <th className="px-3 py-2" />
             </tr>
           </thead>
           <tbody>
-            {containers.map((container) => (
-              <tr key={container.id} className="border-b border-slate-100 last:border-0">
+            {containers.map((container) => {
+              const isOpen = openId === container.id
+              const containerDocuments = documents.filter((document) => document.shipment_container_id === container.id)
+              const hasOwnPlaces = container.uses_shipment_pickup === false || container.uses_shipment_delivery === false
+              return (
+              <Fragment key={container.id}>
+              <tr className={cn('border-b border-slate-100', isOpen && 'bg-navy-50/40')}>
                 <td className="px-3 py-2 font-mono" dir="ltr">
                   {container.container_number}
                 </td>
@@ -141,14 +169,34 @@ export function TransportShipmentContainersCard({ shipmentId, containers, canEdi
                     toDateInput(container.return_due_at) || '—'
                   )}
                 </td>
-                {canEdit ? (
-                  <td className="px-3 py-2 text-end">
+                <td className="whitespace-nowrap px-3 py-2 text-end">
+                  {hasOwnPlaces ? (
+                    <span className="me-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">
+                      {t('موقع خاص')}
+                    </span>
+                  ) : null}
+                  {containerDocuments.length > 0 ? (
+                    <span className="me-1 inline-flex items-center gap-0.5 text-[11px] text-slate-500">
+                      <Paperclip className="h-3 w-3" />
+                      {containerDocuments.length}
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                    onClick={() => setOpenId(isOpen ? null : container.id)}
+                    aria-expanded={isOpen}
+                  >
+                    {t('التفاصيل')}
+                    <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', isOpen && 'rotate-180')} />
+                  </button>
+                  {canEdit ? (
                     <button
                       type="button"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
                       disabled={removeContainer.isPending}
                       onClick={() => {
-                        if (window.confirm(t('حذف هذه الحاوية من الشحنة؟'))) {
+                        if (window.confirm(t('حذف هذه الحاوية من الشحنة؟ ستُحذف مرفقاتها أيضًا.'))) {
                           removeContainer.mutate(container.id)
                         }
                       }}
@@ -156,10 +204,35 @@ export function TransportShipmentContainersCard({ shipmentId, containers, canEdi
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
-                  </td>
-                ) : null}
+                  ) : null}
+                </td>
               </tr>
-            ))}
+              {isOpen ? (
+                <tr className="border-b border-slate-100">
+                  <td colSpan={5} className="p-0">
+                    <ContainerDetailsPanel
+                      key={[
+                        container.id,
+                        container.uses_shipment_pickup,
+                        container.uses_shipment_delivery,
+                      ].join('-')}
+                      shipmentId={shipmentId}
+                      container={container}
+                      shipmentHasPort={shipmentHasPort}
+                      canEdit={canEdit}
+                      access={access}
+                      documentTypes={documentTypes}
+                      otherType={otherType}
+                      documents={containerDocuments}
+                      isSaving={updateContainer.isPending && updateContainer.variables?.containerId === container.id}
+                      onSave={(payload) => updateContainer.mutate({ containerId: container.id, payload })}
+                    />
+                  </td>
+                </tr>
+              ) : null}
+              </Fragment>
+              )
+            })}
             {containers.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-3 py-6 text-center text-slate-400">
@@ -177,7 +250,8 @@ export function TransportShipmentContainersCard({ shipmentId, containers, canEdi
             <Input
               value={newNumber}
               onChange={(event) => setNewNumber(event.target.value)}
-              placeholder={t('رقم الحاوية')}
+              placeholder="MSKU1234567"
+              maxLength={11}
               dir="ltr"
               className="w-48 uppercase"
             />

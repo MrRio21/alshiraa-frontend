@@ -21,7 +21,7 @@ import {
   type TransportShipmentHeaderValues,
 } from '../../schemas/transportShipment.schema'
 import type { UpdateTransportShipmentPayload } from '../../types/transportShipment.type'
-import { toHeaderValues } from '../../utils/transportShipmentForm.helpers'
+import { normalizePickup, toHeaderValues } from '../../utils/transportShipmentForm.helpers'
 import { TransportShipmentHeaderFields } from './TransportShipmentHeaderFields'
 import { TransportShipmentContainersCard } from './TransportShipmentContainersCard'
 import { TransportShipmentAttachmentsCard } from './TransportShipmentAttachmentsCard'
@@ -34,7 +34,11 @@ export function TransportShipmentEditPage() {
 
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canEdit = hasPermission(TRANSPORT_SHIPMENT_PERMISSIONS.update)
-  const canUpload = hasPermission('documents.store')
+  const attachmentAccess = {
+    canUpload: hasPermission('documents.store'),
+    canReplace: hasPermission('documents.update'),
+    canDelete: hasPermission('documents.destroy'),
+  }
   const canCreateOrder = hasPermission(TRANSPORT_ORDER_PERMISSIONS.store)
   const hasRole = useAuthStore((state) => state.hasRole)
   const canEditNumber = canEdit && hasRole(TRANSACTION_NUMBER_EDITOR_ROLES)
@@ -61,7 +65,7 @@ export function TransportShipmentEditPage() {
   }, [item, reset])
 
   const onSubmit = ({ transaction_number, ...values }: TransportShipmentEditValues) => {
-    const payload: UpdateTransportShipmentPayload = blankToNull(values)
+    const payload: UpdateTransportShipmentPayload = blankToNull(normalizePickup(values))
     // The number is sent only when an allowed role actually changed it —
     // the backend rejects the field for everyone else.
     const nextNumber = transaction_number?.trim().toUpperCase()
@@ -131,7 +135,7 @@ export function TransportShipmentEditPage() {
 
       {justCreated ? (
         <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {t('تم تسجيل الشحنة. ارفع المرفقات (إشعار النقل، تصريح الخروج، أمر النقل) ثم أنشئ أمر النقل.')}
+          {t('تم تسجيل الشحنة. راجع المرفقات وبيانات الحاويات ثم أنشئ أمر النقل.')}
         </div>
       ) : null}
 
@@ -169,11 +173,13 @@ export function TransportShipmentEditPage() {
           shipmentId={item.shipment_id}
           containers={containers}
           canEdit={canEdit}
+          access={attachmentAccess}
+          shipmentHasPort={item.delivery.pickup_place_type === 'port'}
         />
       ) : null}
 
       <div className="pb-8">
-        <TransportShipmentAttachmentsCard shipmentId={item.shipment_id} canUpload={canUpload} />
+        <TransportShipmentAttachmentsCard shipmentId={item.shipment_id} access={attachmentAccess} />
       </div>
     </div>
   )

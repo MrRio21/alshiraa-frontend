@@ -7,7 +7,7 @@ import {
   type UseFormRegisterReturn,
 } from 'react-hook-form'
 import type { ReactNode } from 'react'
-import { ArrowLeft, MapPin, Navigation } from 'lucide-react'
+import { ArrowLeft, Lock, MapPin, Navigation } from 'lucide-react'
 import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,7 +20,11 @@ import {
   SHIPMENT_MODE_LABELS,
   SHIPMENT_MODES,
 } from '@/features/shipments/utils/shipmentLabels'
-import type { TransportShipmentHeaderValues } from '../../schemas/transportShipment.schema'
+import {
+  CONTAINER_PICKUP_PLACE_TYPES,
+  type TransportShipmentHeaderValues,
+} from '../../schemas/transportShipment.schema'
+import { PICKUP_PLACE_TYPE_LABELS } from '../../constants/transportShipment.constants'
 import { ChoiceChips, FieldError, FormStep, MoreDetails, Required } from './shipmentFormParts'
 
 interface Props {
@@ -31,11 +35,13 @@ interface Props {
   onClientChange?: () => void
   /** When given, the operation number is shown as an editable input bound to this field. */
   transactionNumberField?: { registration: UseFormRegisterReturn; error?: string }
+  /** Extra fields at the end of step 1 (the create page's container count). */
+  operationExtra?: ReactNode
   /**
-   * A step rendered right after step 1 (the create page's containers).
-   * When given it takes number 2 and the following steps shift by one.
+   * A step rendered right after the pickup / delivery step (the create
+   * page's containers). When given it takes number 3 and cargo shifts by one.
    */
-  afterOperation?: ReactNode
+  afterRoute?: ReactNode
 }
 
 function filled(value: unknown): boolean {
@@ -53,13 +59,16 @@ export function TransportShipmentHeaderFields({
   errors,
   onClientChange,
   transactionNumberField,
-  afterOperation,
+  operationExtra,
+  afterRoute,
 }: Props) {
-  const nextStep = afterOperation ? 3 : 2
-  const [portId, notes, deliveryNotes] = useWatch({
+  const cargoStep = afterRoute ? 4 : 3
+  const [portId, pickupType, notes, deliveryNotes] = useWatch({
     control,
-    name: ['port_of_entry_id', 'notes', 'delivery_notes'],
+    name: ['port_of_entry_id', 'pickup_place_type', 'notes', 'delivery_notes'],
   })
+  // A port on the shipment is the pickup of every container.
+  const hasPort = typeof portId === 'number' && portId > 0
 
   return (
     <>
@@ -143,6 +152,20 @@ export function TransportShipmentHeaderFields({
           />
 
           <div className="space-y-1.5">
+            <Label>{t('الميناء')}</Label>
+            <Controller
+              name="port_of_entry_id"
+              control={control}
+              render={({ field }) => (
+                <ResourceOptionSelect resourcePath="ports" value={field.value ?? null} onChange={field.onChange} />
+              )}
+            />
+            <FieldError message={errors.port_of_entry_id?.message} />
+          </div>
+
+          {operationExtra}
+
+          <div className="space-y-1.5">
             <Label>
               {t('رقم البوليصة')}
               <Required />
@@ -164,49 +187,75 @@ export function TransportShipmentHeaderFields({
           </div>
         </div>
 
-        <MoreDetails label={t('الميناء والملاحظات')} defaultOpen={filled(portId) || filled(notes)}>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label>{t('الميناء')}</Label>
-              <Controller
-                name="port_of_entry_id"
-                control={control}
-                render={({ field }) => (
-                  <ResourceOptionSelect resourcePath="ports" value={field.value ?? null} onChange={field.onChange} />
-                )}
-              />
-            </div>
-            <div className="space-y-1.5 md:col-span-2">
-              <Label>{t('ملاحظات')}</Label>
-              <textarea {...register('notes')} rows={2} className="input w-full" />
-            </div>
-          </div>
+        <MoreDetails label={t('ملاحظات')} defaultOpen={filled(notes)}>
+          <textarea {...register('notes')} rows={2} className="input w-full" />
         </MoreDetails>
       </FormStep>
 
-      {afterOperation}
-
-      <FormStep id="step-route" step={nextStep} title={t('الاستلام والتسليم')}>
+      <FormStep id="step-route" step={2} title={t('الاستلام والتسليم')}>
         <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
           <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <MapPin className="h-3.5 w-3.5" />
               {t('من — الاستلام')}
             </p>
-            <div className="space-y-1.5">
-              <Label>
-                {t('المدينة')}
-                <Required />
-              </Label>
-              <Controller
-                name="pickup_city_id"
-                control={control}
-                render={({ field }) => (
-                  <ResourceOptionSelect resourcePath="cities" value={field.value ?? null} onChange={field.onChange} />
-                )}
+
+            {hasPort ? (
+              <div className="space-y-1.5">
+                <Label>{t('موقع الاستلام')}</Label>
+                <p className="flex h-9 items-center gap-1.5 rounded-lg border border-navy-200 bg-navy-50 px-3 text-sm font-medium text-navy-800">
+                  <Lock className="h-3.5 w-3.5" />
+                  {t('ميناء الشحنة')}
+                </p>
+                <p className="text-xs text-slate-500">{t('الميناء هو موقع استلام كل الحاويات')}</p>
+              </div>
+            ) : (
+              <ChoiceChips
+                label={
+                  <>
+                    {t('موقع الاستلام')}
+                    <Required />
+                  </>
+                }
+                options={CONTAINER_PICKUP_PLACE_TYPES}
+                labels={PICKUP_PLACE_TYPE_LABELS}
+                registration={register('pickup_place_type')}
+                error={errors.pickup_place_type?.message}
               />
-              <FieldError message={errors.pickup_city_id?.message} />
-            </div>
+            )}
+
+            {hasPort ? null : pickupType === 'yard' ? (
+              <div className="space-y-1.5">
+                <Label>
+                  {t('الساحة')}
+                  <Required />
+                </Label>
+                <Controller
+                  name="pickup_yard_id"
+                  control={control}
+                  render={({ field }) => (
+                    <ResourceOptionSelect resourcePath="yards" value={field.value ?? null} onChange={field.onChange} />
+                  )}
+                />
+                <FieldError message={errors.pickup_yard_id?.message} />
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label>
+                  {t('المدينة')}
+                  <Required />
+                </Label>
+                <Controller
+                  name="pickup_city_id"
+                  control={control}
+                  render={({ field }) => (
+                    <ResourceOptionSelect resourcePath="cities" value={field.value ?? null} onChange={field.onChange} />
+                  )}
+                />
+                <FieldError message={errors.pickup_city_id?.message} />
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <Label>{t('رابط الموقع')}</Label>
               <Input {...register('pickup_location_url')} dir="ltr" placeholder="https://maps.google.com/..." />
@@ -271,9 +320,11 @@ export function TransportShipmentHeaderFields({
         </MoreDetails>
       </FormStep>
 
+      {afterRoute}
+
       <FormStep
         id="step-cargo"
-        step={nextStep + 1}
+        step={cargoStep}
         title={t('البضاعة')}
         hint={t('تنتقل تلقائيًا إلى أمر النقل')}
       >

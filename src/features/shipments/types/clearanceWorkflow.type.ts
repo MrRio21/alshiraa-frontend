@@ -169,7 +169,11 @@ export type UpdateDocumentRequirementInput = Partial<
 
 export interface ShipmentDocument extends BaseEntity {
   shipment_id: number
+  /** Set when the file belongs to one container (client POD, Fasah appointment). */
+  shipment_container_id?: number | null
   document_type_id: number
+  /** Name typed for an extra ("other attachment") file. */
+  title?: string | null
   document_type?: DocumentType | null
   file_path: string | null
   file_url: string | null
@@ -183,6 +187,8 @@ export interface ShipmentDocument extends BaseEntity {
 export interface UploadShipmentDocumentInput {
   document_type_id: number
   file: File
+  shipment_container_id?: number | null
+  title?: string | null
   is_client_visible?: boolean
   original_name?: string
 }

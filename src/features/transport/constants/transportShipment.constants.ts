@@ -4,6 +4,13 @@
  */
 export const TRANSACTION_NUMBER_EDITOR_ROLES = ['manager', 'admin', 'super-admin', 'developer']
 
+/** Pickup place of a shipment / container — App\Enums\PickupPlaceType. */
+export const PICKUP_PLACE_TYPE_LABELS: Record<'port' | 'yard' | 'city', string> = {
+  port: 'ميناء',
+  yard: 'ساحة',
+  city: 'مدينة',
+}
+
 /** Fixed container lists — must match backend App\Enums\ContainerSize / ContainerType. */
 
 export const CONTAINER_SIZES = ['20', '40', '40HC', '45'] as const

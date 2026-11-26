@@ -32,7 +32,27 @@ export interface TransportWorkQueueContainer {
   last_free_day?: string | null
   return_due_at?: string | null
   current_status?: string | null
+  /** Fasah appointment for collecting this container (ISO). */
+  fasah_appointment_at?: string | null
+  /** false → the container has its own pickup (not the shipment's). */
+  uses_shipment_pickup?: boolean
+  pickup_place_type?: PickupPlaceType | null
+  pickup_yard_id?: number | null
+  pickup_yard?: TransportWorkQueueCity | null
+  pickup_city_id?: number | null
+  pickup_city?: TransportWorkQueueCity | null
+  pickup_location_url?: string | null
+  /** false → the container has its own delivery place / recipient. */
+  uses_shipment_delivery?: boolean
+  delivery_city_id?: number | null
+  delivery_city?: TransportWorkQueueCity | null
+  location_url?: string | null
+  recipient_name?: string | null
+  recipient_phone?: string | null
 }
+
+/** Where a shipment / container is collected — must match App\Enums\PickupPlaceType. */
+export type PickupPlaceType = 'port' | 'yard' | 'city'
 
 export interface TransportWorkQueueCargo {
   is_container_cargo: boolean
@@ -51,6 +71,9 @@ export interface TransportWorkQueueCargo {
 }
 
 export interface TransportWorkQueueDelivery {
+  pickup_place_type?: PickupPlaceType | null
+  pickup_yard_id?: number | null
+  pickup_yard?: TransportWorkQueueCity | null
   pickup_city_id?: number | null
   pickup_city?: TransportWorkQueueCity | null
   pickup_location_url?: string | null

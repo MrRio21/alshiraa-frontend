@@ -168,16 +168,30 @@ export const shipmentDocumentService = {
     const form = new FormData()
     form.append('document_type_id', String(data.document_type_id))
     form.append('file', data.file)
+    if (data.shipment_container_id != null) {
+      form.append('shipment_container_id', String(data.shipment_container_id))
+    }
     if (data.is_client_visible != null) {
       form.append('is_client_visible', data.is_client_visible ? '1' : '0')
     }
     if (data.original_name) form.append('original_name', data.original_name)
+    if (data.title) form.append('title', data.title)
     const res = await axiosInstance.post<
       import('../types/clearanceWorkflow.type').ShipmentDocument
     >(`${base(shipmentId)}/documents`, form, {
       timeout: 120_000,
       skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
     })
+    return res.data
+  },
+
+  /** New file for the same document (keeps its type, container and name). */
+  replaceFile: async (shipmentId: number, documentId: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await axiosInstance.post<
+      import('../types/clearanceWorkflow.type').ShipmentDocument
+    >(`${base(shipmentId)}/documents/${documentId}/file`, form, { timeout: 120_000 })
     return res.data
   },
 
