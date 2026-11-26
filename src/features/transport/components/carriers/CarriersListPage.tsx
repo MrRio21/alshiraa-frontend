@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Building2 } from 'lucide-react'
+import { Plus, Building2, FileText, Mail, MapPin, Phone, Receipt, Truck, UserRound, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
-import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
@@ -14,8 +13,19 @@ import {
   useUpdateTransportCarrier,
   useDeleteTransportCarrier,
 } from '../../hooks/useTransportCarriers'
-import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
-import { TransportRowActions } from '../shared/TransportRowActions'
+import {
+  CountChip,
+  EmptyValue,
+  IdentityCell,
+  MetaLine,
+  MetaStack,
+  RegisterCell,
+  RegisterRow,
+  RegisterRowActions,
+  RegisterSkeleton,
+  RegisterTable,
+  StatusPill,
+} from '../shared/TransportRegisterTable'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
 import {
@@ -124,30 +134,31 @@ export function CarriersListPage() {
         </TransportFilterField>
       </TransportListFilters>
 
-      <div className="table-container">
-        <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'xl' })}`}>
-            <thead className="table-header">
-              <tr>
-                <th className="table-header-cell">{t('الرمز')}</th>
-                <th className="table-header-cell">{t('الاسم')}</th>
-                <th className="table-header-cell">{t('التواصل')}</th>
-                <th className="table-header-cell">{t('المدينة')}</th>
-                <th className="table-header-cell">{t('السائقون')}</th>
-                <th className="table-header-cell">{t('المركبات')}</th>
-                <th className="table-header-cell">{t('الحالة')}</th>
-                <th className="table-header-cell w-32">{t('الإجراءات')}</th>
-              </tr>
-            </thead>
-            <tbody>
+      <RegisterTable
+        tableClassName={hideCols({ 3: 'lg', 5: 'xl' })}
+        columns={[
+          { key: 'carrier', label: t('شركة النقل') },
+          { key: 'contact', label: t('التواصل') },
+          { key: 'city', label: t('المدينة') },
+          { key: 'fleet', label: t('الأسطول') },
+          { key: 'registration', label: t('السجل والضريبة') },
+          { key: 'status', label: t('الحالة') },
+          { key: 'actions', label: t('الإجراءات') },
+        ]}
+        footer={
+          !isLoading && carriers.length > 0 ? (
+            <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
+          ) : null
+        }
+      >
               {isLoading ? (
-                <TableSkeleton rows={8} cols={8} />
+                <RegisterSkeleton cols={7} />
               ) : carriers.length === 0 ? (
                 <EmptyState
                   title={t('لا توجد شركات نقل')}
                   description={t('أضف شركة نقل جديدة للبدء')}
                   icon={Building2}
-                  colSpan={8}
+                  colSpan={7}
                   action={
                     hasPermission('transport-carriers.store')
                       ? {
@@ -158,59 +169,96 @@ export function CarriersListPage() {
                   }
                 />
               ) : (
-                carriers.map((carrier) => (
-                  <tr key={carrier.id} className="table-row">
-                    <td className="table-cell font-mono text-sm" dir="ltr">
-                      {carrier.carrier_code}
-                    </td>
-                    <td className="table-cell">
-                      <p className="font-medium">{carrier.name_ar}</p>
-                      {carrier.name_en && (
-                        <p className="text-xs text-slate-500" dir="ltr">
-                          {carrier.name_en}
-                        </p>
-                      )}
-                    </td>
-                    <td className="table-cell text-sm">
-                      {carrier.contact_person_name && <p>{carrier.contact_person_name}</p>}
-                      {carrier.phone && (
-                        <p dir="ltr" className="text-slate-600">
-                          {carrier.phone}
-                        </p>
-                      )}
-                    </td>
-                    <td className="table-cell">
-                      {carrier.city?.name_ar ?? (carrier.city_id ? `#${carrier.city_id}` : '—')}
-                    </td>
-                    <td className="table-cell text-center">{carrier.drivers_count ?? '—'}</td>
-                    <td className="table-cell text-center">{carrier.vehicles_count ?? '—'}</td>
-                    <td className="table-cell">
-                      <TransportEntityStatusBadge isActive={carrier.is_active} />
-                    </td>
-                    <td className="table-cell">
-                      <TransportRowActions
-                        id={carrier.id}
-                        basePath="/transport/carriers"
-                        name={carrier.name_ar}
-                        showPermission="transport-carriers.show"
-                        updatePermission="transport-carriers.update"
-                        destroyPermission="transport-carriers.destroy"
-                        onToggleStatus={() =>
-                          handleToggleActive(carrier.id, carrier.name_ar, carrier.is_active)
-                        }
-                        onDelete={() => handleDelete(carrier.id, carrier.name_ar)}
-                      />
-                    </td>
-                  </tr>
-                ))
+                carriers.map((carrier) => {
+                  const hasContact = carrier.contact_person_name || carrier.phone || carrier.email
+                  const city = carrier.city?.name_ar ?? (carrier.city_id ? `#${carrier.city_id}` : null)
+                  return (
+                    <RegisterRow key={carrier.id}>
+                      <RegisterCell>
+                        <IdentityCell
+                          title={carrier.name_ar}
+                          subtitle={carrier.name_en}
+                          code={carrier.carrier_code}
+                          avatarName={carrier.name_ar}
+                          inactive={!carrier.is_active}
+                          to={
+                            hasPermission('transport-carriers.show')
+                              ? `/transport/carriers/${carrier.id}`
+                              : undefined
+                          }
+                        />
+                      </RegisterCell>
+                      <RegisterCell>
+                        {hasContact ? (
+                          <MetaStack>
+                            {carrier.contact_person_name ? (
+                              <MetaLine icon={UserRound}>{carrier.contact_person_name}</MetaLine>
+                            ) : null}
+                            {carrier.phone ? (
+                              <MetaLine icon={Phone} mono>
+                                {carrier.phone}
+                              </MetaLine>
+                            ) : null}
+                            {carrier.email ? (
+                              <MetaLine icon={Mail} muted>
+                                {carrier.email}
+                              </MetaLine>
+                            ) : null}
+                          </MetaStack>
+                        ) : (
+                          <EmptyValue />
+                        )}
+                      </RegisterCell>
+                      <RegisterCell>
+                        {city ? <MetaLine icon={MapPin}>{city}</MetaLine> : <EmptyValue />}
+                      </RegisterCell>
+                      <RegisterCell>
+                        <div className="flex items-center gap-1.5">
+                          <CountChip icon={Users} value={carrier.drivers_count} label={t('سائق')} />
+                          <CountChip icon={Truck} value={carrier.vehicles_count} label={t('مركبة')} />
+                        </div>
+                      </RegisterCell>
+                      <RegisterCell>
+                        {carrier.cr_number || carrier.vat_number ? (
+                          <MetaStack>
+                            {carrier.cr_number ? (
+                              <MetaLine icon={FileText} mono>
+                                {carrier.cr_number}
+                              </MetaLine>
+                            ) : null}
+                            {carrier.vat_number ? (
+                              <MetaLine icon={Receipt} mono muted>
+                                {carrier.vat_number}
+                              </MetaLine>
+                            ) : null}
+                          </MetaStack>
+                        ) : (
+                          <EmptyValue />
+                        )}
+                      </RegisterCell>
+                      <RegisterCell>
+                        <StatusPill isActive={carrier.is_active} />
+                      </RegisterCell>
+                      <RegisterCell actions>
+                        <RegisterRowActions
+                          id={carrier.id}
+                          basePath="/transport/carriers"
+                          name={carrier.name_ar}
+                          isActive={carrier.is_active}
+                          showPermission="transport-carriers.show"
+                          updatePermission="transport-carriers.update"
+                          destroyPermission="transport-carriers.destroy"
+                          onToggleStatus={() =>
+                            handleToggleActive(carrier.id, carrier.name_ar, carrier.is_active)
+                          }
+                          onDelete={() => handleDelete(carrier.id, carrier.name_ar)}
+                        />
+                      </RegisterCell>
+                    </RegisterRow>
+                  )
+                })
               )}
-            </tbody>
-          </table>
-        </div>
-        {!isLoading && carriers.length > 0 ? (
-          <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
-        ) : null}
-      </div>
+      </RegisterTable>
     </TransportListPageLayout>
   )
 }

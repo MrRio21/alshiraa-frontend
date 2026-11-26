@@ -16,7 +16,7 @@ interface ProtectedRouteProps {
 
 function SessionLoading() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f0f4f8]">
+    <div className="flex min-h-screen items-center justify-center bg-navy-50">
       <Loader2 className="h-8 w-8 animate-spin text-navy-700" />
     </div>
   )

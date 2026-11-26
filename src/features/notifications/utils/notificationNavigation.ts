@@ -1,4 +1,3 @@
-import { containerExtensionShipmentPath } from '@/features/container-extensions/constants/permissions'
 import { getMyShipmentOpenPath } from '@/features/shipments/utils/shipmentWorkflow'
 import { representativeShipmentPath } from '@/features/shipments/utils/representativeQueue'
 import { workQueueShipmentPath } from '@/features/transport/utils/transportSession'
@@ -213,10 +212,8 @@ export function containerExtensionPathFromNotification(notification: AppNotifica
     shipmentIdFromNotification(notification) ??
     numericId(notification.action?.id)
   if (!shipmentId) return null
-  return containerExtensionShipmentPath(shipmentId, {
-    requestId: numericId(notification.action?.extension_request_id ?? notification.meta?.extension_request_id),
-    containerId: numericId(notification.action?.container_id ?? notification.meta?.container_id),
-  })
+  // Container extension was removed — open the transport shipment instead.
+  return `/transport/shipments/${shipmentId}/edit`
 }
 
 export function pathForNotification(

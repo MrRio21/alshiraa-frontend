@@ -23,7 +23,7 @@ const ACTION_LABELS: Record<TransportOrderBillingAction, string> = {
   trips: 'عرض الرحلات',
   containers: 'عرض الحاويات',
   costs: 'عرض التكاليف',
-  workspace: 'متابعة النقل',
+  workspace: 'تشغيل الحاويات',
 }
 
 interface Props {

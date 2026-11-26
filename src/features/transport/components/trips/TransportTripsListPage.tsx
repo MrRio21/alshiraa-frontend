@@ -24,7 +24,7 @@ import {
   isHistoryGroupDeliverySettled,
   normalizeHistoryCargoFormToken,
   normalizeHistoryModeToken,
-  tripNeedsDeliveryProofAttention,
+  tripKeepsShipmentActive,
   uniqueTripsById,
   type TripHistoryGroup,
 } from '../../utils/transportTripHistory.helpers'
@@ -115,7 +115,10 @@ function TransportTripsListPageSite() {
         : ((status || undefined) as TransportTripStatus | undefined),
   }
 
-  /** Completed trips still missing POD — keep them visible on the active tab. */
+  /**
+   * Completed trips whose shipment is not 100% done (another container still
+   * pending, or POD / signed copy missing) — keep them on the active tab.
+   */
   const pendingProofParams: TransportTripListParams = {
     page: 1,
     per_page: 100,
@@ -129,7 +132,7 @@ function TransportTripsListPageSite() {
 
   const rawTrips = getPaginatedItems(data)
   const pendingProofTrips = useMemo(
-    () => getPaginatedItems(pendingProofQuery.data).filter(tripNeedsDeliveryProofAttention),
+    () => getPaginatedItems(pendingProofQuery.data).filter(tripKeepsShipmentActive),
     [pendingProofQuery.data]
   )
 

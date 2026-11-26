@@ -8,6 +8,7 @@ import {
 import {
   getTransportExecutionTypeLabel,
   getTransportLocationTypeLabel,
+  getTransportOrderPriorityLabel,
   getTransportOrderSourceLabel,
 } from '../../constants/transportOrder.constants'
 import { EditTransportOrderDefaultsAction } from './EditTransportOrderDefaultsAction'
@@ -95,7 +96,6 @@ export function TransportOrderSummaryCard({ order }: TransportOrderSummaryCardPr
   const deliveryUrl = delivery?.location_url ?? order.location_url
   const receiverName = delivery?.receiver_name ?? order.receiver_name
   const receiverPhone = delivery?.receiver_phone ?? order.receiver_phone
-  const containers = order.containers ?? []
   const executionLabel =
     order.execution_type_label ??
     (order.execution_type ? getTransportExecutionTypeLabel(order.execution_type) : '—')
@@ -130,6 +130,42 @@ export function TransportOrderSummaryCard({ order }: TransportOrderSummaryCardPr
         </div>
       </SectionCard>
 
+      <SectionCard title={t('التنفيذ والجدولة')}>
+        <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          <DetailRow label={t('نوع التنفيذ المخطط')} value={executionLabel} />
+          {order.carrier || order.carrier_id ? (
+            <DetailRow
+              label={t('الناقل الخارجي')}
+              value={order.carrier?.name ?? order.carrier?.code ?? `#${order.carrier_id}`}
+            />
+          ) : null}
+          <DetailRow label={t('الأولوية')} value={getTransportOrderPriorityLabel(order.priority)} />
+          <DetailRow
+            label={t('موعد الاستلام المطلوب')}
+            value={order.required_pickup_at ? formatTransportDateTime(order.required_pickup_at) : '—'}
+          />
+          <DetailRow
+            label={t('موعد التسليم المطلوب')}
+            value={order.required_delivery_at ? formatTransportDateTime(order.required_delivery_at) : '—'}
+          />
+          {order.cargo_description ? (
+            <DetailRow label={t('وصف البضاعة')} value={order.cargo_description} />
+          ) : null}
+          {order.quantity != null && order.quantity !== '' ? (
+            <DetailRow label={t('الكمية')} value={<span dir="ltr">{String(order.quantity)}</span>} />
+          ) : null}
+          {order.weight_kg != null && order.weight_kg !== '' ? (
+            <DetailRow label={t('الوزن (كجم)')} value={<span dir="ltr">{String(order.weight_kg)}</span>} />
+          ) : null}
+        </div>
+        {order.instructions ? (
+          <div className="mt-3 rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2">
+            <p className="text-xs font-semibold text-amber-800">{t('تعليمات للسائق')}</p>
+            <p className="mt-1 whitespace-pre-line text-sm text-slate-800">{order.instructions}</p>
+          </div>
+        ) : null}
+      </SectionCard>
+
       <SectionCard title={t('بيانات السجل')}>
         <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           <DetailRow
@@ -140,9 +176,6 @@ export function TransportOrderSummaryCard({ order }: TransportOrderSummaryCardPr
           <DetailRow label={t('آخر تحديث')} value={formatTransportDateTime(order.updated_at)} />
           {order.created_by_user?.name ? (
             <DetailRow label={t('أنشئ بواسطة')} value={order.created_by_user.name} />
-          ) : null}
-          {containers.length === 0 ? (
-            <DetailRow label={t('نوع التنفيذ')} value={executionLabel} />
           ) : null}
           {order.cancellation_reason ? (
             <DetailRow label={t('سبب الإلغاء')} value={order.cancellation_reason} />

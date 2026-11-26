@@ -1,5 +1,5 @@
 {
-  "welcome": "Welcome to GSL ERP",
+  "welcome": "Welcome to GS TRANS UNITED",
   "chooseModule": "Choose a module to start working",
   "management": {
     "title": "Command center",
@@ -40,5 +40,17 @@
   "containerExtensions": {
     "title": "Container extensions",
     "description": "Track container return deadlines and extension requests"
+  },
+  "home": {
+    "greetingMorning": "Good morning",
+    "greetingEvening": "Good evening",
+    "greetingFallback": "Welcome",
+    "subtitle": "Everything you need to run transport operations, in one place.",
+    "openModule": "Open",
+    "otherModules": "Modules",
+    "modulesCount_one": "1 module available to you",
+    "modulesCount_other": "{{count}} modules available to you",
+    "noModules": "No modules are available for your account yet. Contact your system administrator.",
+    "greetingWithName": "{{greeting}}, {{name}}"
   }
 }

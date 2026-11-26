@@ -25,7 +25,6 @@ import {
   type ContainerWorkspaceRow,
 } from '../../utils/containerWorkspace.helpers'
 import { ContainerWorkspaceHeader } from './ContainerWorkspaceHeader'
-import { ClientAttachmentsSection } from '@/features/clients/components/ClientAttachmentsSection'
 import { ContainerProgressSummaryBar } from './ContainerProgressSummaryBar'
 import { ContainerOperationalRow } from './ContainerOperationalRow'
 import { ContainerAssignDialog } from './ContainerAssignDialog'
@@ -137,7 +136,7 @@ export function TransportContainerWorkspacePage() {
   if (!seaContainer && cargoKnown) {
     return (
       <div className="mx-auto max-w-3xl space-y-3 p-6">
-        <h1 className="text-lg font-bold text-slate-800">{t('تشغيل الشحنة')}</h1>
+        <h1 className="text-lg font-bold text-slate-800">{t('تشغيل الحاويات')}</h1>
         <p className="text-sm text-slate-600">
           
           {t('تشغيل الحاويات مخصص لشحنات البحر بالحاويات فقط.')}
@@ -176,13 +175,6 @@ export function TransportContainerWorkspacePage() {
           workItemQuery.data?.current_stage
         }
         containerReturnDate={shipment?.container_return_date ?? null}
-      />
-
-      <ClientAttachmentsSection
-        clientId={shipment?.client_id ?? order.client_id}
-        shipmentId={order.shipment_id ?? shipment?.id ?? undefined}
-        compact
-        initialAttachments={shipment?.client?.attachments}
       />
 
       {containersQuery.isLoading ? (

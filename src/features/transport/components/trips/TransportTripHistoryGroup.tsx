@@ -101,7 +101,7 @@ function HistoryTripNumberLink({
   return (
     <Link
       to={`/transport/trips/${tripId}`}
-      className="truncate font-mono text-[12.5px] font-semibold text-[#1B4F9C] hover:underline"
+      className="truncate font-mono text-[12.5px] font-semibold text-navy-700 hover:underline"
       onClick={(event) => event.stopPropagation()}
       title={t('فتح تفاصيل الرحلة')}
     >
@@ -185,7 +185,7 @@ export function TransportTripHistoryGroup({
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="break-all text-sm font-bold text-[#1B4F9C]">
+                <p className="break-all text-sm font-bold text-navy-700">
                   <LtrValue className="font-mono">{group.transactionNumber}</LtrValue>
                 </p>
                 <p className="mt-0.5 truncate text-[13px] text-slate-600">{group.clientName}</p>
@@ -252,7 +252,7 @@ export function TransportTripHistoryGroup({
           <ExpandChevron expanded={expanded} className="justify-self-start" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-bold text-[#1B4F9C]">
+              <p className="truncate text-sm font-bold text-navy-700">
                 <LtrValue className="font-mono">{group.transactionNumber}</LtrValue>
               </p>
               {deliveryProofWarning ? (
@@ -366,7 +366,7 @@ function ExpandChevron({ expanded, className }: { expanded: boolean; className?:
     <span
       className={cn(
         'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors',
-        expanded && 'bg-slate-100 text-[#1B4F9C]',
+        expanded && 'bg-slate-100 text-navy-700',
         className
       )}
       aria-hidden

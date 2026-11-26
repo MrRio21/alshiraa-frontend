@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Ship, LogOut, Home } from 'lucide-react'
+import { LogOut, Home } from 'lucide-react'
+import { BrandLogo } from '@/components/brand/BrandLogo'
 import { SUPER_ROLES, useAuthStore } from '@/store/authStore'
 import { useUIStore } from '@/store/uiStore'
 import { useLogout } from '@/features/auth/hooks/useLogout'
@@ -75,7 +76,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        'fixed start-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-[#0f2044] transition-transform duration-300 xl:z-30',
+        'fixed start-0 top-0 z-50 flex h-screen w-64 flex-col overflow-hidden bg-navy-700 transition-transform duration-300 xl:z-30',
         sidebarOpen
           ? 'translate-x-0'
           : 'max-xl:ltr:-translate-x-full max-xl:rtl:translate-x-full',
@@ -83,16 +84,11 @@ export function Sidebar() {
       aria-hidden={drawerHidden || undefined}
       inert={drawerHidden || undefined}
     >
-      <div className="flex-shrink-0 border-b border-white/10 px-5 py-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
-            <Ship className="h-6 w-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold leading-none text-white">GSL ERP</h1>
-            <p className="mt-0.5 text-xs text-white/60">Global Sail Logistics</p>
-          </div>
-        </div>
+      <div className="relative flex-shrink-0 border-b border-white/10 px-5 py-5">
+        <BrandLogo tone="reversed" className="w-44" />
+        <p className="mt-2 text-[11px] tracking-wide text-brand-silver">
+          {t('brandTagline')}
+        </p>
       </div>
 
       <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
@@ -107,8 +103,8 @@ export function Sidebar() {
             cn(
               'mb-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150',
               isActive
-                ? 'border border-white/10 bg-white/10 font-medium text-white'
-                : 'text-blue-200/70 hover:bg-white/5 hover:text-white',
+                ? 'border-s-2 border-brand-red bg-white/10 font-medium text-white'
+                : 'text-brand-silver hover:bg-white/5 hover:text-white',
             )
           }
         >
@@ -118,7 +114,7 @@ export function Sidebar() {
 
         {moduleNav && visibleItems.length > 0 && (
           <div>
-            <p className="section-label px-3 py-2 text-blue-300/40">{tNav(moduleNav.title)}</p>
+            <p className="section-label px-3 py-2 text-brand-silver/60">{tNav(moduleNav.title)}</p>
             {visibleItems.map((item) => {
               const Icon = item.icon
               return (
@@ -131,8 +127,8 @@ export function Sidebar() {
                     cn(
                       'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150',
                       isActive
-                        ? 'border border-white/10 bg-white/10 font-medium text-white'
-                        : 'text-blue-200/70 hover:bg-white/5 hover:text-white',
+                        ? 'border-s-2 border-brand-red bg-white/10 font-medium text-white'
+                        : 'text-brand-silver hover:bg-white/5 hover:text-white',
                     )
                   }
                 >
@@ -159,7 +155,7 @@ export function Sidebar() {
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-white">{user?.name}</p>
-            <p className="truncate text-xs text-blue-300/50">
+            <p className="truncate text-xs text-brand-silver/80">
               {getDepartmentDisplayName(user?.department)}
             </p>
           </div>

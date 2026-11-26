@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { useAuthStore } from '@/store/authStore'
 import {
   Truck,
   Building2,
@@ -81,7 +82,7 @@ function HubCardItem({ card }: { card: HubCard }) {
       <div
         className={cn(
           'card card-hover group flex h-full items-start gap-3 p-5',
-          card.featured && 'border-[#1B4F9C]/30'
+          card.featured && 'border-navy-700/30'
         )}
       >
         <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-navy-gradient text-white shadow-navy">
@@ -89,7 +90,7 @@ function HubCardItem({ card }: { card: HubCard }) {
         </div>
         <div className="min-w-0">
           {card.featured && (
-            <p className="mb-0.5 text-[11px] font-medium text-[#1B4F9C]">{t('التشغيل اليومي')}</p>
+            <p className="mb-0.5 text-[11px] font-medium text-navy-700">{t('التشغيل اليومي')}</p>
           )}
           <p className="font-semibold text-slate-800">{t(card.title)}</p>
           <p className="mt-1 text-xs leading-relaxed text-slate-500">{t(card.description)}</p>
@@ -100,6 +101,13 @@ function HubCardItem({ card }: { card: HubCard }) {
 }
 
 export default function TransportPage() {
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+
+  // GLS Transport: entering the module opens the transport shipments list.
+  if (hasPermission('transport-work-queue.index')) {
+    return <Navigate to="/transport/work-queue" replace />
+  }
+
   return (
     <div className="space-y-6 animate-slide-up">
       <div>

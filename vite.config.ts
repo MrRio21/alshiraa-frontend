@@ -14,11 +14,11 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://logistics.test',
+        target: 'http://gs-trans.test',
         changeOrigin: true,
       },
       '/storage': {
-        target: 'http://logistics.test',
+        target: 'http://gs-trans.test',
         changeOrigin: true,
       },
     },

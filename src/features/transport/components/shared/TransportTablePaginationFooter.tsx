@@ -60,7 +60,7 @@ export function TransportTablePaginationFooter({
             className={cn(
               'inline-flex h-8 w-8 items-center justify-center rounded-md text-[12px] font-semibold tabular-nums transition-colors',
               page === current_page
-                ? 'bg-[#1B4F9C] text-white'
+                ? 'bg-navy-700 text-white'
                 : 'border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
             )}
           >

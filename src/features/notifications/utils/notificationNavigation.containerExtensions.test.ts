@@ -18,10 +18,10 @@ function note(overrides: Partial<AppNotification> = {}): AppNotification {
   }
 }
 
-describe('container extension notification navigation', () => {
-  it('opens the extension shipment page from inbox metadata', () => {
+describe('container return notification navigation', () => {
+  it('opens the transport shipment (container extension was removed)', () => {
     expect(pathForNotification(note())).toBe(
-      '/container-extensions/shipments/11?container=21'
+      '/transport/shipments/11/edit'
     )
     expect(
       pathForNotification(
@@ -30,10 +30,10 @@ describe('container extension notification navigation', () => {
           action: { type: 'container_extensions', shipment_id: 11, extension_request_id: 31 },
         })
       )
-    ).toBe('/container-extensions/shipments/11?request=31')
+    ).toBe('/transport/shipments/11/edit')
   })
 
-  it('does not send the employee to follow-up for container extension events', () => {
+  it('does not send the employee to the removed follow-up pages', () => {
     expect(pathForNotification(note())).not.toContain('/shipments/my/')
   })
 })

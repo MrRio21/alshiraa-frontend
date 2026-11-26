@@ -1,5 +1,5 @@
 {
-  "welcome": "مرحباً بك في نظام GSL ERP",
+  "welcome": "مرحباً بك في نظام GS TRANS UNITED",
   "chooseModule": "اختر الوحدة التي تريد العمل عليها من القائمة أدناه",
   "management": {
     "title": "مركز التحكم",
@@ -40,5 +40,21 @@
   "containerExtensions": {
     "title": "تمديد الحاويات",
     "description": "متابعة مواعيد رجوع الحاويات وطلبات التمديد"
+  },
+  "home": {
+    "greetingMorning": "صباح الخير",
+    "greetingEvening": "مساء الخير",
+    "greetingFallback": "أهلاً بك",
+    "subtitle": "كل ما تحتاجه لإدارة عمليات النقل في مكان واحد.",
+    "openModule": "افتح",
+    "otherModules": "الوحدات",
+    "modulesCount_one": "وحدة واحدة متاحة لك",
+    "modulesCount_other": "{{count}} وحدة متاحة لك",
+    "noModules": "لا توجد وحدات متاحة لحسابك حالياً. تواصل مع مدير النظام.",
+    "modulesCount_zero": "لا توجد وحدات متاحة لك",
+    "modulesCount_two": "وحدتان متاحتان لك",
+    "modulesCount_few": "{{count}} وحدات متاحة لك",
+    "modulesCount_many": "{{count}} وحدة متاحة لك",
+    "greetingWithName": "{{greeting}}، {{name}}"
   }
 }

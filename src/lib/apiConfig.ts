@@ -41,6 +41,7 @@ export const API_ROUTES = {
   },
   clients: '/clients',
   clientBulkAssignFollowUp: '/clients/bulk-assign-follow-up',
+  clientNextCode: '/clients/next-code',
   clientAttachments: (clientId: number) => `/clients/${clientId}/attachments`,
   clientAttachment: (clientId: number, attachmentId: number) =>
     `/clients/${clientId}/attachments/${attachmentId}`,

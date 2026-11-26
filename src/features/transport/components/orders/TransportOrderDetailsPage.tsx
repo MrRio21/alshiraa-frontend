@@ -1,16 +1,35 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useShipment } from '@/features/shipments/hooks/useShipments'
 import { CARGO_CATEGORY_LABELS } from '@/features/contracts/utils/contractLabels'
 import type { CargoCategory } from '@/features/contracts/types/contract.type'
 import { SHIPMENT_MODE_LABELS } from '@/features/shipments/utils/shipmentLabels'
 import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
-import { useTransportOrder, useTransportOrderBillingReadiness, useTransportOrderContainerProgress } from '../../hooks/useTransportOrders'
-import { TransportOrderDetailsHeader } from './TransportOrderDetailsHeader'
 import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
+import { t } from '@/i18n/t'
+import {
+  useTransportOrder,
+  useTransportOrderBillingReadiness,
+  useTransportOrderContainerProgress,
+} from '../../hooks/useTransportOrders'
+import {
+  getTransportExecutionTypeLabel,
+  getTransportOrderPriorityLabel,
+  TRANSPORT_ORDER_CONTAINER_PERMISSIONS,
+  TRANSPORT_ORDER_PERMISSIONS,
+} from '../../constants/transportOrder.constants'
+import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
+import { formatTransportCityName, formatTransportDateTime } from '../../utils/transportOrder.helpers'
+import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
+import { formatWorkQueueDestinationView } from '../../utils/workQueueProgress.helpers'
+import { formatWorkQueueShipmentType } from '../work-queue/workQueuePresentation'
+import { TransportOrderTripsSection } from '../trips/TransportOrderTripsSection'
+import { TransportOrderDetailsHeader, type OrderHeaderStat } from './TransportOrderDetailsHeader'
+import { OrderNextStepPanel } from './OrderNextStepPanel'
 import { TransportOrderSummaryCard } from './TransportOrderSummaryCard'
 import {
   TransportOrderBillingReadinessCard,
@@ -18,34 +37,19 @@ import {
 } from './TransportOrderBillingReadinessCard'
 import { TransportOrderCostBillingCards } from './TransportOrderCostBillingCards'
 import { TransportOrderContainersTab } from './TransportOrderContainersTab'
-import { TransportOrderTripsSection } from '../trips/TransportOrderTripsSection'
-import { TRANSPORT_ORDER_CONTAINER_PERMISSIONS, TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
-import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
-import { formatTransportCityName } from '../../utils/transportOrder.helpers'
-import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
-import { ContainerProgressSummaryBar } from '../container-workspace/ContainerProgressSummaryBar'
-import { formatWorkQueueDestinationView } from '../../utils/workQueueProgress.helpers'
-import { formatWorkQueueShipmentType } from '../work-queue/workQueuePresentation'
-import { t } from '@/i18n/t'
 
-const TABS = [
-  { id: 'overview', label: 'نظرة عامة' },
-  { id: 'trips', label: 'الرحلات' },
-  { id: 'containers', label: 'الحاويات' },
-  { id: 'costs', label: 'التكاليف' },
-] as const
-
-type TabId = (typeof TABS)[number]['id']
+/** Three tabs: the operational list, the order's data, and money. */
+type TabId = 'work' | 'details' | 'costs'
 
 function formatRoute(order: {
   pickup?: { city?: { name_ar?: string | null; name_en?: string | null } | null } | null
   delivery?: { city?: { name_ar?: string | null; name_en?: string | null } | null } | null
   pickup_city?: { name_ar?: string | null; name_en?: string | null } | null
   delivery_city?: { name_ar?: string | null; name_en?: string | null } | null
-}): string {
+}): string | null {
   const pickup = formatTransportCityName(order.pickup?.city ?? order.pickup_city)
   const delivery = formatTransportCityName(order.delivery?.city ?? order.delivery_city)
-  if (!pickup && !delivery) return '—'
+  if (!pickup && !delivery) return null
   return `${pickup || '—'} ← ${delivery || '—'}`
 }
 
@@ -55,7 +59,7 @@ function formatCargoType(
     shipment?: { shipment_mode?: string | null; cargo_form?: string | null } | null
   },
   shipment?: { shipment_mode?: string | null; cargo_form?: string | null } | null
-): string {
+): string | null {
   const mode = shipment?.shipment_mode ?? order.shipment?.shipment_mode
   const cargoForm = shipment?.cargo_form ?? order.shipment?.cargo_form
   const category = order.cargo_category as CargoCategory | undefined
@@ -67,32 +71,22 @@ function formatCargoType(
   }
 
   const line = formatWorkQueueShipmentType(mode, cargoForm)
-  return line && line !== '—' ? line : '—'
-}
-
-function tabCountLabel(label: string, count?: number | null) {
-  if (count == null) return t(label)
-  return `${t(label)} (${count})`
+  return line && line !== '—' ? line : null
 }
 
 export function TransportOrderDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const orderId = id ? parseInt(id, 10) : 0
-  const [tab, setTab] = useState<TabId>('overview')
+  const [tab, setTab] = useState<TabId>('work')
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const { data: order, isLoading, isError } = useTransportOrder(orderId)
-  const canShowShipment = hasPermission('shipments.show')
-  const { data: shipment } = useShipment(
-    canShowShipment ? order?.shipment_id ?? undefined : undefined
-  )
+  const canShowLegacyShipment = hasPermission('shipments.show')
+  const { data: shipment } = useShipment(canShowLegacyShipment ? order?.shipment_id ?? undefined : undefined)
   const canViewBilling = hasPermission(TRANSPORT_ORDER_PERMISSIONS.billingReadiness)
   const { data: billing } = useTransportOrderBillingReadiness(orderId, canViewBilling && orderId > 0)
   const canViewProgress = hasPermission(TRANSPORT_ORDER_CONTAINER_PERMISSIONS.progressShow)
-  const { data: containerProgress } = useTransportOrderContainerProgress(
-    orderId,
-    canViewProgress && orderId > 0
-  )
+  const { data: containerProgress } = useTransportOrderContainerProgress(orderId, canViewProgress && orderId > 0)
 
   if (isLoading) {
     return (
@@ -107,141 +101,143 @@ export function TransportOrderDetailsPage() {
   }
 
   const transactionNumber =
-    shipment?.transaction_number ||
-    order.shipment?.transaction_number ||
-    order.shipment?.shipment_number
+    shipment?.transaction_number || order.shipment?.transaction_number || order.shipment?.shipment_number
   const seaContainer = isSeaContainerCargo(shipment, order)
-  const containerCount = order.containers?.length ?? 0
-  const billingReady = billing?.ready === true
+  const containerCount = containerProgress?.summary?.total_containers || order.containers?.length || 0
   const destinationView = formatWorkQueueDestinationView(order.delivery_city, order.containers)
-  const routeValue = destinationView.mixed ? destinationView.label : formatRoute(order)
-  const clientName = order.client?.name_ar ?? order.client?.name ?? '—'
+  const route = destinationView.mixed ? destinationView.label : formatRoute(order)
   const workspaceHref = seaContainer ? transportContainerWorkspacePath(order.id) : null
+  const shipmentStage = shipment?.current_stage ?? order.shipment?.current_stage
 
-  const containerLabel: ReactNode =
-    seaContainer && containerProgress?.summary ? (
-      <span className="text-[13px] font-semibold">
-        {containerProgress.summary.total_containers || containerCount} {t('حاوية')}
-      </span>
-    ) : (
-      String(containerCount)
-    )
+  const workTabLabel = seaContainer
+    ? `${t('الحاويات')}${containerCount ? ` (${containerCount})` : ''}`
+    : `${t('الرحلات')}${order.trips_count != null ? ` (${order.trips_count})` : ''}`
+  const tabs: Array<{ id: TabId; label: string }> = [
+    { id: 'work', label: workTabLabel },
+    { id: 'details', label: t('بيانات الأمر') },
+    { id: 'costs', label: t('التكاليف والفوترة') },
+  ]
+
+  const priority = order.priority ?? 0
+  const stats: OrderHeaderStat[] = [
+    { label: t('العميل'), value: order.client?.name_ar ?? order.client?.name ?? '—' },
+    { label: destinationView.mixed ? t('الوجهة') : t('المسار'), value: route ?? '—' },
+    { label: t('نوع البضاعة'), value: formatCargoType(order, shipment) ?? '—' },
+    seaContainer
+      ? { label: t('الحاويات'), value: containerCount ? `${containerCount} ${t('حاوية')}` : '—' }
+      : { label: t('الرحلات'), value: String(order.trips_count ?? 0) },
+    {
+      label: t('التنفيذ والأولوية'),
+      value: `${order.execution_type ? getTransportExecutionTypeLabel(order.execution_type) : '—'} · ${getTransportOrderPriorityLabel(priority)}`,
+      emphasis: priority >= 2 ? 'danger' : priority === 1 ? 'warning' : undefined,
+    },
+    {
+      label: t('الاستلام المطلوب'),
+      value: order.required_pickup_at ? formatTransportDateTime(order.required_pickup_at) : '—',
+    },
+  ]
 
   function handleBillingAction(action: TransportOrderBillingAction) {
     if (action === 'workspace') {
       if (workspaceHref) navigate(workspaceHref)
-      else setTab('containers')
+      else setTab('work')
       return
     }
-    setTab(action)
+    setTab(action === 'costs' ? 'costs' : 'work')
   }
 
   return (
-    <div className="space-y-4 animate-slide-up">
+    <div className="mx-auto max-w-6xl space-y-4 animate-slide-up">
       <TransportOrderDetailsHeader
         order={order}
         transactionNumber={transactionNumber ?? null}
-        clientName={clientName}
-        routeLabel={destinationView.mixed ? t('الوجهة') : t('المسار الافتراضي')}
-        routeValue={routeValue}
-        cargoType={formatCargoType(order, shipment)}
-        tripsCount={order.trips_count != null ? String(order.trips_count) : '—'}
-        containerLabel={containerLabel}
+        stats={stats}
         seaContainer={seaContainer}
-        billingReady={billingReady}
-        canShowShipment={canShowShipment}
-        shipmentStage={shipment?.current_stage ?? order.shipment?.current_stage}
+        billingReady={billing?.ready === true}
+        canShowShipment={hasPermission('transport-work-queue.show')}
+        shipmentStage={shipmentStage}
       />
 
-      {seaContainer && containerProgress?.summary ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3">
-          <ContainerProgressSummaryBar
-            total={containerProgress.summary.total_containers || containerCount}
-            summary={containerProgress.summary}
-          />
-        </div>
-      ) : null}
+      <OrderNextStepPanel order={order} seaContainer={seaContainer} containerSummary={containerProgress?.summary ?? null} />
 
-      <TransportOrderBillingReadinessCard
-        orderId={order.id}
-        enabled
-        workspaceHref={workspaceHref}
-        onOpenAction={handleBillingAction}
-        handoffAction={
-          <HandShipmentToAccountsButton
-            shipmentId={order.shipment_id}
-            currentStage={shipment?.current_stage ?? order.shipment?.current_stage}
-            orderStatus={order.status}
-          />
-        }
-      />
-
-      <div className="sticky top-14 z-10 -mx-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)] backdrop-blur-sm">
-        <div className="flex min-w-max gap-1">
-          {TABS.map((tabItem) => {
-            const count =
-              tabItem.id === 'trips'
-                ? order.trips_count
-                : tabItem.id === 'containers'
-                  ? containerCount
-                  : null
-            return (
-              <button
-                key={tabItem.id}
-                type="button"
-                onClick={() => setTab(tabItem.id)}
-                className={`rounded-xl px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-all duration-150 ${
-                  tab === tabItem.id
-                    ? 'bg-[#1a3460] text-white shadow-sm'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
-                }`}
-              >
-                {tabCountLabel(tabItem.label, count)}
-              </button>
-            )
-          })}
-        </div>
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
+        <nav className="flex gap-1 overflow-x-auto" role="tablist" aria-label={t('أقسام أمر النقل')}>
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => setTab(item.id)}
+              className={cn(
+                'flex-1 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium transition-colors sm:flex-none',
+                tab === item.id
+                  ? 'bg-brand-navy text-white shadow-sm'
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
       </div>
 
-      {tab === 'overview' && <TransportOrderSummaryCard order={order} />}
+      {tab === 'work' ? (
+        seaContainer ? (
+          <div className="space-y-6">
+            <Can
+              permission="transport-order-containers.index"
+              fallback={<Notice>{t('ليست لديك صلاحية عرض حاويات الأمر.')}</Notice>}
+            >
+              <TransportOrderContainersTab
+                orderId={order.id}
+                shipmentId={order.shipment_id}
+                enabled
+                showWorkspaceLink={false}
+                currencyCode={order.currency_code}
+              />
+            </Can>
+            {order.trips_count ? (
+              <section className="space-y-2">
+                <h2 className="text-sm font-semibold text-slate-700">{t('رحلات الحاويات')}</h2>
+                <TransportOrderTripsSection order={order} shipment={shipment} />
+              </section>
+            ) : null}
+          </div>
+        ) : (
+          <TransportOrderTripsSection order={order} shipment={shipment} />
+        )
+      ) : null}
 
-      {tab === 'trips' && <TransportOrderTripsSection order={order} shipment={shipment} />}
+      {tab === 'details' ? <TransportOrderSummaryCard order={order} /> : null}
 
-      {tab === 'containers' && (
-        <Can
-          permission="transport-order-containers.index"
-          fallback={
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 text-sm text-slate-500">
-              {t('ليست لديك صلاحية عرض حاويات الأمر.')}
-            </div>
-          }
-        >
-          <TransportOrderContainersTab
+      {tab === 'costs' ? (
+        <div className="space-y-4">
+          <TransportOrderBillingReadinessCard
             orderId={order.id}
-            shipmentId={order.shipment_id}
             enabled
-            showWorkspaceLink={false}
-            currencyCode={order.currency_code}
+            workspaceHref={workspaceHref}
+            onOpenAction={handleBillingAction}
+            handoffAction={
+              <HandShipmentToAccountsButton
+                shipmentId={order.shipment_id}
+                currentStage={shipmentStage}
+                orderStatus={order.status}
+              />
+            }
           />
-        </Can>
-      )}
-
-      {tab === 'costs' && (
-        <Can
-          permission={TRANSPORT_ORDER_PERMISSIONS.costSummary}
-          fallback={
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 text-sm text-slate-500">
-              {t('ليست لديك صلاحية عرض ملخص التكلفة.')}
-            </div>
-          }
-        >
-          <TransportOrderCostBillingCards
-            orderId={order.id}
-            enabled
-            currencyCode={order.currency_code}
-          />
-        </Can>
-      )}
+          <Can
+            permission={TRANSPORT_ORDER_PERMISSIONS.costSummary}
+            fallback={<Notice>{t('ليست لديك صلاحية عرض ملخص التكلفة.')}</Notice>}
+          >
+            <TransportOrderCostBillingCards orderId={order.id} enabled currencyCode={order.currency_code} />
+          </Can>
+        </div>
+      ) : null}
     </div>
   )
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+  return <div className="rounded-2xl border border-slate-200/80 bg-white p-5 text-sm text-slate-500">{children}</div>
 }

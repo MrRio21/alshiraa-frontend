@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Ship, Anchor, Warehouse, Users, Building2, UserCheck, Handshake, GitBranch, ClipboardList, ClipboardCheck, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, Container, } from 'lucide-react';
+import { Anchor, Warehouse, Users, Building2, Handshake, ClipboardList, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, } from '@/features/management/constants/permissions';
 export interface ModuleNavItem {
     path: string;
@@ -72,60 +72,11 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         ],
     },
     {
-        id: 'customs',
-        title: 'customs.title',
-        homeRoute: '/shipments',
-        items: [
-            {
-                path: '/shipments',
-                label: 'customs.allShipments',
-                icon: Ship,
-                permission: 'shipments.index',
-            },
-            {
-                path: '/shipments/my',
-                label: 'customs.myWork',
-                icon: ClipboardCheck,
-                permission: 'shipments.index',
-                hideFromRepresentativeDepartment: true,
-                hideFromAccountsDepartment: true,
-                hideFromTransportDepartment: true,
-                hideFromPrivilegedRoles: true,
-            },
-            {
-                path: '/shipments/representative',
-                label: 'customs.representative',
-                icon: UserCheck,
-                permission: 'shipments.index',
-                requiresRepresentativeAccess: true,
-            },
-            {
-                path: '/daily-updates',
-                label: 'customs.dailyUpdates',
-                icon: ClipboardList,
-                permission: 'daily-updates.index',
-                hideFromTransportDepartment: true,
-            },
-            {
-                path: '/clearance/reports',
-                label: 'customs.reports',
-                icon: BarChart3,
-                permission: 'shipments.index',
-            },
-        ],
-    },
-    {
         id: 'clients',
         title: 'clients.title',
         homeRoute: '/clients',
         items: [
             { path: '/clients', label: 'clients.clients', icon: Users, permission: 'clients.index' },
-            {
-                path: '/client-branches',
-                label: 'clients.branches',
-                icon: GitBranch,
-                permission: 'sub-clients.index',
-            },
             {
                 path: '/contracts',
                 label: 'clients.contracts',
@@ -135,21 +86,6 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
             { path: '/countries', label: 'clients.countries', icon: Globe, permission: 'countries.index' },
             { path: '/cities', label: 'clients.cities', icon: MapPin, permission: 'cities.index' },
             { path: '/ports', label: 'clients.ports', icon: Anchor, permission: 'ports.index' },
-            { path: '/terminals', label: 'clients.terminals', icon: Warehouse, permission: 'terminals.index' },
-            {
-                path: '/shipping-lines',
-                label: 'clients.shippingLines',
-                icon: Ship,
-                permission: 'shipping-lines.index',
-            },
-            {
-                path: '/freight-forwarders',
-                label: 'clients.freightForwarders',
-                icon: Building2,
-                permission: 'freight-forwarders.index',
-            },
-            { path: '/agents', label: 'clients.agents', icon: UserCheck, permission: 'agents.index' },
-            { path: '/brokers', label: 'clients.brokers', icon: Handshake, permission: 'brokers.index' },
             { path: '/suppliers', label: 'clients.suppliers', icon: Building2, permission: 'suppliers.index' },
             {
                 path: '/document-types',
@@ -169,20 +105,13 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 icon: Briefcase,
                 permission: 'shipment-extra-service-types.index',
             },
-            {
-                path: '/shipment-update-statuses',
-                label: 'clients.shipmentUpdateStatuses',
-                icon: Tags,
-                permission: 'shipment-update-statuses.index',
-            },
         ],
     },
     {
         id: 'transport',
         title: 'transport.title',
-        homeRoute: '/transport',
+        homeRoute: '/transport/work-queue',
         items: [
-            { path: '/transport', label: 'transport.overview', icon: LayoutDashboard },
             {
                 path: '/transport/work-queue',
                 label: 'transport.workQueue',
@@ -218,19 +147,6 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 label: 'transport.vehicles',
                 icon: Truck,
                 permission: 'transport-vehicles.index',
-            },
-        ],
-    },
-    {
-        id: 'container-extensions',
-        title: 'containerExtensions.title',
-        homeRoute: '/container-extensions',
-        items: [
-            {
-                path: '/container-extensions',
-                label: 'containerExtensions.workspace',
-                icon: Container,
-                permission: 'container-extensions.index',
             },
         ],
     },

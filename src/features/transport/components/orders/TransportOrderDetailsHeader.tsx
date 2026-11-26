@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ChevronLeft, ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { t } from '@/i18n/t'
+import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
 import { EditTransportOrderDefaultsAction } from './EditTransportOrderDefaultsAction'
 import { TransportOrderStatusActions } from './TransportOrderStatusActions'
 import { TransportOrderStatusBadge } from './TransportOrderStatusBadge'
 import { OrderPodDownloadButton } from '../pod/OrderPodDownloadButton'
-import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
-import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
-import { t } from '@/i18n/t'
 
 function Ltr({ children, className }: { children: ReactNode; className?: string }) {
   return (
@@ -20,54 +18,31 @@ function Ltr({ children, className }: { children: ReactNode; className?: string 
   )
 }
 
-function MetaChip({
-  label,
-  value,
-  mono,
-}: {
+export interface OrderHeaderStat {
   label: string
   value: ReactNode
-  mono?: boolean
-}) {
-  return (
-    <div className="min-w-0 rounded-xl border border-white/15 bg-white/10 px-3 py-2">
-      <p className="text-[10px] font-medium tracking-wide text-blue-50/70">{label}</p>
-      <div
-        className={cn(
-          'mt-1 break-words text-sm font-semibold text-white',
-          mono && 'font-mono tracking-tight'
-        )}
-      >
-        {value ?? '—'}
-      </div>
-    </div>
-  )
+  /** Highlights a value that needs attention (e.g. urgent priority). */
+  emphasis?: 'warning' | 'danger'
 }
 
 interface TransportOrderDetailsHeaderProps {
   order: TransportOrder
   transactionNumber: string | null
-  clientName: string
-  routeLabel: string
-  routeValue: string
-  cargoType: string
-  tripsCount: string
-  containerLabel: ReactNode
+  stats: OrderHeaderStat[]
   seaContainer: boolean
   billingReady: boolean
   canShowShipment: boolean
   shipmentStage?: string | null
 }
 
+/**
+ * Branded order header: identity + status, a row of quick facts, and the
+ * secondary actions. The operational next step lives in OrderNextStepPanel.
+ */
 export function TransportOrderDetailsHeader({
   order,
   transactionNumber,
-  clientName,
-  routeLabel,
-  routeValue,
-  cargoType,
-  tripsCount,
-  containerLabel,
+  stats,
   seaContainer,
   billingReady,
   canShowShipment,
@@ -76,90 +51,77 @@ export function TransportOrderDetailsHeader({
   const identity = transactionNumber || order.order_number
 
   return (
-    <header className="overflow-hidden rounded-2xl border border-navy-800/15 bg-[#1a3460] shadow-[0_1px_2px_rgb(0_0_0/0.06)]">
-      <div className="p-5">
-        <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-blue-100/75">
-          <Link to="/transport" className="hover:text-white">
-            {t('النقل')}
-          </Link>
-          <ChevronLeft className="h-3.5 w-3.5" />
+    <header className="overflow-hidden rounded-2xl bg-brand-navy shadow-navy">
+      <div className="relative px-5 pb-4 pt-5">
+        <nav className="relative mb-3 flex items-center gap-1.5 text-xs text-brand-silver" aria-label={t('مسار الصفحة')}>
           <Link to="/transport/orders" className="hover:text-white">
-            {t('سجل أوامر النقل')}
+            {t('أوامر النقل')}
           </Link>
           <ChevronLeft className="h-3.5 w-3.5" />
-          <span className="text-blue-50/90">{t('سجل الأمر')}</span>
+          <span className="text-white/90">{t('تفاصيل الأمر')}</span>
         </nav>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          <h1 className="break-all font-mono text-2xl font-bold tracking-tight text-white">
+        <div className="relative flex flex-wrap items-center gap-2.5">
+          <h1 className="font-mono text-2xl font-bold tracking-tight text-white">
             <Ltr>{identity}</Ltr>
           </h1>
           <TransportOrderStatusBadge status={order.status} label={order.status_label} />
           {billingReady ? (
-            <span className="rounded-full border border-emerald-200/40 bg-emerald-400/20 px-2.5 py-0.5 text-xs font-medium text-emerald-50">
+            <span className="rounded-full border border-emerald-300/40 bg-emerald-400/20 px-2.5 py-0.5 text-xs font-medium text-emerald-50">
               {t('جاهز للفوترة')}
             </span>
           ) : null}
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-blue-50/90">
+        <div className="relative mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-brand-silver">
           {transactionNumber ? (
-            <p>
-              <span className="text-[11px] text-blue-100/60">{t('أمر النقل')} </span>
-              <Ltr className="font-medium text-white">{order.order_number}</Ltr>
-            </p>
+            <span>
+              {t('أمر النقل')} <Ltr className="font-medium text-white">{order.order_number}</Ltr>
+            </span>
           ) : null}
           {order.shipment_id && canShowShipment ? (
             <Link
-              to={`/shipments/${order.shipment_id}`}
-              className="text-[13px] font-medium text-blue-100 hover:text-white hover:underline"
+              to={`/transport/shipments/${order.shipment_id}/edit`}
+              className="inline-flex items-center gap-1 font-medium text-white/90 hover:text-white hover:underline"
             >
               {t('فتح الشحنة')}
+              <ExternalLink className="h-3 w-3" />
             </Link>
           ) : null}
         </div>
-
-        <p className="mt-2 max-w-xl text-xs leading-5 text-blue-100/70">
-          {seaContainer
-            ? t('هذه الصفحة سجل للأمر والتكلفة والصلاحيات. التشغيل اليومي من شاشة تشغيل الشحنة.')
-            : t('هذه الصفحة سجل أمر النقل: التخطيط والرحلات والتكلفة.')}
-        </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 border-t border-white/10 bg-[#254876] px-5 py-3 sm:grid-cols-2 xl:grid-cols-5">
-        <MetaChip label={t('العميل')} value={clientName} />
-        <MetaChip label={routeLabel} value={routeValue} />
-        <MetaChip label={t('نوع البضاعة')} value={cargoType} />
-        <MetaChip label={t('الرحلات')} value={tripsCount} />
-        <MetaChip label={t('الحاويات')} value={containerLabel} />
-      </div>
+      <dl className="grid grid-cols-2 gap-px border-t border-white/10 bg-white/10 sm:grid-cols-3 xl:grid-cols-6">
+        {stats.map((stat) => (
+          <div key={stat.label} className="min-w-0 bg-brand-navy px-4 py-3">
+            <dt className="text-[11px] font-medium text-brand-silver">{stat.label}</dt>
+            <dd
+              className={cn(
+                'mt-1 truncate text-sm font-semibold',
+                stat.emphasis === 'danger'
+                  ? 'text-red-200'
+                  : stat.emphasis === 'warning'
+                    ? 'text-amber-200'
+                    : 'text-white'
+              )}
+              title={typeof stat.value === 'string' ? stat.value : undefined}
+            >
+              {stat.value ?? '—'}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-4 py-3">
-        {seaContainer ? (
-          <Link to={transportContainerWorkspacePath(order.id)} className="btn-primary btn-sm">
-            {t('متابعة النقل')}
-          </Link>
-        ) : (
-          <OrderPodDownloadButton orderId={order.id} size="sm" />
-        )}
-        <EditTransportOrderDefaultsAction order={order} label={t('تعديل الافتراضي')} />
+      <div className="flex flex-wrap items-center gap-2 bg-white px-4 py-2.5">
+        <EditTransportOrderDefaultsAction order={order} label={t('تعديل البيانات')} />
+        {!seaContainer ? <OrderPodDownloadButton orderId={order.id} size="sm" /> : null}
         <HandShipmentToAccountsButton
           shipmentId={order.shipment_id}
           currentStage={shipmentStage ?? order.shipment?.current_stage}
           orderStatus={order.status}
         />
-        <TransportOrderStatusActions order={order} />
-        <div className="ms-auto flex flex-wrap items-center gap-2">
-          <Link to="/transport/work-queue">
-            <Button variant="ghost" size="sm">
-              {t('قائمة العمل')}
-            </Button>
-          </Link>
-          <Link to="/transport/orders">
-            <Button variant="outline" size="sm">
-              {t('سجل الأوامر')}
-            </Button>
-          </Link>
+        <div className="ms-auto">
+          <TransportOrderStatusActions order={order} />
         </div>
       </div>
     </header>

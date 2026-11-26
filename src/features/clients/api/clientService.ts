@@ -14,6 +14,11 @@ const crud = createCrudService<Client, CreateClientInput, UpdateClientInput>(API
 
 export const clientService = {
   ...crud,
+  /** Suggested code for a new client (e.g. CLI-008); the user can still edit it. */
+  getNextCode: async (): Promise<string> => {
+    const res = await axiosInstance.get<{ code?: string }>(API_ROUTES.clientNextCode)
+    return res.data?.code ?? ''
+  },
   bulkAssignFollowUp: async (
     data: BulkAssignClientFollowUpInput
   ): Promise<BulkAssignClientFollowUpResult> => {

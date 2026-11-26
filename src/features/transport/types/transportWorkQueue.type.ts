@@ -1,5 +1,5 @@
 import type { PaginationParams } from '@/types/api.type'
-import type { CargoForm, ShipmentMode, ShipmentStage } from '@/features/shipments/types/shipment.type'
+import type { CargoForm, OperationType, ShipmentMode, ShipmentStage } from '@/features/shipments/types/shipment.type'
 
 export type TransportWorkItemStatus = 'new' | 'working'
 
@@ -37,7 +37,12 @@ export interface TransportWorkQueueContainer {
 export interface TransportWorkQueueCargo {
   is_container_cargo: boolean
   containers_count: number
+  /** Earliest container return date (YYYY-MM-DD). */
+  return_due_date?: string | null
+  /** Containers do not all share the same return date. */
+  return_due_mixed?: boolean
   containers?: TransportWorkQueueContainer[] | null
+  cargo_description?: string | null
   packages_count?: number | null
   gross_weight?: string | number | null
   net_weight?: string | number | null
@@ -46,6 +51,10 @@ export interface TransportWorkQueueCargo {
 }
 
 export interface TransportWorkQueueDelivery {
+  pickup_city_id?: number | null
+  pickup_city?: TransportWorkQueueCity | null
+  pickup_location_url?: string | null
+  delivery_notes?: string | null
   delivery_city_id?: number | null
   delivery_city?: TransportWorkQueueCity | null
   location_url?: string | null
@@ -77,7 +86,10 @@ export interface TransportWorkQueuePort {
 export interface TransportWorkQueueItem {
   shipment_id: number
   transaction_number?: string | null
+  /** The customer's own operation number. */
+  client_reference_number?: string | null
   current_stage?: ShipmentStage | string | null
+  operation_type?: OperationType | string | null
   shipment_mode?: ShipmentMode | string | null
   cargo_form?: CargoForm | string | null
   bl_number?: string | null
@@ -85,6 +97,8 @@ export interface TransportWorkQueueItem {
   bayan_date_hijri?: string | null
   port_of_entry_id?: number | null
   port_of_entry?: TransportWorkQueuePort | null
+  shipping_line_id?: number | null
+  notes?: string | null
   client?: TransportWorkQueueParty | null
   sub_client?: TransportWorkQueueParty | null
   transport_status: TransportWorkItemStatus | string
@@ -111,6 +125,8 @@ export interface TransportWorkQueueListParams extends PaginationParams {
   client_id?: number
   sub_client_id?: number
   has_storage_fees?: boolean
+  /** Only shipments with no (non-cancelled) transport order yet. */
+  without_order?: boolean
 }
 
 export interface SetExpectedDeparturePayload {

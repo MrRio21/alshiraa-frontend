@@ -104,7 +104,7 @@ export function TransportTripPlanningContext({
 
   return (
     <section
-      className="rounded-xl border border-navy-700/20 bg-[#1B4F9C]/[0.06] px-4 py-3"
+      className="rounded-xl border border-navy-700/20 bg-navy-700/[0.06] px-4 py-3"
       aria-label={t('ملخص الشحنة وأمر النقل')}
     >
       <div className="flex flex-wrap items-end gap-x-7 gap-y-2.5">

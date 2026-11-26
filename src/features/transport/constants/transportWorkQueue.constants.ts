@@ -10,6 +10,11 @@ export const TRANSPORT_WORK_QUEUE_PERMISSIONS = {
   setExpectedDeparture: 'transport-work-queue.set-expected-departure',
 } as const
 
+export const TRANSPORT_SHIPMENT_PERMISSIONS = {
+  store: 'transport-shipments.store',
+  update: 'transport-shipments.update',
+} as const
+
 export const TRANSPORT_WORK_ITEM_STATUS_OPTIONS = [
   { value: 'new' as const, label: 'جديدة' },
   { value: 'working' as const, label: 'جاري العمل' },

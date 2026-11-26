@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Truck } from 'lucide-react'
+import { Plus, Truck, Building2, Handshake, Weight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
-import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
@@ -15,8 +14,22 @@ import {
   useDeleteTransportVehicle,
 } from '../../hooks/useTransportVehicles'
 import { useTransportCarriers } from '../../hooks/useTransportCarriers'
-import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
-import { TransportRowActions } from '../shared/TransportRowActions'
+import {
+  EmptyValue,
+  IdentityCell,
+  MetaLine,
+  MetaStack,
+  PlateBadge,
+  RegisterAvatar,
+  RegisterCell,
+  RegisterRow,
+  RegisterRowActions,
+  RegisterSkeleton,
+  RegisterTable,
+  RegisterTag,
+  RelatedLink,
+  StatusPill,
+} from '../shared/TransportRegisterTable'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
 import {
@@ -31,8 +44,25 @@ import {
   formatVehicleDefaultDriverName,
   getTransportVehicleOwnershipLabel,
 } from '../../utils/transportEnums'
-import type { TransportVehicleOwnershipType } from '../../types/transportVehicle.types'
+import type {
+  TransportVehicle,
+  TransportVehicleOwnershipType,
+} from '../../types/transportVehicle.types'
 import { t } from '@/i18n/t'
+
+function vehicleTitle(vehicle: TransportVehicle): string {
+  const makeModel = [vehicle.make, vehicle.model].filter(Boolean).join(' ')
+  return makeModel || vehicle.vehicle_type || vehicle.vehicle_code
+}
+
+function formatCapacity(value: TransportVehicle['capacity_weight_kg']): string | null {
+  if (value == null || value === '') return null
+  const kg = Number(value)
+  if (!Number.isFinite(kg) || kg <= 0) return null
+  return kg >= 1000
+    ? `${(kg / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} ${t('طن')}`
+    : `${kg.toLocaleString('en-US')} ${t('كجم')}`
+}
 
 export function VehiclesListPage() {
   const navigate = useNavigate()
@@ -188,24 +218,26 @@ export function VehiclesListPage() {
         </TransportFilterField>
       </TransportListFilters>
 
-      <div className="table-container">
-        <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'xl' })}`}>
-            <thead className="table-header">
-              <tr>
-                <th className="table-header-cell">{t('الرمز')}</th>
-                <th className="table-header-cell">{t('اللوحة')}</th>
-                <th className="table-header-cell">{t('النوع')}</th>
-                <th className="table-header-cell">{t('الملكية')}</th>
-                <th className="table-header-cell">{t('الشركة')}</th>
-                <th className="table-header-cell">{t('السائق الافتراضي')}</th>
-                <th className="table-header-cell">{t('الحالة')}</th>
-                <th className="table-header-cell w-32">{t('الإجراءات')}</th>
-              </tr>
-            </thead>
-            <tbody>
+      <RegisterTable
+        tableClassName={hideCols({ 3: 'xl', 4: 'lg', 5: 'lg', 6: 'xl' })}
+        columns={[
+          { key: 'vehicle', label: t('المركبة') },
+          { key: 'plate', label: t('اللوحة') },
+          { key: 'type', label: t('النوع والحمولة') },
+          { key: 'ownership', label: t('الملكية') },
+          { key: 'carrier', label: t('شركة النقل') },
+          { key: 'driver', label: t('السائق الافتراضي') },
+          { key: 'status', label: t('الحالة') },
+          { key: 'actions', label: t('الإجراءات') },
+        ]}
+        footer={
+          !isLoading && vehicles.length > 0 ? (
+            <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
+          ) : null
+        }
+      >
               {isLoading ? (
-                <TableSkeleton rows={8} cols={8} />
+                <RegisterSkeleton cols={8} />
               ) : vehicles.length === 0 ? (
                 <EmptyState
                   title={t('لا توجد مركبات')}
@@ -222,55 +254,111 @@ export function VehiclesListPage() {
                   }
                 />
               ) : (
-                vehicles.map((vehicle) => (
-                  <tr key={vehicle.id} className="table-row">
-                    <td className="table-cell font-mono text-sm" dir="ltr">
-                      {vehicle.vehicle_code}
-                    </td>
-                    <td className="table-cell" dir="ltr">
-                      {formatVehiclePlate(vehicle)}
-                    </td>
-                    <td className="table-cell">{vehicle.vehicle_type ?? '—'}</td>
-                    <td className="table-cell">
-                      {getTransportVehicleOwnershipLabel(vehicle.ownership_type)}
-                    </td>
-                    <td className="table-cell">{vehicle.carrier?.name_ar ?? '—'}</td>
-                    <td className="table-cell">
-                      {formatVehicleDefaultDriverName(vehicle.default_driver)}
-                    </td>
-                    <td className="table-cell">
-                      <TransportEntityStatusBadge isActive={vehicle.is_active} />
-                    </td>
-                    <td className="table-cell">
-                      <TransportRowActions
-                        id={vehicle.id}
-                        basePath="/transport/vehicles"
-                        name={vehicle.vehicle_code}
-                        showPermission="transport-vehicles.show"
-                        updatePermission="transport-vehicles.update"
-                        destroyPermission="transport-vehicles.destroy"
-                        onToggleStatus={() =>
-                          handleToggleActive(
-                            vehicle.id,
-                            vehicle.vehicle_code,
-                            vehicle.is_active
-                          )
-                        }
-                        onDelete={() =>
-                          handleDelete(vehicle.id, formatVehiclePlate(vehicle))
-                        }
-                      />
-                    </td>
-                  </tr>
-                ))
+                vehicles.map((vehicle) => {
+                  const capacity = formatCapacity(vehicle.capacity_weight_kg)
+                  const driver = vehicle.default_driver
+                  return (
+                    <RegisterRow key={vehicle.id}>
+                      <RegisterCell>
+                        <IdentityCell
+                          title={vehicleTitle(vehicle)}
+                          subtitle={vehicle.model_year ? String(vehicle.model_year) : null}
+                          code={vehicle.vehicle_code}
+                          avatarIcon={Truck}
+                          inactive={!vehicle.is_active}
+                          to={
+                            hasPermission('transport-vehicles.show')
+                              ? `/transport/vehicles/${vehicle.id}`
+                              : undefined
+                          }
+                        />
+                      </RegisterCell>
+                      <RegisterCell>
+                        <PlateBadge number={vehicle.plate_number} type={vehicle.plate_type} />
+                      </RegisterCell>
+                      <RegisterCell>
+                        {vehicle.vehicle_type || capacity ? (
+                          <MetaStack>
+                            {vehicle.vehicle_type ? (
+                              <MetaLine icon={Truck}>{vehicle.vehicle_type}</MetaLine>
+                            ) : null}
+                            {capacity ? (
+                              <MetaLine icon={Weight} mono muted>
+                                {capacity}
+                              </MetaLine>
+                            ) : null}
+                          </MetaStack>
+                        ) : (
+                          <EmptyValue />
+                        )}
+                      </RegisterCell>
+                      <RegisterCell>
+                        <RegisterTag
+                          tone={vehicle.ownership_type === 'company' ? 'navy' : 'neutral'}
+                          icon={vehicle.ownership_type === 'company' ? Building2 : Handshake}
+                        >
+                          {getTransportVehicleOwnershipLabel(vehicle.ownership_type)}
+                        </RegisterTag>
+                      </RegisterCell>
+                      <RegisterCell>
+                        {vehicle.carrier ? (
+                          <RelatedLink
+                            to={`/transport/carriers/${vehicle.carrier.id}`}
+                            permission="transport-carriers.show"
+                            icon={Building2}
+                          >
+                            {vehicle.carrier.name_ar}
+                          </RelatedLink>
+                        ) : (
+                          <EmptyValue />
+                        )}
+                      </RegisterCell>
+                      <RegisterCell>
+                        {driver ? (
+                          <div className="flex items-center gap-2">
+                            <RegisterAvatar
+                              size="sm"
+                              name={formatVehicleDefaultDriverName(driver)}
+                              muted={driver.is_active === false}
+                            />
+                            <div className="min-w-0 leading-tight">
+                              <span className="block max-w-[160px] truncate text-[13px] font-medium text-navy-900">
+                                {formatVehicleDefaultDriverName(driver)}
+                              </span>
+                              {driver.phone ? (
+                                <span dir="ltr" className="font-mono text-[11.5px] text-brand-steel">
+                                  {driver.phone}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-navy-300">{t('غير محدد')}</span>
+                        )}
+                      </RegisterCell>
+                      <RegisterCell>
+                        <StatusPill isActive={vehicle.is_active} />
+                      </RegisterCell>
+                      <RegisterCell actions>
+                        <RegisterRowActions
+                          id={vehicle.id}
+                          basePath="/transport/vehicles"
+                          name={vehicle.vehicle_code}
+                          isActive={vehicle.is_active}
+                          showPermission="transport-vehicles.show"
+                          updatePermission="transport-vehicles.update"
+                          destroyPermission="transport-vehicles.destroy"
+                          onToggleStatus={() =>
+                            handleToggleActive(vehicle.id, vehicle.vehicle_code, vehicle.is_active)
+                          }
+                          onDelete={() => handleDelete(vehicle.id, formatVehiclePlate(vehicle))}
+                        />
+                      </RegisterCell>
+                    </RegisterRow>
+                  )
+                })
               )}
-            </tbody>
-          </table>
-        </div>
-        {!isLoading && vehicles.length > 0 ? (
-          <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
-        ) : null}
-      </div>
+      </RegisterTable>
     </TransportListPageLayout>
   )
 }

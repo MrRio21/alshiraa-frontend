@@ -86,7 +86,7 @@ export function TransportListFilters({
               <Filter className="h-3.5 w-3.5" />
               {t('فلاتر')}
               {activeCount > 0 ? (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1B4F9C] px-1.5 text-[10px] font-semibold text-white">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-navy-700 px-1.5 text-[10px] font-semibold text-white">
                   {activeCount}
                 </span>
               ) : null}

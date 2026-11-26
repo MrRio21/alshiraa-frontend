@@ -58,7 +58,7 @@ export function TransportOrderContainersTab({
             to={transportContainerWorkspacePath(orderId)}
             className="text-sm text-navy-700 hover:underline"
           >
-            {t('متابعة النقل')}
+            {t('تشغيل الحاويات')}
           </Link>
         </div>
       ) : null}

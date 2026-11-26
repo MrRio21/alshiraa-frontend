@@ -37,11 +37,12 @@ function upsertWorkQueueItem(
   )
 }
 
-export function useTransportWorkQueue(params?: TransportWorkQueueListParams) {
+export function useTransportWorkQueue(params?: TransportWorkQueueListParams, enabled = true) {
   return useQuery({
     queryKey: transportWorkQueueKeys.list(params as PaginationParams | undefined),
     queryFn: () => transportWorkQueueService.getAll(params),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

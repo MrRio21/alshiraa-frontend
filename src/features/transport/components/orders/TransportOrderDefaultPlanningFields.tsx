@@ -14,7 +14,9 @@ const CITY_SELECT_CLASS = 'input h-9 w-full py-1.5'
 export type PlanningFieldSources = {
   pickupCity?: PlanningSourceKind
   pickupLocation?: PlanningSourceKind
+  pickupMaps?: PlanningSourceKind
   deliveryCity?: PlanningSourceKind
+  deliveryLocation?: PlanningSourceKind
   deliveryMaps?: PlanningSourceKind
   receiverName?: PlanningSourceKind
   receiverPhone?: PlanningSourceKind
@@ -125,7 +127,7 @@ export function TransportOrderDefaultPlanningFields({
             />
           </Field>
           <LocationGroup
-            source={sources?.pickupLocation}
+            source={sources?.pickupLocation ?? sources?.pickupMaps}
             mapsVisible={pickupMapsVisible}
             mapsError={errors.pickup_location_url?.message}
             onShowMaps={() => setShowPickupMaps(true)}
@@ -182,7 +184,13 @@ export function TransportOrderDefaultPlanningFields({
               render={({ field }) => (
                 <CitySelect
                   value={field.value || null}
-                  onChange={(id) => field.onChange(id ?? 0)}
+                  onChange={(id) => {
+                    // A saved location belongs to one city — drop it when the city changes.
+                    if ((id ?? 0) !== (field.value ?? 0)) {
+                      setValue('delivery_location_id', null, { shouldDirty: true })
+                    }
+                    field.onChange(id ?? 0)
+                  }}
                   allowEmpty
                   emptyLabel={t('اختر المدينة')}
                   className={cn(CITY_SELECT_CLASS, errors.delivery_city_id && 'input-error')}
@@ -193,7 +201,7 @@ export function TransportOrderDefaultPlanningFields({
             />
           </Field>
           <LocationGroup
-            source={sources?.deliveryMaps}
+            source={sources?.deliveryLocation ?? sources?.deliveryMaps}
             mapsVisible={deliveryMapsVisible}
             mapsError={errors.location_url?.message}
             onShowMaps={() => setShowDeliveryMaps(true)}
@@ -208,6 +216,7 @@ export function TransportOrderDefaultPlanningFields({
                       value={field.value}
                       onChange={field.onChange}
                       disabled={disabled}
+                      cityId={deliveryCityId}
                       placeholder={t('اختر موقع عميل أو مستودع مسجّل...')}
                       selectedFallback={deliveryLocationFallback}
                     />

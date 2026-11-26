@@ -6,44 +6,20 @@ import { LoginPage } from '@/features/auth/components/LoginPage';
 import { ProfilePage } from '@/features/auth/components/ProfilePage';
 import { AppShell } from '@/components/layout/AppShell';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage';
-import { ShipmentsPage } from '@/features/shipments/components/ShipmentsPage';
-import { MyShipmentsPage } from '@/features/shipments/components/MyShipmentsPage';
-import { MyEntryShipmentWorkspacePage } from '@/features/shipments/components/MyEntryShipmentWorkspacePage';
-import { MyFollowUpShipmentWorkspacePage } from '@/features/shipments/components/MyFollowUpShipmentWorkspacePage';
-import { RepresentativeAccessGuard } from '@/features/shipments/components/representative/RepresentativeAccessGuard';
-import { HideMyShipmentsForRepresentative } from '@/features/shipments/components/representative/HideMyShipmentsForRepresentative';
-import { HideMasterDataFromRepresentative } from '@/features/shipments/components/representative/HideMasterDataFromRepresentative';
-import { HideClearanceOperationsFromTransport } from '@/features/shipments/components/HideClearanceOperationsFromTransport';
 import { HideFinanceFromFollowUp } from '@/features/finance/components/HideFinanceFromFollowUp';
-import { RepresentativeQueuePage } from '@/features/shipments/components/representative/RepresentativeQueuePage';
-import { RepresentativeShipmentPage } from '@/features/shipments/components/representative/RepresentativeShipmentPage';
-import { ClearanceReportsPage } from '@/features/shipments/components/ClearanceReportsPage';
-import { ShipmentDetailPage } from '@/features/shipments/components/ShipmentDetailPage';
-import { ShipmentFormPage } from '@/features/shipments/components/ShipmentFormPage';
-import DailyUpdatesPage from '@/features/daily-updates/components/DailyUpdatesPage';
-import ContainerExtensionsWorkspacePage from '@/features/container-extensions/components/ContainerExtensionsWorkspacePage';
-import ContainerExtensionShipmentPage from '@/features/container-extensions/components/ContainerExtensionShipmentPage';
+import { LegacyShipmentRedirect } from './LegacyShipmentRedirect';
 import { ContractsListPage } from '@/features/contracts/components/ContractsListPage';
 import { ContractFormPage } from '@/features/contracts/components/ContractFormPage';
 import { ContractDetailPage } from '@/features/contracts/components/ContractDetailPage';
 import { ClientsListPage } from '@/features/clients/components/ClientsListPage';
 import { ClientFormPage } from '@/features/clients/components/ClientFormPage';
 import { ClientDetailPage } from '@/features/clients/components/ClientDetailPage';
-import { ClientBranchesListPage } from '@/features/client-branches/components/ClientBranchesListPage';
-import { ClientBranchFormPage } from '@/features/client-branches/components/ClientBranchFormPage';
-import { ClientBranchDetailPage } from '@/features/client-branches/components/ClientBranchDetailPage';
 import { CountriesListPage } from '@/features/countries/components/CountriesListPage';
 import { CountryFormPage } from '@/features/countries/components/CountryFormPage';
 import { CitiesListPage } from '@/features/cities/components/CitiesListPage';
 import { CityFormPage } from '@/features/cities/components/CityFormPage';
 import { DepartmentsListPage } from '@/features/departments/components/DepartmentsListPage';
 import { DepartmentFormPage } from '@/features/departments/components/DepartmentFormPage';
-import { AgentsListPage } from '@/features/agents/components/AgentsListPage';
-import { AgentFormPage } from '@/features/agents/components/AgentFormPage';
-import { AgentDetailPage } from '@/features/agents/components/AgentDetailPage';
-import { BrokersListPage } from '@/features/brokers/components/BrokersListPage';
-import { BrokerFormPage } from '@/features/brokers/components/BrokerFormPage';
-import { BrokerDetailPage } from '@/features/brokers/components/BrokerDetailPage';
 import { FinancePage } from '@/features/finance/components/FinancePage';
 import { PaymentRequestsPage } from '@/features/finance/components/PaymentRequestsPage';
 import { ConfirmPaymentPage } from '@/features/finance/components/ConfirmPaymentPage';
@@ -72,20 +48,12 @@ import { SuppliersListPage } from '@/features/suppliers/components/SuppliersList
 import { SupplierFormPage } from '@/features/suppliers/components/SupplierFormPage';
 import { PortsListPage } from '@/features/ports/components/PortsListPage';
 import { PortFormPage } from '@/features/ports/components/PortFormPage';
-import { TerminalsListPage } from '@/features/terminals/components/TerminalsListPage';
-import { TerminalFormPage } from '@/features/terminals/components/TerminalFormPage';
-import { FreightForwardersListPage } from '@/features/freight-forwarders/components/FreightForwardersListPage';
-import { FreightForwarderFormPage } from '@/features/freight-forwarders/components/FreightForwarderFormPage';
-import { ShippingLinesListPage } from '@/features/shipping-lines/components/ShippingLinesListPage';
-import { ShippingLineFormPage } from '@/features/shipping-lines/components/ShippingLineFormPage';
 import { DocumentTypesListPage } from '@/features/document-types/components/DocumentTypesListPage';
 import { DocumentTypeFormPage } from '@/features/document-types/components/DocumentTypeFormPage';
 import { ChargeTypesListPage } from '@/features/charge-types/components/ChargeTypesListPage';
 import { ChargeTypeFormPage } from '@/features/charge-types/components/ChargeTypeFormPage';
 import { ExtraServiceTypesListPage } from '@/features/extra-service-types/components/ExtraServiceTypesListPage';
 import { ExtraServiceTypeFormPage } from '@/features/extra-service-types/components/ExtraServiceTypeFormPage';
-import { ShipmentUpdateStatusesListPage } from '@/features/shipment-update-statuses/components/ShipmentUpdateStatusesListPage';
-import { ShipmentUpdateStatusFormPage } from '@/features/shipment-update-statuses/components/ShipmentUpdateStatusFormPage';
 import { UsersPage } from '@/features/users/components/UsersPage';
 import { UserCreatePage } from '@/features/users/components/UserCreatePage';
 import { UserEditPage } from '@/features/users/components/UserEditPage';
@@ -97,6 +65,8 @@ import { PermissionsPage } from '@/features/permissions/components/PermissionsPa
 import { UnauthorizedPage } from '@/components/UnauthorizedPage';
 import TransportPage from '@/features/transport/components/TransportPage';
 import { TransportWorkQueuePage } from '@/features/transport/components/work-queue/TransportWorkQueuePage';
+import { TransportShipmentCreatePage } from '@/features/transport/components/shipments/TransportShipmentCreatePage';
+import { TransportShipmentEditPage } from '@/features/transport/components/shipments/TransportShipmentEditPage';
 import { CarriersListPage } from '@/features/transport/components/carriers/CarriersListPage';
 import { CarrierFormPage } from '@/features/transport/components/carriers/CarrierFormPage';
 import { CarrierDetailPage } from '@/features/transport/components/carriers/CarrierDetailPage';
@@ -150,62 +120,12 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute>
             <AppShell />
           </ProtectedRoute>}>
-        <Route element={<HideMasterDataFromRepresentative />}>
-        <Route path="shipments/create" element={<ProtectedRoute requiredPermission="shipments.store">
-              <HideClearanceOperationsFromTransport>
-                <ShipmentFormPage />
-              </HideClearanceOperationsFromTransport>
-            </ProtectedRoute>}/>
-        <Route path="shipments/my" element={<ProtectedRoute requiredPermission="shipments.index">
-              <HideMyShipmentsForRepresentative>
-                <MyShipmentsPage />
-              </HideMyShipmentsForRepresentative>
-            </ProtectedRoute>}/>
-        <Route path="shipments/my/follow-up/:id" element={<ProtectedRoute requiredPermission="shipments.show">
-              <HideMyShipmentsForRepresentative>
-                <MyFollowUpShipmentWorkspacePage />
-              </HideMyShipmentsForRepresentative>
-            </ProtectedRoute>}/>
-        <Route path="shipments/my/:id" element={<ProtectedRoute requiredPermission="shipments.show">
-              <HideMyShipmentsForRepresentative>
-                <MyEntryShipmentWorkspacePage />
-              </HideMyShipmentsForRepresentative>
-            </ProtectedRoute>}/>
-        <Route path="shipments/representative" element={<ProtectedRoute>
-              <RepresentativeAccessGuard requiredPermission="shipments.index">
-                <RepresentativeQueuePage />
-              </RepresentativeAccessGuard>
-            </ProtectedRoute>}/>
-        <Route path="shipments/representative/:id" element={<ProtectedRoute>
-              <RepresentativeAccessGuard requiredPermission="shipments.show">
-                <RepresentativeShipmentPage />
-              </RepresentativeAccessGuard>
-            </ProtectedRoute>}/>
-        <Route path="shipments/:id/edit" element={<ProtectedRoute requiredPermission="shipments.update">
-              <HideClearanceOperationsFromTransport>
-                <ShipmentFormPage />
-              </HideClearanceOperationsFromTransport>
-            </ProtectedRoute>}/>
-        <Route path="shipments/:id" element={<ProtectedRoute requiredPermission="shipments.show">
-              <ShipmentDetailPage />
-            </ProtectedRoute>}/>
-        <Route path="shipments" element={<ProtectedRoute requiredPermission="shipments.index">
-              <ShipmentsPage />
-            </ProtectedRoute>}/>
-        <Route path="clearance/reports" element={<ProtectedRoute requiredPermission="shipments.index">
-              <ClearanceReportsPage />
-            </ProtectedRoute>}/>
-        <Route path="daily-updates" element={<ProtectedRoute requiredPermission="daily-updates.index">
-              <HideClearanceOperationsFromTransport>
-                <DailyUpdatesPage />
-              </HideClearanceOperationsFromTransport>
-            </ProtectedRoute>}/>
-        <Route path="container-extensions/shipments/:shipmentId" element={<ProtectedRoute requiredPermission="container-extensions.show">
-              <ContainerExtensionShipmentPage />
-            </ProtectedRoute>}/>
-        <Route path="container-extensions" element={<ProtectedRoute requiredPermission="container-extensions.index">
-              <ContainerExtensionsWorkspacePage />
-            </ProtectedRoute>}/>
+        {/* Customs clearance, container extension and daily updates were removed — old links land on transport. */}
+        <Route path="shipments/:id/*" element={<LegacyShipmentRedirect />}/>
+        <Route path="shipments/*" element={<Navigate to="/transport/work-queue" replace/>}/>
+        <Route path="clearance/*" element={<Navigate to="/transport/work-queue" replace/>}/>
+        <Route path="container-extensions/*" element={<Navigate to="/transport/work-queue" replace/>}/>
+        <Route path="daily-updates/*" element={<Navigate to="/transport/work-queue" replace/>}/>
         <Route path="contracts/create" element={<ProtectedRoute requiredPermission="contracts.store">
               <ContractFormPage />
             </ProtectedRoute>}/>
@@ -229,18 +149,6 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="clients" element={<ProtectedRoute requiredPermission="clients.index">
               <ClientsListPage />
-            </ProtectedRoute>}/>
-        <Route path="client-branches/create" element={<ProtectedRoute requiredPermission="sub-clients.store">
-              <ClientBranchFormPage />
-            </ProtectedRoute>}/>
-        <Route path="client-branches/:id/edit" element={<ProtectedRoute requiredPermission="sub-clients.update">
-              <ClientBranchFormPage />
-            </ProtectedRoute>}/>
-        <Route path="client-branches/:id" element={<ProtectedRoute requiredPermission="sub-clients.show">
-              <ClientBranchDetailPage />
-            </ProtectedRoute>}/>
-        <Route path="client-branches" element={<ProtectedRoute requiredPermission="sub-clients.index">
-              <ClientBranchesListPage />
             </ProtectedRoute>}/>
         <Route path="countries/create" element={<ProtectedRoute requiredPermission="countries.store">
               <CountryFormPage />
@@ -288,30 +196,6 @@ export function AppRoutes() {
               <CommandCenterPage />
             </ProtectedRoute>}/>
         <Route path="profile" element={<ProfilePage />}/>
-        <Route path="agents/create" element={<ProtectedRoute requiredPermission="agents.store">
-              <AgentFormPage />
-            </ProtectedRoute>}/>
-        <Route path="agents/:id/edit" element={<ProtectedRoute requiredPermission="agents.update">
-              <AgentFormPage />
-            </ProtectedRoute>}/>
-        <Route path="agents/:id" element={<ProtectedRoute requiredPermission="agents.show">
-              <AgentDetailPage />
-            </ProtectedRoute>}/>
-        <Route path="agents" element={<ProtectedRoute requiredPermission="agents.index">
-              <AgentsListPage />
-            </ProtectedRoute>}/>
-        <Route path="brokers/create" element={<ProtectedRoute requiredPermission="brokers.store">
-              <BrokerFormPage />
-            </ProtectedRoute>}/>
-        <Route path="brokers/:id/edit" element={<ProtectedRoute requiredPermission="brokers.update">
-              <BrokerFormPage />
-            </ProtectedRoute>}/>
-        <Route path="brokers/:id" element={<ProtectedRoute requiredPermission="brokers.show">
-              <BrokerDetailPage />
-            </ProtectedRoute>}/>
-        <Route path="brokers" element={<ProtectedRoute requiredPermission="brokers.index">
-              <BrokersListPage />
-            </ProtectedRoute>}/>
         <Route element={<HideFinanceFromFollowUp />}>
         <Route path="finance" element={<ProtectedRoute requiredAnyPermission={[
                 'shipment-charges.index',
@@ -411,7 +295,6 @@ export function AppRoutes() {
               <TransportInvoiceOrderPage />
             </ProtectedRoute>}/>
         <Route path="finance/transport-invoices" element={<Navigate to="/finance/invoicing" replace/>}/>
-        </Route>
         <Route path="suppliers/create" element={<ProtectedRoute requiredPermission="suppliers.store">
               <SupplierFormPage />
             </ProtectedRoute>}/>
@@ -429,33 +312,6 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="ports" element={<ProtectedRoute requiredPermission="ports.index">
               <PortsListPage />
-            </ProtectedRoute>}/>
-        <Route path="terminals/create" element={<ProtectedRoute requiredPermission="terminals.store">
-              <TerminalFormPage />
-            </ProtectedRoute>}/>
-        <Route path="terminals/:id/edit" element={<ProtectedRoute requiredPermission="terminals.update">
-              <TerminalFormPage />
-            </ProtectedRoute>}/>
-        <Route path="terminals" element={<ProtectedRoute requiredPermission="terminals.index">
-              <TerminalsListPage />
-            </ProtectedRoute>}/>
-        <Route path="freight-forwarders/create" element={<ProtectedRoute requiredPermission="freight-forwarders.store">
-              <FreightForwarderFormPage />
-            </ProtectedRoute>}/>
-        <Route path="freight-forwarders/:id/edit" element={<ProtectedRoute requiredPermission="freight-forwarders.update">
-              <FreightForwarderFormPage />
-            </ProtectedRoute>}/>
-        <Route path="freight-forwarders" element={<ProtectedRoute requiredPermission="freight-forwarders.index">
-              <FreightForwardersListPage />
-            </ProtectedRoute>}/>
-        <Route path="shipping-lines/create" element={<ProtectedRoute requiredPermission="shipping-lines.store">
-              <ShippingLineFormPage />
-            </ProtectedRoute>}/>
-        <Route path="shipping-lines/:id/edit" element={<ProtectedRoute requiredPermission="shipping-lines.update">
-              <ShippingLineFormPage />
-            </ProtectedRoute>}/>
-        <Route path="shipping-lines" element={<ProtectedRoute requiredPermission="shipping-lines.index">
-              <ShippingLinesListPage />
             </ProtectedRoute>}/>
         <Route path="document-types/create" element={<ProtectedRoute requiredPermission="document-types.store">
               <DocumentTypeFormPage />
@@ -484,15 +340,6 @@ export function AppRoutes() {
         <Route path="extra-service-types" element={<ProtectedRoute requiredPermission="shipment-extra-service-types.index">
               <ExtraServiceTypesListPage />
             </ProtectedRoute>}/>
-        <Route path="shipment-update-statuses/create" element={<ProtectedRoute requiredPermission="shipment-update-statuses.store">
-              <ShipmentUpdateStatusFormPage />
-            </ProtectedRoute>}/>
-        <Route path="shipment-update-statuses/:id/edit" element={<ProtectedRoute requiredPermission="shipment-update-statuses.update">
-              <ShipmentUpdateStatusFormPage />
-            </ProtectedRoute>}/>
-        <Route path="shipment-update-statuses" element={<ProtectedRoute requiredPermission="shipment-update-statuses.index">
-              <ShipmentUpdateStatusesListPage />
-            </ProtectedRoute>}/>
         <Route path="users/create" element={<ProtectedRoute requiredPermission="auth.register">
               <UserCreatePage />
             </ProtectedRoute>}/>
@@ -520,7 +367,7 @@ export function AppRoutes() {
         <Route path="permissions" element={<ProtectedRoute requiredPermission="permissions.index">
               <PermissionsPage />
             </ProtectedRoute>}/>
-        <Route path="customs" element={<Navigate to="/shipments" replace/>}/>
+        <Route path="customs" element={<Navigate to="/transport/work-queue" replace/>}/>
         <Route path="transport/carriers/create" element={<ProtectedRoute requiredPermission="transport-carriers.store">
               <CarrierFormPage />
             </ProtectedRoute>}/>
@@ -559,6 +406,12 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="transport/work-queue/:shipmentId/create-order" element={<ProtectedRoute requiredPermission="transport-orders.store">
               <CreateTransportOrderFromShipmentPage />
+            </ProtectedRoute>}/>
+        <Route path="transport/shipments/new" element={<ProtectedRoute requiredPermission="transport-shipments.store">
+              <TransportShipmentCreatePage />
+            </ProtectedRoute>}/>
+        <Route path="transport/shipments/:shipmentId/edit" element={<ProtectedRoute requiredPermission="transport-work-queue.show">
+              <TransportShipmentEditPage />
             </ProtectedRoute>}/>
         <Route path="transport/work-queue" element={<ProtectedRoute requiredPermission="transport-work-queue.index">
               <TransportWorkQueuePage />

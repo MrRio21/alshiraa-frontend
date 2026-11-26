@@ -70,9 +70,9 @@ export function ContainerWorkspaceHeader({
               {t('قائمة العمل')}
             </Link>
             <span className="mx-1.5 text-slate-300">/</span>
-            {t('تشغيل الشحنة')}
+            {t('تشغيل الحاويات')}
           </p>
-          <h1 className="mt-0.5 text-base font-semibold text-navy-800">{t('تشغيل الشحنة')}</h1>
+          <h1 className="mt-0.5 text-base font-semibold text-navy-800">{t('تشغيل الحاويات')}</h1>
           <p className="mt-1 text-[11px] font-medium tracking-wide text-slate-400">{t('رقم المعاملة')}</p>
           <p className="break-all text-2xl font-bold leading-tight text-navy-900">
             <LtrValue>{transactionNumber || '—'}</LtrValue>

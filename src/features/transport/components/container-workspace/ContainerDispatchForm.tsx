@@ -865,7 +865,7 @@ export function ContainerDispatchForm({
           className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.03)]"
           data-testid="dispatch-summary"
         >
-          <div className="bg-[#1B4F9C] px-4 py-3 text-white">
+          <div className="bg-navy-700 px-4 py-3 text-white">
             <h2 className="text-sm font-semibold">{t('ملخص قبل التشغيل')}</h2>
             <p className="mt-0.5 text-[11px] text-white/70">{t('راجع البيانات ثم شغّل الحركة')}</p>
           </div>

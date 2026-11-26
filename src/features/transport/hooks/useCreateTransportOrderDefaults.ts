@@ -131,29 +131,41 @@ export function useCreateTransportOrderDefaults(
   const pickupFromPortName = matchCityFromPlaceName(cities, arrivalPortName)
   const pickupFromLocation = resolvePickupCityFromLocation(matchedPickupLocation, cities)
 
-  const pickupCityId = firstCityId(
-    pickupFromPortId,
-    pickupFromPortName?.id,
-    pickupFromLocation.id,
-    pickupFromDeliveryId
-  )
-  const pickupCitySource: PickupCitySource = pickupFromPortId || pickupFromPortName
-    ? 'port'
-    : pickupFromLocation.id
-      ? 'location'
-      : pickupFromDeliveryId
-        ? 'delivery'
-        : null
-
-  const pickupCityFallback =
+  // The port's city, however it could be resolved.
+  const portCityId = firstCityId(pickupFromPortId, pickupFromPortName?.id, pickupFromLocation.id)
+  const portCityFallback =
     (pickupFromPortId ? cityFallback(port?.city ?? item?.port_of_entry?.city) : null) ??
     cityFallback(pickupFromPortName) ??
-    pickupFromLocation.fallback ??
-    (pickupFromDeliveryId
-      ? cityFallback(deliveryDetails?.pickup_city ?? shipment?.delivery_detail?.pickup_city)
-      : null)
+    pickupFromLocation.fallback
 
-  const pickupLocationFallback = matchedPickupLocation
+  // Export runs the other way: the customer is the pickup, the port the delivery.
+  const isExport = item?.operation_type === 'export'
+
+  // The pickup city the planner chose at intake always wins; the port is only
+  // a fallback when the shipment has none (and never the pickup on export).
+  const intakePickupId = firstCityId(
+    item?.delivery.pickup_city_id,
+    item?.delivery.pickup_city?.id,
+    pickupFromDeliveryId
+  )
+  const pickupCityId = intakePickupId || (isExport ? 0 : portCityId)
+  const pickupCitySource: PickupCitySource = intakePickupId
+    ? 'delivery'
+    : pickupCityId
+      ? pickupFromPortId || pickupFromPortName
+        ? 'port'
+        : 'location'
+      : null
+
+  const pickupCityFallback = intakePickupId
+    ? cityFallback(
+        item?.delivery.pickup_city ?? deliveryDetails?.pickup_city ?? shipment?.delivery_detail?.pickup_city
+      )
+    : isExport
+      ? null
+      : portCityFallback
+
+  const portLocationFallback = matchedPickupLocation
     ? {
         id: matchedPickupLocation.id,
         name:
@@ -164,6 +176,28 @@ export function useCreateTransportOrderDefaults(
           `موقع #${matchedPickupLocation.id}`,
       }
     : null
+
+  // Suggest the port's saved location only on the side the port is on, and
+  // only when that side's city is the port city.
+  const portLocationFitsPickup =
+    !isExport && Boolean(matchedPickupLocation) && (!intakePickupId || intakePickupId === portCityId)
+  const pickupLocationFallback = portLocationFitsPickup ? portLocationFallback : null
+
+  const intakeDeliveryId = firstCityId(item?.delivery.delivery_city_id, item?.delivery.delivery_city?.id)
+  const deliveryCityId = intakeDeliveryId || (isExport ? portCityId : 0)
+  const deliveryCitySource: 'shipment' | 'port' | null = intakeDeliveryId
+    ? 'shipment'
+    : deliveryCityId
+      ? 'port'
+      : null
+  const deliveryCityFallback = intakeDeliveryId
+    ? cityFallback(item?.delivery.delivery_city)
+    : deliveryCityId
+      ? portCityFallback
+      : null
+  const portLocationFitsDelivery =
+    isExport && Boolean(matchedPickupLocation) && (!intakeDeliveryId || intakeDeliveryId === portCityId)
+  const deliveryLocationFallback = portLocationFitsDelivery ? portLocationFallback : null
 
   const waitingShipment = shipmentId > 0 && isShipmentLoading
   const waitingDelivery = shipmentId > 0 && isDeliveryLoading
@@ -180,8 +214,14 @@ export function useCreateTransportOrderDefaults(
     pickupCityId,
     pickupCityFallback,
     pickupCitySource,
-    pickupLocationId: matchedPickupLocation?.id ?? null,
+    pickupLocationId: pickupLocationFallback?.id ?? null,
     pickupLocationFallback,
+    deliveryCityId,
+    deliveryCitySource,
+    deliveryCityFallback,
+    deliveryLocationId: deliveryLocationFallback?.id ?? null,
+    deliveryLocationFallback,
+    isExport,
     cities,
   }
 }

@@ -135,21 +135,25 @@ function renderPage() {
 }
 
 describe('TransportOrderDetailsPage', () => {
-  it('frames the page as an order record and sends sea cargo to the workspace', async () => {
+  it('shows the stage bar and next step, and sends sea cargo to the containers screen', async () => {
     const user = userEvent.setup()
     renderPage()
 
     expect(screen.getByRole('heading', { name: 'CLC8014' })).toBeInTheDocument()
-    expect(screen.getByText('سجل الأمر')).toBeInTheDocument()
-    expect(
-      screen.getByText('هذه الصفحة سجل للأمر والتكلفة والصلاحيات. التشغيل اليومي من شاشة تشغيل الشحنة.')
-    ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'متابعة النقل' })).toHaveAttribute(
-      'href',
-      '/ar/transport/orders/12/workspace'
-    )
+    expect(screen.getByText('تفاصيل الأمر')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'مراحل أمر النقل' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'الخطوة التالية' })).toBeInTheDocument()
+    for (const link of screen.getAllByRole('link', { name: /تشغيل الحاويات/ })) {
+      expect(link).toHaveAttribute('href', '/ar/transport/orders/12/workspace')
+    }
     expect(screen.queryByText('العودة إلى قائمة العمل')).not.toBeInTheDocument()
 
+    // Opens on the operational tab: containers for sea cargo.
+    expect(screen.getByRole('tab', { name: /الحاويات/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('columnheader', { name: 'رقم الحاوية' })).toBeInTheDocument()
+
+    // Billing readiness lives with costs; its actions jump back to the work tab.
+    await user.click(screen.getByRole('tab', { name: 'التكاليف والفوترة' }))
     expect(screen.getByText('غير جاهز للفوترة')).toBeInTheDocument()
     await user.click(screen.getAllByRole('button', { name: 'عرض الحاويات' })[0])
     expect(screen.getByRole('columnheader', { name: 'رقم الحاوية' })).toBeInTheDocument()
@@ -158,7 +162,7 @@ describe('TransportOrderDetailsPage', () => {
   it('lists trip expenses on the financial costs tab', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(screen.getByRole('button', { name: 'التكاليف' }))
+    await user.click(screen.getByRole('tab', { name: 'التكاليف والفوترة' }))
     expect(screen.getByText('ملخص تكلفة النقل')).toBeInTheDocument()
     expect(screen.getByTestId('order-finance-expenses')).toHaveTextContent('مصروفات الرحلات')
   })

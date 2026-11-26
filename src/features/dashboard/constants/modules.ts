@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Shield, Users, Truck, Warehouse, Wallet, Settings, CheckSquare, Building2, Gauge, Container, } from 'lucide-react';
+import { Users, Truck, Warehouse, Wallet, Settings, CheckSquare, Building2, Gauge, } from 'lucide-react';
 import { MANAGEMENT_ANY_PERMISSION } from '@/features/management/constants/permissions';
 export interface DashboardModule {
     id: string;
@@ -16,6 +16,12 @@ export interface DashboardModule {
     hideFromFollowUpDepartment?: boolean;
     /** Hide from representative-department employees (privileged roles still see it). */
     hideFromRepresentativeDepartment?: boolean;
+    /** Temporarily hidden from the dashboard UI (route and permissions stay intact). */
+    hidden?: boolean;
+}
+/** Drops modules temporarily hidden from the UI. */
+export function withoutHiddenModules(modules: DashboardModule[]): DashboardModule[] {
+    return modules.filter((module) => !module.hidden);
 }
 export function filterDashboardModules(modules: DashboardModule[], options: {
     hasAnyPermission: (permissions: string[]) => boolean;
@@ -43,16 +49,8 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         icon: Gauge,
         color: '#0e4d6b',
         route: '/management',
+        hidden: true,
         requiredAnyPermission: [...MANAGEMENT_ANY_PERMISSION],
-    },
-    {
-        id: 'customs',
-        title: 'customs.title',
-        description: 'customs.description',
-        icon: Shield,
-        color: '#1B4F9C',
-        route: '/shipments',
-        requiredAnyPermission: ['shipments.index', 'daily-updates.index'],
     },
     {
         id: 'transport',
@@ -69,15 +67,6 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
             'transport-drivers.index',
             'transport-vehicles.index',
         ],
-    },
-    {
-        id: 'container-extensions',
-        title: 'containerExtensions.title',
-        description: 'containerExtensions.description',
-        icon: Container,
-        color: '#c2410c',
-        route: '/container-extensions',
-        requiredAnyPermission: ['container-extensions.index'],
     },
     {
         id: 'yards',
@@ -155,6 +144,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         icon: CheckSquare,
         color: '#f97316',
         route: '/tasks',
+        hidden: true,
         requiredAnyPermission: ['todos.my', 'todos.index', 'todos.store'],
     },
 ];

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { AlertCircle, Inbox, RotateCcw } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { AlertCircle, Inbox, Plus, RotateCcw } from 'lucide-react'
 import axios from 'axios'
 import { getErrorMessage } from '@/lib/axios'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { TRANSPORT_ORDER_CONTAINER_PERMISSIONS, TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.constants'
+import { TRANSPORT_SHIPMENT_PERMISSIONS } from '../../constants/transportWorkQueue.constants'
 import { useTransportWorkQueue, useTransportWorkQueueItem } from '../../hooks/useTransportWorkQueue'
 import { TransportWorkQueueRow } from './TransportWorkQueueRow'
 import { useWorkQueueItemOrders } from './useWorkQueueItemOrders'
@@ -52,6 +53,7 @@ export function TransportWorkQueuePage() {
   const canLookupOrder = hasPermission(TRANSPORT_ORDER_PERMISSIONS.index)
   const canViewProgress = hasPermission(TRANSPORT_ORDER_CONTAINER_PERMISSIONS.progressShow)
   const canViewContainers = hasPermission(TRANSPORT_ORDER_CONTAINER_PERMISSIONS.index)
+  const canCreateShipment = hasPermission(TRANSPORT_SHIPMENT_PERMISSIONS.store)
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1)
   const search = searchParams.get('search') ?? ''
   const focusedShipmentId = Number.parseInt(searchParams.get('shipment_id') || '', 10)
@@ -181,13 +183,20 @@ export function TransportWorkQueuePage() {
 
   return (
     <TransportListPageLayout contentClassName="space-y-2">
-      <h1 className="text-lg font-bold text-slate-800">
-        
-        {t('قائمة عمل النقل')}
-        <span className="ms-2 text-sm font-normal text-slate-500">
-          {headingCount.toLocaleString(getDateLocale())}  {t('شحنة')}
-        </span>
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-bold text-slate-800">
+          {t('شحنات النقل')}
+          <span className="ms-2 text-sm font-normal text-slate-500">
+            {headingCount.toLocaleString(getDateLocale())}  {t('شحنة')}
+          </span>
+        </h1>
+        {canCreateShipment ? (
+          <Link to="/transport/shipments/new" className="btn-primary btn-sm inline-flex items-center gap-1">
+            <Plus className="h-4 w-4" />
+            {t('شحنة نقل جديدة')}
+          </Link>
+        ) : null}
+      </div>
 
       <div className="inline-flex max-w-full flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-1">
         {WORK_QUEUE_TABS.map((option) => {
@@ -211,7 +220,7 @@ export function TransportWorkQueuePage() {
       <TransportListFilters
         search={search}
         onSearchChange={(value) => updateParam('search', value)}
-        searchPlaceholder={t('البحث برقم المعاملة أو البوليصة...')}
+        searchPlaceholder={t('البحث برقم العملية أو البوليصة أو البيان...')}
         chips={
           shipmentMode
             ? [
@@ -255,8 +264,7 @@ export function TransportWorkQueuePage() {
           </div>
           <h3 className="mb-1 font-semibold text-slate-600">{t('لا توجد شحنات في قائمة العمل')}</h3>
           <p className="text-sm text-slate-400">
-            
-            {t('تظهر هنا الشحنات بعد تحويلها من المتابعة إلى النقل.')}
+            {t('سجّل شحنة نقل جديدة لتظهر هنا.')}
           </p>
         </div>
       ) : (
@@ -279,10 +287,11 @@ export function TransportWorkQueuePage() {
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('رقم المعاملة')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('رقم البوليصة')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('العميل')}</th>
-                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('نوع الشحنة')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('وسيلة الشحن')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الميناء')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الوجهة')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('حالة الحاويات')}</th>
+                  <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('رجوع الحاويات')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('المرحلة')}</th>
                   <th className="px-3 py-2 text-start text-[11px] font-semibold text-slate-500">{t('الإجراء')}</th>
                 </tr>

@@ -137,7 +137,7 @@ export function TodoStatusSelect({ todo, disabled, onChange }: Props) {
         aria-expanded={open}
         aria-label={`حالة المهمة: ${t(TODO_STATUS_LABELS[current])}`}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-8 w-[7.25rem] items-center justify-between gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-[#1B4F9C] focus:ring-2 focus:ring-[#1B4F9C]/20"
+        className="inline-flex h-8 w-[7.25rem] items-center justify-between gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs outline-none focus:border-navy-700 focus:ring-2 focus:ring-navy-700/20"
       >
         <span className={cn('font-semibold', STATUS_TEXT_CLASS[current])}>
           {t(TODO_STATUS_LABELS[current])}

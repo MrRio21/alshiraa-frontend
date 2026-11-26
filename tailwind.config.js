@@ -1,4 +1,7 @@
 /** @type {import('tailwindcss').Config} */
+// Palette and type follow the GS TRANS UNITED identity (Identity Round 2):
+// Deep Navy leads, Vivid Red is the ~5% spark (logo wedge, primary action,
+// current milestone), supporting colours carry text and status.
 export default {
   darkMode: ['class'],
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -6,53 +9,87 @@ export default {
     extend: {
       colors: {
         navy: {
-          50:  '#eff6ff',
-          100: '#dbeafe',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563c8',
-          700: '#1B4F9C',
-          800: '#1a3460',
-          900: '#0f2044',
-          950: '#0a1628',
+          50:  '#F5F6F8',
+          100: '#E2E6EE',
+          200: '#C9D0DE',
+          300: '#B5BFD3',
+          400: '#7D8AA6',
+          500: '#2A3550',
+          600: '#16295A',
+          700: '#0B1E44',
+          800: '#0A1A3B',
+          900: '#081430',
+          950: '#050D20',
         },
-        brand: '#1B4F9C',
+        // Stock `blue-*` utilities (links, hover rows, highlights) follow the
+        // brand navy instead of Tailwind's bright blue.
+        blue: {
+          50:  '#F0F2F7',
+          100: '#E2E6EE',
+          200: '#C9D0DE',
+          300: '#B5BFD3',
+          400: '#7D8AA6',
+          500: '#2A3550',
+          600: '#16295A',
+          700: '#0B1E44',
+          800: '#0A1A3B',
+          900: '#081430',
+          950: '#050D20',
+        },
+        brand: {
+          DEFAULT: '#0B1E44',
+          navy: '#0B1E44',
+          red: '#EF5B64',
+          'red-dark': '#DC3F49',
+          midnight: '#081430',
+          steel: '#5E6878',
+          silver: '#B5BFD3',
+          gray: '#E6E8EC',
+          amber: '#F5A623',
+          green: '#2E9B6A',
+        },
         background: '#ffffff',
-        foreground: '#1e293b',
+        foreground: '#081430',
         primary: {
-          DEFAULT: '#1B4F9C',
+          DEFAULT: '#0B1E44',
           foreground: '#ffffff',
         },
         secondary: {
-          DEFAULT: '#f1f5f9',
-          foreground: '#334155',
+          DEFAULT: '#F5F6F8',
+          foreground: '#2A3550',
         },
         muted: {
-          DEFAULT: '#f1f5f9',
-          foreground: '#64748b',
+          DEFAULT: '#F5F6F8',
+          foreground: '#5E6878',
         },
+        // Neutral on purpose: shadcn uses `accent` for hover/open surfaces.
+        // Use `brand-red` explicitly for the red spark.
         accent: {
-          DEFAULT: '#f1f5f9',
-          foreground: '#1e293b',
+          DEFAULT: '#F5F6F8',
+          foreground: '#081430',
         },
         destructive: {
-          DEFAULT: '#dc2626',
+          DEFAULT: '#EF5B64',
           foreground: '#ffffff',
         },
-        border: '#e2e8f0',
-        input: '#e2e8f0',
-        ring: '#1B4F9C',
+        border: '#E2E6EE',
+        input: '#E2E6EE',
+        ring: '#0B1E44',
         card: {
           DEFAULT: '#ffffff',
-          foreground: '#1e293b',
+          foreground: '#081430',
         },
         popover: {
           DEFAULT: '#ffffff',
-          foreground: '#1e293b',
+          foreground: '#081430',
         },
       },
       fontFamily: {
-        sans: ['Cairo', 'sans-serif'],
+        // Latin text uses Inter; Arabic glyphs fall through to IBM Plex Sans Arabic.
+        sans: ['Inter', 'IBM Plex Sans Arabic', 'Segoe UI', 'sans-serif'],
+        // Headlines: Exo 2 for Latin, Noto Kufi Arabic for Arabic.
+        display: ['Exo 2', 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', 'sans-serif'],
+        // Data voice: IDs, times, references, plates.
         mono: ['IBM Plex Mono', 'monospace'],
       },
       borderRadius: {
@@ -63,16 +100,16 @@ export default {
         sm: '0.375rem',
       },
       boxShadow: {
-        card:  '0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.06)',
-        'card-hover': '0 0 0 1px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.10)',
-        navy: '0 4px 14px rgba(27, 79, 156, 0.25)',
+        card:  '0 0 0 1px rgb(11 30 68 / 0.05), 0 2px 8px rgb(11 30 68 / 0.06)',
+        'card-hover': '0 0 0 1px rgb(11 30 68 / 0.07), 0 4px 16px rgb(11 30 68 / 0.10)',
+        navy: '0 4px 14px rgba(11, 30, 68, 0.25)',
       },
       backgroundImage: {
-        'navy-gradient': 'linear-gradient(135deg, #0f2044 0%, #1B4F9C 100%)',
-        'card-gradient': 'linear-gradient(135deg, #1B4F9C 0%, #2563c8 100%)',
-        'success-gradient': 'linear-gradient(135deg, #15803d 0%, #16a34a 100%)',
-        'warning-gradient': 'linear-gradient(135deg, #b45309 0%, #d97706 100%)',
-        'info-gradient': 'linear-gradient(135deg, #0369a1 0%, #0891b2 100%)',
+        'navy-gradient': 'linear-gradient(135deg, #081430 0%, #0B1E44 100%)',
+        'card-gradient': 'linear-gradient(135deg, #0B1E44 0%, #16295A 100%)',
+        'success-gradient': 'linear-gradient(135deg, #237a53 0%, #2E9B6A 100%)',
+        'warning-gradient': 'linear-gradient(135deg, #c98510 0%, #F5A623 100%)',
+        'info-gradient': 'linear-gradient(135deg, #2A3550 0%, #5E6878 100%)',
       },
       animation: {
         'fade-in': 'fadeIn 0.2s ease-out',

@@ -31,7 +31,7 @@ const VARIANT_ICON_CLASSES: Record<KpiVariant, string> = {
 }
 
 const VARIANT_BAR_CLASSES: Record<KpiVariant, string> = {
-  navy: 'bg-[#1B4F9C]/20',
+  navy: 'bg-navy-700/20',
   blue: 'bg-blue-400/20',
   success: 'bg-green-400/20',
   warning: 'bg-amber-400/20',

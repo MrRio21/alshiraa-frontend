@@ -44,7 +44,7 @@ export function QuickStatsRow({ stats, isLoading }: QuickStatsRowProps) {
       title: t('الشحنات النشطة'),
       value: stats?.active_shipments ?? 0,
       icon: Ship,
-      color: '#1B4F9C',
+      color: '#0B1E44',
     },
     {
       title: t('العملاء'),

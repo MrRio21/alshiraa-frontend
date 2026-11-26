@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, ChevronDown, Loader2 } from 'lucide-react'
+import { CheckCircle2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { StatusBadge } from '@/components/shared/StatusBadge'
@@ -37,7 +37,6 @@ import { isYardDestination } from '../../utils/transportMovement.helpers'
 import type { CreateTransportPodPayload, TransportPod } from '../../types/transportPod.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import type { TransportTripContainer } from '../../types/transportTripContainer.type'
-import { TransportPodAttachments } from './TransportPodAttachments'
 import { TransportPodForm } from './TransportPodForm'
 import { PodPrintableSection } from './PodPrintableSection'
 import { PodSignedSection } from './PodSignedSection'
@@ -145,88 +144,45 @@ function PodIdentityHeader({
   const client = tripClientName(trip)
   const statusLabel = trip.status_label || getTransportTripStatusLabel(trip.status)
 
+  // Each value gets its own label so the line reads at a glance.
+  const facts: Array<{ label: string; value: string | null; mono?: boolean }> = [
+    { label: t('العميل'), value: client },
+    { label: t('رقم العملية'), value: txn, mono: true },
+    { label: t('رقم البوليصة'), value: bl, mono: true },
+    { label: t('رقم الرحلة'), value: trip.trip_number, mono: true },
+  ]
+
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
-      <div className="min-w-0 space-y-0.5">
-        {containerLabel ? (
-          <h2 className="break-all text-[15px] font-semibold text-slate-900">
-            
-            {t('الحاوية')}{' '}
-            <span className="font-mono tracking-wide" dir="ltr">
-              {containerLabel}
-            </span>
-          </h2>
-        ) : (
-          <h2 className="text-[15px] font-semibold text-slate-900">{t('إثبات التسليم')}</h2>
-        )}
-        {(txn || bl || client) && (
-          <p className="break-all text-[13px] text-slate-500 sm:truncate">
-            {txn ? (
-              <span dir="ltr" className="font-mono [unicode-bidi:isolate]">
-                {txn}
+    <div className="px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15px] font-semibold text-slate-900">
+          {containerLabel ? (
+            <>
+              {t('إثبات تسليم الحاوية')}{' '}
+              <span className="font-mono tracking-wide" dir="ltr">
+                {containerLabel}
               </span>
-            ) : null}
-            {bl ? (
-              <>
-                {txn ? ' · ' : null}
-                B/L{' '}
-                <span dir="ltr" className="font-mono [unicode-bidi:isolate]">
-                  {bl}
-                </span>
-              </>
-            ) : null}
-            {client ? (
-              <>
-                {txn || bl ? ' · ' : null}
-                {client}
-              </>
-            ) : null}
-          </p>
-        )}
-        <p className="font-mono text-[11px] text-slate-400" dir="ltr">
-          {trip.trip_number}
-        </p>
+            </>
+          ) : (
+            t('إثبات التسليم')
+          )}
+        </h2>
+        <StatusBadge variant={getTransportTripStatusVariant(trip.status)} label={statusLabel} />
       </div>
-      <StatusBadge variant={getTransportTripStatusVariant(trip.status)} label={statusLabel} />
-    </div>
-  )
-}
-
-function LegacyExtras({
-  tripId,
-  orderId,
-  shipmentContainerId,
-  pod,
-}: {
-  tripId: number
-  orderId: number
-  shipmentContainerId?: number | null
-  pod: TransportPod
-}) {
-  const [open, setOpen] = useState(false)
-
-  return (
-    <div className="border-t border-slate-100">
-      <button
-        type="button"
-        className="flex h-12 w-full items-center justify-between px-4 text-sm text-slate-500 hover:text-slate-700"
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span>{t('خيارات إضافية')}</span>
-        <ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <div className="border-t border-slate-100 px-4 pb-3 pt-2">
-          <Can permission={TRANSPORT_POD_PERMISSIONS.show}>
-            <TransportPodAttachments
-              tripId={tripId}
-              orderId={orderId}
-              shipmentContainerId={shipmentContainerId}
-              pod={pod}
-            />
-          </Can>
-        </div>
-      )}
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+        {facts.map((fact) => (
+          <div key={fact.label} className="min-w-0">
+            <dt className="text-[11px] text-slate-400">{fact.label}</dt>
+            <dd
+              className={`truncate text-sm text-slate-800 ${fact.mono ? 'font-mono' : 'font-medium'}`}
+              dir={fact.mono ? 'ltr' : undefined}
+              title={fact.value ?? undefined}
+            >
+              {fact.value || '—'}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }
@@ -258,10 +214,13 @@ function FinalizedBody({
           <p className="text-sm font-semibold">{t('تم إثبات التسليم')}</p>
         </div>
         {summaryLine ? <p className="mt-1.5 text-sm text-slate-700">{summaryLine}</p> : null}
-        <p className="mt-1 text-xs text-slate-500">
-          
-          {t('النسخة الموقعة:')} {hasSignedPod(pod) ? t('مرفوعة') : t('غير مرفوعة')}
-        </p>
+        {hasSignedPod(pod) ? (
+          <p className="mt-1 text-xs text-emerald-700">{t('النسخة الموقعة مرفوعة.')}</p>
+        ) : (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-100">
+            {t('تم تأكيد التسليم لكن النسخة الموقعة من المستلم لم تُرفع بعد. ارفعها بالأسفل حتى تُعتبر الشحنة مكتملة.')}
+          </p>
+        )}
       </div>
       <div className="border-t border-slate-100">
         <PodPrintableSection
@@ -272,23 +231,16 @@ function FinalizedBody({
           minimal
         />
       </div>
-      {hasSignedPod(pod) && (
-        <div className="border-t border-slate-100">
-          <PodSignedSection
-            pod={pod}
-            tripId={trip.id}
-            orderId={orderId}
-            shipmentContainerId={shipmentContainerId}
-            viewOnlyWhenPresent
-          />
-        </div>
-      )}
-      <LegacyExtras
-        tripId={trip.id}
-        orderId={orderId}
-        shipmentContainerId={shipmentContainerId}
-        pod={pod}
-      />
+      {/* View the signed copy, or upload it if it is still missing. */}
+      <div className="border-t border-slate-100">
+        <PodSignedSection
+          pod={pod}
+          tripId={trip.id}
+          orderId={orderId}
+          shipmentContainerId={shipmentContainerId}
+          viewOnlyWhenPresent={hasSignedPod(pod)}
+        />
+      </div>
     </>
   )
 }
@@ -576,8 +528,18 @@ export function TransportPodWorkspace({
                   shipmentContainerId={shipmentContainerId}
                 />
 
+                {/* Upload the signed copy first — it is required to confirm. */}
+                <div className="border-t border-slate-100">
+                  <PodSignedSection
+                    pod={pod}
+                    tripId={trip.id}
+                    orderId={orderId}
+                    shipmentContainerId={shipmentContainerId}
+                  />
+                </div>
+
                 <div className="border-t border-slate-100 px-4 py-3">
-                  <h3 className="text-sm font-semibold text-slate-900">{t('إثبات التسليم')}</h3>
+                  <h3 className="text-sm font-semibold text-slate-900">{t('تأكيد التسليم')}</h3>
                   <div className="mt-2.5 space-y-3">
                     <Can
                       permission={TRANSPORT_POD_PERMISSIONS.update}
@@ -588,12 +550,20 @@ export function TransportPodWorkspace({
                       {deliveryFields}
                     </Can>
                     <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
-                      <div className="flex justify-end">
-                        <Button type="submit" className="w-full sm:w-auto" disabled={isFinalizing}>
+                      <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
+                        {!hasSignedPod(pod) ? (
+                          <p className="text-xs text-amber-700">
+                            {t('ارفع النسخة الموقعة أولاً لتفعيل تأكيد التسليم.')}
+                          </p>
+                        ) : null}
+                        <Button
+                          type="submit"
+                          className="w-full sm:w-auto"
+                          disabled={isFinalizing || !hasSignedPod(pod)}
+                        >
                           {isFinalizing ? (
                             <Loader2 className="ms-2 h-4 w-4 animate-spin" />
                           ) : null}
-                          
                           {t('إثبات التسليم')}
                         </Button>
                       </div>
@@ -601,21 +571,6 @@ export function TransportPodWorkspace({
                   </div>
                 </div>
 
-                <div className="border-t border-slate-100">
-                  <PodSignedSection
-                    pod={pod}
-                    tripId={trip.id}
-                    orderId={orderId}
-                    shipmentContainerId={shipmentContainerId}
-                  />
-                </div>
-
-                <LegacyExtras
-                  tripId={trip.id}
-                  orderId={orderId}
-                  shipmentContainerId={shipmentContainerId}
-                  pod={pod}
-                />
               </div>
               <PodReceiverSidebar trip={trip} pod={pod} editable formId={formId} />
             </div>
@@ -634,12 +589,13 @@ export function TransportPodWorkspace({
             <div className="border-t border-slate-100 px-4 py-3">
               <h3 className="text-sm font-semibold text-slate-900">{t('إثبات التسليم')}</h3>
               {!tripReadyForFinalize ? (
-                <div className="mt-1.5 space-y-1">
-                  <p className="text-sm text-slate-600">
-                    
-                    {t('سيصبح إثبات التسليم متاحًا بعد تسجيل &quot;تم التسليم&quot;.')}
+                <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 ring-1 ring-amber-100">
+                  <p className="text-sm text-amber-900">
+                    {t('الرحلة لم تصل للعميل بعد. بعد أن يسلّم السائق البضاعة ويُسجَّل وصولها للعميل، يمكنك تأكيد التسليم هنا.')}
                   </p>
-                  <p className="text-xs text-slate-400">{t('الحالة الحالية:')} {statusLabel}</p>
+                  <p className="mt-1 text-xs text-amber-700">
+                    {t('حالة الرحلة الآن:')} <span className="font-medium">{statusLabel}</span>
+                  </p>
                 </div>
               ) : (
                 <p className="mt-1.5 text-sm text-slate-500">{t('هذا السجل غير قابل للتعديل حالياً.')}</p>
@@ -655,12 +611,6 @@ export function TransportPodWorkspace({
               />
             </div>
 
-            <LegacyExtras
-              tripId={trip.id}
-              orderId={orderId}
-              shipmentContainerId={shipmentContainerId}
-              pod={pod}
-            />
           </div>
           <PodReceiverSidebar trip={trip} pod={pod} />
         </div>

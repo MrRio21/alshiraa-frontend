@@ -13,8 +13,6 @@ import {
   Menu,
   Building2,
   Anchor,
-  Warehouse,
-  Globe,
   UserCog,
   ShieldCheck,
 } from 'lucide-react'
@@ -35,8 +33,6 @@ export function Sidebar() {
     { path: '/finance', label: t('المالية'), icon: DollarSign, requiredPermission: 'finance.index' },
     { path: '/suppliers', label: t('الموردون'), icon: Building2, requiredPermission: 'suppliers.index' },
     { path: '/ports', label: t('الموانئ'), icon: Anchor, requiredPermission: 'ports.index' },
-    { path: '/terminals', label: t('المحطات'), icon: Warehouse, requiredPermission: 'terminals.index' },
-    { path: '/shipping-lines', label: t('شركات الشحن'), icon: Globe, requiredPermission: 'shipping-lines.index' },
     { path: '/users', label: t('المستخدمون'), icon: UserCog, requiredPermission: 'users.view' },
     { path: '/roles', label: t('الأدوار'), icon: ShieldCheck, requiredPermission: 'roles.view' },
   ]
@@ -52,7 +48,7 @@ export function Sidebar() {
     >
       <div className="p-4 flex items-center justify-between border-b">
         <h2 className={`font-bold text-lg text-primary ${!sidebarOpen && 'hidden'}`}>
-          GSL ERP
+          GS TRANS UNITED
         </h2>
         <button
           type="button"

@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import { createTransportShipmentSchema } from './transportShipment.schema'
+import { commonReturnDate, toCreatePayload, toDateInput } from '../utils/transportShipmentForm.helpers'
+
+const base = {
+  client_id: 3,
+  sub_client_id: null,
+  client_reference_number: 'CUS-1',
+  bayan_number: 'BYN-1',
+  bl_number: 'MSKU1',
+  operation_type: 'import',
+  shipment_mode: 'sea',
+  cargo_form: 'container',
+  shipping_line_id: null,
+  port_of_entry_id: null,
+  notes: '',
+  pickup_city_id: 1,
+  pickup_location_url: '',
+  delivery_city_id: 2,
+  location_url: 'https://maps.example/x',
+  recipient_name: '',
+  recipient_phone: '0551234567',
+  requested_delivery_at: '',
+  delivery_notes: '',
+  return_due_date: '2026-12-10',
+  containers: [{ container_number: 'MSKU1111111', container_size: '40HC', container_type: '', return_due_date: '' }],
+}
+
+describe('createTransportShipmentSchema', () => {
+  it('accepts the agreed transport data', () => {
+    expect(createTransportShipmentSchema.safeParse(base).success).toBe(true)
+  })
+
+  it('requires client, BL, cities, recipient phone and modes — bayan is optional', () => {
+    const result = createTransportShipmentSchema.safeParse({
+      ...base,
+      client_id: null,
+      bayan_number: '',
+      bl_number: '',
+      shipment_mode: '',
+      cargo_form: '',
+      pickup_city_id: null,
+      delivery_city_id: null,
+      recipient_phone: '',
+    })
+    expect(result.success).toBe(false)
+    const paths = result.error!.issues.map((issue) => issue.path.join('.'))
+    expect(paths).toEqual(
+      expect.arrayContaining(['client_id', 'bl_number', 'shipment_mode', 'cargo_form', 'pickup_city_id', 'delivery_city_id', 'recipient_phone'])
+    )
+    expect(paths).not.toContain('bayan_number')
+  })
+
+  it('requires a container only for container cargo', () => {
+    const containerResult = createTransportShipmentSchema.safeParse({ ...base, containers: [] })
+    expect(containerResult.success).toBe(false)
+    expect(containerResult.error!.issues[0].path).toEqual(['containers'])
+
+    expect(createTransportShipmentSchema.safeParse({ ...base, cargo_form: 'bulk', containers: [] }).success).toBe(true)
+  })
+
+  it('accepts only listed container sizes and types', () => {
+    const bad = createTransportShipmentSchema.safeParse({
+      ...base,
+      containers: [{ ...base.containers[0], container_size: '40 hc', container_type: 'cold' }],
+    })
+    expect(bad.success).toBe(false)
+    expect(
+      createTransportShipmentSchema.safeParse({
+        ...base,
+        containers: [{ ...base.containers[0], container_size: '20', container_type: 'reefer' }],
+      }).success
+    ).toBe(true)
+  })
+
+  it('requires a valid operation type', () => {
+    expect(createTransportShipmentSchema.safeParse({ ...base, operation_type: 'domestic' }).success).toBe(false)
+    expect(createTransportShipmentSchema.safeParse({ ...base, operation_type: 'export' }).success).toBe(true)
+  })
+
+  it('flags a container number repeated in the same shipment regardless of case', () => {
+    const result = createTransportShipmentSchema.safeParse({
+      ...base,
+      containers: [
+        { ...base.containers[0], container_number: 'abcu1234567' },
+        { ...base.containers[0], container_number: 'ABCU1234567 ' },
+      ],
+    })
+    expect(result.success).toBe(false)
+    expect(result.error!.issues[0].path).toEqual(['containers', 1, 'container_number'])
+  })
+
+  it('accepts optional cargo and rejects bad numbers', () => {
+    expect(
+      createTransportShipmentSchema.safeParse({ ...base, cargo_description: 'Tiles', packages_count: '12', gross_weight: '2400.5' }).success
+    ).toBe(true)
+    const bad = createTransportShipmentSchema.safeParse({ ...base, packages_count: '1.5', gross_weight: '-3' })
+    expect(bad.success).toBe(false)
+    expect(bad.error!.issues.map((issue) => issue.path.join('.'))).toEqual(
+      expect.arrayContaining(['packages_count', 'gross_weight'])
+    )
+  })
+
+  it('rejects map links that are not http(s)', () => {
+    expect(createTransportShipmentSchema.safeParse({ ...base, location_url: 'maps.example' }).success).toBe(false)
+  })
+})
+
+describe('toCreatePayload', () => {
+  it('sends blank optional fields as null', () => {
+    const payload = toCreatePayload(createTransportShipmentSchema.parse(base))
+    expect(payload.notes).toBeNull()
+    expect(payload.return_due_date).toBe('2026-12-10')
+    expect(payload.containers![0].return_due_date).toBeNull()
+    expect(payload.containers![0].container_size).toBe('40HC')
+    expect(payload.containers![0].container_type).toBeNull()
+  })
+
+  it('omits containers and their return date for non-container cargo', () => {
+    const payload = toCreatePayload(createTransportShipmentSchema.parse({ ...base, cargo_form: 'bulk', containers: [] }))
+    expect(payload).not.toHaveProperty('containers')
+    expect(payload).not.toHaveProperty('return_due_date')
+    expect(payload.operation_type).toBe('import')
+  })
+})
+
+describe('return date helpers', () => {
+  it('reads the calendar date from the stored timestamp', () => {
+    expect(toDateInput('2026-12-10T00:00:00+00:00')).toBe('2026-12-10')
+    expect(toDateInput(null)).toBe('')
+  })
+
+  it('shows the shared date only when every container has the same one', () => {
+    const same = [{ id: 1, return_due_at: '2026-12-10T00:00:00Z' }, { id: 2, return_due_at: '2026-12-10T00:00:00Z' }]
+    const mixed = [...same, { id: 3, return_due_at: '2026-12-15T00:00:00Z' }]
+    expect(commonReturnDate(same)).toBe('2026-12-10')
+    expect(commonReturnDate(mixed)).toBe('')
+  })
+})

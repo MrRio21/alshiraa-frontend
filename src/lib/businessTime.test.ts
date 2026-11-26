@@ -15,10 +15,7 @@ import {
   formatShipmentDateTime,
   formatShipmentTime,
 } from '@/features/shipments/utils/shipmentTableConstants'
-import { formatDateTime } from '@/features/container-extensions/utils/dates'
-import { formatActivityScalar } from '@/features/shipments/utils/activityValue'
 import { formatNotificationRelativeTime } from '@/features/notifications/utils/notificationPresentation'
-import { deadlineUrgency, deadlineUrgencyLabel } from '@/features/container-extensions/utils/presentation'
 import { toDateInputValue } from '@/features/shipments/utils/followUpWorkspace'
 
 const SAUDI_17 = '2026-09-22T14:00:00.000000Z'
@@ -38,7 +35,7 @@ describe('business timezone display', () => {
   it('displays 2026-09-22T14:00:00.000000Z as Saudi 17:00', () => {
     expect(formatBusinessTime(SAUDI_17)).toBe('17:00')
     expect(formatShipmentTime(SAUDI_17)).toBe('17:00')
-    expect(formatDateTime(SAUDI_17)).toBe('22 سبتمبر 17:00')
+    expect(formatBusinessDateTime(SAUDI_17)).toBe('22 سبتمبر 17:00')
     expect(formatShipmentDateTime(SAUDI_17)).toBe('22 سبتمبر 17:00')
   })
 
@@ -66,7 +63,7 @@ describe('business timezone display', () => {
     expect(formatBusinessDateTime(MIDNIGHT_BOUNDARY)).toBe('23 سبتمبر 01:30')
     expect(formatShipmentDate(MIDNIGHT_BOUNDARY)).toBe('23 سبتمبر')
     expect(formatShipmentTime(MIDNIGHT_BOUNDARY)).toBe('01:30')
-    expect(formatDateTime(MIDNIGHT_BOUNDARY)).not.toContain('22 سبتمبر')
+    expect(formatBusinessDateTime(MIDNIGHT_BOUNDARY)).not.toContain('22 سبتمبر')
   })
 
   it('never mixes a UTC date with a Saudi or browser-local time', () => {
@@ -141,27 +138,9 @@ describe('business timezone display', () => {
     expect(todayDateOnly()).toBe('2026-10-11')
   })
 
-  it('agrees deadline urgency with the Saudi business calendar', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-10-10T22:00:00Z'))
-    expect(todayDateOnly()).toBe('2026-10-11')
-    expect(deadlineUrgency('2026-10-10')).toBe('overdue')
-    expect(deadlineUrgencyLabel('2026-10-10')).toBe('متأخر')
-    expect(deadlineUrgency('2026-10-11')).toBe('final_day')
-    expect(deadlineUrgencyLabel('2026-10-11')).toBe('آخر يوم')
-    expect(deadlineUrgency('2026-10-12')).toBe('due_soon')
-    expect(deadlineUrgencyLabel('2026-10-12')).toBe('متبقي 1 أيام')
-    expect(deadlineUrgency('2026-10-13')).toBe('due_soon')
-    expect(deadlineUrgencyLabel('2026-10-13')).toBe('متبقي 2 أيام')
-    expect(deadlineUrgency('2026-10-14')).toBe('due_soon')
-  })
-
-  it('formats shipment activity timestamps in Saudi time', () => {
+  it('formats shipment timestamps in Saudi time', () => {
     expect(formatShipmentDate(SAUDI_17)).toBe('22 سبتمبر')
     expect(formatShipmentTime(SAUDI_17)).toBe('17:00')
-    expect(formatActivityScalar(SAUDI_17)).toBe('22 سبتمبر 17:00')
-    expect(formatActivityScalar(MIDNIGHT_BOUNDARY)).toBe('23 سبتمبر 01:30')
-    expect(formatActivityScalar('2026-10-10', 'container_return_date')).toBe('10 أكتوبر')
   })
 
   it('keeps representative container return dates as YYYY-MM-DD', () => {

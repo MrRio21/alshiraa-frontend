@@ -92,7 +92,7 @@ export interface CreateClientInput {
   country_id?: number | null
   default_payment_responsibility?: number
   default_agent_id?: number | null
-  default_follow_up_user_id: number
+  default_follow_up_user_id?: number | null
   notes?: string | null
   account_number?: string | null
   address?: string | null

@@ -20,4 +20,6 @@ export interface TransportLocationListParams extends PaginationParams {
   location_type?: number | string
   client_id?: number
   city?: string
+  /** Master-data city; matched against the location's free-text city. */
+  city_id?: number
 }

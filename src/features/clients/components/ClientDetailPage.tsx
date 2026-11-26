@@ -9,7 +9,6 @@ import {
   CreditCard,
   FileText,
   Calendar,
-  User,
   Settings,
 } from 'lucide-react'
 import { useClient } from '../hooks/useClient'
@@ -17,14 +16,12 @@ import {
   getClientActiveLabel,
   getClientActiveStyle,
   getInvoiceTypeLabel,
-  getPaymentResponsibilityLabel,
   parseCreditLimit,
 } from '../utils/clientEnums'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
-import { ClientAttachmentsSection } from './ClientAttachmentsSection'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -122,61 +119,10 @@ export function ClientDetailPage() {
               label={t('نوع الفاتورة:')}
               value={getInvoiceTypeLabel(client.invoice_type)}
             />
-            <DetailRow
-              label={t('مسؤولية الدفع:')}
-              value={getPaymentResponsibilityLabel(client.default_payment_responsibility)}
-            />
-            {client.group_type && (
-              <DetailRow label={t('نوع المجموعة:')} value={client.group_type} />
-            )}
             {client.relationship_started_at && (
               <DetailRow
                 label={t('بداية التعامل:')}
                 value={new Date(client.relationship_started_at).toLocaleDateString(getDateLocale())}
-              />
-            )}
-            <DetailRow
-              label={t('جميع الفروع:')}
-              value={client.show_in_all_branches ? t('نعم') : t('لا')}
-            />
-          </div>
-        </DetailCard>
-
-        <DetailCard icon={<User className="h-5 w-5" />} title={t('المتابعة والحساب')}>
-          <div className="space-y-3">
-            <DetailRow
-              label={t('مسؤول المتابعة:')}
-              value={
-                client.default_follow_up_user
-                  ? `${client.default_follow_up_user.name} (${client.default_follow_up_user.email})`
-                  : client.default_follow_up_user_id
-                    ? `#${client.default_follow_up_user_id}`
-                    : t('غير مسند')
-              }
-            />
-            <DetailRow
-              label={t('المستخدم المرتبط:')}
-              value={
-                client.user
-                  ? `${client.user.name} (${client.user.email})`
-                  : client.user_id
-                    ? `#${client.user_id}`
-                    : '—'
-              }
-            />
-            {client.default_agent && (
-              <DetailRow
-                label={t('الوكيل الافتراضي:')}
-                value={
-                  <span>
-                    {client.default_agent.name_ar}
-                    {client.default_agent.name_en && (
-                      <span className="text-slate-500 text-xs me-1" dir="ltr">
-                        ({client.default_agent.name_en})
-                      </span>
-                    )}
-                  </span>
-                }
               />
             )}
           </div>
@@ -192,9 +138,6 @@ export function ClientDetailPage() {
               label={t('البريد:')}
               value={client.email ? <span dir="ltr">{client.email}</span> : '—'}
             />
-            {client.received_via && (
-              <DetailRow label={t('طريقة الاستلام:')} value={client.received_via} />
-            )}
           </div>
         </DetailCard>
 
@@ -252,10 +195,6 @@ export function ClientDetailPage() {
         <DetailCard icon={<Settings className="h-5 w-5" />} title={t('إعدادات')}>
           <div className="space-y-3">
             <DetailRow
-              label={t('الوكيل:')}
-              value={client.default_agent?.name_ar ?? '—'}
-            />
-            <DetailRow
               label={t('إظهار في جميع الفروع:')}
               value={client.show_in_all_branches ? t('نعم') : t('لا')}
             />
@@ -268,8 +207,6 @@ export function ClientDetailPage() {
           <p className="text-sm text-slate-700 leading-relaxed">{client.notes}</p>
         </DetailCard>
       )}
-
-      <ClientAttachmentsSection clientId={client.id} allowManage />
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />

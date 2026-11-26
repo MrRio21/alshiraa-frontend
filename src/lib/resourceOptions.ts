@@ -5,6 +5,8 @@ import { axiosInstance } from '@/lib/axios'
 export interface ResourceOption {
   id: number
   name: string
+  /** Present only for endpoints that return it (e.g. sub-clients). */
+  code?: string
 }
 
 export type ResourceOptionParams = Record<string, string | number | boolean | null | undefined>
@@ -18,10 +20,11 @@ export function normalizeResourceOptions(raw: unknown): ResourceOption[] {
 
   return list.flatMap((item) => {
     if (!item || typeof item !== 'object') return []
-    const row = item as { id?: unknown; name?: unknown }
+    const row = item as { id?: unknown; name?: unknown; code?: unknown }
     const id = Number(row.id)
     if (!Number.isFinite(id) || id < 1) return []
-    return [{ id, name: String(row.name ?? '').trim() || `#${id}` }]
+    const code = row.code == null ? '' : String(row.code).trim()
+    return [{ id, name: String(row.name ?? '').trim() || `#${id}`, ...(code ? { code } : {}) }]
   })
 }
 

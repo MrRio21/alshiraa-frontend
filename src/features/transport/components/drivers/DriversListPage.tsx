@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Users } from 'lucide-react'
+import { Plus, Users, Building2, Handshake, IdCard, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
-import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
@@ -15,8 +14,21 @@ import {
   useDeleteTransportDriver,
 } from '../../hooks/useTransportDrivers'
 import { useTransportCarriers } from '../../hooks/useTransportCarriers'
-import { TransportEntityStatusBadge } from '../shared/TransportEntityStatusBadge'
-import { TransportRowActions } from '../shared/TransportRowActions'
+import {
+  EmptyValue,
+  ExpiryBadge,
+  IdentityCell,
+  MetaLine,
+  MetaStack,
+  RegisterCell,
+  RegisterRow,
+  RegisterRowActions,
+  RegisterSkeleton,
+  RegisterTable,
+  RegisterTag,
+  RelatedLink,
+  StatusPill,
+} from '../shared/TransportRegisterTable'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
 import {
@@ -185,30 +197,31 @@ export function DriversListPage() {
         </TransportFilterField>
       </TransportListFilters>
 
-      <div className="table-container">
-        <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'lg', 5: 'xl', 6: 'xl' })}`}>
-            <thead className="table-header">
-              <tr>
-                <th className="table-header-cell">{t('الرمز')}</th>
-                <th className="table-header-cell">{t('الاسم')}</th>
-                <th className="table-header-cell">{t('النوع')}</th>
-                <th className="table-header-cell">{t('الشركة')}</th>
-                <th className="table-header-cell">{t('الهاتف')}</th>
-                <th className="table-header-cell">{t('الرخصة')}</th>
-                <th className="table-header-cell">{t('الحالة')}</th>
-                <th className="table-header-cell w-32">{t('الإجراءات')}</th>
-              </tr>
-            </thead>
-            <tbody>
+      <RegisterTable
+        tableClassName={hideCols({ 2: 'lg', 3: 'lg', 4: 'xl' })}
+        columns={[
+          { key: 'driver', label: t('السائق') },
+          { key: 'type', label: t('النوع') },
+          { key: 'carrier', label: t('شركة النقل') },
+          { key: 'contact', label: t('التواصل والهوية') },
+          { key: 'license', label: t('الرخصة') },
+          { key: 'status', label: t('الحالة') },
+          { key: 'actions', label: t('الإجراءات') },
+        ]}
+        footer={
+          !isLoading && drivers.length > 0 ? (
+            <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
+          ) : null
+        }
+      >
               {isLoading ? (
-                <TableSkeleton rows={8} cols={8} />
+                <RegisterSkeleton cols={7} />
               ) : drivers.length === 0 ? (
                 <EmptyState
                   title={t('لا يوجد سائقون')}
                   description={t('أضف سائقاً جديداً للبدء')}
                   icon={Users}
-                  colSpan={8}
+                  colSpan={7}
                   action={
                     hasPermission('transport-drivers.store')
                       ? {
@@ -220,29 +233,79 @@ export function DriversListPage() {
                 />
               ) : (
                 drivers.map((driver) => (
-                  <tr key={driver.id} className="table-row">
-                    <td className="table-cell font-mono text-sm" dir="ltr">
-                      {driver.driver_code}
-                    </td>
-                    <td className="table-cell font-medium">{driver.name_ar}</td>
-                    <td className="table-cell">
-                      {getTransportDriverTypeLabel(driver.driver_type)}
-                    </td>
-                    <td className="table-cell">{driver.carrier?.name_ar ?? '—'}</td>
-                    <td className="table-cell" dir="ltr">
-                      {driver.phone ?? '—'}
-                    </td>
-                    <td className="table-cell text-sm">
-                      {driver.license_expiry_date ?? '—'}
-                    </td>
-                    <td className="table-cell">
-                      <TransportEntityStatusBadge isActive={driver.is_active} />
-                    </td>
-                    <td className="table-cell">
-                      <TransportRowActions
+                  <RegisterRow key={driver.id}>
+                    <RegisterCell>
+                      <IdentityCell
+                        title={driver.name_ar}
+                        subtitle={driver.name_en}
+                        code={driver.driver_code}
+                        avatarName={driver.name_ar}
+                        inactive={!driver.is_active}
+                        to={
+                          hasPermission('transport-drivers.show')
+                            ? `/transport/drivers/${driver.id}`
+                            : undefined
+                        }
+                      />
+                    </RegisterCell>
+                    <RegisterCell>
+                      <RegisterTag
+                        tone={driver.driver_type === 'company' ? 'navy' : 'neutral'}
+                        icon={driver.driver_type === 'company' ? Building2 : Handshake}
+                      >
+                        {getTransportDriverTypeLabel(driver.driver_type)}
+                      </RegisterTag>
+                    </RegisterCell>
+                    <RegisterCell>
+                      {driver.carrier ? (
+                        <RelatedLink
+                          to={`/transport/carriers/${driver.carrier.id}`}
+                          permission="transport-carriers.show"
+                          icon={Building2}
+                        >
+                          {driver.carrier.name_ar}
+                        </RelatedLink>
+                      ) : (
+                        <EmptyValue />
+                      )}
+                    </RegisterCell>
+                    <RegisterCell>
+                      {driver.phone || driver.identity_number ? (
+                        <MetaStack>
+                          {driver.phone ? (
+                            <MetaLine icon={Phone} mono>
+                              {driver.phone}
+                            </MetaLine>
+                          ) : null}
+                          {driver.identity_number ? (
+                            <MetaLine icon={IdCard} mono muted>
+                              {driver.identity_number}
+                            </MetaLine>
+                          ) : null}
+                        </MetaStack>
+                      ) : (
+                        <EmptyValue />
+                      )}
+                    </RegisterCell>
+                    <RegisterCell>
+                      <div className="flex flex-col gap-1">
+                        {driver.license_number ? (
+                          <span dir="ltr" className="font-mono text-[11.5px] text-brand-steel">
+                            {driver.license_number}
+                          </span>
+                        ) : null}
+                        <ExpiryBadge date={driver.license_expiry_date} />
+                      </div>
+                    </RegisterCell>
+                    <RegisterCell>
+                      <StatusPill isActive={driver.is_active} />
+                    </RegisterCell>
+                    <RegisterCell actions>
+                      <RegisterRowActions
                         id={driver.id}
                         basePath="/transport/drivers"
                         name={driver.name_ar}
+                        isActive={driver.is_active}
                         showPermission="transport-drivers.show"
                         updatePermission="transport-drivers.update"
                         destroyPermission="transport-drivers.destroy"
@@ -251,17 +314,11 @@ export function DriversListPage() {
                         }
                         onDelete={() => handleDelete(driver.id, driver.name_ar)}
                       />
-                    </td>
-                  </tr>
+                    </RegisterCell>
+                  </RegisterRow>
                 ))
               )}
-            </tbody>
-          </table>
-        </div>
-        {!isLoading && drivers.length > 0 ? (
-          <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
-        ) : null}
-      </div>
+      </RegisterTable>
     </TransportListPageLayout>
   )
 }

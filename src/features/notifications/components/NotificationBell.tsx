@@ -31,7 +31,7 @@ import { t } from '@/i18n/t'
 
 type Filter = 'all' | 'unread'
 
-/** Keeps the browser tab title showing the unread count, e.g. "(3) GSL ERP". */
+/** Keeps the browser tab title showing the unread count, e.g. "(3) GS TRANS UNITED". */
 function useUnreadTitleBadge(unreadCount: number, active: boolean) {
   useEffect(() => {
     if (!active) return

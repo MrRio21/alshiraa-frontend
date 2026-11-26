@@ -240,7 +240,7 @@ describe('ContainerDispatchPage', () => {
     renderPage()
     expect(screen.getByTestId('container-dispatch-page')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByTestId('dispatch-back-link')).toHaveTextContent('العودة إلى تشغيل الشحنة')
+    expect(screen.getByTestId('dispatch-back-link')).toHaveTextContent('العودة إلى تشغيل الحاويات')
     expect(screen.getByTestId('customer-price-input')).toBeInTheDocument()
     expect(screen.getByTestId('execution-internal')).toBeInTheDocument()
   })

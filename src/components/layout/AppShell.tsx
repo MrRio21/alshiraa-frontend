@@ -45,7 +45,7 @@ export function AppShell() {
   }, [sidebarOpen, closeSidebar])
 
   return (
-    <div className="min-h-screen bg-[#f0f4f8]">
+    <div className="min-h-screen bg-navy-50">
       <Sidebar />
 
       {sidebarOpen ? (

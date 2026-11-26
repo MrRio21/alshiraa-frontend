@@ -15,36 +15,22 @@ import {
 import { useCreateClient } from '../hooks/useCreateClient'
 import { useUpdateClient } from '../hooks/useUpdateClient'
 import { useClient } from '../hooks/useClient'
+import { useNextClientCode } from '../hooks/useNextClientCode'
 import { clientSchema, type ClientFormInput } from '../schemas/client.schema'
 import type { Client, CreateClientInput, UpdateClientInput } from '../types/client.type'
 import { parseCreditLimit } from '../utils/clientEnums'
 import { toDateInputValue } from '../utils/clientAttachments'
-import { InvoiceType, PaymentResponsibility } from '@/features/master-data/types'
+import { InvoiceType } from '@/features/master-data/types'
 import { CountrySelect } from '@/features/countries/components/CountrySelect'
-import { AgentSelect } from '@/features/agents/components/AgentSelect'
-import { useResourceOptions } from '@/lib/resourceOptions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
-import { ClientAttachmentsSection } from './ClientAttachmentsSection'
 
 const selectClassName = 'input w-full'
 
-const nullableIdField = {
-  setValueAs: (value: string) => {
-    if (value === '' || Number.isNaN(Number(value))) return null
-    return Number(value)
-  },
-}
 
-const requiredIdField = {
-  setValueAs: (value: string) => {
-    if (value === '' || Number.isNaN(Number(value))) return 0
-    return Number(value)
-  },
-}
 
 const nullableNumber = {
   setValueAs: (value: string) => {
@@ -55,10 +41,8 @@ const nullableNumber = {
 
 const CREATE_DEFAULTS: ClientFormInput = {
   code: '',
-  user_id: null,
   name_ar: '',
   name_en: '',
-  group_type: '',
   is_active: true,
   invoice_type: InvoiceType.TaxInvoice,
   phone: '',
@@ -66,13 +50,9 @@ const CREATE_DEFAULTS: ClientFormInput = {
   tax_number: '',
   commercial_registration: '',
   cr_expiry_date: '',
-  received_via: '',
   credit_limit: null,
   credit_days: null,
   country_id: null,
-  default_payment_responsibility: PaymentResponsibility.Client,
-  default_agent_id: null,
-  default_follow_up_user_id: 0,
   notes: '',
   account_number: '',
   address: '',
@@ -83,10 +63,8 @@ const CREATE_DEFAULTS: ClientFormInput = {
 function toFormValues(client: Client): ClientFormInput {
   return {
     code: client.code ?? '',
-    user_id: client.user_id ?? null,
     name_ar: client.name_ar,
     name_en: client.name_en ?? '',
-    group_type: client.group_type ?? '',
     is_active: client.is_active,
     invoice_type: client.invoice_type ?? InvoiceType.TaxInvoice,
     phone: client.phone ?? '',
@@ -94,14 +72,9 @@ function toFormValues(client: Client): ClientFormInput {
     tax_number: client.tax_number ?? '',
     commercial_registration: client.commercial_registration ?? '',
     cr_expiry_date: client.cr_expiry_date ?? '',
-    received_via: client.received_via ?? '',
     credit_limit: parseCreditLimit(client.credit_limit),
     credit_days: client.credit_days ?? null,
     country_id: client.country_id ?? null,
-    default_payment_responsibility:
-      client.default_payment_responsibility ?? PaymentResponsibility.Client,
-    default_agent_id: client.default_agent_id ?? null,
-    default_follow_up_user_id: client.default_follow_up_user_id ?? 0,
     notes: client.notes ?? '',
     account_number: client.account_number ?? '',
     address: client.address ?? '',
@@ -113,23 +86,17 @@ function toFormValues(client: Client): ClientFormInput {
 function toPayload(data: ClientFormInput): CreateClientInput {
   return {
     code: data.code || null,
-    user_id: data.user_id ?? null,
     name_ar: data.name_ar,
     name_en: data.name_en || null,
-    group_type: data.group_type || null,
     invoice_type: data.invoice_type,
     phone: data.phone || null,
     email: data.email || null,
     tax_number: data.tax_number || null,
     commercial_registration: data.commercial_registration || null,
     cr_expiry_date: data.cr_expiry_date || null,
-    received_via: data.received_via || null,
     credit_limit: data.credit_limit ?? 0,
     credit_days: data.credit_days ?? 0,
     country_id: data.country_id ?? null,
-    default_payment_responsibility: data.default_payment_responsibility,
-    default_agent_id: data.default_agent_id ?? null,
-    default_follow_up_user_id: data.default_follow_up_user_id,
     notes: data.notes || null,
     account_number: data.account_number || null,
     address: data.address || null,
@@ -166,10 +133,6 @@ export function ClientFormPage() {
   const { data: client, isLoading: isLoadingClient } = useClient(isEdit ? clientId : undefined)
   const { mutate: createClient, isPending: isCreating } = useCreateClient()
   const { mutate: updateClient, isPending: isUpdating } = useUpdateClient()
-  const { data: officersData } = useResourceOptions('users', { user_type: 'employee' })
-  const { data: portalUsersData } = useResourceOptions('users', { user_type: 'client' })
-  const officers = officersData ?? []
-  const portalUsers = portalUsersData ?? []
   const isPending = isCreating || isUpdating
 
   const {
@@ -178,6 +141,8 @@ export function ClientFormPage() {
     reset,
     control,
     setError,
+    setValue,
+    getFieldState,
     formState: { errors },
   } = useForm<ClientFormInput>({
     resolver: zodResolver(clientSchema),
@@ -189,6 +154,14 @@ export function ClientFormPage() {
       reset(toFormValues(client))
     }
   }, [client, reset])
+
+  // New client: pre-fill the suggested code, unless the user already typed one.
+  const { data: nextCode } = useNextClientCode(!isEdit)
+  useEffect(() => {
+    if (!isEdit && nextCode && !getFieldState('code').isDirty) {
+      setValue('code', nextCode)
+    }
+  }, [isEdit, nextCode, setValue, getFieldState])
 
   const applyServerErrors = (error: unknown) => {
     const fieldErrors = getValidationErrors(error)
@@ -260,8 +233,16 @@ export function ClientFormPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>{t('كود العميل')}</Label>
-              <Input {...register('code')} placeholder="CLT001" className="font-mono" dir="ltr" />
-              {errors.code && <p className="text-sm text-red-500">{errors.code.message}</p>}
+              <Input {...register('code')} placeholder="CLI-001" className="font-mono" dir="ltr" />
+              {errors.code ? (
+                <p className="text-sm text-red-500">{errors.code.message}</p>
+              ) : (
+                !isEdit && (
+                  <p className="text-xs text-slate-500">
+                    {t('يُنشأ تلقائياً ويمكنك تعديله')}
+                  </p>
+                )
+              )}
             </div>
             <div className="space-y-2">
               <Label>
@@ -276,10 +257,6 @@ export function ClientFormPage() {
             <div className="space-y-2">
               <Label>{t('الاسم بالإنجليزية')}</Label>
               <Input {...register('name_en')} placeholder="Client Company" dir="ltr" />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('نوع المجموعة')}</Label>
-              <Input {...register('group_type')} placeholder={t('شركة / فرد')} />
             </div>
             <div className="space-y-2">
               <Label>
@@ -314,16 +291,6 @@ export function ClientFormPage() {
               )}
             </div>
             <div className="space-y-2">
-              <Label>{t('مسؤولية الدفع')}</Label>
-              <select
-                {...register('default_payment_responsibility', { valueAsNumber: true })}
-                className={selectClassName}
-              >
-                <option value={PaymentResponsibility.Client}>{t('العميل')}</option>
-                <option value={PaymentResponsibility.Agency}>{t('شركتنا')}</option>
-              </select>
-            </div>
-            <div className="space-y-2">
               <Label>{t('بداية التعامل')}</Label>
               <Input type="date" {...register('relationship_started_at')} />
             </div>
@@ -342,13 +309,6 @@ export function ClientFormPage() {
               {errors.email && (
                 <p className="text-sm text-red-500">{errors.email.message}</p>
               )}
-            </div>
-            <div className="space-y-2">
-              <Label>{t('طريقة الاستلام')}</Label>
-              <Input
-                {...register('received_via')}
-                placeholder={t('البريد / الفاكس / البريد الإلكتروني')}
-              />
             </div>
           </div>
         </FormSectionCard>
@@ -445,74 +405,8 @@ export function ClientFormPage() {
         </FormSectionCard>
 
         <FormSectionCard icon={<Settings className="h-5 w-5" />} title={t('إعدادات إضافية')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{t('الوكيل الافتراضي')}</Label>
-              <Controller
-                name="default_agent_id"
-                control={control}
-                render={({ field }) => (
-                  <AgentSelect
-                    value={field.value ?? null}
-                    onChange={field.onChange}
-                    allowEmpty
-                    emptyLabel={t('— بدون وكيل —')}
-                    className={selectClassName}
-                  />
-                )}
-              />
-              {isEdit && client?.default_agent && (
-                <p className="text-xs text-slate-500 mt-1">
-                  
-                  {t('الوكيل الحالي:')} {client.default_agent.name_ar}
-                  {client.default_agent.name_en ? ` (${client.default_agent.name_en})` : ''}
-                </p>
-              )}
-              {errors.default_agent_id && (
-                <p className="text-sm text-red-500">{errors.default_agent_id.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>
-                
-                {t('مسؤول المتابعة')} <span className="text-red-500">*</span>
-              </Label>
-              <select
-                {...register('default_follow_up_user_id', requiredIdField)}
-                className={selectClassName}
-              >
-                <option value="">{t('— اختر موظفاً —')}</option>
-                {isEdit &&
-                  client?.default_follow_up_user &&
-                  !officers.some((u) => u.id === client.default_follow_up_user_id) && (
-                    <option value={client.default_follow_up_user.id}>
-                      {client.default_follow_up_user.name} — {client.default_follow_up_user.email}
-                    </option>
-                  )}
-                {officers.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name}
-                  </option>
-                ))}
-              </select>
-              {errors.default_follow_up_user_id && (
-                <p className="text-sm text-red-500">
-                  {errors.default_follow_up_user_id.message}
-                </p>
-              )}
-            </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label>{t('المستخدم المرتبط (بوابة العميل)')}</Label>
-              <select {...register('user_id', nullableIdField)} className={selectClassName}>
-                <option value="">{t('— بدون —')}</option>
-                {portalUsers.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex items-center gap-3 pt-2 md:col-span-2">
+          <div className="grid grid-cols-1 gap-4">
+            <div className="flex items-center gap-3">
               <input
                 type="checkbox"
                 {...register('show_in_all_branches')}
@@ -547,10 +441,6 @@ export function ClientFormPage() {
           </Button>
         </div>
       </form>
-
-      {isEdit && clientId > 0 ? (
-        <ClientAttachmentsSection clientId={clientId} allowManage />
-      ) : null}
     </div>
   )
 }

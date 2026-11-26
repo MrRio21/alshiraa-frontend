@@ -12,7 +12,6 @@
     "allShipments": "جميع الشحنات",
     "myWork": "معاملاتي",
     "representative": "أذونات التسليم",
-    "dailyUpdates": "التحديث اليومي",
     "reports": "التقارير"
   },
   "clients": {
@@ -37,7 +36,7 @@
   "transport": {
     "title": "النقل",
     "overview": "نظرة عامة",
-    "workQueue": "قائمة العمل",
+    "workQueue": "شحنات النقل",
     "orders": "سجل أوامر النقل",
     "trips": "سجل الرحلات",
     "carriers": "شركات النقل",

@@ -189,7 +189,7 @@ export function ContainerDispatchPage() {
       <div className="mx-auto max-w-lg space-y-3 p-6" data-testid="container-dispatch-page">
         <p className="text-sm text-slate-600">{t('ليست لديك صلاحية تجهيز حركة النقل.')}</p>
         <Link to={workspacePath} className="text-sm font-medium text-navy-700 hover:underline">
-          {t('العودة إلى تشغيل الشحنة')}
+          {t('العودة إلى تشغيل الحاويات')}
         </Link>
       </div>
     )
@@ -212,7 +212,7 @@ export function ContainerDispatchPage() {
       <div className="mx-auto max-w-lg space-y-3 p-6" data-testid="container-dispatch-page">
         <p className="text-sm text-slate-600">{t('الحاوية غير موجودة في أمر النقل.')}</p>
         <Link to={workspacePath} className="text-sm font-medium text-navy-700 hover:underline">
-          {t('العودة إلى تشغيل الشحنة')}
+          {t('العودة إلى تشغيل الحاويات')}
         </Link>
       </div>
     )
@@ -238,7 +238,7 @@ export function ContainerDispatchPage() {
                 className="hover:text-navy-700"
                 data-testid="dispatch-back-link"
               >
-                {t('العودة إلى تشغيل الشحنة')}
+                {t('العودة إلى تشغيل الحاويات')}
               </Link>
             </p>
             <h1 className="mt-0.5 text-base font-semibold text-navy-800">{pageTitle}</h1>

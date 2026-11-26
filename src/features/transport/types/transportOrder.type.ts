@@ -154,6 +154,12 @@ export interface TransportOrder extends BaseEntity {
   weight_kg?: number | string | null
   execution_type?: TransportExecutionType | string | null
   execution_type_label?: string
+  carrier_id?: number | null
+  carrier?: { id: number; code?: string | null; name?: string | null } | null
+  priority?: number | null
+  required_pickup_at?: string | null
+  required_delivery_at?: string | null
+  instructions?: string | null
   client_contract_id?: number | null
   contract?: TransportOrderContractSummary | null
   contract_minimum_price?: number | string | null
@@ -167,6 +173,10 @@ export interface TransportOrder extends BaseEntity {
   assigned_to_user?: TransportOrderUserSummary | null
   trips_count?: number
   has_active_trip?: boolean
+  /** Earliest return date of this order's containers (YYYY-MM-DD). */
+  containers_return_due_date?: string | null
+  /** The order's containers do not all share the same return date. */
+  containers_return_due_mixed?: boolean
   created_by?: number | null
   updated_by?: number | null
   created_by_user?: TransportOrderUserSummary | null
@@ -199,6 +209,19 @@ export interface CreateTransportOrderFromShipmentPayload {
   location_url?: string | null
   receiver_name?: string | null
   receiver_phone?: string | null
+
+  /** Master-data port chosen as the place (backend derives city + location). */
+  pickup_port_id?: number
+  delivery_port_id?: number
+
+  execution_type?: TransportExecutionType
+  carrier_id?: number
+  /** 0 normal · 1 high · 2 urgent */
+  priority?: number
+  required_pickup_at?: string | null
+  required_delivery_at?: string | null
+  instructions?: string
+  notes?: string
 }
 
 /** Order-level default planning fields accepted by PUT /transport-orders/{id}. */
@@ -229,7 +252,6 @@ export type UpdateTransportOrderPayload = Partial<
 export interface AssignTransportOrderPayload {
   driver_id: number
   vehicle_id: number
-  assigned_to?: number | null
 }
 
 export interface CancelTransportOrderPayload {

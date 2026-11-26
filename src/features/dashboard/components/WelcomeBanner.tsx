@@ -7,8 +7,8 @@ interface WelcomeBannerProps {
 
 export function WelcomeBanner({ userName }: WelcomeBannerProps) {
   const greeting = userName
-    ? `مرحباً ${userName.split(' ')[0]}، أهلاً بك في نظام GSL ERP`
-    : t('مرحباً بك في نظام GSL ERP')
+    ? `مرحباً ${userName.split(' ')[0]}، أهلاً بك في نظام GS TRANS UNITED`
+    : t('مرحباً بك في نظام GS TRANS UNITED')
 
   return (
     <div className="rounded-2xl bg-gradient-to-l from-navy-700 to-navy-900 p-8 text-white shadow-lg">

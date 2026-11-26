@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
+import type { CargoForm } from '@/features/shipments/types/shipment.type'
+import { CARGO_FORM_LABELS } from '@/features/shipments/utils/shipmentLabels'
+import { ShipmentModeBadge } from '../shared/ShipmentModeBadge'
+import { ContainerReturnDate } from '../shared/ContainerReturnDate'
 import { cn } from '@/lib/utils'
 import { readinessCodeLabel } from '@/features/shipments/utils/followUpLabels'
 import { useMarkTransportWorkQueueWorking } from '../../hooks/useTransportWorkQueue'
@@ -16,12 +19,10 @@ import {
 import { ExpectedDepartureControl } from './ExpectedDepartureControl'
 import { WorkQueueItemActions } from './WorkQueueItemActions'
 import {
-  WORK_QUEUE_MODE_BADGE,
   WORK_QUEUE_STAGE_LABELS,
   WORK_QUEUE_STAGE_STYLES,
   formatWorkQueueContainerCount,
   formatWorkQueueRoute,
-  formatWorkQueueShipmentType,
   resolveWorkQueueStage,
   type WorkQueueStage,
 } from './workQueuePresentation'
@@ -75,13 +76,8 @@ function StageChip({ stage }: { stage: Exclude<WorkQueueStage, 'completed'> }) {
 }
 
 function ModeBadge({ item }: { item: TransportWorkQueueItem }) {
-  const mode = item.shipment_mode as ShipmentMode | undefined
-  const badge = mode ? WORK_QUEUE_MODE_BADGE[mode] : 'bg-slate-100 text-slate-600'
-  return (
-    <span className={cn('inline-flex max-w-full truncate rounded-md px-1.5 py-0.5 text-[11px] font-semibold', badge)}>
-      {formatWorkQueueShipmentType(item.shipment_mode, item.cargo_form)}
-    </span>
-  )
+  const form = item.cargo_form as CargoForm | null | undefined
+  return <ShipmentModeBadge mode={item.shipment_mode} detail={form ? t(CARGO_FORM_LABELS[form]) : null} />
 }
 
 function TransactionLink({ item }: { item: TransportWorkQueueItem }) {
@@ -89,7 +85,7 @@ function TransactionLink({ item }: { item: TransportWorkQueueItem }) {
   return (
     <Link
       to={`/shipments/${item.shipment_id}`}
-      className="text-sm font-bold text-[#1B4F9C] hover:underline"
+      className="text-sm font-bold text-navy-700 hover:underline"
     >
       <LtrValue>{label}</LtrValue>
     </Link>
@@ -167,6 +163,9 @@ export function TransportWorkQueueRow({
           >
             {cargoCell}
           </span>
+          {item.cargo.return_due_date ? (
+            <ContainerReturnDate date={item.cargo.return_due_date} mixed={item.cargo.return_due_mixed} />
+          ) : null}
           {warning && (
             <span className="inline-flex items-center gap-1 text-[11px] text-amber-700">
               <AlertTriangle className="h-3 w-3" />
@@ -216,6 +215,9 @@ export function TransportWorkQueueRow({
         title={progressView?.mixed ? t('الحاويات ليست في الحالة نفسها') : cargoCell}
       >
         <span className="block leading-5">{cargoCell}</span>
+      </td>
+      <td className="px-3 py-2 align-middle" data-testid="work-queue-return-date">
+        <ContainerReturnDate date={item.cargo.return_due_date} mixed={item.cargo.return_due_mixed} />
       </td>
       <td className="px-3 py-2 align-middle">{visibleStage ? <StageChip stage={visibleStage} /> : '—'}</td>
       <td className="px-3 py-2 align-middle">

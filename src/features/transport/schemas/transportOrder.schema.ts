@@ -16,7 +16,6 @@ export type CancelTransportOrderFormInput = z.infer<typeof cancelTransportOrderS
 export const assignTransportOrderSchema = z.object({
   driver_id: z.number({ error: 'السائق مطلوب' }).min(1, 'السائق مطلوب'),
   vehicle_id: z.number({ error: 'المركبة مطلوبة' }).min(1, 'المركبة مطلوبة'),
-  assigned_to: z.number().nullable().optional(),
 })
 
 export type AssignTransportOrderFormInput = z.infer<typeof assignTransportOrderSchema>
@@ -66,11 +65,54 @@ export const transportOrderPlanningSchema = z.object({
   receiver_phone: z.string().trim().max(50, 'رقم الهاتف طويل جداً').optional().nullable().or(z.literal('')),
 })
 
+const optionalFormText = (max?: number) => {
+  const base = max ? z.string().trim().max(max, 'النص طويل جداً') : z.string().trim()
+  return base.optional().nullable().or(z.literal(''))
+}
+
+/**
+ * Execution / scheduling details the backend accepts on order creation.
+ * Cargo (description, quantity, weight) is taken from the shipment by the
+ * backend; pricing fields are intentionally absent (Finance owns them).
+ */
+export const transportOrderExecutionSchema = z.object({
+  execution_type: z.enum(['company', 'external'], { error: 'نوع التنفيذ مطلوب' }),
+  carrier_id: z.number().nullable().optional(),
+  priority: z.number().int().min(0).max(2),
+  required_pickup_at: optionalFormText(),
+  required_delivery_at: optionalFormText(),
+  instructions: optionalFormText(),
+  notes: optionalFormText(),
+})
+
 export const createTransportOrderFromShipmentSchema = transportOrderPlanningSchema
+  .extend(transportOrderExecutionSchema.shape)
+  .extend({
+    // A port picked as the place; its city is copied into *_city_id.
+    pickup_port_id: z.number().nullable().optional(),
+    delivery_port_id: z.number().nullable().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.execution_type === 'external' && !(value.carrier_id && value.carrier_id > 0)) {
+      ctx.addIssue({ code: 'custom', path: ['carrier_id'], message: 'اختر الناقل الخارجي' })
+    }
+    if (
+      value.required_pickup_at &&
+      value.required_delivery_at &&
+      value.required_delivery_at < value.required_pickup_at
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['required_delivery_at'],
+        message: 'موعد التسليم يجب أن يكون بعد موعد الاستلام',
+      })
+    }
+  })
 export const updateTransportOrderPlanningSchema = transportOrderPlanningSchema
 
 export type TransportOrderPlanningFormInput = z.infer<typeof transportOrderPlanningSchema>
-export type CreateTransportOrderFromShipmentFormInput = TransportOrderPlanningFormInput
+export type TransportOrderExecutionFormInput = z.infer<typeof transportOrderExecutionSchema>
+export type CreateTransportOrderFromShipmentFormInput = z.input<typeof createTransportOrderFromShipmentSchema>
 export type UpdateTransportOrderPlanningFormInput = TransportOrderPlanningFormInput
 
 export const EMPTY_TRANSPORT_ORDER_PLANNING_FORM: TransportOrderPlanningFormInput = {
@@ -83,6 +125,32 @@ export const EMPTY_TRANSPORT_ORDER_PLANNING_FORM: TransportOrderPlanningFormInpu
   receiver_name: '',
   receiver_phone: '',
 }
+
+export const EMPTY_TRANSPORT_ORDER_EXECUTION_FORM: TransportOrderExecutionFormInput = {
+  execution_type: 'company',
+  carrier_id: null,
+  priority: 0,
+  required_pickup_at: '',
+  required_delivery_at: '',
+  instructions: '',
+  notes: '',
+}
+
+export const EMPTY_CREATE_TRANSPORT_ORDER_FORM: CreateTransportOrderFromShipmentFormInput = {
+  ...EMPTY_TRANSPORT_ORDER_PLANNING_FORM,
+  ...EMPTY_TRANSPORT_ORDER_EXECUTION_FORM,
+  pickup_port_id: null,
+  delivery_port_id: null,
+}
+
+/** <input type="datetime-local"> value (local time) → ISO string, '' → undefined. */
+function localDateTimeToIso(value: string | null | undefined): string | undefined {
+  const trimmed = value?.trim()
+  if (!trimmed) return undefined
+  const date = new Date(trimmed)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
+}
+
 
 function optionalText(value: string | null | undefined): string | undefined {
   const trimmed = value?.trim()
@@ -103,10 +171,24 @@ export function createTransportOrderFromShipmentFormToPayload(
     delivery_city_id: data.delivery_city_id,
     pickup_location_id: optionalId(data.pickup_location_id),
     delivery_location_id: optionalId(data.delivery_location_id),
-    pickup_location_url: optionalText(data.pickup_location_url),
-    location_url: optionalText(data.location_url),
-    receiver_name: optionalText(data.receiver_name),
-    receiver_phone: optionalText(data.receiver_phone),
+    // The form is prefilled from the shipment, so an empty field means the
+    // planner cleared it: send null (clears) rather than omitting (falls back).
+    pickup_location_url: optionalText(data.pickup_location_url) ?? null,
+    location_url: optionalText(data.location_url) ?? null,
+    receiver_name: optionalText(data.receiver_name) ?? null,
+    receiver_phone: optionalText(data.receiver_phone) ?? null,
+
+    pickup_port_id: optionalId(data.pickup_port_id),
+    delivery_port_id: optionalId(data.delivery_port_id),
+
+    execution_type: data.execution_type,
+    carrier_id: data.execution_type === 'external' ? optionalId(data.carrier_id) : undefined,
+    priority: data.priority,
+    // Prefilled from the queue / shipment — an emptied date is cleared too.
+    required_pickup_at: localDateTimeToIso(data.required_pickup_at) ?? null,
+    required_delivery_at: localDateTimeToIso(data.required_delivery_at) ?? null,
+    instructions: optionalText(data.instructions),
+    notes: optionalText(data.notes),
   }
 }
 

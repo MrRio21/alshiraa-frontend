@@ -58,14 +58,13 @@ function renderActions(options?: {
 }
 
 describe('WorkQueueItemActions', () => {
-  it('sends container cargo to the workspace as متابعة النقل', () => {
+  it('sends container cargo to the workspace as تشغيل الحاويات', () => {
     renderActions({ stage: 'working', sea: true })
-    expect(screen.getByRole('link', { name: 'متابعة النقل' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'تشغيل الحاويات' })).toHaveAttribute(
       'href',
       '/transport/orders/20/workspace'
     )
     expect(screen.queryByText('متابعة التشغيل')).not.toBeInTheDocument()
-    expect(screen.queryByText('تشغيل الحاويات')).not.toBeInTheDocument()
   })
 
   it('keeps non-container cargo on the order details path', () => {
@@ -82,8 +81,8 @@ describe('WorkQueueItemActions', () => {
       stage: 'working',
       sea: true,
     })
-    expect(screen.queryByText('متابعة النقل')).not.toBeInTheDocument()
-    expect(screen.queryByText('بدء تشغيل النقل')).not.toBeInTheDocument()
+    expect(screen.queryByText('تشغيل الحاويات')).not.toBeInTheDocument()
+    expect(screen.queryByText('إنشاء أمر نقل')).not.toBeInTheDocument()
     expect(screen.queryByText('بدء العمل')).not.toBeInTheDocument()
   })
 })

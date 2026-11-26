@@ -9,7 +9,6 @@ const ROUTE_LABELS: Record<string, string> = {
     my: 'معاملاتي',
     representative: 'أذونات التسليم',
     'follow-up': 'متابعة العملاء',
-    'daily-updates': 'التحديث اليومي',
     details: 'تفاصيل الشحنة',
     clients: 'العملاء',
     'client-branches': 'العميل الفرعي',

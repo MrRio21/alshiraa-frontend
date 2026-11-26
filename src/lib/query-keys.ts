@@ -249,11 +249,6 @@ export const yardExitKeys = createQueryKeys('yard-exits')
 // ── Yard Service Rates ────────────────────────────────────────────────────────
 export const yardServiceRateKeys = createQueryKeys('yard-service-rates')
 
-// ── Daily Updates ─────────────────────────────────────────────────────────────
-export const dailyUpdateKeys = {
-  ...createQueryKeys('daily-updates'),
-  history: (shipmentId: number) => ['daily-updates', 'history', shipmentId] as const,
-}
 
 // ── Transport ─────────────────────────────────────────────────────────────────
 export const transportCarrierKeys = createQueryKeys('transport-carriers')

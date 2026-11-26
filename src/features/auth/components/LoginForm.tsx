@@ -45,7 +45,7 @@ export function LoginForm() {
         {t('rememberMe')}
       </label>
 
-      <Button type="submit" disabled={isPending} className="w-full bg-navy-700 py-3 text-white hover:bg-navy-800">
+      <Button type="submit" disabled={isPending} className="w-full bg-brand-red py-3 font-semibold text-white hover:bg-brand-red-dark">
         {isPending ? (<Loader2 className="h-5 w-5 animate-spin"/>) : (t('signIn'))}
       </Button>
 

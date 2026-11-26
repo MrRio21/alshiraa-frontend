@@ -115,3 +115,15 @@ export function getTransportOrderSourceLabel(source: string | null | undefined):
   if (!source) return '—'
   return t(TRANSPORT_ORDER_SOURCE_OPTIONS.find((option) => option.value === source)?.label ?? source)
 }
+
+/** Order priority — stored as an integer on transport_orders.priority. */
+export const TRANSPORT_ORDER_PRIORITY_OPTIONS = [
+  { value: 0, label: 'عادي' },
+  { value: 1, label: 'مرتفع' },
+  { value: 2, label: 'عاجل' },
+] as const
+
+export function getTransportOrderPriorityLabel(priority: number | null | undefined): string {
+  const option = TRANSPORT_ORDER_PRIORITY_OPTIONS.find((o) => o.value === (priority ?? 0))
+  return t(option?.label ?? String(priority))
+}

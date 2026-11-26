@@ -4,16 +4,28 @@
 
 @layer base {
   :root {
-    /* === BRAND PALETTE === */
-    --navy-950:   #0a1628;
-    --navy-900:   #0f2044;
-    --navy-800:   #1a3460;
-    --navy-700:   #1B4F9C;
-    --navy-600:   #2563c8;
-    --navy-500:   #3b82f6;
-    --navy-400:   #60a5fa;
-    --navy-100:   #dbeafe;
-    --navy-50:    #eff6ff;
+    /* === BRAND (GS TRANS UNITED · Identity Round 2) ===
+       Navy leads; red is the spark (~5%): logo wedge, primary action,
+       current milestone. Never use red for status chips. */
+    --brand-navy:     #0B1E44;
+    --brand-red:      #EF5B64;
+    --brand-red-dark: #DC3F49;
+    --brand-gray:     #E6E8EC;
+    --brand-midnight: #081430;
+    --brand-steel:    #5E6878;
+    --brand-silver:   #B5BFD3;
+    --brand-amber:    #F5A623;
+    --brand-green:    #2E9B6A;
+
+    --navy-950:   #050D20;
+    --navy-900:   #081430;
+    --navy-800:   #0A1A3B;
+    --navy-700:   #0B1E44;
+    --navy-600:   #16295A;
+    --navy-500:   #2A3550;
+    --navy-400:   #7D8AA6;
+    --navy-100:   #E2E6EE;
+    --navy-50:    #F5F6F8;
 
     /* === NEUTRALS === */
     --slate-950:  #020617;
@@ -29,26 +41,26 @@
     --slate-50:   #f8fafc;
 
     /* === SEMANTIC === */
-    --success:    #16a34a;
-    --success-bg: #f0fdf4;
-    --success-light: #dcfce7;
-    --warning:    #d97706;
-    --warning-bg: #fffbeb;
-    --warning-light: #fef3c7;
-    --danger:     #dc2626;
-    --danger-bg:  #fef2f2;
-    --danger-light: #fee2e2;
-    --info:       #0891b2;
-    --info-bg:    #ecfeff;
-    --info-light: #cffafe;
+    --success:    #2E9B6A;
+    --success-bg: #EEF7F2;
+    --success-light: #D5EDE1;
+    --warning:    #F5A623;
+    --warning-bg: #FEF7EA;
+    --warning-light: #FDEBC8;
+    --danger:     #EF5B64;
+    --danger-bg:  #FDEEEF;
+    --danger-light: #FAD3D5;
+    --info:       #5E6878;
+    --info-bg:    #F5F6F8;
+    --info-light: #E2E6EE;
 
     /* === SURFACES === */
-    --bg-page:    #f0f4f8;
+    --bg-page:    #F5F6F8;
     --bg-surface: #ffffff;
-    --bg-sidebar: #0f2044;
+    --bg-sidebar: #0B1E44;
     --bg-header:  #ffffff;
-    --border:     #e2e8f0;
-    --border-strong: #cbd5e1;
+    --border:     #E2E6EE;
+    --border-strong: #B5BFD3;
 
     /* === SHADOWS === */
     --shadow-xs:  0 1px 2px 0 rgb(0 0 0 / 0.04);
@@ -58,7 +70,15 @@
     --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.06);
   }
 
-  * { font-family: 'Cairo', 'Segoe UI', sans-serif; }
+  /* Text: Inter (Latin) + IBM Plex Sans Arabic (Arabic).
+     Headlines: Exo 2 (Latin) + Noto Kufi Arabic (Arabic). */
+  * { font-family: 'Inter', 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif; }
+
+  h1, h2, h3,
+  .font-display {
+    font-family: 'Exo 2', 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', sans-serif;
+    letter-spacing: -0.005em;
+  }
 
   html,
   body,
@@ -93,24 +113,30 @@
   .badge-danger  { @apply badge bg-red-100 text-red-700; }
   .badge-info    { @apply badge bg-cyan-100 text-cyan-700; }
   .badge-neutral { @apply badge bg-slate-100 text-slate-600; }
-  .badge-primary { @apply badge bg-blue-100 text-blue-700; }
-  .badge-navy    { @apply badge bg-[#1B4F9C]/10 text-[#1B4F9C]; }
+  .badge-primary { @apply badge bg-navy-100 text-navy-700; }
+  .badge-navy    { @apply badge bg-navy-700/10 text-navy-700; }
 
   .btn {
     @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl
            text-sm font-medium transition-all duration-150 disabled:opacity-50
            disabled:cursor-not-allowed select-none;
   }
+  /* Primary action = brand red (the identity's "main button"). */
   .btn-primary {
-    @apply btn bg-[#1B4F9C] text-white hover:bg-[#163d7a]
-           shadow-[0_1px_2px_rgba(27,79,156,0.3)] hover:shadow-[0_2px_8px_rgba(27,79,156,0.35)];
+    @apply btn bg-brand-red text-white hover:bg-brand-red-dark
+           shadow-[0_1px_2px_rgba(239,91,100,0.3)] hover:shadow-[0_2px_8px_rgba(239,91,100,0.35)];
+  }
+  /* Secondary emphasis on light surfaces = navy. */
+  .btn-navy {
+    @apply btn bg-navy-700 text-white hover:bg-navy-900
+           shadow-[0_1px_2px_rgba(11,30,68,0.3)];
   }
   .btn-secondary {
     @apply btn bg-white text-slate-700 border border-slate-200
            hover:bg-slate-50 hover:border-slate-300 shadow-[var(--shadow-xs)];
   }
   .btn-danger {
-    @apply btn bg-red-600 text-white hover:bg-red-700;
+    @apply btn bg-white text-brand-red border border-brand-red/40 hover:bg-brand-red/5;
   }
   .btn-ghost {
     @apply btn bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-800;
@@ -121,7 +147,7 @@
   .input {
     @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5
            text-sm text-slate-800 placeholder:text-slate-400
-           focus:outline-none focus:ring-2 focus:ring-[#1B4F9C]/20 focus:border-[#1B4F9C]
+           focus:outline-none focus:ring-2 focus:ring-navy-700/20 focus:border-navy-700
            transition-all duration-150 shadow-[var(--shadow-xs)];
   }
   /* Native <select> + Cairo clips the selected label on Windows when padding+height fight. */

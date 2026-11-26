@@ -12,7 +12,6 @@
     "allShipments": "All shipments",
     "myWork": "My work",
     "representative": "Delivery orders",
-    "dailyUpdates": "Daily updates",
     "reports": "Reports"
   },
   "clients": {
@@ -37,7 +36,7 @@
   "transport": {
     "title": "Transport",
     "overview": "Overview",
-    "workQueue": "Work queue",
+    "workQueue": "Transport shipments",
     "orders": "Transport orders",
     "trips": "Trips",
     "carriers": "Carriers",

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
 export function UnauthorizedPage() {
     const { t } = useTranslation('auth');
-    return (<div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#f0f4f8] px-6">
+    return (<div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-navy-50 px-6">
       <div className="absolute end-6 top-6">
         <LanguageSwitcher />
       </div>

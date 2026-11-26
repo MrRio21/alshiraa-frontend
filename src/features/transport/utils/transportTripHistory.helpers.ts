@@ -660,22 +660,51 @@ export function historyNeedsDeliveryProofWarning(
 }
 
 /** List-level: completed trip still missing finalized POD (uses trip.pod_status). */
+/**
+ * A completed customer delivery still needs attention until its POD is
+ * finalized AND the receiver-signed copy is uploaded.
+ */
 export function tripNeedsDeliveryProofAttention(
-  trip: Pick<TransportTrip, 'status' | 'pod_required' | 'pod_status' | 'destination_type'>
+  trip: Pick<TransportTrip, 'status' | 'pod_required' | 'pod_status' | 'pod_signed' | 'destination_type'>
 ): boolean {
   if (trip.status !== 'completed') return false
   if (isYardDestination(trip)) return false
-  return !hasFinalizedDeliveryProof(trip)
+  if (trip.pod_required === false) return false
+  return !hasFinalizedDeliveryProof(trip) || trip.pod_signed === false
 }
 
 export function groupNeedsDeliveryProofAttention(group: TripHistoryGroup): boolean {
   return group.trips.some(tripNeedsDeliveryProofAttention)
 }
 
-/** Completed tab: every trip completed and every required POD finalized. */
+/** The whole transport order is closed (every container/cargo moved). */
+function tripOrderCompleted(trip: Pick<TransportTrip, 'transport_order'>): boolean {
+  return trip.transport_order?.status === 'completed'
+}
+
+/**
+ * A completed trip keeps its shipment on the active tab while the shipment is
+ * not 100% done: another container is still pending, or its POD is missing.
+ */
+export function tripKeepsShipmentActive(
+  trip: Pick<
+    TransportTrip,
+    'status' | 'pod_required' | 'pod_status' | 'pod_signed' | 'destination_type' | 'transport_order'
+  >
+): boolean {
+  if (trip.status !== 'completed') return false
+  return !tripOrderCompleted(trip) || tripNeedsDeliveryProofAttention(trip)
+}
+
+/**
+ * Completed tab — the shipment is 100% done: its transport order is completed
+ * (all containers moved), every trip is completed, and every customer
+ * delivery has a finalized POD with the signed copy uploaded.
+ */
 export function isHistoryGroupDeliverySettled(group: TripHistoryGroup): boolean {
   if (group.trips.length === 0) return false
   if (!group.trips.every((trip) => trip.status === 'completed')) return false
+  if (!group.trips.every(tripOrderCompleted)) return false
   return !groupNeedsDeliveryProofAttention(group)
 }
 

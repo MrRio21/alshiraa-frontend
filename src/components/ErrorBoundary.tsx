@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.error) {
       return (
         <div
-          className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#f0f4f8] px-6"
+          className="flex min-h-screen flex-col items-center justify-center gap-4 bg-navy-50 px-6"
         >
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-100">
             <AlertTriangle className="h-8 w-8 text-red-600" />

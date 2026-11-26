@@ -172,6 +172,8 @@ export interface TransportTrip extends BaseEntity {
   cancellation_reason?: string | null
   has_pod?: boolean
   pod_status?: 'none' | 'draft' | 'finalized' | string | null
+  /** Receiver-signed POD copy uploaded. */
+  pod_signed?: boolean
   pod_required?: boolean
   currency_code?: string | null
   actual_start_at?: string | null

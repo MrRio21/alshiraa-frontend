@@ -18,6 +18,8 @@ interface TransportLocationSelectProps {
   defaultLocationType?: number | ''
   /** Filters saved locations by city name when the API supports `city`. */
   city?: string | null
+  /** Shows only locations in this master-data city (matched by its names). */
+  cityId?: number | null
   selectedFallback?: { id: number; name: string } | null
 }
 
@@ -55,6 +57,7 @@ export function TransportLocationSelect({
   placeholder = t('اختر موقعًا محفوظًا...'),
   defaultLocationType = '',
   city,
+  cityId,
   selectedFallback,
 }: TransportLocationSelectProps) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -71,6 +74,7 @@ export function TransportLocationSelect({
     search: debouncedSearch || undefined,
     location_type: locationType === '' ? undefined : locationType,
     city: cityFilter,
+    city_id: cityId && cityId > 0 ? cityId : undefined,
     status: 'active',
   })
   const locations = getPaginatedItems(data)

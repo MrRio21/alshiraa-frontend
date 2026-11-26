@@ -67,7 +67,7 @@ export function ClientBulkFollowUpBar({ selectedIds, onCleared, className }: Cli
     <>
       <div
         className={cn(
-          'flex flex-col gap-3 border-t border-[#1B4F9C]/15 bg-[#1B4F9C]/5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between',
+          'flex flex-col gap-3 border-t border-navy-700/15 bg-navy-700/5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between',
           className
         )}
       >

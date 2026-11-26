@@ -23,7 +23,7 @@ interface PodSignedSectionProps {
   viewOnlyWhenPresent?: boolean
 }
 
-/** Compact optional signed-copy strip — not a dropzone card. */
+/** Signed-copy strip. Required: delivery cannot be confirmed without it. */
 export function PodSignedSection({
   pod,
   tripId,
@@ -68,12 +68,22 @@ export function PodSignedSection({
   return (
     <div className="px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">{t('النسخة الموقعة')}</h3>
-        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-          
-          {t('اختياري')}
-        </span>
+        <h3 className="text-sm font-semibold text-slate-900">{t('النسخة الموقعة من المستلم')}</h3>
+        {signed ? (
+          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 ring-1 ring-emerald-200">
+            {t('مرفوعة')}
+          </span>
+        ) : (
+          <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-amber-200">
+            {t('مطلوب')}
+          </span>
+        )}
       </div>
+      {!signed && !viewOnlyWhenPresent ? (
+        <p className="mt-1 text-xs text-slate-500">
+          {t('اطبع نموذج POD ليوقّعه المستلم، ثم ارفع صورة أو ملف PDF منه. لا يمكن تأكيد التسليم بدونها.')}
+        </p>
+      ) : null}
 
       <input
         ref={inputRef}
@@ -150,16 +160,9 @@ export function PodSignedSection({
           <p className="text-sm text-slate-500">{t('لم يتم رفع نسخة موقعة')}</p>
           <Can permission={TRANSPORT_POD_PERMISSIONS.update}>
             {!locked && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={isUploading}
-                onClick={pickFile}
-              >
+              <Button type="button" size="sm" disabled={isUploading} onClick={pickFile}>
                 {isUploading ? <Loader2 className="ms-2 h-3.5 w-3.5 animate-spin" /> : null}
-                
-                {t('رفع ملف')}
+                {t('رفع النسخة الموقعة')}
               </Button>
             )}
           </Can>

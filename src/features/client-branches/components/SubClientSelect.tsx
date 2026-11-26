@@ -1,4 +1,4 @@
-import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
+import { SearchableResourceSelect } from '@/components/shared/SearchableResourceSelect'
 import { t } from '@/i18n/t'
 
 interface SubClientSelectProps {
@@ -11,6 +11,10 @@ interface SubClientSelectProps {
   className?: string
 }
 
+/**
+ * Searchable: a main client (e.g. Global Sail) can have hundreds of
+ * sub-clients, so the list filters by name or code as you type.
+ */
 export function SubClientSelect({
   clientId,
   value,
@@ -18,18 +22,18 @@ export function SubClientSelect({
   disabled,
   allowEmpty = true,
   emptyLabel = t('— بدون عميل فرعي —'),
-  className = 'input w-full',
+  className,
 }: SubClientSelectProps) {
   if (!clientId) {
     return (
-      <select className={className} disabled>
+      <select className={className ?? 'input w-full'} disabled>
         <option value="">{t('اختر العميل أولاً')}</option>
       </select>
     )
   }
 
   return (
-    <ResourceOptionSelect
+    <SearchableResourceSelect
       resourcePath="sub-clients"
       value={value}
       onChange={onChange}

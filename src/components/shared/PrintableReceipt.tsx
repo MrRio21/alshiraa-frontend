@@ -1,6 +1,7 @@
 import { usePrintReceiptStore } from '@/store/printReceiptStore'
 import type { ReceiptEntryLine, ReceiptFinancialLine } from '@/features/yards/types/receipt.type'
 import { t } from '@/i18n/t'
+import { BrandLogo } from '@/components/brand/BrandLogo'
 import { getDateLocale } from '@/i18n/locale'
 
 /**
@@ -30,26 +31,11 @@ export function PrintableReceipt() {
 
   return (
     <div className="printable-receipt" dir="rtl">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid #1B4F9C', paddingBottom: 16, marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid #0B1E44', paddingBottom: 16, marginBottom: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 10,
-              background: '#1B4F9C',
-              color: '#fff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              fontSize: 20,
-            }}
-          >
-            GSL
-          </div>
+          <BrandLogo className="w-40" />
           <div>
-            <div style={{ fontWeight: 700, fontSize: 18 }}>Global Sail Logistics</div>
+            <div style={{ fontWeight: 700, fontSize: 18 }}>GS TRANS UNITED</div>
             <div style={{ fontSize: 12, color: '#666' }}>{t('عقد استلام / تسليم بضائع — ساحة التخزين')}</div>
           </div>
         </div>

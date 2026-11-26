@@ -33,7 +33,7 @@ export function WorkQueueItemActions({
   const canMarkWorking = hasPermission(TRANSPORT_WORK_QUEUE_PERMISSIONS.markWorking)
   const canCreateOrder = hasPermission(TRANSPORT_ORDER_PERMISSIONS.store)
   const canShowOrder = hasPermission(TRANSPORT_ORDER_PERMISSIONS.show)
-  const canShowShipment = hasPermission('shipments.show')
+  const canShowShipment = hasPermission(TRANSPORT_WORK_QUEUE_PERMISSIONS.show)
   const seaContainer = isSeaContainerCargo(null, null, item)
   const dailyPath = activeOrder ? transportOrderDailyPath(activeOrder.id, seaContainer) : null
   const isCompleted = stage === 'completed'
@@ -53,7 +53,7 @@ export function WorkQueueItemActions({
         className="btn-primary btn-sm whitespace-nowrap"
       >
         
-        {t('بدء تشغيل النقل')}
+        {t('إنشاء أمر نقل')}
       </Link>
     )
   } else if (!isCompleted && stage === 'new' && canMarkWorking) {
@@ -72,7 +72,7 @@ export function WorkQueueItemActions({
   } else if (!isCompleted && activeOrder && canShowOrder && seaContainer) {
     primary = (
       <Link to={dailyPath!} className="btn-primary btn-sm whitespace-nowrap">
-        {t('متابعة النقل')}
+        {t('تشغيل الحاويات')}
       </Link>
     )
   } else if (!isCompleted && activeOrder && canShowOrder) {
@@ -158,12 +158,11 @@ function OverflowMenu({
           {canShowShipment && (
             <Link
               role="menuitem"
-              to={`/shipments/${shipmentId}`}
+              to={`/transport/shipments/${shipmentId}/edit`}
               className="block px-3 py-1.5 text-start text-sm text-slate-700 hover:bg-slate-50"
               onClick={() => setOpen(false)}
             >
-              
-              {t('تفاصيل الشحنة')}
+              {t('بيانات الشحنة والمرفقات')}
             </Link>
           )}
           {canShowOrder && orderId != null && (

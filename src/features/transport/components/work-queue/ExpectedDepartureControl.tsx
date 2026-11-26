@@ -108,7 +108,7 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
             className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50"
             onClick={beginEdit}
           >
-            <CalendarClock className="h-3.5 w-3.5 text-[#1B4F9C]" />
+            <CalendarClock className="h-3.5 w-3.5 text-navy-700" />
             {display ?? t('تحديد موعد خروج')}
           </button>
         )}
