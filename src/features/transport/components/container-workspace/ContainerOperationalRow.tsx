@@ -1,13 +1,11 @@
 import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, Wallet } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { cn } from '@/lib/utils'
-import { useAuthStore } from '@/store/authStore'
 import {
   TRANSPORT_ORDER_CONTAINER_PERMISSIONS,
-  TRANSPORT_ORDER_CONTAINER_PRICE_PERMISSIONS,
 } from '../../constants/transportOrder.constants'
 import {
   TRANSPORT_TRIP_PERMISSIONS,
@@ -31,12 +29,9 @@ import { isTripAssignmentEditable } from '../../utils/transportTrip.helpers'
 import { isPodFinalized } from '../../utils/transportPod.helpers'
 import {
   canEditContainerPlanning,
-  canEditContainerPrice,
   containerPlanningSourceLabel,
-  formatContainerCustomerPrice,
   formatContainerDestination,
   formatContainerReceiver,
-  hasContainerCustomerPrice,
 } from '../../utils/transportOrderContainer.helpers'
 import {
   getContainerDispatchBlockReason,
@@ -60,7 +55,6 @@ interface ContainerOperationalRowProps {
   onAssign: () => void
   onOpenPod: () => void
   onEditPlanning: () => void
-  onEditPrice: () => void
 }
 
 const TONE_BADGE: Record<ContainerOperationalTone, 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'navy'> = {
@@ -103,10 +97,7 @@ export function ContainerOperationalRow({
   onAssign,
   onOpenPod,
   onEditPlanning,
-  onEditPrice,
 }: ContainerOperationalRowProps) {
-  const hasAnyPermission = useAuthStore((state) => state.hasAnyPermission)
-  const canSetPrice = hasAnyPermission([...TRANSPORT_ORDER_CONTAINER_PRICE_PERMISSIONS])
   const trip = row.trip ? buildWorkspaceTrip(orderId, row.trip, row.listTrip) : null
   const atYard = row.progressStatus === 'at_yard' || trip?.status === 'at_yard'
   const hasAssignment = workspaceTripHasFleet(trip, row.trip)
@@ -120,14 +111,8 @@ export function ContainerOperationalRow({
   const tone = getContainerOperationalTone(row.progressStatus, trip?.status ?? row.trip?.trip_status)
   const sizeType = containerSizeTypeLabel(row)
   const movementLabel = workspaceCurrentMovementLabel(trip, row.progressStatus)
-  const missingPrice = !hasContainerCustomerPrice(row.container)
   const dispatchBlock = getContainerDispatchBlockReason(row.container)
   const canEditPlanning = canEditContainerPlanning(canUpdateContainer, row.progressStatus)
-  const canEditPrice = canEditContainerPrice(
-    canSetPrice,
-    row.progressStatus,
-    row.container.can_edit_price
-  )
   const destination = formatContainerDestination(row.container)
   const receiver = formatContainerReceiver(row.container)
   const sourceLabel = containerPlanningSourceLabel(row.container)
@@ -136,7 +121,6 @@ export function ContainerOperationalRow({
     orderStatus,
     progressStatus: row.progressStatus,
     trip,
-    missingPrice,
     missingPlanning: dispatchBlock === 'planning',
     needsLegacyFleet,
     podFinalized: Boolean(pod && isPodFinalized(pod)),
@@ -149,7 +133,7 @@ export function ContainerOperationalRow({
         TONE_CARD[tone]
       )}
     >
-      <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[minmax(8.5rem,0.9fr)_minmax(7.5rem,0.75fr)_minmax(8rem,1fr)_minmax(6.5rem,0.65fr)_minmax(9rem,1.1fr)_minmax(11rem,1fr)] lg:items-center lg:gap-x-4">
+      <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-[minmax(8.5rem,0.9fr)_minmax(7.5rem,0.75fr)_minmax(8rem,1fr)_minmax(9rem,1.1fr)_minmax(11rem,1fr)] lg:items-center lg:gap-x-4">
         <div className="order-1 min-w-0">
           <p className="text-[11px] text-slate-400 lg:hidden">{t('الحاوية')}</p>
           <p
@@ -184,35 +168,6 @@ export function ContainerOperationalRow({
           </p>
         </div>
 
-        <div className="order-4 min-w-0">
-          <p className="mb-0.5 text-[11px] text-slate-400">{t('سعر النقل')}</p>
-          {canEditPrice ? (
-            <button
-              type="button"
-              data-testid="container-edit-price"
-              onClick={onEditPrice}
-              className={cn(
-                'inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-start text-sm font-medium hover:ring-1 hover:ring-navy-200',
-                missingPrice ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-900'
-              )}
-            >
-              <Wallet className="h-3 w-3 shrink-0" />
-              <span className="truncate">{formatContainerCustomerPrice(row.container.customer_price, currencyCode)}</span>
-              <span className="text-[11px] font-medium text-navy-700">{t('تعديل السعر')}</span>
-            </button>
-          ) : (
-            <p
-              className={cn(
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-medium',
-                missingPrice ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-900'
-              )}
-            >
-              <Wallet className="h-3 w-3 shrink-0" />
-              {formatContainerCustomerPrice(row.container.customer_price, currencyCode)}
-            </p>
-          )}
-        </div>
-
         <div className="order-5 min-w-0">
           <p className="text-[11px] text-slate-400">{t('الحركة الحالية')}</p>
           <p className="text-sm text-slate-800" data-testid="current-movement-summary">
@@ -236,7 +191,6 @@ export function ContainerOperationalRow({
               onAssign={onAssign}
               onOpenPod={onOpenPod}
               onEditPlanning={onEditPlanning}
-              onEditPrice={onEditPrice}
             />
           </div>
         </div>
@@ -251,17 +205,6 @@ export function ContainerOperationalRow({
             {t('المستلم')}: {receiver}
           </p>
           <p className="text-[11px] text-slate-600">{sourceLabel}</p>
-          {canEditPrice ? (
-            <Can anyOf={[...TRANSPORT_ORDER_CONTAINER_PRICE_PERMISSIONS]}>
-              <button
-                type="button"
-                className="text-start text-[11px] font-medium text-navy-700 hover:underline"
-                onClick={onEditPrice}
-              >
-                {t('تعديل السعر')}
-              </button>
-            </Can>
-          ) : null}
           {canEditPlanning && primary.kind !== 'complete_planning' ? (
             <Can permission={TRANSPORT_ORDER_CONTAINER_PERMISSIONS.update}>
               <button
@@ -311,7 +254,6 @@ function PrimaryAction({
   onAssign,
   onOpenPod,
   onEditPlanning,
-  onEditPrice,
 }: {
   kind: ReturnType<typeof resolveContainerPrimaryAction>['kind']
   label: string
@@ -322,19 +264,8 @@ function PrimaryAction({
   onAssign: () => void
   onOpenPod: () => void
   onEditPlanning: () => void
-  onEditPrice: () => void
 }) {
   if (kind === 'none') return null
-
-  if (kind === 'set_price') {
-    return (
-      <Can permission={TRANSPORT_ORDER_CONTAINER_PERMISSIONS.update}>
-        <button type="button" className="btn-primary btn-sm w-full lg:w-auto" onClick={onEditPrice}>
-          {label}
-        </button>
-      </Can>
-    )
-  }
 
   if (kind === 'complete_planning') {
     return (

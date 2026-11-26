@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Building2, Loader2, MapPin, Play, Truck, Wallet } from 'lucide-react'
+import { ArrowDown, Building2, Loader2, MapPin, Play, Truck } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -39,20 +39,16 @@ import {
   buildContainerMovementPayload,
   carrierDisplayName,
   carrierHasLinkedSupplier,
-  containerCustomerPriceNeedsSave,
   formatDispatchRoute,
   formatSupplierCost,
   originUsesPreviousYard,
   resolveDestinationTypeFromYardToggle,
   resolveNextMovementOrigin,
-  validateContainerDispatchPrice,
   validateContainerMovementDraft,
   type ContainerMovementDispatchDraft,
   type MovementYardKind,
 } from '../../utils/transportMovement.helpers'
 import {
-  containerCustomerPriceValue,
-  formatContainerCustomerPrice,
   formatContainerDestination,
 } from '../../utils/transportOrderContainer.helpers'
 import {
@@ -67,8 +63,6 @@ import { t } from '@/i18n/t'
 
 export interface ContainerDispatchSubmitValue {
   payload: CreateTransportContainerMovementPayload
-  customerPrice: number
-  priceChanged: boolean
 }
 
 export interface ContainerDispatchFormProps {
@@ -78,7 +72,8 @@ export interface ContainerDispatchFormProps {
   previousMovement?: TransportTrip | null
   progressStatus?: string | null
   submitting?: boolean
-  canEditPrice?: boolean
+  /** Extra card placed in the form grid (e.g. the attached documents). */
+  extra?: ReactNode
   onSubmit: (value: ContainerDispatchSubmitValue) => void
   onCancel: () => void
 }
@@ -214,11 +209,6 @@ function SummaryRow({ label, value, testId }: { label: string; value: ReactNode;
   )
 }
 
-function priceInputValue(price: string | number | null | undefined): string {
-  const value = containerCustomerPriceValue(price)
-  return value == null ? '' : String(value)
-}
-
 export function ContainerDispatchForm({
   container,
   currencyCode,
@@ -226,7 +216,7 @@ export function ContainerDispatchForm({
   previousMovement = null,
   progressStatus = null,
   submitting = false,
-  canEditPrice = true,
+  extra = null,
   onSubmit,
   onCancel,
 }: ContainerDispatchFormProps) {
@@ -271,7 +261,6 @@ export function ContainerDispatchForm({
   const [deliveryLocationId, setDeliveryLocationId] = useState<number | null>(
     planningPointLocationId(container.delivery)
   )
-  const [customerPrice, setCustomerPrice] = useState(() => priceInputValue(container.customer_price))
   const [plannedStart, setPlannedStart] = useState('')
   const [notes, setNotes] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -358,9 +347,6 @@ export function ContainerDispatchForm({
 
   const carrierMissingSupplier =
     executionType === 'external' && Boolean(carrierId) && !carrierHasLinkedSupplier(selectedCarrier)
-  const parsedCustomerPrice = canEditPrice
-    ? containerCustomerPriceValue(customerPrice)
-    : containerCustomerPriceValue(container.customer_price)
 
   const handleExecutionChange = (next: TransportMovementExecutionInput) => {
     setExecutionType(next)
@@ -416,30 +402,13 @@ export function ContainerDispatchForm({
   }
 
   const handleSubmit = () => {
-    const priceError = validateContainerDispatchPrice(
-      canEditPrice ? customerPrice : container.customer_price
-    )
-    if (priceError) {
-      setFormError(priceError)
-      return
-    }
     const error = validateContainerMovementDraft(draft, selectedCarrier)
     if (error) {
       setFormError(error)
       return
     }
-    if (parsedCustomerPrice == null) {
-      setFormError(t('أدخل سعر النقل'))
-      return
-    }
     setFormError(null)
-    onSubmit({
-      payload: buildContainerMovementPayload(draft),
-      customerPrice: parsedCustomerPrice,
-      priceChanged: canEditPrice
-        ? containerCustomerPriceNeedsSave(container.customer_price, parsedCustomerPrice)
-        : false,
-    })
+    onSubmit({ payload: buildContainerMovementPayload(draft) })
   }
 
   const fromLabel = originLocked ? origin.label : formatPlanningPointLabel(container.pickup)
@@ -477,18 +446,13 @@ export function ContainerDispatchForm({
       deliveryCityId === container.delivery?.city?.id)
       ? formatTransportCityName(container.delivery?.city)
       : null
-  const summaryPrice = formatContainerCustomerPrice(
-    parsedCustomerPrice ?? customerPrice,
-    currencyCode
-  )
-  const priceLabel = executionType === 'internal' ? t('سعر الحمولة') : t('سعر النقل')
 
   return (
     <div
       className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20.5rem]"
       data-testid="dispatch-page-layout"
     >
-      <div className="space-y-3">
+      <div className="grid items-start gap-3 lg:grid-cols-2">
         <div
           className={cn(
             'rounded-xl border border-slate-200/80 border-t-4 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.03)]',
@@ -540,7 +504,7 @@ export function ContainerDispatchForm({
           <div className="mt-4 border-t border-slate-100 pt-4" data-testid="dispatch-execution-section">
             <h3 className="mb-3 text-xs font-semibold text-slate-500">{t('بيانات التنفيذ')}</h3>
             {executionType === 'internal' ? (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="internal-execution-fields">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2" data-testid="internal-execution-fields">
                 <Field label={t('السائق')}>
                   <TransportDriverSelect
                     value={driverId}
@@ -618,7 +582,7 @@ export function ContainerDispatchForm({
           iconClassName="bg-sky-100 text-sky-700"
           className="border-t-4 border-t-sky-500"
         >
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-start">
+          <div className="grid grid-cols-1 gap-1.5">
             <div
               className="space-y-1.5 rounded-xl border border-sky-200 bg-sky-50/80 p-3"
               data-testid="dispatch-from"
@@ -656,8 +620,8 @@ export function ContainerDispatchForm({
                 </div>
               )}
             </div>
-            <div className="hidden items-center justify-center pt-8 text-navy-500 md:flex" aria-hidden>
-              <ArrowLeft className="h-5 w-5" />
+            <div className="flex justify-center text-navy-400" aria-hidden>
+              <ArrowDown className="h-4 w-4" />
             </div>
             <div
               className="space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3"
@@ -798,47 +762,9 @@ export function ContainerDispatchForm({
         </Section>
 
         <div className="rounded-xl border border-slate-200/80 border-t-4 border-t-emerald-500 bg-white p-4 shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
-          <div data-testid="dispatch-price-section">
-            <div className="mb-3 flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-                <Wallet className="h-3.5 w-3.5" />
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-slate-800">{priceLabel}</h2>
-              </div>
-            </div>
-            {canEditPrice ? (
-              <div className="space-y-1.5 rounded-xl bg-emerald-50/90 p-3">
-                <Label htmlFor="dispatch-customer-price" className="text-xs text-emerald-800">
-                  {priceLabel}
-                </Label>
-                <div className="flex max-w-xs items-center gap-2">
-                  <input
-                    id="dispatch-customer-price"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    dir="ltr"
-                    className="input py-2 text-sm"
-                    value={customerPrice}
-                    onChange={(event) => setCustomerPrice(event.target.value)}
-                    data-testid="customer-price-input"
-                  />
-                  {currencyCode ? (
-                    <span className="text-xs font-semibold text-emerald-700">{currencyCode}</span>
-                  ) : null}
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm font-medium text-slate-800" data-testid="customer-price-readonly">
-                {formatContainerCustomerPrice(container.customer_price, currencyCode)}
-              </p>
-            )}
-          </div>
-
-          <div className="mt-4 border-t border-slate-100 pt-4" data-testid="dispatch-operation-section">
+          <div data-testid="dispatch-operation-section">
             <h3 className="mb-3 text-xs font-semibold text-slate-500">{t('بيانات التشغيل')}</h3>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               <Field label={t('موعد البدء المخطط')} hint={t('اختياري')}>
                 <input
                   type="datetime-local"
@@ -858,6 +784,8 @@ export function ContainerDispatchForm({
             </div>
           </div>
         </div>
+
+        {extra}
       </div>
 
       <aside className="xl:sticky xl:top-3">
@@ -902,13 +830,6 @@ export function ContainerDispatchForm({
                   value={yardKind === 'company_yard' ? t('ساحة الشركة') : t('ساحة خارجية')}
                 />
               ) : null}
-              <div
-                className="flex items-start justify-between gap-3 rounded-lg bg-emerald-50 px-3 py-2"
-                data-testid="summary-customer-price"
-              >
-                <dt className="shrink-0 text-[11px] text-emerald-700">{priceLabel}</dt>
-                <dd className="min-w-0 text-end text-sm font-semibold text-emerald-900">{summaryPrice}</dd>
-              </div>
             </dl>
           </div>
           <div className="space-y-2 border-t border-slate-100 px-4 py-3">

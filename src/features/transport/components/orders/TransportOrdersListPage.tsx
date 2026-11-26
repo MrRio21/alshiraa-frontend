@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueries } from '@tanstack/react-query'
-import { ClipboardList, MoreHorizontal, Play } from 'lucide-react'
+import { ClipboardList, Play } from 'lucide-react'
+import { RowActionsMenu } from '@/components/shared/RowActionsMenu'
 import { axiosInstance, getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -432,53 +433,21 @@ function OrderRowOverflow({
   order: TransportOrder
   extra?: ShipmentTransportFields
 }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
   const action = getOrderPrimaryAction(order, extra)
   const detailsPath = `/transport/orders/${order.id}`
   const showDetailsItem = action.to !== detailsPath
 
-  useEffect(() => {
-    if (!open) return
-    function handlePointer(event: MouseEvent) {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false)
-    }
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', handlePointer)
-    document.addEventListener('keydown', handleKey)
-    return () => {
-      document.removeEventListener('mousedown', handlePointer)
-      document.removeEventListener('keydown', handleKey)
-    }
-  }, [open])
-
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-        aria-label={t('إجراءات إضافية')}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <MoreHorizontal className="h-4 w-4" />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute start-0 top-full z-30 mt-1 min-w-[11rem] rounded-md border border-slate-200 bg-white py-1 shadow-sm"
-        >
+    <RowActionsMenu label={t('إجراءات إضافية')}>
+      {(close) => (
+        <>
           {showDetailsItem && (
             <Link
               role="menuitem"
               to={detailsPath}
               className="block px-3 py-1.5 text-start text-[13px] text-slate-700 hover:bg-slate-50"
-              onClick={() => setOpen(false)}
+              onClick={close}
             >
-              
               {t('تفاصيل أمر النقل')}
             </Link>
           )}
@@ -486,14 +455,13 @@ function OrderRowOverflow({
             role="menuitem"
             to={detailsPath}
             className="block px-3 py-1.5 text-start text-[13px] text-slate-700 hover:bg-slate-50"
-            onClick={() => setOpen(false)}
+            onClick={close}
           >
-            
             {t('عرض الرحلات')}
           </Link>
-        </div>
+        </>
       )}
-    </div>
+    </RowActionsMenu>
   )
 }
 

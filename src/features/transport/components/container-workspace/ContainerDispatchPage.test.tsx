@@ -232,7 +232,6 @@ describe('ContainerDispatchPage', () => {
     containerState.current = makeContainer()
     previousMovementState.current = null
     progressStatusState.current = 'unplanned'
-    savePrice.mockResolvedValue({ customer_price: 1300 })
     createMovement.mockResolvedValue({ id: 99 })
   })
 
@@ -241,7 +240,7 @@ describe('ContainerDispatchPage', () => {
     expect(screen.getByTestId('container-dispatch-page')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByTestId('dispatch-back-link')).toHaveTextContent('العودة إلى تشغيل الحاويات')
-    expect(screen.getByTestId('customer-price-input')).toBeInTheDocument()
+    expect(screen.queryByTestId('customer-price-input')).not.toBeInTheDocument()
     expect(screen.getByTestId('execution-internal')).toBeInTheDocument()
   })
 
@@ -272,78 +271,26 @@ describe('ContainerDispatchPage', () => {
     expect(screen.getByTestId('execution-external')).toBeInTheDocument()
   })
 
-  it('saves a new price then creates the movement and returns to the workspace', async () => {
+  it('creates the movement without a price and returns to the workspace', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.type(screen.getByTestId('customer-price-input'), '1300')
     await user.click(screen.getByText('mock-driver'))
     await user.click(screen.getByText('mock-vehicle'))
     await user.click(screen.getByTestId('dispatch-submit'))
-    await waitFor(() => expect(savePrice).toHaveBeenCalledTimes(1))
-    expect(savePrice).toHaveBeenCalledWith({
-      orderId: 10,
-      containerId: 1,
-      data: { customer_price: 1300 },
-    })
-    expect(createMovement).toHaveBeenCalledTimes(1)
-    expect(savePrice.mock.invocationCallOrder[0]).toBeLessThan(
-      createMovement.mock.invocationCallOrder[0]
-    )
+    await waitFor(() => expect(createMovement).toHaveBeenCalledTimes(1))
+    expect(savePrice).not.toHaveBeenCalled()
     expect(navigateMock).toHaveBeenCalledWith('/transport/orders/10/workspace', { replace: true })
   })
 
-  it('does not create a movement when price save fails', async () => {
-    const user = userEvent.setup()
-    savePrice.mockRejectedValue(new Error('price failed'))
-    renderPage()
-    await user.type(screen.getByTestId('customer-price-input'), '1300')
-    await user.click(screen.getByText('mock-driver'))
-    await user.click(screen.getByText('mock-vehicle'))
-    await user.click(screen.getByTestId('dispatch-submit'))
-    await waitFor(() => expect(screen.getByTestId('dispatch-submit-error')).toBeInTheDocument())
-    expect(createMovement).not.toHaveBeenCalled()
-    expect(navigateMock).not.toHaveBeenCalled()
-    expect(screen.getByTestId('container-dispatch-page')).toBeInTheDocument()
-  })
-
-  it('keeps the saved price when movement creation fails', async () => {
+  it('stays on the page with an error when movement creation fails', async () => {
     const user = userEvent.setup()
     createMovement.mockRejectedValue(new Error('movement failed'))
     renderPage()
-    await user.type(screen.getByTestId('customer-price-input'), '1300')
     await user.click(screen.getByText('mock-driver'))
     await user.click(screen.getByText('mock-vehicle'))
     await user.click(screen.getByTestId('dispatch-submit'))
     await waitFor(() => expect(screen.getByTestId('dispatch-submit-error')).toBeInTheDocument())
-    expect(savePrice).toHaveBeenCalledTimes(1)
-    expect(screen.getByTestId('customer-price-input')).toHaveValue(1300)
     expect(navigateMock).not.toHaveBeenCalled()
-  })
-
-  it('shows an existing price as read-only without a price update permission', () => {
-    containerState.current = makeContainer({ customer_price: 1600 })
-    renderPage([
-      'transport-trips.store',
-      'transport-order-containers.index',
-      'transport-order-container-progress.show',
-      'transport-trips.index',
-    ])
-    expect(screen.getByTestId('customer-price-readonly')).toBeInTheDocument()
-    expect(screen.queryByTestId('customer-price-input')).not.toBeInTheDocument()
-    expect(screen.getByTestId('dispatch-submit')).toBeInTheDocument()
-  })
-
-  it('lets a transport employee with the price permission edit the container selling price', () => {
-    containerState.current = makeContainer({ customer_price: 1600 })
-    renderPage([
-      'transport-trips.store',
-      'transport-order-containers.index',
-      'transport-order-containers.price',
-      'transport-order-container-progress.show',
-      'transport-trips.index',
-    ])
-    expect(screen.getByTestId('customer-price-input')).toBeInTheDocument()
-    expect(screen.queryByTestId('customer-price-readonly')).not.toBeInTheDocument()
   })
 
   it('hides the preparation workspace when the user cannot create a movement', () => {

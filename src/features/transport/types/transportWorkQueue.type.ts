@@ -121,6 +121,9 @@ export interface TransportWorkQueueItem {
   port_of_entry_id?: number | null
   port_of_entry?: TransportWorkQueuePort | null
   shipping_line_id?: number | null
+  shipping_line?: TransportWorkQueueCity | null
+  terminal_id?: number | null
+  terminal?: TransportWorkQueueCity | null
   notes?: string | null
   client?: TransportWorkQueueParty | null
   sub_client?: TransportWorkQueueParty | null

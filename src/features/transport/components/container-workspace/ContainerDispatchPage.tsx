@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2 } from 'lucide-react'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -8,7 +8,6 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { useAuthStore } from '@/store/authStore'
 import {
   TRANSPORT_ORDER_CONTAINER_PERMISSIONS,
-  TRANSPORT_ORDER_CONTAINER_PRICE_PERMISSIONS,
 } from '../../constants/transportOrder.constants'
 import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
 import { useTransportCarriers } from '../../hooks/useTransportCarriers'
@@ -18,7 +17,6 @@ import {
   useTransportOrderContainerMovements,
   useTransportOrderContainerProgress,
   useTransportOrderContainers,
-  useUpdateTransportOrderContainerPrice,
 } from '../../hooks/useTransportOrders'
 import { useTransportTrips } from '../../hooks/useTransportTrips'
 import {
@@ -31,15 +29,13 @@ import {
   transportContainerWorkspacePath,
   type ContainerOperationalTone,
 } from '../../utils/containerWorkspace.helpers'
-import { savePriceThenCreateMovement } from '../../utils/transportDispatchSubmit.helpers'
 import { canOpenContainerDispatch, movementHistoryOrdered } from '../../utils/transportMovement.helpers'
 import {
-  canEditContainerPrice,
   formatContainerDestination,
-  hasContainerCustomerPrice,
 } from '../../utils/transportOrderContainer.helpers'
 import { isTripTerminal } from '../../utils/transportTrip.helpers'
 import { ContainerDispatchForm, type ContainerDispatchSubmitValue } from './ContainerDispatchForm'
+import { ContainerDispatchDocuments } from './ContainerDispatchDocuments'
 import { t } from '@/i18n/t'
 
 function LtrValue({ children, className }: { children: ReactNode; className?: string }) {
@@ -60,12 +56,12 @@ function MetaItem({
   ltr?: boolean
 }) {
   return (
-    <span className="inline-flex min-w-0 max-w-full items-baseline gap-1.5">
-      <span className="shrink-0 text-[11px] text-slate-400">{label}</span>
-      <span className="min-w-0 break-all text-sm font-medium text-slate-800 sm:truncate" title={value}>
+    <div className="min-w-0 bg-white px-5 py-2.5">
+      <dt className="text-[10px] font-medium uppercase tracking-wider text-slate-400">{label}</dt>
+      <dd className="mt-0.5 truncate text-sm font-semibold text-slate-800" title={value}>
         {ltr ? <LtrValue>{value}</LtrValue> : value}
-      </span>
-    </span>
+      </dd>
+    </div>
   )
 }
 
@@ -83,9 +79,7 @@ export function ContainerDispatchPage() {
   const containerId = containerIdParam ? Number.parseInt(containerIdParam, 10) : 0
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const hasAnyPermission = useAuthStore((state) => state.hasAnyPermission)
   const canCreateMovement = hasPermission(TRANSPORT_TRIP_PERMISSIONS.store)
-  const canSetPrice = hasAnyPermission([...TRANSPORT_ORDER_CONTAINER_PRICE_PERMISSIONS])
   const canViewContainers = hasPermission(TRANSPORT_ORDER_CONTAINER_PERMISSIONS.index)
   const canViewProgress = hasPermission(TRANSPORT_ORDER_CONTAINER_PERMISSIONS.progressShow)
   const canViewTrips = hasPermission(TRANSPORT_TRIP_PERMISSIONS.index)
@@ -111,7 +105,6 @@ export function ContainerDispatchPage() {
   )
   const { data: carriersPage } = useTransportCarriers({ per_page: 200, status: 'active' })
   const carriers = getPaginatedItems(carriersPage)
-  const { mutateAsync: updatePrice } = useUpdateTransportOrderContainerPrice()
   const { mutateAsync: createMovement } = useCreateTransportContainerMovement()
 
   const order = orderQuery.data
@@ -132,9 +125,6 @@ export function ContainerDispatchPage() {
   const yardReadyForNext = Boolean(atYard && (!trip || isTripTerminal(trip.status)))
   const needsFirstMovement = !trip && !atYard
   const canDispatchNow = needsFirstMovement || yardReadyForNext
-  const priceLocked = !canEditContainerPrice(true, progressStatus, container?.can_edit_price)
-  const canEditPrice =
-    canSetPrice && (!priceLocked || !hasContainerCustomerPrice(container))
   const missingPlanning = container ? !canOpenContainerDispatch(container) : false
   const transactionNumber =
     order?.shipment?.transaction_number?.trim() ||
@@ -150,35 +140,16 @@ export function ContainerDispatchPage() {
     setSubmitError(null)
     setSubmitting(true)
     try {
-      const result = await savePriceThenCreateMovement({
-        shouldSavePrice: canEditPrice && value.priceChanged,
-        savePrice: () =>
-          updatePrice({
-            orderId,
-            containerId: container.id,
-            data: { customer_price: value.customerPrice },
-          }),
-        createMovement: () =>
-          createMovement({
-            orderId,
-            containerId: container.id,
-            data: value.payload,
-          }),
+      await createMovement({
+        orderId,
+        containerId: container.id,
+        data: value.payload,
       })
-      if (result.status === 'success') {
-        navigate(workspacePath, { replace: true })
-        return
-      }
-      const fields =
-        result.error != null ? getValidationErrors(result.error) : null
+      navigate(workspacePath, { replace: true })
+    } catch (error) {
+      const fields = getValidationErrors(error)
       const firstField = fields ? Object.values(fields).flat()[0] : undefined
-      if (result.status === 'price_failed') {
-        setSubmitError(
-          firstField ?? getErrorMessage(result.error, t('فشل تحديث سعر نقل الحاوية'))
-        )
-        return
-      }
-      setSubmitError(firstField ?? getErrorMessage(result.error, t('فشل تجهيز النقل')))
+      setSubmitError(firstField ?? getErrorMessage(error, t('فشل تجهيز النقل')))
     } finally {
       setSubmitting(false)
     }
@@ -226,42 +197,46 @@ export function ContainerDispatchPage() {
   const statusTone = getContainerOperationalTone(progressStatus ?? 'unplanned', trip?.status)
   const pageTitle = yardReadyForNext ? t('متابعة النقل') : t('تجهيز النقل')
   const receiverPhone = container.receiver_phone?.trim() || null
+  const documents = (
+    <ContainerDispatchDocuments
+      shipmentId={order.shipment_id ?? order.shipment?.id}
+      shipmentContainerId={container.shipment_container_id}
+    />
+  )
 
   return (
-    <div className="space-y-4 animate-slide-up" data-testid="container-dispatch-page">
-      <header className="overflow-hidden rounded-xl border border-navy-100 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+    <div className="mx-auto max-w-7xl space-y-4 animate-slide-up" data-testid="container-dispatch-page">
+      <header className="overflow-hidden rounded-xl border border-slate-200/80 border-t-[3px] border-t-navy-700 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.03)]">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 pb-3 pt-4">
           <div className="min-w-0">
-            <p className="text-[11px] text-slate-400">
-              <Link
-                to={workspacePath}
-                className="hover:text-navy-700"
-                data-testid="dispatch-back-link"
-              >
-                {t('العودة إلى تشغيل الحاويات')}
-              </Link>
-            </p>
-            <h1 className="mt-0.5 text-base font-semibold text-navy-800">{pageTitle}</h1>
-            <p className="mt-1 text-[11px] font-medium tracking-wide text-slate-400">{t('رقم الحاوية')}</p>
-            <p className="break-all text-2xl font-bold leading-tight text-navy-900">
+            <Link
+              to={workspacePath}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-navy-700"
+              data-testid="dispatch-back-link"
+            >
+              <ArrowRight className="h-3 w-3" />
+              {t('العودة إلى تشغيل الحاويات')}
+            </Link>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+              <h1 className="text-base font-semibold text-navy-800">{pageTitle}</h1>
+              <StatusBadge variant={operationalStatusVariant(statusTone)} label={statusLabel} />
+            </div>
+            <p className="mt-1 break-all font-mono text-2xl font-bold leading-tight tracking-wide text-navy-900">
               <LtrValue>{titleNumber}</LtrValue>
             </p>
           </div>
-          <div className="flex flex-col items-end gap-1.5 text-end">
-            <StatusBadge variant={operationalStatusVariant(statusTone)} label={statusLabel} />
-            <p className="text-[11px] text-slate-400">
-              {t('أمر النقل')}{' '}
-              <LtrValue className="font-medium text-slate-600">{order.order_number || '—'}</LtrValue>
-            </p>
-          </div>
+          <p className="rounded-lg bg-navy-50 px-3 py-1.5 text-[11px] text-slate-500">
+            {t('أمر النقل')}{' '}
+            <LtrValue className="font-semibold text-navy-800">{order.order_number || '—'}</LtrValue>
+          </p>
         </div>
 
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-navy-50 bg-navy-50/70 px-4 py-2.5">
+        <dl className="grid grid-cols-2 gap-px border-t border-slate-100 bg-slate-100 sm:grid-cols-4">
           <MetaItem label={t('رقم المعاملة')} value={transactionNumber || '—'} ltr />
           <MetaItem label={t('العميل')} value={orderClientName(order)} />
           <MetaItem label={t('الوجهة')} value={formatContainerDestination(container)} />
-          {receiverPhone ? <MetaItem label={t('هاتف المستلم')} value={receiverPhone} ltr /> : null}
-        </div>
+          <MetaItem label={t('هاتف المستلم')} value={receiverPhone || '—'} ltr={Boolean(receiverPhone)} />
+        </dl>
       </header>
 
       {submitError ? (
@@ -280,8 +255,11 @@ export function ContainerDispatchPage() {
       ) : null}
 
       {!canDispatchNow ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          {t('يوجد حركة نشطة لهذه الحاوية. لا يمكن تجهيز حركة جديدة الآن.')}
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            {t('يوجد حركة نشطة لهذه الحاوية. لا يمكن تجهيز حركة جديدة الآن.')}
+          </div>
+          {documents}
         </div>
       ) : (
         <ContainerDispatchForm
@@ -291,7 +269,7 @@ export function ContainerDispatchPage() {
           previousMovement={previousMovement}
           progressStatus={progressStatus}
           submitting={submitting}
-          canEditPrice={canEditPrice}
+          extra={documents}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
         />

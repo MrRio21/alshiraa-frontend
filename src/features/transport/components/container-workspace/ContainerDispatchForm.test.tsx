@@ -180,7 +180,6 @@ function renderForm(
     previousMovement?: TransportTrip | null
     progressStatus?: string | null
     container?: TransportOrderContainer
-    canEditPrice?: boolean
     permissions?: string[]
   }
 ) {
@@ -205,7 +204,6 @@ function renderForm(
           carriers={carriers}
           previousMovement={options?.previousMovement}
           progressStatus={options?.progressStatus}
-          canEditPrice={options?.canEditPrice}
           onSubmit={onSubmit}
           onCancel={() => undefined}
         />
@@ -534,13 +532,11 @@ describe('ContainerDispatchForm', () => {
     const method = screen.getByTestId('dispatch-method-section')
     const execution = screen.getByTestId('dispatch-execution-section')
     const route = screen.getByTestId('dispatch-route-section')
-    const price = screen.getByTestId('dispatch-price-section')
     const operation = screen.getByTestId('dispatch-operation-section')
     const summary = screen.getByTestId('dispatch-summary')
     expect(method.compareDocumentPosition(execution) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(execution.compareDocumentPosition(route) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(route.compareDocumentPosition(price) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(price.compareDocumentPosition(operation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(route.compareDocumentPosition(operation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(operation.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByTestId('dispatch-from')).toHaveTextContent('من')
     expect(screen.getByTestId('dispatch-to')).toHaveTextContent('إلى')
@@ -548,67 +544,20 @@ describe('ContainerDispatchForm', () => {
     expect(screen.queryByText('نوع الساحة')).not.toBeInTheDocument()
   })
 
-  it('lets a container with no price open preparation and enter price on the page', async () => {
+  it('has no price field and submits a container with no price', async () => {
     const user = userEvent.setup()
     const onSubmit = renderForm(vi.fn(), {
       container: { ...container, customer_price: null },
     })
-    expect(screen.getByTestId('customer-price-input')).toHaveValue(null)
-    expect(screen.queryByText(/سعر العقد/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/الحد الأدنى/)).not.toBeInTheDocument()
-    await user.type(screen.getByTestId('customer-price-input'), '50')
-    await user.click(screen.getByText('mock-driver'))
-    await user.click(screen.getByText('mock-vehicle'))
-    await user.click(screen.getByTestId('dispatch-submit'))
-    expect(submitted(onSubmit).customerPrice).toBe(50)
-    expect(submitted(onSubmit).priceChanged).toBe(true)
-    expect(submitted(onSubmit).payload.destination_type).toBe('customer')
-  })
-
-  it('prefills an existing customer price and does not block a below-contract amount', async () => {
-    const user = userEvent.setup()
-    const onSubmit = renderForm()
-    expect(screen.getByTestId('customer-price-input')).toHaveValue(1600)
-    expect(screen.queryByText(/عقد/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/هامش/)).not.toBeInTheDocument()
-    await user.clear(screen.getByTestId('customer-price-input'))
-    await user.type(screen.getByTestId('customer-price-input'), '1')
+    expect(screen.queryByTestId('dispatch-price-section')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('customer-price-input')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('summary-customer-price')).not.toBeInTheDocument()
     await user.click(screen.getByText('mock-driver'))
     await user.click(screen.getByText('mock-vehicle'))
     await user.click(screen.getByTestId('dispatch-submit'))
     expect(onSubmit).toHaveBeenCalled()
-    expect(submitted(onSubmit).customerPrice).toBe(1)
-    expect(submitted(onSubmit).priceChanged).toBe(true)
-    expect(screen.queryByText(/أقل من/)).not.toBeInTheDocument()
-  })
-
-  it('keeps carrier cost separate from customer price in the summary', async () => {
-    const user = userEvent.setup()
-    renderForm()
-    await user.click(screen.getByTestId('execution-external'))
-    await user.click(screen.getByText('mock-carrier-linked'))
-    await user.type(screen.getByTestId('supplier-cost'), '900')
-    expect(screen.getByTestId('summary-carrier-cost')).toHaveTextContent('تكلفة الناقل')
-    expect(screen.getByTestId('summary-customer-price')).toHaveTextContent('سعر النقل')
-    expect(screen.getByTestId('summary-customer-price')).not.toHaveTextContent('900')
-  })
-
-  it('labels internal price as cargo price and drops the customer subtitle', async () => {
-    const user = userEvent.setup()
-    renderForm()
-    expect(screen.getByTestId('dispatch-price-section')).toHaveTextContent('سعر الحمولة')
-    expect(screen.getByTestId('summary-customer-price')).toHaveTextContent('سعر الحمولة')
-    expect(screen.queryByText('سعر النقل على العميل')).not.toBeInTheDocument()
-    await user.click(screen.getByTestId('execution-external'))
-    expect(screen.getByTestId('dispatch-price-section')).toHaveTextContent('سعر النقل')
-    expect(screen.getByTestId('summary-customer-price')).toHaveTextContent('سعر النقل')
-    expect(screen.getByTestId('dispatch-price-section')).not.toHaveTextContent('سعر الحمولة')
-  })
-
-  it('shows the existing price as read-only when the user cannot edit price', () => {
-    renderForm(vi.fn(), { canEditPrice: false })
-    expect(screen.getByTestId('customer-price-readonly')).toHaveTextContent('SAR')
-    expect(screen.queryByTestId('customer-price-input')).not.toBeInTheDocument()
+    expect(submitted(onSubmit)).not.toHaveProperty('customerPrice')
+    expect(submitted(onSubmit).payload.destination_type).toBe('customer')
   })
 
   it('allows movement 2 to choose a different transport method from the previous yard leg', async () => {

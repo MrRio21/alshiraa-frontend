@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Loader2, MoreHorizontal, Play } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Loader2, Play } from 'lucide-react'
+import { RowActionsMenu } from '@/components/shared/RowActionsMenu'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { TRANSPORT_WORK_QUEUE_PERMISSIONS } from '../../constants/transportWorkQueue.constants'
@@ -116,51 +117,19 @@ function OverflowMenu({
   isStarting: boolean
   onStartWorking: () => void
 }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function handlePointer(event: MouseEvent) {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false)
-    }
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', handlePointer)
-    document.addEventListener('keydown', handleKey)
-    return () => {
-      document.removeEventListener('mousedown', handlePointer)
-      document.removeEventListener('keydown', handleKey)
-    }
-  }, [open])
-
   const hasItems = canShowShipment || canShowOrder || canMarkWorking
   if (!hasItems) return null
 
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-        aria-label={t('المزيد')}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <MoreHorizontal className="h-4 w-4" />
-      </button>
-      {open && (
-        <div
-          role="menu"
-          className="absolute start-0 top-full z-30 mt-1 min-w-[11rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
-        >
+    <RowActionsMenu label={t('المزيد')}>
+      {(close) => (
+        <>
           {canShowShipment && (
             <Link
               role="menuitem"
               to={`/transport/shipments/${shipmentId}/edit`}
               className="block px-3 py-1.5 text-start text-sm text-slate-700 hover:bg-slate-50"
-              onClick={() => setOpen(false)}
+              onClick={close}
             >
               {t('بيانات الشحنة والمرفقات')}
             </Link>
@@ -170,9 +139,8 @@ function OverflowMenu({
               role="menuitem"
               to={`/transport/orders/${orderId}`}
               className="block px-3 py-1.5 text-start text-sm text-slate-700 hover:bg-slate-50"
-              onClick={() => setOpen(false)}
+              onClick={close}
             >
-              
               {t('تفاصيل أمر النقل')}
             </Link>
           )}
@@ -184,14 +152,14 @@ function OverflowMenu({
               disabled={isStarting}
               onClick={() => {
                 onStartWorking()
-                setOpen(false)
+                close()
               }}
             >
               {isStarting ? t('جاري البدء…') : t('بدء العمل')}
             </button>
           )}
-        </div>
+        </>
       )}
-    </div>
+    </RowActionsMenu>
   )
 }

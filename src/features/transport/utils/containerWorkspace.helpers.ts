@@ -284,7 +284,6 @@ export function getContainerWorkspaceActionLabel(
 }
 
 export type ContainerPrimaryActionKind =
-  | 'set_price'
   | 'complete_planning'
   | 'dispatch'
   | 'continue_transport'
@@ -302,13 +301,14 @@ export function resolveContainerPrimaryAction(input: {
   orderStatus?: string | null
   progressStatus: string
   trip: TransportTrip | null
-  missingPrice: boolean
+  /** Ignored: price is not part of the operational flow. */
+  missingPrice?: boolean
   missingPlanning: boolean
   needsLegacyFleet: boolean
   podFinalized: boolean
 }): ContainerPrimaryAction {
-  // Customer price is collected on the preparation page, so missingPrice
-  // no longer blocks opening dispatch / continue-transport.
+  // Price lives in the client contract and the driver reply, so it never
+  // blocks opening dispatch / continue-transport.
   const { orderStatus, progressStatus, trip, missingPlanning, needsLegacyFleet, podFinalized } =
     input
 

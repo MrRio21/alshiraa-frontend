@@ -30,7 +30,6 @@ import { ContainerOperationalRow } from './ContainerOperationalRow'
 import { ContainerAssignDialog } from './ContainerAssignDialog'
 import { ContainerPodDialog } from './ContainerPodDialog'
 import { EditContainerPlanningDialog } from './EditContainerPlanningDialog'
-import { EditContainerPriceDialog } from './EditContainerPriceDialog'
 import { t } from '@/i18n/t'
 import type { TransportOrderContainer } from '../../types/transportOrder.type'
 
@@ -62,7 +61,6 @@ export function TransportContainerWorkspacePage() {
   const [assignTarget, setAssignTarget] = useState<AssignTarget>(null)
   const [podTarget, setPodTarget] = useState<PodTarget>(null)
   const [planningContainer, setPlanningContainer] = useState<TransportOrderContainer | null>(null)
-  const [priceContainer, setPriceContainer] = useState<TransportOrderContainer | null>(null)
 
   const orderQuery = useTransportOrder(orderId)
   const order = orderQuery.data
@@ -227,7 +225,6 @@ export function TransportContainerWorkspacePage() {
                   })
                 }}
                 onEditPlanning={() => setPlanningContainer(row.container)}
-                onEditPrice={() => setPriceContainer(row.container)}
               />
             ))}
           </div>
@@ -270,19 +267,6 @@ export function TransportContainerWorkspacePage() {
           }}
           order={order}
           container={planningContainer}
-        />
-      )}
-
-      {priceContainer && (
-        <EditContainerPriceDialog
-          key={`price-${priceContainer.id}`}
-          open={Boolean(priceContainer)}
-          onOpenChange={(open) => {
-            if (!open) setPriceContainer(null)
-          }}
-          orderId={order.id}
-          container={priceContainer}
-          currencyCode={order.currency_code}
         />
       )}
 

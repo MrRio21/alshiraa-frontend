@@ -244,6 +244,8 @@ export type UpdateTransportOrderPlanningPayload = {
 export type UpdateTransportOrderPayload = Partial<
   UpdateTransportOrderPlanningPayload & {
     notes: string | null
+    /** 0 normal · 1 high · 2 urgent — the backend only applies it while draft / ready. */
+    priority: number
     customer_price: number | null
     currency_code: string | null
   }

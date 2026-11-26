@@ -103,7 +103,6 @@ function renderRow(options?: {
           onAssign={() => undefined}
           onOpenPod={() => undefined}
           onEditPlanning={() => undefined}
-          onEditPrice={() => undefined}
         />
       </MemoryRouter>
     </QueryClientProvider>
@@ -111,12 +110,11 @@ function renderRow(options?: {
 }
 
 describe('ContainerOperationalRow edit controls', () => {
-  it('hides price and planning actions for read-only users', () => {
+  it('hides planning actions for read-only users and shows no price', () => {
     renderRow({ canUpdate: false })
-    expect(screen.queryByText('تحديد السعر')).not.toBeInTheDocument()
-    expect(screen.queryByText('تعديل السعر')).not.toBeInTheDocument()
     expect(screen.queryByText('تعديل بيانات الحاوية')).not.toBeInTheDocument()
-    expect(screen.getByText('السعر غير محدد')).toBeInTheDocument()
+    expect(screen.queryByText('سعر النقل')).not.toBeInTheDocument()
+    expect(screen.queryByText('السعر غير محدد')).not.toBeInTheDocument()
     expect(screen.queryByTestId('container-dispatch-action')).not.toBeInTheDocument()
   })
 
@@ -125,15 +123,14 @@ describe('ContainerOperationalRow edit controls', () => {
     expect(screen.getByText('تعديل بيانات الحاوية')).toBeInTheDocument()
   })
 
-  it('shows the price editor for the dedicated container price permission', () => {
+  it('never shows a price editor, even with the container price permission', () => {
     renderRow({
       canUpdate: false,
       canSetPrice: true,
       container: { customer_price: 1200 },
     })
-    expect(screen.getByTestId('container-edit-price')).toBeInTheDocument()
-    expect(screen.getAllByText('تعديل السعر').length).toBeGreaterThan(0)
-    expect(screen.queryByText('تعديل بيانات الحاوية')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('container-edit-price')).not.toBeInTheDocument()
+    expect(screen.queryByText('تعديل السعر')).not.toBeInTheDocument()
   })
 
   it('lets a container with no price open the preparation page', () => {
@@ -143,8 +140,6 @@ describe('ContainerOperationalRow edit controls', () => {
       'href',
       '/transport/orders/10/containers/1/dispatch'
     )
-    expect(screen.getByText('السعر غير محدد')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'تحديد السعر' })).not.toBeInTheDocument()
   })
 
   it('lets a ready container open movement dispatch', () => {
