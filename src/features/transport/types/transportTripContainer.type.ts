@@ -59,6 +59,15 @@ export interface TransportContainerProgressTrip {
   port_exited_at?: string | null
   delivered_at?: string | null
   pod_status?: string | null
+  /** customer | company_yard | external_yard | empty_return */
+  destination_type?: string | null
+  /** delivery | empty (after the customer delivery) */
+  leg_type?: string | null
+  charge_to_client?: boolean
+  /** "City — Location" of this trip's pickup (order fallback). */
+  pickup_label?: string | null
+  /** Delivery point, or the yard name when the trip goes to a yard. */
+  delivery_label?: string | null
 }
 
 export type TransportContainerProgressStatus =
@@ -78,6 +87,58 @@ export interface TransportContainerProgressRow {
   status: TransportContainerProgressStatus | string
   status_label?: string
   trip?: TransportContainerProgressTrip | null
+  /** Every non-cancelled movement of this container, oldest first. */
+  movements?: TransportContainerProgressTrip[]
+  /** The empty's way back after the customer delivery. */
+  empty_return?: TransportEmptyReturnState | null
+}
+
+export type TransportEmptyReturnStateCode =
+  | 'not_due'
+  | 'pending'
+  | 'returning'
+  | 'at_yard'
+  | 'awaiting_proof'
+  | 'returned'
+
+export interface TransportEmptyReturnTripSummary {
+  id: number
+  trip_number: string
+  status?: string | null
+  status_label?: string | null
+  destination_type?: string | null
+  destination_label?: string | null
+  charge_to_client?: boolean
+  /** To a yard: why the empty was not handed back straight away. */
+  yard_reason?: string | null
+  driver?: { id: number; name?: string | null } | null
+  vehicle?: { id: number; plate_number?: string | null } | null
+}
+
+export interface TransportEmptyReturnConfirmation {
+  id: number
+  returned_on?: string | null
+  transport_trip_id?: number | null
+  /** Confirmed without a trip of ours. */
+  direct: boolean
+  confirmed_by?: { id: number; name?: string | null } | null
+  notes?: string | null
+  has_proof: boolean
+  proof_name?: string | null
+  proof_uploaded_at?: string | null
+}
+
+export interface TransportEmptyReturnState {
+  state: TransportEmptyReturnStateCode | string
+  state_label?: string
+  return_due_date?: string | null
+  /** Negative once overdue; null once returned. */
+  days_left?: number | null
+  delivered_at?: string | null
+  delivery_trip_id?: number | null
+  empty_trip?: TransportEmptyReturnTripSummary | null
+  empty_trips_count?: number
+  confirmation?: TransportEmptyReturnConfirmation | null
 }
 
 export interface TransportContainerProgressSummary {
@@ -90,6 +151,8 @@ export interface TransportContainerProgressSummary {
   delivered_containers: number
   completed_containers: number
   progress_percentage: number
+  empty_awaiting_return_containers?: number
+  empty_returned_containers?: number
 }
 
 export interface TransportContainerProgress {

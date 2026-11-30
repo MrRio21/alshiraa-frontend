@@ -153,6 +153,11 @@ export interface TransportWorkQueueListParams extends PaginationParams {
   has_storage_fees?: boolean
   /** Only shipments with no (non-cancelled) transport order yet. */
   without_order?: boolean
+  /**
+   * Page tab, resolved by the API. `all` returns every registered shipment
+   * (any stage, completed included).
+   */
+  tab?: 'new' | 'order' | 'working' | 'at_yard' | 'completed' | 'all'
 }
 
 export interface SetExpectedDeparturePayload {

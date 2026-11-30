@@ -62,7 +62,7 @@ function collectWarning(item: TransportWorkQueueItem): string | null {
   return null
 }
 
-function StageChip({ stage }: { stage: Exclude<WorkQueueStage, 'completed'> }) {
+function StageChip({ stage }: { stage: WorkQueueStage }) {
   return (
     <span
       className={cn(
@@ -104,7 +104,8 @@ export function TransportWorkQueueRow({
   const { mutate: markWorking, isPending, variables } = useMarkTransportWorkQueueWorking()
   const isStarting = isPending && variables === item.shipment_id
   const stage = resolveWorkQueueStage(activeOrder)
-  const visibleStage = stage === 'completed' ? null : stage
+  // Lookup still pending → no chip yet, rather than a wrong "new" chip.
+  const visibleStage = isOrderLookupLoading ? null : stage
   const clientName = workQueuePartyName(item.client)
   const destination = formatWorkQueueDestinationView(
     item.delivery.delivery_city,

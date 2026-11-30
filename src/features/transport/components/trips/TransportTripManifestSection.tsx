@@ -96,8 +96,13 @@ export function TransportTripManifestSection({
       onSelectedIdsChange(selectedIds.filter((value) => value !== id))
       return
     }
-    onSelectedIdsChange([...selectedIds, id])
+    // One container per trip — picking another replaces the choice.
+    onSelectedIdsChange([id])
   }
+
+  // A trip carries one container (its TRP number); others get their own trips.
+  const tripIsFull = !isCreateMode && assignedShipmentIds.size > 0
+  const hideAvailable = locked || tripIsFull
 
   const handleAttach = (shipmentContainerId: number) => {
     if (!tripId) {
@@ -149,8 +154,8 @@ export function TransportTripManifestSection({
   const busy = isAttaching || isDetaching
 
   return (
-    <div className={`grid grid-cols-1 gap-4 ${locked ? '' : 'lg:grid-cols-2'}`}>
-      {locked ? null : (
+    <div className={`grid grid-cols-1 gap-4 ${hideAvailable ? '' : 'lg:grid-cols-2'}`}>
+      {hideAvailable ? null : (
       <section className="card overflow-hidden">
         <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
           <h3 className="font-semibold text-slate-800">{t('الحاويات المتاحة')}</h3>

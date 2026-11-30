@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Warehouse, Users, Building2, Handshake, ClipboardList, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, } from 'lucide-react';
+import { Anchor, Undo2, Warehouse, Users, Building2, Handshake, ClipboardList, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, } from '@/features/management/constants/permissions';
 export interface ModuleNavItem {
     path: string;
@@ -88,6 +88,24 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
             { path: '/ports', label: 'clients.ports', icon: Anchor, permission: 'ports.index' },
             { path: '/suppliers', label: 'clients.suppliers', icon: Building2, permission: 'suppliers.index' },
             {
+                path: '/transport/carriers',
+                label: 'clients.transportSuppliers',
+                icon: Building2,
+                permission: 'transport-carriers.index',
+            },
+            {
+                path: '/transport/drivers',
+                label: 'clients.drivers',
+                icon: Users,
+                permission: 'transport-drivers.index',
+            },
+            {
+                path: '/transport/vehicles',
+                label: 'clients.vehicles',
+                icon: Truck,
+                permission: 'transport-vehicles.index',
+            },
+            {
                 path: '/document-types',
                 label: 'clients.documentTypes',
                 icon: FileText,
@@ -131,22 +149,10 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 permission: 'transport-trips.index',
             },
             {
-                path: '/transport/carriers',
-                label: 'transport.carriers',
-                icon: Building2,
-                permission: 'transport-carriers.index',
-            },
-            {
-                path: '/transport/drivers',
-                label: 'transport.drivers',
-                icon: Users,
-                permission: 'transport-drivers.index',
-            },
-            {
-                path: '/transport/vehicles',
-                label: 'transport.vehicles',
-                icon: Truck,
-                permission: 'transport-vehicles.index',
+                path: '/transport/empty-returns',
+                label: 'transport.emptyReturns',
+                icon: Undo2,
+                permission: 'transport-empty-returns.index',
             },
         ],
     },

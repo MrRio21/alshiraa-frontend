@@ -1,13 +1,9 @@
 import type { ReactNode } from 'react'
+import { CalendarClock, ExternalLink, MapPin, Package, Truck } from 'lucide-react'
 import { CARGO_FORM_LABELS } from '@/features/shipments/utils/shipmentLabels'
 import type { CargoForm } from '@/features/shipments/types/shipment.type'
 import { cn } from '@/lib/utils'
-import {
-  formatPlanningLocationName,
-  formatPlanningPointLabel,
-  formatTransportCityName,
-  formatTransportDateTime,
-} from '../../utils/transportOrder.helpers'
+import { formatPlanningPointLabel, formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import {
   formatDepartureDelay,
   formatVehicleLabel,
@@ -16,15 +12,17 @@ import {
 } from '../../utils/transportTrip.helpers'
 import {
   carrierDisplayName,
-  formatMovementRoute,
   formatMovementYardLabel,
   formatSupplierCost,
   getMovementDestinationLabel,
   getMovementExecutionLabel,
   isExternalMovement,
+  isEmptyLeg,
+  isEmptyReturnDestination,
   isLegacyRentedMovement,
   isYardDestination,
 } from '../../utils/transportMovement.helpers'
+import { EmptyLegChargeToggle } from './EmptyLegChargeToggle'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
@@ -45,25 +43,54 @@ function Tech({ children, className }: { children: ReactNode; className?: string
   )
 }
 
-function Fact({
-  label,
-  value,
-  hint,
+function Stamp({ value }: { value: string }) {
+  return (
+    <span dir="ltr" className="tabular-nums [unicode-bidi:isolate]">
+      {value}
+    </span>
+  )
+}
+
+function InfoCard({
+  title,
+  icon,
+  children,
   className,
 }: {
-  label: string
-  value: ReactNode
-  hint?: ReactNode
+  title: string
+  icon: ReactNode
+  children: ReactNode
   className?: string
 }) {
-  if (value == null || value === false) return null
   return (
-    <div className={cn('min-w-0', className)}>
-      <p className="text-[11px] leading-4 text-slate-500">{label}</p>
-      <div className="mt-0.5 text-sm font-semibold leading-5 text-slate-900 break-words">{value}</div>
-      {hint ? <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{hint}</p> : null}
+    <section className={cn('min-w-0 rounded-lg border border-slate-200 bg-white', className)}>
+      <h2 className="flex items-center gap-2 border-b border-slate-100 px-3 py-2 text-[12.5px] font-semibold text-slate-700">
+        <span className="text-slate-400" aria-hidden>
+          {icon}
+        </span>
+        {title}
+      </h2>
+      <dl className="divide-y divide-slate-100 px-3">{children}</dl>
+    </section>
+  )
+}
+
+/** One label/value line: label at the start, value at the end. */
+function Row({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+  if (value == null || value === false || value === '') return null
+  return (
+    <div className="flex items-start justify-between gap-3 py-2">
+      <dt className="shrink-0 pt-px text-[12px] text-slate-500">{label}</dt>
+      <dd className="min-w-0 text-end">
+        <div className="break-words text-[13px] font-semibold leading-5 text-slate-900">{value}</div>
+        {hint ? <div className="mt-0.5 text-[11px] leading-4">{hint}</div> : null}
+      </dd>
     </div>
   )
+}
+
+function Muted({ children }: { children: ReactNode }) {
+  return <span className="font-normal text-slate-400">{children}</span>
 }
 
 function mapsHref(url?: string | null): string | null {
@@ -78,21 +105,30 @@ function mapsHref(url?: string | null): string | null {
   return null
 }
 
+function MapLink({ href }: { href: string | null }) {
+  if (!href) return null
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1 font-medium text-navy-700 hover:underline"
+    >
+      <ExternalLink className="h-3 w-3" aria-hidden />
+      {t('الموقع على الخريطة')}
+    </a>
+  )
+}
+
 function stampLabel(value?: string | null): string | null {
   if (!value) return null
   const formatted = formatTransportDateTime(value)
   return formatted === '—' ? null : formatted
 }
 
-function endpointLabel(
-  point?: TransportTrip['pickup'],
-  fallbackCity?: TransportOrder['pickup_city']
-): string | null {
-  return (
-    formatTransportCityName(point?.city ?? fallbackCity) ||
-    formatPlanningLocationName(point?.location) ||
-    null
-  )
+function pointLabel(point?: TransportTrip['pickup']): string | null {
+  const label = formatPlanningPointLabel(point)
+  return label === '—' ? null : label
 }
 
 function meaningfulQty(value: number | string | null | undefined): string | null {
@@ -107,82 +143,98 @@ function cargoFormLabel(form?: string | null): string | null {
   return t(CARGO_FORM_LABELS[form as CargoForm]) ?? null
 }
 
+/**
+ * Operational facts of the trip grouped into cards:
+ * route · execution (who moves it) · cargo · times.
+ */
 export function TransportTripExecutionSnapshot({
   trip,
   order,
   seaContainer,
   expectedDepartureAt,
 }: TransportTripExecutionSnapshotProps) {
-  const pickup = endpointLabel(trip.pickup ?? order?.pickup, order?.pickup_city)
-  const delivery = endpointLabel(trip.delivery ?? order?.delivery, order?.delivery_city)
+  const yard = isYardDestination(trip)
+  const external = isExternalMovement(trip)
+  const pickup = pointLabel(trip.pickup ?? order?.pickup)
+  const emptyReturn = isEmptyReturnDestination(trip)
+  // Where the empty is handed back is not tracked — never the customer's address.
+  const delivery = emptyReturn
+    ? t('تسليم الفارغ')
+    : yard
+      ? formatMovementYardLabel(trip) || pointLabel(trip.delivery)
+      : pointLabel(trip.delivery ?? order?.delivery)
   const pickupUrl = mapsHref(trip.pickup?.location_url ?? order?.pickup?.location_url)
-  const deliveryUrl = mapsHref(trip.delivery?.location_url ?? order?.delivery?.location_url)
+  const deliveryUrl =
+    yard || emptyReturn ? null : mapsHref(trip.delivery?.location_url ?? order?.delivery?.location_url)
+
   const delay = formatDepartureDelay(trip.departure_delay_minutes)
-  const containers = trip.containers ?? []
-  const expected =
-    expectedDepartureAt === undefined ? trip.expected_departure_at : expectedDepartureAt
-  const expectedLabel = stampLabel(expected)
-  const actualLabel = stampLabel(trip.port_exited_at)
+  const delayClass =
+    delay?.tone === 'delayed' ? 'text-red-700' : delay?.tone === 'early' ? 'text-emerald-700' : 'text-slate-600'
+  const expected = expectedDepartureAt === undefined ? trip.expected_departure_at : expectedDepartureAt
+
   const driverName =
-    trip.driver?.name_ar?.trim() ||
-    trip.driver?.name?.trim() ||
-    trip.driver?.driver_code?.trim() ||
-    null
+    trip.driver?.name_ar?.trim() || trip.driver?.name?.trim() || trip.driver?.driver_code?.trim() || null
   const driverBusy = isResourceBusyElsewhere(trip.driver_availability, trip.id)
   const driverAvailable = trip.driver_availability?.status === 'available' && !driverBusy
+
+  const containers = trip.containers ?? []
   const cargoForm = cargoFormLabel(order?.shipment?.cargo_form ?? trip.transport_order?.shipment?.cargo_form)
   const quantity = meaningfulQty(order?.quantity)
   const weight = meaningfulQty(order?.weight_kg)
+  const description = order?.cargo_description?.trim() || null
 
-  const delayClass =
-    delay?.tone === 'delayed'
-      ? 'text-red-700'
-      : delay?.tone === 'early'
-        ? 'text-emerald-700'
-        : 'text-slate-700'
+  const beforeDeparture =
+    trip.status === 'planned' || trip.status === 'assigned' || trip.status === 'heading_to_pickup'
+  const timeRows = [
+    { key: 'planned_start_at', label: t('موعد البدء المخطط'), value: trip.planned_start_at },
+    { key: 'actual_start_at', label: t('البدء الفعلي'), value: trip.actual_start_at },
+    {
+      key: 'pickup_arrival',
+      label: t('الوصول لموقع الاستلام'),
+      value: trip.port_arrived_at || trip.actual_arrival_pickup_at,
+    },
+    { key: 'loaded_at', label: t('التحميل'), value: trip.loaded_at },
+    { key: 'arrived_at', label: t('الوصول لموقع التسليم'), value: trip.arrived_at },
+    { key: 'delivered_at', label: t('التسليم'), value: trip.delivered_at },
+    { key: 'completed_at', label: t('اكتمال النقل'), value: trip.completed_at },
+    { key: 'expected_return_at', label: t('العودة المتوقعة'), value: trip.expected_return_at },
+  ]
+    .map((row) => ({ ...row, stamp: stampLabel(row.value) }))
+    .filter((row): row is typeof row & { stamp: string } => Boolean(row.stamp))
+
+  const expectedLabel = stampLabel(expected)
+  const actualDepartureLabel = stampLabel(trip.port_exited_at)
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white px-3 py-2.5" data-testid="trip-execution-snapshot">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-3 xl:grid-cols-6">
-        <Fact
-          label={t('المسار')}
-          className="col-span-2 sm:col-span-1 xl:col-span-1"
-          value={
-            pickup || delivery || isYardDestination(trip) ? (
-              <span className="inline-flex flex-wrap items-center gap-1">
-                <span dir="ltr" className="inline-flex items-center gap-1 [unicode-bidi:isolate]">
-                  <span>{formatMovementRoute(trip)}</span>
-                </span>
-                {pickupUrl || deliveryUrl ? (
-                  <span className="text-[11px] font-medium">
-                    {pickupUrl ? (
-                      <a href={pickupUrl} target="_blank" rel="noreferrer" className="text-navy-700 hover:underline">
-                        
-                        {t('استلام')}
-                      </a>
-                    ) : null}
-                    {pickupUrl && deliveryUrl ? <span className="text-slate-300"> · </span> : null}
-                    {deliveryUrl ? (
-                      <a
-                        href={deliveryUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-navy-700 hover:underline"
-                      >
-                        
-                        {t('تسليم')}
-                      </a>
-                    ) : null}
-                  </span>
-                ) : null}
-              </span>
-            ) : (
-              t('غير محدد')
-            )
-          }
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="trip-execution-snapshot">
+      <InfoCard title={t('المسار')} icon={<MapPin className="h-4 w-4" />}>
+        <Row
+          label={t('من')}
+          value={pickup ?? <Muted>{t('غير محدد')}</Muted>}
+          hint={<MapLink href={pickupUrl} />}
         />
+        <Row
+          label={t('إلى')}
+          value={delivery ?? <Muted>{t('غير محدد')}</Muted>}
+          hint={<MapLink href={deliveryUrl} />}
+        />
+        <Row label={t('نوع الوجهة')} value={getMovementDestinationLabel(trip.destination_type)} />
+        {isEmptyLeg(trip) ? (
+          <>
+            <Row label={t('نوع الرحلة')} value={t('رحلة فارغ — بعد التسليم للعميل')} />
+            {isYardDestination(trip) && trip.empty_yard_reason ? (
+              <Row
+                label={t('سبب دخول الساحة')}
+                value={<span className="whitespace-pre-line">{trip.empty_yard_reason}</span>}
+              />
+            ) : null}
+            <Row label={t('المحاسبة')} value={<EmptyLegChargeToggle trip={trip} />} />
+          </>
+        ) : null}
+      </InfoCard>
 
-        <Fact
+      <InfoCard title={t('التنفيذ')} icon={<Truck className="h-4 w-4" />}>
+        <Row
           label={t('طريقة النقل')}
           value={
             isLegacyRentedMovement(trip)
@@ -190,116 +242,107 @@ export function TransportTripExecutionSnapshot({
               : getMovementExecutionLabel(trip.execution_mode ?? trip.execution_type)
           }
         />
-        <Fact
-          label={t('الوجهة')}
-          value={
-            isYardDestination(trip)
-              ? `${getMovementDestinationLabel(trip.destination_type)} — ${formatMovementYardLabel(trip) ?? '—'}`
-              : formatPlanningPointLabel(trip.delivery) !== '—'
-                ? formatPlanningPointLabel(trip.delivery)
-                : getMovementDestinationLabel(trip.destination_type)
-          }
-        />
-        {isExternalMovement(trip) ? (
+        {external ? (
           <>
-            <Fact label={t('شركة النقل')} value={carrierDisplayName(trip.carrier)} />
-            <Fact
+            <Row label={t('شركة النقل')} value={carrierDisplayName(trip.carrier)} />
+            <Row
               label={t('تكلفة الناقل')}
               value={formatSupplierCost(trip.supplier_cost, trip.currency_code ?? order?.currency_code)}
             />
           </>
         ) : (
           <>
-            <Fact
+            <Row
               label={t('السائق')}
-          value={driverName ?? t('غير معيّن')}
-          hint={
-            !trip.driver
-              ? undefined
-              : driverBusy
-                ? <span className="text-amber-700">{t('مشغول برحلة أخرى')}</span>
-                : driverAvailable
-                  ? <span className="text-emerald-700">{t('متاح')}</span>
-                  : trip.driver.phone
-                    ? <Tech className="font-sans text-[11px] text-slate-500">{trip.driver.phone}</Tech>
-                    : undefined
-          }
-        />
-
-        <Fact
-          label={t('المركبة')}
-          value={
-            trip.vehicle ? (
-              <Tech>
-                {formatVehicleLabel({
-                  vehicle_code: trip.vehicle.vehicle_code,
-                  plate_number: trip.vehicle.plate_number,
-                })}
-              </Tech>
-            ) : (
-              t('غير معيّنة')
-            )
-          }
-        />
+              value={driverName ?? <span className="text-amber-700">{t('غير معيّن')}</span>}
+              hint={
+                !trip.driver ? undefined : driverBusy ? (
+                  <span className="text-amber-700">{t('مشغول برحلة أخرى')}</span>
+                ) : driverAvailable ? (
+                  <span className="text-emerald-700">{t('متاح')}</span>
+                ) : trip.driver.phone ? (
+                  <Tech className="font-sans text-slate-500">{trip.driver.phone}</Tech>
+                ) : undefined
+              }
+            />
+            <Row
+              label={t('المركبة')}
+              value={
+                trip.vehicle ? (
+                  <Tech>
+                    {formatVehicleLabel({
+                      vehicle_code: trip.vehicle.vehicle_code,
+                      plate_number: trip.vehicle.plate_number,
+                    })}
+                  </Tech>
+                ) : (
+                  <span className="text-amber-700">{t('غير معيّنة')}</span>
+                )
+              }
+            />
           </>
         )}
+      </InfoCard>
 
-        <Fact
-          label={seaContainer ? t('الحاوية') : t('البضاعة')}
-          value={
-            seaContainer ? (
-              containers.length === 0 ? (
-                <span className="text-amber-800">{t('بدون حاويات')}</span>
-              ) : containers.length === 1 ? (
-                <Tech className="text-[15px] tracking-wide">{tripContainerLabel(containers[0])}</Tech>
-              ) : (
-                <span className="flex flex-wrap gap-1">
+      <InfoCard title={seaContainer ? t('الحاويات') : t('البضاعة')} icon={<Package className="h-4 w-4" />}>
+        {seaContainer ? (
+          <div className="py-2">
+            {containers.length === 0 ? (
+              <p className="text-[13px] text-amber-800">{t('لم تُربط حاويات بهذه الرحلة بعد.')}</p>
+            ) : (
+              <>
+                <p className="mb-1.5 text-[12px] text-slate-500">
+                  {t('عدد الحاويات')}:{' '}
+                  <span className="font-semibold tabular-nums text-slate-900">{containers.length}</span>
+                </p>
+                <div className="flex flex-wrap gap-1.5">
                   {containers.map((container) => (
                     <span
                       key={container.id}
-                      className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold"
+                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[12.5px] font-semibold text-slate-800"
                     >
                       <Tech>{tripContainerLabel(container)}</Tech>
                     </span>
                   ))}
-                </span>
-              )
-            ) : (
-              [cargoForm, quantity, weight ? `${weight} كجم` : null].filter(Boolean).join(' · ') ||
-              t('بضاعة عامة / جوي / فرط')
-            )
-          }
-        />
+                </div>
+              </>
+            )}
+          </div>
+        ) : cargoForm || quantity || weight || description ? (
+          <>
+            <Row label={t('شكل البضاعة')} value={cargoForm} />
+            <Row label={t('الكمية')} value={quantity ? <span className="tabular-nums">{quantity}</span> : null} />
+            <Row
+              label={t('الوزن')}
+              value={weight ? <span className="tabular-nums">{`${weight} ${t('كجم')}`}</span> : null}
+            />
+            <Row label={t('الوصف')} value={description} />
+          </>
+        ) : (
+          <p className="py-2 text-[13px] text-slate-500">{t('بضاعة عامة / جوي / فرط')}</p>
+        )}
+      </InfoCard>
 
-        <Fact
+      <InfoCard title={t('المواعيد')} icon={<CalendarClock className="h-4 w-4" />}>
+        <Row
           label={t('موعد المغادرة المتوقع')}
-          value={
-            expectedLabel ? (
-              <span dir="ltr" className="[unicode-bidi:isolate]">
-                {expectedLabel}
-              </span>
-            ) : (
-              t('غير محدد')
-            )
-          }
+          value={expectedLabel ? <Stamp value={expectedLabel} /> : <Muted>{t('غير محدد')}</Muted>}
           hint={delay ? <span className={delayClass}>{delay.text}</span> : undefined}
         />
-
-        <Fact
+        <Row
           label={t('المغادرة الفعلية')}
           value={
-            actualLabel ? (
-              <span dir="ltr" className="[unicode-bidi:isolate]">
-                {actualLabel}
-              </span>
-            ) : trip.status === 'planned' || trip.status === 'assigned' || trip.status === 'heading_to_pickup' ? (
-              null
-            ) : (
-              t('غير محدد')
+            actualDepartureLabel ? (
+              <Stamp value={actualDepartureLabel} />
+            ) : beforeDeparture ? null : (
+              <Muted>{t('غير محدد')}</Muted>
             )
           }
         />
-      </div>
-    </section>
+        {timeRows.map((row) => (
+          <Row key={row.key} label={row.label} value={<Stamp value={row.stamp} />} />
+        ))}
+      </InfoCard>
+    </div>
   )
 }

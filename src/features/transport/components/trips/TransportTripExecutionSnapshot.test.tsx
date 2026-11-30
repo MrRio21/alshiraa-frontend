@@ -58,6 +58,9 @@ describe('TransportTripExecutionSnapshot operational view', () => {
         seaContainer
       />
     )
-    expect(screen.getByTestId('trip-execution-snapshot')).toHaveTextContent('جدة — ميناء جدة → ساحة ABC')
+    const snapshot = screen.getByTestId('trip-execution-snapshot')
+    expect(snapshot).toHaveTextContent('جدة — ميناء جدة')
+    expect(snapshot).toHaveTextContent('ساحة ABC')
+    expect(snapshot).not.toHaveTextContent('مكة')
   })
 })

@@ -1,19 +1,23 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedAuthUser } from '@/test/authFixtures'
+import { transportWorkQueueService } from '../../api/transportWorkQueueService'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
 import { StartTransportOrderDialog } from './StartTransportOrderDialog'
 
-const queueCalls: Array<{ params: unknown; enabled: boolean }> = []
 let queueItems: TransportWorkQueueItem[] = []
 
-vi.mock('../../hooks/useTransportWorkQueue', () => ({
-  useTransportWorkQueue: (params: unknown, enabled: boolean) => {
-    queueCalls.push({ params, enabled })
-    return { data: { data: queueItems }, isLoading: false, isFetching: false, isError: false }
-  },
-}))
+// The suite runs with isolate: false, so vi.mock of the hook breaks once
+// another file has loaded the real module — spy on the service instead.
+function spyQueue() {
+  return vi.spyOn(transportWorkQueueService, 'getAll').mockImplementation(async () => ({
+    data: queueItems,
+    meta: { current_page: 1, last_page: 1, per_page: 20, total: queueItems.length, from: 1, to: queueItems.length },
+    links: {},
+  }) as never)
+}
 
 function shipment(id: number, number: string): TransportWorkQueueItem {
   return {
@@ -32,53 +36,65 @@ function shipment(id: number, number: string): TransportWorkQueueItem {
 }
 
 function renderDialog(open = true) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
+    <QueryClientProvider client={client}>
     <MemoryRouter initialEntries={['/transport/orders']}>
       <Routes>
         <Route path="/transport/orders" element={<StartTransportOrderDialog open={open} onOpenChange={() => undefined} />} />
         <Route path="/transport/work-queue/:id/create-order" element={<p>create-order-page</p>} />
       </Routes>
     </MemoryRouter>
+    </QueryClientProvider>
   )
 }
 
 describe('StartTransportOrderDialog', () => {
+  let getAll: ReturnType<typeof spyQueue>
+
   beforeEach(() => {
-    queueCalls.length = 0
     queueItems = [shipment(7, 'GST0007'), shipment(8, 'GST0008')]
     seedAuthUser({ permissions: ['transport-orders.store', 'transport-shipments.store'] })
+    getAll = spyQueue()
   })
 
-  it('asks only for shipments without an order and shows them', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('asks only for shipments without an order and shows them', async () => {
     renderDialog()
-    expect(queueCalls.at(-1)).toMatchObject({ params: { without_order: true }, enabled: true })
-    expect(screen.getByText('GST0007')).toBeInTheDocument()
+    expect(await screen.findByText('GST0007')).toBeInTheDocument()
+    expect(getAll).toHaveBeenLastCalledWith(expect.objectContaining({ without_order: true }))
     expect(screen.getAllByText('عميل تجريبي')).toHaveLength(2)
     expect(screen.getByText('تسجيل شحنة جديدة')).toBeInTheDocument()
   })
 
-  it('does not fetch while closed', () => {
+  it('does not fetch while closed', async () => {
     renderDialog(false)
-    expect(queueCalls.every((call) => call.enabled === false)).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(getAll).not.toHaveBeenCalled()
   })
 
-  it('goes straight to the create-order page of the chosen shipment', () => {
+  it('goes straight to the create-order page of the chosen shipment', async () => {
     renderDialog()
-    fireEvent.click(screen.getByText('GST0008'))
+    fireEvent.click(await screen.findByText('GST0008'))
     expect(screen.getByText('create-order-page')).toBeInTheDocument()
   })
 
-  it('supports keyboard selection', () => {
+  it('supports keyboard selection', async () => {
     renderDialog()
+    await screen.findByText('GST0007')
     const input = screen.getByLabelText('بحث عن شحنة')
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(screen.getByText('create-order-page')).toBeInTheDocument()
   })
 
-  it('explains when every shipment already has an order', () => {
+  it('explains when every shipment already has an order', async () => {
     queueItems = []
     renderDialog()
-    expect(screen.getByText('كل الشحنات لها أوامر نقل')).toBeInTheDocument()
+    await waitFor(() => expect(getAll).toHaveBeenCalled())
+    expect(await screen.findByText('كل الشحنات لها أوامر نقل')).toBeInTheDocument()
   })
 })

@@ -48,6 +48,8 @@ export const TRANSPORT_ORDER_PERMISSIONS = {
   assign: 'transport-orders.assign',
   costSummary: 'transport-orders.cost-summary',
   billingReadiness: 'transport-orders.billing-readiness',
+  /** Managers / admins: invoice before every empty is back with its proof. */
+  emptyReturnOverride: 'transport-orders.empty-return-override',
 } as const
 
 export const TRANSPORT_ORDER_CONTAINER_PERMISSIONS = {
@@ -69,6 +71,7 @@ export const TRANSPORT_ORDER_SORT_OPTIONS = [
   { value: 'created_at', label: 'تاريخ الإنشاء' },
   { value: 'order_number', label: 'رقم الأمر' },
   { value: 'status', label: 'حالة الأمر' },
+  { value: 'priority', label: 'الأولوية' },
 ]
 
 export function getTransportOrderStatusLabel(status: TransportOrderStatus | string): string {

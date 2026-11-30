@@ -52,7 +52,7 @@ const ROUTE_LABELS: Record<string, string> = {
     'work-queue': 'قائمة العمل',
     orders: 'سجل أوامر النقل',
     trips: 'سجل الرحلات',
-    carriers: 'شركات النقل',
+    carriers: 'موردين النقل',
     vehicles: 'المركبات',
     notifications: 'الإشعارات',
     tasks: 'المهام العامة',

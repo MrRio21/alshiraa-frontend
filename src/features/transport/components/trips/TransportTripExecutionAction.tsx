@@ -25,7 +25,6 @@ import {
   nowDatetimeLocal,
 } from '../../utils/transportTrip.helpers'
 import { isYardDestination } from '../../utils/transportMovement.helpers'
-import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
 import { t } from '@/i18n/t'
@@ -82,7 +81,6 @@ export function TransportTripExecutionAction({
   const hint = gate.next
     ? getTripTransitionHint(gate.next, { destinationType: trip.destination_type })
     : null
-  const statusLabel = trip.status_label || getTransportTripStatusLabel(trip.status, { pickupIsPort })
 
   const submit = () => {
     if (!gate.next || !gate.allowed || proofLoading) return
@@ -156,7 +154,6 @@ export function TransportTripExecutionAction({
             </p>
           )}
         </div>
-        <TransportTripStatusBadge status={trip.status} label={statusLabel} />
       </div>
 
       {!terminal && (

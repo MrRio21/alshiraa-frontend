@@ -213,12 +213,13 @@ export function getExecutableNextStatus(
     case 'at_pickup':
     case 'loaded':
     case 'port_exited':
-      return 'in_transit'
+      // Port → Yard has no in-transit step.
+      return isYardDestinationType(destinationType) ? 'at_yard' : 'in_transit'
     case 'in_transit':
     case 'arrived':
-      return destinationType === 'company_yard' || destinationType === 'external_yard'
-        ? 'at_yard'
-        : 'delivered'
+      // Handing an empty back has no customer-delivery step.
+      if (destinationType === 'empty_return') return 'completed'
+      return isYardDestinationType(destinationType) ? 'at_yard' : 'delivered'
     case 'at_yard':
     case 'delivered':
       return 'completed'
@@ -242,6 +243,7 @@ export function getTripTransitionActionLabel(
     case 'delivered':
       return t('تأكيد الوصول للعميل')
     case 'completed':
+      if (options?.destinationType === 'empty_return') return t('تأكيد تسليم الفارغ')
       return options?.destinationType === 'company_yard' ||
         options?.destinationType === 'external_yard'
         ? t('إكمال حركة الساحة')
@@ -270,6 +272,9 @@ export function getTripTransitionHint(
     case 'delivered':
       return t('أكد وصول الشحنة إلى العميل')
     case 'completed':
+      if (options?.destinationType === 'empty_return') {
+        return t('سجّل تسليم الفارغ — يُسجَّل الإرجاع بهذا الوقت، ويُرفع الإثبات لاحقاً من صفحة الفوارغ')
+      }
       return isYardDestinationType(options?.destinationType)
         ? t('أكمل حركة الساحة — الحاوية تبقى في الساحة وليست تسليماً للعميل')
         : t('أكمل النقل بعد إثبات تسليم الشحنة')

@@ -117,7 +117,7 @@ export function CarrierFormPage() {
       const mapped = applyServerValidationErrors(remapped, setError)
       if (!mapped) {
         toast.error(
-          getErrorMessage(error, isEdit ? t('فشل تحديث شركة النقل') : t('فشل إنشاء شركة النقل'))
+          getErrorMessage(error, isEdit ? t('فشل تحديث مورد النقل') : t('فشل إنشاء مورد النقل'))
         )
       }
     }
@@ -144,7 +144,7 @@ export function CarrierFormPage() {
   }
 
   if (isEdit && !isLoadingCarrier && !carrier) {
-    return <div className="p-8 text-center text-slate-500">{t('شركة النقل غير موجودة')}</div>
+    return <div className="p-8 text-center text-slate-500">{t('مورد النقل غير موجود')}</div>
   }
 
   return (
@@ -153,13 +153,13 @@ export function CarrierFormPage() {
         <div>
           <div className="mb-1 flex items-center gap-2 text-sm text-slate-500">
             <Link to="/transport/carriers" className="transition-colors hover:text-navy-700">
-              {t('شركات النقل')}
+              {t('موردين النقل')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
             <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${carrier?.name_ar}` : t('إضافة شركة نقل')}
+            {isEdit ? `تعديل: ${carrier?.name_ar}` : t('إضافة مورد نقل')}
           </h1>
         </div>
         <Link to="/transport/carriers">

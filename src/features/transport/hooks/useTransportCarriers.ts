@@ -17,12 +17,12 @@ const carrierHooks = createTransportHooks<
   keys: transportCarrierKeys,
   service: transportCarrierService,
   labels: {
-    createSuccess: 'تم إنشاء شركة النقل بنجاح',
-    updateSuccess: 'تم تحديث شركة النقل',
-    deleteSuccess: 'تم حذف شركة النقل',
-    createError: 'فشل إنشاء شركة النقل',
-    updateError: 'فشل تحديث شركة النقل',
-    deleteError: 'فشل حذف شركة النقل',
+    createSuccess: 'تم إنشاء مورد النقل بنجاح',
+    updateSuccess: 'تم تحديث مورد النقل',
+    deleteSuccess: 'تم حذف مورد النقل',
+    createError: 'فشل إنشاء مورد النقل',
+    updateError: 'فشل تحديث مورد النقل',
+    deleteError: 'فشل حذف مورد النقل',
   },
 })
 

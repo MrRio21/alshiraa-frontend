@@ -14,6 +14,7 @@ import {
   TRIP_TERMINAL_STATUSES,
 } from '../constants/transportTrip.constants'
 import {
+  isEmptyLeg,
   isExternalMovement,
   isYardDestination,
   tripHasRequiredAssignment,
@@ -148,6 +149,7 @@ export function canTransitionTrip(
     | 'execution_type'
     | 'execution_mode'
     | 'destination_type'
+    | 'leg_type'
     | 'containers'
     | 'containers_count'
     | 'pod_required'
@@ -182,7 +184,8 @@ export function canTransitionTrip(
     }
   }
 
-  if (next === 'completed' && !isYardDestination(trip)) {
+  // An empty leg has no POD: the customer already signed for the delivery.
+  if (next === 'completed' && !isYardDestination(trip) && !isEmptyLeg(trip)) {
     const proofReady =
       options?.deliveryProofReady ?? hasFinalizedDeliveryProof(trip, options?.pod)
     if (!proofReady) {

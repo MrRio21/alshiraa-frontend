@@ -51,8 +51,8 @@ const HUB_CARDS: HubCard[] = [
   },
   {
     key: 'carriers',
-    title: 'شركات النقل',
-    description: 'إدارة شركات النقل الخارجية والشركاء',
+    title: 'موردين النقل',
+    description: 'إدارة موردين النقل الخارجيين والشركاء',
     href: '/transport/carriers',
     icon: Building2,
     permission: 'transport-carriers.index',

@@ -21,9 +21,7 @@ import {
 import {
   WORK_QUEUE_MODE_FILTERS,
   WORK_QUEUE_TABS,
-  matchesWorkQueueTab,
   parseWorkQueueTab,
-  resolveWorkQueueStage,
   type WorkQueueTab,
 } from './workQueuePresentation'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
@@ -67,10 +65,12 @@ export function TransportWorkQueuePage() {
       per_page: PER_PAGE,
       search: debouncedSearch || undefined,
       shipment_mode: shipmentMode || undefined,
+      // Tabs are resolved by the API; `all` returns every registered shipment.
+      tab,
       sort_by: 'entered_transport_at',
       sort_dir: 'desc' as const,
     }),
-    [debouncedSearch, page, shipmentMode]
+    [debouncedSearch, page, shipmentMode, tab]
   )
 
   const { data, isLoading, isError, error, refetch } = useTransportWorkQueue(params)
@@ -108,23 +108,10 @@ export function TransportWorkQueuePage() {
     canViewContainers
   )
 
-  const visibleItems = sourceItems.filter((item) => {
-    const lookup = byShipmentId.get(item.shipment_id)
-    if (canLookupOrder && lookup?.isLoading) {
-      if (tab === 'all') return true
-      if (tab === 'new') return item.transport_status === 'new'
-      return item.transport_status === 'working'
-    }
-    const stage = resolveWorkQueueStage(lookup?.order ?? null)
-    return matchesWorkQueueTab(stage, tab)
-  })
+  // The API already filtered by tab; rows are rendered as returned.
+  const visibleItems = sourceItems
 
-  const headingCount =
-    visibleItems.length > 0
-      ? visibleItems.length
-      : tab === 'all'
-        ? apiTotal || items.length
-        : 0
+  const headingCount = apiTotal || items.length
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams)
@@ -326,6 +313,8 @@ function tabActiveClass(tab: WorkQueueTab): string {
       return 'bg-indigo-50 text-indigo-800 shadow-sm'
     case 'working':
       return 'bg-amber-50 text-amber-800 shadow-sm'
+    case 'at_yard':
+      return 'bg-sky-50 text-sky-800 shadow-sm'
     default:
       return 'bg-white text-slate-800 shadow-sm'
   }

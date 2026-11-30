@@ -66,13 +66,13 @@ export function CarriersListPage() {
   const handleToggleActive = (id: number, name: string, isActive: boolean) => {
     const next = !isActive
     const verb = next ? t('تفعيل') : t('إيقاف')
-    if (confirm(`هل تريد ${verb} شركة النقل "${name}"؟`)) {
+    if (confirm(`هل تريد ${verb} مورد النقل "${name}"؟`)) {
       updateCarrier({ id, data: { is_active: next } })
     }
   }
 
   const handleDelete = (id: number, name: string) => {
-    if (confirm(`هل أنت متأكد من حذف شركة النقل "${name}"؟`)) {
+    if (confirm(`هل أنت متأكد من حذف مورد النقل "${name}"؟`)) {
       deleteCarrier(id)
     }
   }
@@ -90,8 +90,8 @@ export function CarriersListPage() {
     <TransportListPageLayout contentClassName="space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('شركات النقل')}</h1>
-          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة شركات النقل —')} {total}  {t('سجل')}</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('موردين النقل')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{t('إدارة موردين النقل —')} {total}  {t('سجل')}</p>
         </div>
         <Can permission="transport-carriers.store">
           <Link to="/transport/carriers/create">
@@ -137,7 +137,7 @@ export function CarriersListPage() {
       <RegisterTable
         tableClassName={hideCols({ 3: 'lg', 5: 'xl' })}
         columns={[
-          { key: 'carrier', label: t('شركة النقل') },
+          { key: 'carrier', label: t('مورد النقل') },
           { key: 'contact', label: t('التواصل') },
           { key: 'city', label: t('المدينة') },
           { key: 'fleet', label: t('الأسطول') },
@@ -156,7 +156,7 @@ export function CarriersListPage() {
               ) : carriers.length === 0 ? (
                 <EmptyState
                   title={t('لا توجد شركات نقل')}
-                  description={t('أضف شركة نقل جديدة للبدء')}
+                  description={t('أضف مورد نقل جديد للبدء')}
                   icon={Building2}
                   colSpan={7}
                   action={

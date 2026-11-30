@@ -8,6 +8,7 @@ import {
 } from '../../constants/transportTrip.constants'
 import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { isPickupPort } from '../../utils/transportTrip.helpers'
+import { isEmptyReturnDestination, isYardDestination } from '../../utils/transportMovement.helpers'
 import type { TransportTrip, TransportTripStatus } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
 
@@ -18,6 +19,7 @@ interface TransportTripExecutionTimelineProps {
 const TIMESTAMP_BY_STATUS: Partial<Record<TransportTripStatus, keyof TransportTrip>> = {
   heading_to_pickup: 'actual_start_at',
   in_transit: 'port_exited_at',
+  at_yard: 'arrived_at',
   delivered: 'delivered_at',
   completed: 'completed_at',
 }
@@ -37,8 +39,19 @@ function stampLabel(value: string | null): string | null {
 
 export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionTimelineProps) {
   const pickupIsPort = isPickupPort(trip)
-  const flowStatus = toActiveTripFlowStatus(trip.status)
-  const currentIndex = flowStatus ? TRANSPORT_TRIP_STATUS_FLOW.indexOf(flowStatus) : -1
+  // A yard leg is heading to pickup → at the yard → completed: no in-transit
+  // step, and it ends at the yard, never at the customer.
+  const yardLeg = isYardDestination(trip)
+  // Handing an empty back: no customer-delivery step.
+  const flow: TransportTripStatus[] = yardLeg
+    ? ['planned', 'heading_to_pickup', 'at_yard', 'completed']
+    : isEmptyReturnDestination(trip)
+      ? ['planned', 'heading_to_pickup', 'in_transit', 'completed']
+      : TRANSPORT_TRIP_STATUS_FLOW
+  const activeStatus = toActiveTripFlowStatus(trip.status)
+  // Older yard legs may sit in in_transit: show them on the heading step.
+  const flowStatus = yardLeg && activeStatus === 'in_transit' ? 'heading_to_pickup' : activeStatus
+  const currentIndex = flowStatus ? flow.indexOf(flowStatus) : -1
   const cancelled = trip.status === 'cancelled'
   const historical = isRetiredTripStatus(trip.status)
 
@@ -55,12 +68,12 @@ export function TransportTripExecutionTimeline({ trip }: TransportTripExecutionT
       </div>
 
       <ol className="flex flex-col gap-2 lg:flex-row lg:items-start lg:gap-0">
-        {TRANSPORT_TRIP_STATUS_FLOW.map((status, index) => {
+        {flow.map((status, index) => {
           const done = !cancelled && currentIndex >= 0 && index < currentIndex
           const current = !cancelled && flowStatus === status
           const upcoming = !cancelled && currentIndex >= 0 && index > currentIndex
           const stamp = stampLabel(timestampFor(trip, status))
-          const last = index === TRANSPORT_TRIP_STATUS_FLOW.length - 1
+          const last = index === flow.length - 1
 
           return (
             <li key={status} className="flex min-w-0 lg:flex-1 lg:flex-col lg:items-center">

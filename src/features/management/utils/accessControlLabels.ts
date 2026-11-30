@@ -76,7 +76,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'transport-orders': 'أوامر النقل',
   'transport-order-containers': 'حاويات أمر النقل',
   'transport-trips': 'رحلات النقل',
-  'transport-carriers': 'شركات النقل',
+  'transport-carriers': 'موردين النقل',
   'transport-drivers': 'السائقون',
   'transport-vehicles': 'المركبات',
   yards: 'الساحات',

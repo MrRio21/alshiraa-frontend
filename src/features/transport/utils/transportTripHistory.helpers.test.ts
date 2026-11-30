@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  historyMainSeaRouteKey,
+  historySeaRouteDiffers,
+  historyGroupFromRow,
   isHistoryGroupDeliverySettled,
+  seaParentSummaryFromOrders,
   tripKeepsShipmentActive,
+  type HistorySeaRow,
   type TripHistoryGroup,
 } from './transportTripHistory.helpers'
 import type { TransportTrip } from '../types/transportTrip.type'
@@ -56,5 +61,87 @@ describe('shipment completion in the trips history', () => {
 
   it('a running trip is never treated as completed', () => {
     expect(isHistoryGroupDeliverySettled(group([trip({}), trip({ id: 2, status: 'in_transit' })]))).toBe(false)
+  })
+})
+
+describe('sea container route flags', () => {
+  function row(id: number, pickup: string | null, delivery: string | null, toYard = false): HistorySeaRow {
+    return {
+      shipment_container_id: id,
+      transport_order_id: 1,
+      container_number: `C${id}`,
+      container_size: null,
+      container_type: null,
+      progressStatus: 'planned',
+      trip: null,
+      pickupLabel: pickup,
+      deliveryLabel: delivery,
+      toYard,
+      otherMovements: [],
+    }
+  }
+
+  it('flags only the container whose route differs from the majority', () => {
+    const rows = [
+      row(1, 'Dammam', 'Riyadh'),
+      row(2, 'Dammam', 'Riyadh'),
+      row(3, 'Dammam', 'Jeddah'),
+      row(4, 'Dammam', 'Company Yard', true),
+    ]
+    const main = historyMainSeaRouteKey(rows)
+    expect(rows.map((item) => historySeaRouteDiffers(item, main))).toEqual([false, false, true, false])
+  })
+})
+
+describe('collapsed sea group summary', () => {
+  it('counts containers from the order summary, not trips', () => {
+    const summary = seaParentSummaryFromOrders([
+      {
+        total_containers: 3,
+        unplanned_containers: 1,
+        planned_containers: 0,
+        assigned_containers: 0,
+        moving_containers: 0,
+        at_yard_containers: 1,
+        delivered_containers: 1,
+        completed_containers: 0,
+        progress_percentage: 0,
+      },
+    ])
+
+    expect(summary?.total).toBe(3)
+    expect(summary?.deliveredCount).toBe(1)
+    expect(summary?.activeCount).toBe(1)
+    expect(summary?.pendingCount).toBe(1)
+  })
+
+  it('returns null without any summary so trips stay the fallback', () => {
+    expect(seaParentSummaryFromOrders([null, undefined])).toBeNull()
+  })
+})
+
+describe('server history rows', () => {
+  it('builds one group per transaction from the server row', () => {
+    const group = historyGroupFromRow({
+      shipment_id: 9,
+      transaction_number: 'GST0002',
+      bl_number: '854',
+      client: { id: 1, name: 'جلوبال' },
+      shipment_mode: 'sea',
+      cargo_form: 'container',
+      sea_container: true,
+      settled: false,
+      trips: [
+        trip({ id: 1, transport_order_id: 4 }),
+        trip({ id: 2, transport_order_id: 4 }),
+      ],
+    })
+
+    expect(group.key).toBe('shipment:9')
+    expect(group.transactionNumber).toBe('GST0002')
+    expect(group.clientName).toBe('جلوبال')
+    expect(group.seaContainer).toBe(true)
+    expect(group.orderIds).toEqual([4])
+    expect(group.trips).toHaveLength(2)
   })
 })

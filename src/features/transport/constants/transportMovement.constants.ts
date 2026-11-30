@@ -20,10 +20,11 @@ export const MOVEMENT_DESTINATION_OPTIONS: {
   { value: 'customer', label: 'تسليم العميل' },
   { value: 'company_yard', label: 'ساحة الشركة' },
   { value: 'external_yard', label: 'ساحة خارجية' },
+  { value: 'empty_return', label: 'تسليم الفارغ' },
 ]
 
 export const MOVEMENT_YARD_KIND_OPTIONS: {
-  value: Exclude<TransportMovementDestinationType, 'customer'>
+  value: Exclude<TransportMovementDestinationType, 'customer' | 'empty_return'>
   label: string
 }[] = [
   { value: 'company_yard', label: 'ساحة الشركة' },
@@ -74,6 +75,7 @@ export function getMovementTransitionActionLabel(
   if (nextStatus === 'heading_to_pickup') return t('بدء التوجه للاستلام')
   if (nextStatus === 'in_transit') return t('تأكيد أن الشحنة في الطريق')
   if (nextStatus === 'completed') {
+    if (destinationType === 'empty_return') return t('تأكيد تسليم الفارغ')
     return destinationType === 'company_yard' || destinationType === 'external_yard'
       ? t('إكمال حركة الساحة')
       : t('إكمال النقل')

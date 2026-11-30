@@ -11,6 +11,9 @@ import type {
   CreateTransportTripPayload,
   TransitionTransportTripPayload,
   TransportTrip,
+  TransportTripHistoryCounts,
+  TransportTripHistoryParams,
+  TransportTripHistoryRow,
   TransportTripListParams,
   TransportTripStatusLog,
   UpdateTransportTripPayload,
@@ -19,6 +22,24 @@ import type {
 const ENDPOINT = '/transport-trips'
 
 export const transportTripService = {
+  /** Trips history, paginated by transaction; tabs and counts come from the server. */
+  getHistory: async (
+    params: TransportTripHistoryParams
+  ): Promise<PaginatedResponse<TransportTripHistoryRow> & { counts: TransportTripHistoryCounts }> => {
+    const res = await axiosInstance.get<
+      LaravelPaginatedPayload<TransportTripHistoryRow> & {
+        counts?: TransportTripHistoryCounts
+        data?: { counts?: TransportTripHistoryCounts }
+      }
+    >('/transport/trip-history', { params })
+    const raw = res.data as {
+      counts?: TransportTripHistoryCounts
+      data?: { counts?: TransportTripHistoryCounts }
+    }
+    const counts = raw?.counts ?? raw?.data?.counts ?? { active: 0, completed: 0 }
+    return { ...normalizePaginatedResponse(res.data), counts }
+  },
+
   getAll: async (
     params?: TransportTripListParams
   ): Promise<PaginatedResponse<TransportTrip>> => {

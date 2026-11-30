@@ -5,6 +5,7 @@ import { getValidationErrors, getErrorMessage, isGloballyHandledHttpError } from
 import type { PaginationParams } from '@/types/api.type'
 import {
   shipmentKeys,
+  transportEmptyReturnKeys,
   transportExpenseKeys,
   transportOrderKeys,
   transportPodKeys,
@@ -18,6 +19,7 @@ import type {
   CancelTransportTripPayload,
   CreateTransportTripPayload,
   TransitionTransportTripPayload,
+  TransportTripHistoryParams,
   TransportTripListParams,
   UpdateTransportTripPayload,
 } from '../types/transportTrip.type'
@@ -57,6 +59,8 @@ function invalidateTripQueries(
     queryClient.invalidateQueries({ queryKey: transportExpenseKeys.lists() })
   }
   queryClient.invalidateQueries({ queryKey: transportWorkQueueKeys.lists() })
+  // Completing an empty leg records the return; any trip change may move a row.
+  queryClient.invalidateQueries({ queryKey: transportEmptyReturnKeys.all })
   if (shipmentId) {
     queryClient.invalidateQueries({ queryKey: transportWorkQueueKeys.detail(shipmentId) })
     queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) })
@@ -85,6 +89,17 @@ export function useTransportTrips(params?: TransportTripListParams, enabled = tr
     queryKey: transportTripKeys.list(params as PaginationParams | undefined),
     queryFn: () => transportTripService.getAll(params),
     enabled,
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Trips history page — one row per transaction, tabs decided by the API. */
+export function useTransportTripHistory(params: TransportTripHistoryParams) {
+  return useQuery({
+    // Under `lists()` so every trip mutation that refreshes trip lists
+    // refreshes the history too.
+    queryKey: [...transportTripKeys.lists(), 'history', params] as const,
+    queryFn: () => transportTripService.getHistory(params),
     placeholderData: keepPreviousData,
   })
 }

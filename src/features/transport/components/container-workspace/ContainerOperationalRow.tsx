@@ -117,6 +117,8 @@ export function ContainerOperationalRow({
   const receiver = formatContainerReceiver(row.container)
   const sourceLabel = containerPlanningSourceLabel(row.container)
   const showFinalPod = Boolean(trip) && !isYardDestination(trip)
+  // After delivery: where the empty stands (pending → returned with proof).
+  const emptyReturn = row.progress?.empty_return ?? null
   const primary = resolveContainerPrimaryAction({
     orderStatus,
     progressStatus: row.progressStatus,
@@ -152,8 +154,24 @@ export function ContainerOperationalRow({
 
         <div className="order-2 min-w-0">
           <p className="text-[11px] text-slate-400 lg:hidden">{t('الحالة')}</p>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <StatusBadge variant={TONE_BADGE[tone]} label={statusLabel} />
+            {emptyReturn && emptyReturn.state !== 'not_due' ? (
+              <Link
+                to="/transport/empty-returns"
+                className={cn(
+                  'rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset hover:underline',
+                  emptyReturn.state === 'returned'
+                    ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
+                    : emptyReturn.state === 'awaiting_proof'
+                      ? 'bg-amber-50 text-amber-800 ring-amber-200'
+                      : 'bg-slate-100 text-slate-700 ring-slate-200'
+                )}
+                title={t('متابعة الفارغ من صفحة الفوارغ')}
+              >
+                {emptyReturn.state_label}
+              </Link>
+            ) : null}
           </div>
         </div>
 

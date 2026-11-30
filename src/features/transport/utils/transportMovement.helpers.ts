@@ -26,7 +26,7 @@ import {
 import { containerCustomerPriceValue } from './transportOrderContainer.helpers'
 import { t } from '@/i18n/t'
 
-export type MovementYardKind = Exclude<TransportMovementDestinationType, 'customer'>
+export type MovementYardKind = Exclude<TransportMovementDestinationType, 'customer' | 'empty_return'>
 
 export type NextMovementOriginKind =
   | 'container_pickup'
@@ -105,7 +105,12 @@ export function resolveTripDestinationType(
   trip?: Pick<TransportTrip, 'destination_type'> | null
 ): TransportMovementDestinationType {
   const value = trip?.destination_type
-  if (value === 'company_yard' || value === 'external_yard' || value === 'customer') {
+  if (
+    value === 'company_yard' ||
+    value === 'external_yard' ||
+    value === 'customer' ||
+    value === 'empty_return'
+  ) {
     return value
   }
   return 'customer'
@@ -121,7 +126,19 @@ export function isYardDestination(
 export function isCustomerDestination(
   trip?: Pick<TransportTrip, 'destination_type'> | null
 ): boolean {
-  return !isYardDestination(trip)
+  return resolveTripDestinationType(trip) === 'customer'
+}
+
+/** The empty is handed back (line / port / agent). */
+export function isEmptyReturnDestination(
+  trip?: Pick<TransportTrip, 'destination_type'> | null
+): boolean {
+  return resolveTripDestinationType(trip) === 'empty_return'
+}
+
+/** A movement after the customer delivery — never needs a POD. */
+export function isEmptyLeg(trip?: Pick<TransportTrip, 'leg_type'> | null): boolean {
+  return trip?.leg_type === 'empty'
 }
 
 export function tripHasRequiredAssignment(
@@ -161,9 +178,13 @@ export function getExecutableNextMovementStatus(
     case 'at_pickup':
     case 'loaded':
     case 'port_exited':
-      return 'in_transit'
+      // Port → Yard has no in-transit step.
+      return destinationType === 'company_yard' || destinationType === 'external_yard'
+        ? 'at_yard'
+        : 'in_transit'
     case 'in_transit':
     case 'arrived':
+      if (destinationType === 'empty_return') return 'completed'
       return destinationType === 'company_yard' || destinationType === 'external_yard'
         ? 'at_yard'
         : 'delivered'
@@ -451,9 +472,11 @@ function formatMovementVehicleLabel(vehicle: {
 
 export function formatMovementRoute(trip: TransportTrip): string {
   const from = formatPlanningPointLabel(trip.pickup)
-  const to = isYardDestination(trip)
-    ? formatMovementYardLabel(trip) || formatPlanningPointLabel(trip.delivery)
-    : formatPlanningPointLabel(trip.delivery)
+  const to = isEmptyReturnDestination(trip)
+    ? t('تسليم الفارغ')
+    : isYardDestination(trip)
+      ? formatMovementYardLabel(trip) || formatPlanningPointLabel(trip.delivery)
+      : formatPlanningPointLabel(trip.delivery)
   if (from === '—' && (to === '—' || !to)) return '—'
   return `${from === '—' ? t('غير محدد') : from} → ${to || t('غير محدد')}`
 }
@@ -479,7 +502,7 @@ export function formatMovementHistoryLine(trip: TransportTrip): {
   ].filter((row): row is string => Boolean(row && !row.endsWith('—')))
 
   return {
-    title: `${t('الحركة')} ${sequence}`,
+    title: isEmptyLeg(trip) ? `${t('رحلة فارغ')} — ${sequence}` : `${t('الحركة')} ${sequence}`,
     route: formatMovementRoute(trip),
     execution: formatMovementHistoryExecution(trip),
     status: statusLabel,
@@ -488,8 +511,11 @@ export function formatMovementHistoryLine(trip: TransportTrip): {
 }
 
 function formatMovementHistoryStatus(trip: TransportTrip): string {
+  if (trip.status === 'completed' && isEmptyReturnDestination(trip)) {
+    return t('تم تسليم الفارغ')
+  }
   if (trip.status === 'completed' && isYardDestination(trip)) {
-    return t('مكتملة — الحاوية في الساحة')
+    return isEmptyLeg(trip) ? t('مكتملة — الفارغ في الساحة') : t('مكتملة — الحاوية في الساحة')
   }
   if (trip.status === 'completed') return t('مكتمل')
   if (trip.status === 'delivered') return t('تم الوصول للعميل')

@@ -2,7 +2,7 @@ import { CARGO_FORM_LABELS, SHIPMENT_MODE_LABELS } from '@/features/shipments/ut
 import type { CargoForm, ShipmentMode } from '@/features/shipments/types/shipment.type'
 import type { TransportOrderContainer } from '../types/transportOrder.type'
 import type { TransportPod } from '../types/transportPod.type'
-import type { TransportTrip } from '../types/transportTrip.type'
+import type { TransportTrip, TransportTripHistoryRow } from '../types/transportTrip.type'
 import type {
   TransportContainerProgress,
   TransportContainerProgressSummary,
@@ -63,6 +63,12 @@ export interface HistorySeaRow {
   container_type: string | null
   progressStatus: string
   trip: TransportContainerProgressTrip | null
+  /** Route of this container: its trip's route, else its own planning points. */
+  pickupLabel: string | null
+  deliveryLabel: string | null
+  toYard: boolean
+  /** The container's other movements (e.g. the Port → Yard leg), oldest first. */
+  otherMovements: TransportContainerProgressTrip[]
 }
 
 const PARENT_TONE_LABEL: Record<ContainerOperationalTone, string> = {
@@ -244,6 +250,32 @@ export function groupTripsByTransaction(trips: TransportTrip[]): TripHistoryGrou
   }
 
   return Array.from(groups.values())
+}
+
+/**
+ * One server history row (a transaction with all its trips) as the group the
+ * history components render. Shipment facts come from the server row; route
+ * labels still come from the trips.
+ */
+export function historyGroupFromRow(row: TransportTripHistoryRow): TripHistoryGroup {
+  const fromTrips = groupTripsByTransaction(row.trips)[0]
+  const orderIds = Array.from(new Set(row.trips.map((trip) => trip.transport_order_id)))
+
+  return {
+    key: `shipment:${row.shipment_id}`,
+    shipmentId: row.shipment_id,
+    orderIds,
+    transactionNumber: row.transaction_number?.trim() || fromTrips?.transactionNumber || '—',
+    clientName: row.client?.name?.trim() || fromTrips?.clientName || '—',
+    blNumber: row.bl_number?.trim() || null,
+    bayanNumber: row.bayan_number?.trim() || null,
+    shipmentMode: normalizeHistoryModeToken(row.shipment_mode) ?? fromTrips?.shipmentMode ?? null,
+    cargoForm: normalizeHistoryCargoFormToken(row.cargo_form) ?? fromTrips?.cargoForm ?? null,
+    seaContainer: row.sea_container,
+    trips: row.trips,
+    pickupLabel: fromTrips?.pickupLabel ?? null,
+    deliveryLabel: fromTrips?.deliveryLabel ?? null,
+  }
 }
 
 export function historyClientName(trip: TransportTrip): string {
@@ -476,8 +508,52 @@ export function buildHistorySeaRows(
       container_type: progressRow?.container_type ?? null,
       progressStatus: trip ? progressRow?.status || 'planned' : 'unplanned',
       trip,
+      pickupLabel: trip?.pickup_label?.trim() || containerPointLabel(container.pickup),
+      deliveryLabel: trip?.delivery_label?.trim() || containerPointLabel(container.delivery),
+      toYard: Boolean(trip?.destination_type && trip.destination_type !== 'customer'),
+      otherMovements: (progressRow?.movements ?? []).filter(
+        (movement) => movement.trip_id !== trip?.trip_id
+      ),
     }
   })
+}
+
+function containerPointLabel(point?: TransportOrderContainer['pickup']): string | null {
+  const city = formatTransportCityName(point?.city)
+  const location = formatPlanningLocationName(point?.location)
+  return [city, location].filter(Boolean).join(' — ') || null
+}
+
+function seaRouteKey(row: Pick<HistorySeaRow, 'pickupLabel' | 'deliveryLabel'>): string {
+  return `${row.pickupLabel ?? ''}→${row.deliveryLabel ?? ''}`
+}
+
+/**
+ * The route most containers of the transaction share (customer moves only).
+ * Rows whose route differs from it are flagged in the history table.
+ */
+export function historyMainSeaRouteKey(rows: HistorySeaRow[]): string | null {
+  const counts = new Map<string, number>()
+  for (const row of rows) {
+    if (row.toYard || (!row.pickupLabel && !row.deliveryLabel)) continue
+    const key = seaRouteKey(row)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  let best: string | null = null
+  let bestCount = 0
+  for (const [key, count] of counts) {
+    if (count > bestCount) {
+      best = key
+      bestCount = count
+    }
+  }
+  return best
+}
+
+export function historySeaRouteDiffers(row: HistorySeaRow, mainKey: string | null): boolean {
+  if (row.toYard || !mainKey) return false
+  if (!row.pickupLabel && !row.deliveryLabel) return false
+  return seaRouteKey(row) !== mainKey
 }
 
 export function seaParentSummary(rows: HistorySeaRow[]): HistorySummary | null {
@@ -511,6 +587,47 @@ export function seaParentSummary(rows: HistorySeaRow[]): HistorySummary | null {
     activeCount,
     pendingCount,
     cancelledCount,
+  }
+}
+
+/**
+ * Parent summary of a collapsed sea-container group, from the per-order
+ * container summaries the trips list carries — containers, never trips.
+ */
+export function seaParentSummaryFromOrders(
+  summaries: (TransportContainerProgressSummary | null | undefined)[]
+): HistorySummary | null {
+  const present = summaries.filter((summary): summary is TransportContainerProgressSummary => Boolean(summary))
+  if (present.length === 0) return null
+
+  const sum = (pick: (summary: TransportContainerProgressSummary) => number | undefined) =>
+    present.reduce((total, summary) => total + (pick(summary) ?? 0), 0)
+
+  const total = sum((s) => s.total_containers)
+  if (total <= 0) return null
+
+  const counts = new Map<ContainerOperationalTone, number>([
+    ['completed', sum((s) => s.completed_containers)],
+    ['delivered', sum((s) => s.delivered_containers)],
+    ['at_yard', sum((s) => s.at_yard_containers)],
+    ['transit', sum((s) => s.moving_containers)],
+    ['planned', sum((s) => s.planned_containers) + sum((s) => s.assigned_containers)],
+    ['unplanned', sum((s) => s.unplanned_containers)],
+  ])
+
+  return {
+    unitLabel: formatArabicCount(total, t('حاوية'), t('حاويتان'), t('حاويات')),
+    parts: PARENT_TONE_ORDER.filter((tone) => (counts.get(tone) ?? 0) > 0).map((tone) => {
+      const count = counts.get(tone) ?? 0
+      if (tone === 'unplanned') return `${count} غير مخططة`
+      return `${count} ${t(PARENT_TONE_LABEL[tone])}`
+    }),
+    total,
+    completedCount: counts.get('completed') ?? 0,
+    deliveredCount: counts.get('delivered') ?? 0,
+    activeCount: (counts.get('transit') ?? 0) + (counts.get('at_yard') ?? 0),
+    pendingCount: (counts.get('planned') ?? 0) + (counts.get('unplanned') ?? 0),
+    cancelledCount: 0,
   }
 }
 

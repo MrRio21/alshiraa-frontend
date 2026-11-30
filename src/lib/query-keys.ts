@@ -276,6 +276,9 @@ export const transportOrderKeys = {
     ['transport-orders', 'detail', id, 'billing-readiness'] as const,
 }
 
+/** Empties — delivered containers whose empty is not handed back yet. */
+export const transportEmptyReturnKeys = createQueryKeys('transport-empty-returns')
+
 export const transportTripKeys = {
   ...createQueryKeys('transport-trips'),
   statusHistory: (id: number) => ['transport-trips', 'detail', id, 'status-history'] as const,

@@ -7,7 +7,10 @@ import type {
   TransportDriverAvailability,
   TransportVehicleAvailability,
 } from './transportAvailability.type'
-import type { TransportTripEmbeddedContainer } from './transportTripContainer.type'
+import type {
+  TransportContainerProgressSummary,
+  TransportTripEmbeddedContainer,
+} from './transportTripContainer.type'
 
 /** Stored execution_type on TransportTrip. `rented` is historical only. */
 export type TransportTripExecutionType = 'company' | 'external_carrier' | 'rented'
@@ -18,7 +21,11 @@ export type TransportTripExecutionMode = 'internal' | 'external' | 'rented'
 /** Values the new dispatch UI may send as execution_type. */
 export type TransportMovementExecutionInput = 'internal' | 'external'
 
-export type TransportMovementDestinationType = 'customer' | 'company_yard' | 'external_yard'
+/** `empty_return` = the empty is handed back (line / port / agent — place not tracked). */
+export type TransportMovementDestinationType = 'customer' | 'company_yard' | 'external_yard' | 'empty_return'
+
+/** `empty` = a movement after the customer delivery (to our yard or handing the empty back). */
+export type TransportTripLegType = 'delivery' | 'empty'
 
 /** Current V1 execution: planned → heading_to_pickup → in_transit → delivered → completed.
  *  assigned / at_pickup / loaded / port_exited / arrived are retired, kept for historical records. */
@@ -42,6 +49,8 @@ export interface TransportTripOrderSummary {
   execution_type?: string | null
   status?: string | null
   status_label?: string
+  /** Per-container progress (sea-container orders, trips list only). */
+  container_summary?: TransportContainerProgressSummary | null
   client?: {
     id: number
     code?: string | null
@@ -151,6 +160,12 @@ export interface TransportTrip extends BaseEntity {
   execution_type?: TransportTripExecutionType | string | null
   execution_mode?: TransportTripExecutionMode | string | null
   destination_type?: TransportMovementDestinationType | string | null
+  leg_type?: TransportTripLegType | string | null
+  leg_type_label?: string | null
+  /** Empty legs only: billed to the client as an extra charge. */
+  charge_to_client?: boolean
+  /** Empty legs to a yard: why the empty was not handed back straight away. */
+  empty_yard_reason?: string | null
   sequence?: number | null
   supplier_cost?: number | string | null
   company_yard_id?: number | null
@@ -230,6 +245,10 @@ export interface CreateTransportTripPayload {
 export interface CreateTransportContainerMovementPayload {
   execution_type: TransportMovementExecutionInput
   destination_type?: TransportMovementDestinationType
+  /** Empty legs only: billed to the client as an extra charge. */
+  charge_to_client?: boolean
+  /** Required when a delivered container's empty goes to a yard. */
+  empty_yard_reason?: string | null
   supplier_cost?: number | null
   carrier_id?: number | null
   driver_id?: number | null
@@ -254,6 +273,10 @@ export interface CreateTransportContainerMovementPayload {
 export interface UpdateTransportTripPayload {
   planned_start_at?: string | null
   notes?: string | null
+  /** Empty legs only — may still change after the trip ends. */
+  charge_to_client?: boolean
+  /** Empty legs to a yard — can be corrected, never cleared. */
+  empty_yard_reason?: string
 }
 
 export interface AssignTransportTripPayload {
@@ -270,4 +293,41 @@ export interface TransitionTransportTripPayload {
 
 export interface CancelTransportTripPayload {
   notes?: string | null
+}
+
+/** Trips history tab — decided on the server. */
+export type TransportTripHistoryTab = 'active' | 'completed'
+
+export interface TransportTripHistoryParams {
+  tab: TransportTripHistoryTab
+  page?: number
+  per_page?: number
+  search?: string
+  client_id?: number
+  status?: TransportTripStatus | ''
+  created_from?: string
+  created_to?: string
+  sort_by?: 'created_at' | 'updated_at' | 'transaction_number'
+  sort_dir?: 'asc' | 'desc'
+}
+
+/** One transaction (shipment) row of GET /transport/trip-history. */
+export interface TransportTripHistoryRow {
+  shipment_id: number
+  transaction_number?: string | null
+  bl_number?: string | null
+  bayan_number?: string | null
+  client?: { id: number; code?: string | null; name?: string | null } | null
+  shipment_mode?: string | null
+  cargo_form?: string | null
+  sea_container: boolean
+  settled: boolean
+  last_activity_at?: string | null
+  /** Every trip of the transaction, newest first. */
+  trips: TransportTrip[]
+}
+
+export interface TransportTripHistoryCounts {
+  active: number
+  completed: number
 }

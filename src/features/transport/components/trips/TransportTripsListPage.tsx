@@ -1,16 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useQueries } from '@tanstack/react-query'
 import { getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
-import { shipmentService } from '@/features/shipments/api/shipmentService'
-import { useTransportTrips } from '../../hooks/useTransportTrips'
-import {
-  TRANSPORT_TRIP_SORT_OPTIONS,
-  TRANSPORT_TRIP_STATUS_FILTER_OPTIONS,
-} from '../../constants/transportTrip.constants'
-import { TransportTripHistoryGroup } from './TransportTripHistoryGroup'
+import { useTransportTripHistory } from '../../hooks/useTransportTrips'
+import { TRANSPORT_TRIP_STATUS_FILTER_OPTIONS } from '../../constants/transportTrip.constants'
+import { TransportTripHistoryGroup, TransportTripHistoryHeader } from './TransportTripHistoryGroup'
 import { TransportTripsListPageLegacy } from './TransportTripsListPage.legacy'
 import { TransportListPageLayout } from '../shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '../shared/TransportTablePaginationFooter'
@@ -19,18 +14,10 @@ import {
   TransportFilterField,
   TransportListFilters,
 } from '../shared/TransportListFilters'
-import {
-  groupTripsByTransaction,
-  isHistoryGroupDeliverySettled,
-  normalizeHistoryCargoFormToken,
-  normalizeHistoryModeToken,
-  tripKeepsShipmentActive,
-  uniqueTripsById,
-  type TripHistoryGroup,
-} from '../../utils/transportTripHistory.helpers'
+import { historyGroupFromRow } from '../../utils/transportTripHistory.helpers'
 import type {
-  TransportTrip,
-  TransportTripListParams,
+  TransportTripHistoryParams,
+  TransportTripHistoryTab,
   TransportTripStatus,
 } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
@@ -41,7 +28,8 @@ import { t } from '@/i18n/t'
  */
 export const USE_TRIPS_HISTORY_SITE_UI = true
 
-type HistoryTab = 'active' | 'completed'
+type HistoryTab = TransportTripHistoryTab
+type HistorySortBy = NonNullable<TransportTripHistoryParams['sort_by']>
 
 const HISTORY_TABS: { value: HistoryTab; label: string }[] = [
   { value: 'active', label: 'الجارية' },
@@ -52,29 +40,13 @@ const ACTIVE_STATUS_FILTER_OPTIONS = TRANSPORT_TRIP_STATUS_FILTER_OPTIONS.filter
   (option) => option.value !== 'completed'
 )
 
-/** Chevron first (RTL start), then registry columns. */
-const PARENT_HEADER_GRID =
-  'hidden lg:grid lg:grid-cols-[1.75rem_minmax(10rem,1.25fr)_minmax(6.5rem,0.8fr)_minmax(6rem,0.75fr)_minmax(7.5rem,1fr)_minmax(4.5rem,0.55fr)_minmax(8rem,1fr)_minmax(5rem,0.6fr)] lg:items-center lg:gap-x-3'
-
-const SORT_PRESETS = [
-  { value: 'created_at:desc', label: 'الأحدث أولًا', sortBy: 'created_at', sortDir: 'desc' as const },
-  { value: 'created_at:asc', label: 'الأقدم أولًا', sortBy: 'created_at', sortDir: 'asc' as const },
-  ...TRANSPORT_TRIP_SORT_OPTIONS.filter((option) => option.value !== 'created_at').flatMap(
-    (option) => [
-      {
-        value: `${option.value}:desc`,
-        label: `${t(option.label)} · تنازلي`,
-        sortBy: option.value,
-        sortDir: 'desc' as const,
-      },
-      {
-        value: `${option.value}:asc`,
-        label: `${t(option.label)} · تصاعدي`,
-        sortBy: option.value,
-        sortDir: 'asc' as const,
-      },
-    ]
-  ),
+/** Sorts the API supports per transaction (latest trip, last activity, number). */
+const SORT_PRESETS: { value: string; label: string; sortBy: HistorySortBy; sortDir: 'asc' | 'desc' }[] = [
+  { value: 'created_at:desc', label: 'الأحدث أولًا', sortBy: 'created_at', sortDir: 'desc' },
+  { value: 'created_at:asc', label: 'الأقدم أولًا', sortBy: 'created_at', sortDir: 'asc' },
+  { value: 'updated_at:desc', label: 'آخر تحديث', sortBy: 'updated_at', sortDir: 'desc' },
+  { value: 'transaction_number:asc', label: 'رقم المعاملة · تصاعدي', sortBy: 'transaction_number', sortDir: 'asc' },
+  { value: 'transaction_number:desc', label: 'رقم المعاملة · تنازلي', sortBy: 'transaction_number', sortDir: 'desc' },
 ]
 
 export function TransportTripsListPage() {
@@ -90,68 +62,32 @@ function TransportTripsListPageSite() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [clientId, setClientId] = useState<number | null>(null)
-  const [sortBy, setSortBy] = useState('created_at')
+  const [sortBy, setSortBy] = useState<HistorySortBy>('created_at')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
   const [createdFrom, setCreatedFrom] = useState('')
   const [createdTo, setCreatedTo] = useState('')
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({})
 
-  const sharedFilters = {
+  // One request: the API pages by transaction and decides the tab (a
+  // shipment is "completed" only when every trip, order and POD is done).
+  const historyParams: TransportTripHistoryParams = {
+    tab,
+    page,
+    per_page: 20,
     search: search || undefined,
     client_id: clientId ?? undefined,
     created_from: createdFrom || undefined,
     created_to: createdTo || undefined,
+    status: tab === 'active' ? ((status || undefined) as TransportTripStatus | undefined) : undefined,
     sort_by: sortBy,
     sort_dir: sortDir,
   }
 
-  const listParams: TransportTripListParams = {
-    page,
-    per_page: 20,
-    ...sharedFilters,
-    status:
-      tab === 'completed'
-        ? 'completed'
-        : ((status || undefined) as TransportTripStatus | undefined),
-  }
+  const { data, isLoading, error } = useTransportTripHistory(historyParams)
+  const groups = useMemo(() => getPaginatedItems(data).map(historyGroupFromRow), [data])
+  const counts = data?.counts
 
-  /**
-   * Completed trips whose shipment is not 100% done (another container still
-   * pending, or POD / signed copy missing) — keep them on the active tab.
-   */
-  const pendingProofParams: TransportTripListParams = {
-    page: 1,
-    per_page: 100,
-    ...sharedFilters,
-    status: 'completed',
-  }
-  const fetchPendingProof = tab === 'active' && !status
-
-  const { data, isLoading, error } = useTransportTrips(listParams)
-  const pendingProofQuery = useTransportTrips(pendingProofParams, fetchPendingProof)
-
-  const rawTrips = getPaginatedItems(data)
-  const pendingProofTrips = useMemo(
-    () => getPaginatedItems(pendingProofQuery.data).filter(tripKeepsShipmentActive),
-    [pendingProofQuery.data]
-  )
-
-  const trips = useMemo(() => {
-    if (tab === 'completed') return rawTrips
-    const activeTrips = excludeCompletedTrips(rawTrips, status)
-    if (!fetchPendingProof || pendingProofTrips.length === 0) return activeTrips
-    return uniqueTripsById([...activeTrips, ...pendingProofTrips])
-  }, [fetchPendingProof, pendingProofTrips, rawTrips, status, tab])
-
-  const baseGroups = useMemo(() => groupTripsByTransaction(trips), [trips])
-  const typeExtras = useHistoryShipmentTypeExtras(baseGroups)
-  const groups = useMemo(() => {
-    const enriched = enrichHistoryGroupsWithShipmentType(baseGroups, typeExtras)
-    if (tab !== 'completed') return enriched
-    return enriched.filter(isHistoryGroupDeliverySettled)
-  }, [baseGroups, tab, typeExtras])
-
-  const listLoading = isLoading || (fetchPendingProof && pendingProofQuery.isLoading)
+  const listLoading = isLoading
   const sortValue = `${sortBy}:${sortDir}`
   const defaultSort = sortBy === 'created_at' && sortDir === 'desc'
   const statusLabel = ACTIVE_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
@@ -216,7 +152,8 @@ function TransportTripsListPageSite() {
       <div className="inline-flex max-w-full rounded-xl border border-slate-200 bg-slate-100/80 p-1">
         {HISTORY_TABS.map((option) => {
           const active = tab === option.value
-          const count = active && !listLoading ? groups.length : undefined
+          // Both tab counts come from the server, so they stay right on every page.
+          const count = !listLoading && counts ? counts[option.value] : undefined
           return (
             <button
               key={option.value}
@@ -351,21 +288,7 @@ function TransportTripsListPageSite() {
           <HistoryEmptyState tab={tab} />
         ) : (
           <div>
-            <div
-              className={cn(
-                PARENT_HEADER_GRID,
-                'border-b border-slate-200 bg-slate-50/90 px-3 py-2.5 text-[11px] font-semibold tracking-wide text-slate-500'
-              )}
-            >
-              <span />
-              <span>{t('المعاملة / العميل')}</span>
-              <span>{t('نوع النقل')}</span>
-              <span>{t('رقم البوليصة')}</span>
-              <span>{t('المسار')}</span>
-              <span>{t('الوحدات')}</span>
-              <span>{t('تقدم النقل')}</span>
-              <span>{t('الحالة')}</span>
-            </div>
+            <TransportTripHistoryHeader />
             {groups.map((group) => (
               <TransportTripHistoryGroup
                 key={group.key}
@@ -387,11 +310,6 @@ function TransportTripsListPageSite() {
       </div>
     </TransportListPageLayout>
   )
-}
-
-function excludeCompletedTrips(trips: TransportTrip[], statusFilter: string): TransportTrip[] {
-  if (statusFilter) return trips
-  return trips.filter((trip) => trip.status !== 'completed')
 }
 
 function HistoryEmptyState({ tab }: { tab: HistoryTab }) {
@@ -425,68 +343,4 @@ function HistorySkeleton() {
       ))}
     </div>
   )
-}
-
-/** Presentation-only: fill missing shipment_mode / cargo_form for type badges. */
-function useHistoryShipmentTypeExtras(
-  groups: TripHistoryGroup[]
-): Map<number, { mode: string | null; form: string | null }> {
-  const missingIds = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          groups
-            .filter((group) => group.shipmentId && !group.shipmentMode && !group.cargoForm)
-            .map((group) => group.shipmentId as number)
-        )
-      ),
-    [groups]
-  )
-
-  const results = useQueries({
-    queries: missingIds.map((shipmentId) => ({
-      queryKey: ['transport-trips-history', 'shipment-type', shipmentId] as const,
-      queryFn: async () => {
-        const shipment = await shipmentService.getById(shipmentId, {
-          skipGlobalErrorHandler: true,
-        })
-        return {
-          mode: normalizeHistoryModeToken(shipment.shipment_mode),
-          form: normalizeHistoryCargoFormToken(shipment.cargo_form),
-        }
-      },
-      staleTime: 60_000,
-      retry: false,
-    })),
-  })
-
-  return useMemo(() => {
-    const map = new Map<number, { mode: string | null; form: string | null }>()
-    missingIds.forEach((id, index) => {
-      const fields = results[index]?.data
-      if (fields) map.set(id, fields)
-    })
-    return map
-  }, [missingIds, results])
-}
-
-function enrichHistoryGroupsWithShipmentType(
-  groups: TripHistoryGroup[],
-  extras: Map<number, { mode: string | null; form: string | null }>
-): TripHistoryGroup[] {
-  if (extras.size === 0) return groups
-  return groups.map((group) => {
-    if (!group.shipmentId || group.shipmentMode || group.cargoForm) return group
-    const extra = extras.get(group.shipmentId)
-    if (!extra || (!extra.mode && !extra.form)) return group
-    return {
-      ...group,
-      shipmentMode: group.shipmentMode || extra.mode,
-      cargoForm: group.cargoForm || extra.form,
-      seaContainer:
-        group.seaContainer ||
-        (extra.mode === 'sea' && extra.form === 'container') ||
-        extra.form === 'container',
-    }
-  })
 }

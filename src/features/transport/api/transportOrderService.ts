@@ -78,6 +78,22 @@ export const transportOrderService = {
     return res.data
   },
 
+  /** A manager lets the order be invoiced before its empties are complete. */
+  overrideEmptyReturns: async (id: number, reason: string): Promise<TransportOrderBillingReadiness> => {
+    const res = await axiosInstance.post<TransportOrderBillingReadiness>(
+      `${ENDPOINT}/${id}/empty-return-override`,
+      { reason }
+    )
+    return res.data
+  },
+
+  revokeEmptyReturnOverride: async (id: number): Promise<TransportOrderBillingReadiness> => {
+    const res = await axiosInstance.delete<TransportOrderBillingReadiness>(
+      `${ENDPOINT}/${id}/empty-return-override`
+    )
+    return res.data
+  },
+
   getContainerProgress: async (id: number): Promise<TransportContainerProgress> => {
     const res = await axiosInstance.get<TransportContainerProgress>(
       `${ENDPOINT}/${id}/container-progress`

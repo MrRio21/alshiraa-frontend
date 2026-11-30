@@ -117,11 +117,38 @@ export interface TransportOrderCostSummary {
   calculated_at?: string | null
 }
 
+/** A container whose empty holds the final invoice. */
+export interface TransportBillingEmptyReturnItem {
+  shipment_container_id: number
+  container_number?: string | null
+  state: string
+  state_label?: string | null
+}
+
+/** A manager let the order be invoiced before its empties were complete. */
+export interface TransportBillingEmptyReturnOverride {
+  at?: string | null
+  by?: { id: number; name?: string | null } | null
+  reason?: string | null
+}
+
+export interface TransportBillingEmptyReturns {
+  /** Not handed back yet (at the customer, on the way, or in our yard). */
+  pending: TransportBillingEmptyReturnItem[]
+  /** Handed back without the return proof. */
+  proof_missing: TransportBillingEmptyReturnItem[]
+  override: TransportBillingEmptyReturnOverride | null
+}
+
+export interface TransportOrderBillingReadinessDetails extends Record<string, unknown> {
+  empty_returns?: TransportBillingEmptyReturns
+}
+
 /** Backend-only evaluation. Frontend must not derive `ready` locally. */
 export interface TransportOrderBillingReadiness {
   ready: boolean
   missing_requirements: string[]
-  details?: Record<string, unknown> | null
+  details?: TransportOrderBillingReadinessDetails | null
 }
 
 export interface TransportOrder extends BaseEntity {
@@ -177,6 +204,8 @@ export interface TransportOrder extends BaseEntity {
   containers_return_due_date?: string | null
   /** The order's containers do not all share the same return date. */
   containers_return_due_mixed?: boolean
+  /** Number of containers on the order (list endpoint). */
+  containers_count?: number
   created_by?: number | null
   updated_by?: number | null
   created_by_user?: TransportOrderUserSummary | null
@@ -194,6 +223,8 @@ export interface TransportOrderListParams extends Omit<PaginationParams, 'status
   transport_request_id?: number
   cargo_category?: CargoCategory | string
   creation_source?: string
+  /** 0 normal · 1 high · 2 urgent */
+  priority?: number
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
 }

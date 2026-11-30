@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronDown, ChevronLeft, Loader2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronLeft, Loader2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -10,7 +10,6 @@ import { useTransportOrder } from '../../hooks/useTransportOrders'
 import { useTransportWorkQueueItem } from '../../hooks/useTransportWorkQueue'
 import { TransportTripFleetAssignment } from './TransportTripFleetAssignment'
 import { TransportTripManifestSection } from './TransportTripManifestSection'
-import { TransportTripCargoSummary } from './TransportTripCargoSummary'
 import { TransportTripStatusBadge } from './TransportTripStatusBadge'
 import { TransportTripActions } from './TransportTripActions'
 import { TransportTripStatusHistory } from './TransportTripStatusHistory'
@@ -36,7 +35,6 @@ import {
   tripHasRequiredAssignment,
 } from '../../utils/transportMovement.helpers'
 import { isPodDraft, isPodFinalized } from '../../utils/transportPod.helpers'
-import { formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import {
   getTransportTripStatusLabel,
   SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE,
@@ -128,7 +126,7 @@ export function TransportTripDetailsPage() {
     null
   const orderNumber = planningOrder?.order_number || trip.transport_order?.order_number || null
   const orderId = planningOrder?.id ?? trip.transport_order_id
-  const extrasOpen = incomplete || (showFleet && assignmentMissing)
+  const notes = cancelled ? null : trip.notes?.trim() || null
   const fleetEditor = (
     <TransportTripFleetAssignment
       trip={trip}
@@ -244,69 +242,82 @@ export function TransportTripDetailsPage() {
 
       {tab === 'execution' && (
         <div className="space-y-3">
-          <TransportTripExecutionSnapshot
-            trip={trip}
-            order={planningOrder}
-            seaContainer={seaContainer}
-            expectedDepartureAt={expectedDepartureAt}
-          />
-
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
-            <TransportTripExecutionAction
-              key={`${trip.id}-${trip.status}`}
-              trip={trip}
-              seaContainer={seaContainer}
-              shipmentId={shipmentId}
-              shipmentStage={
-                shipment?.current_stage ?? planningOrder?.shipment?.current_stage
-              }
-              orderStatus={planningOrder?.status}
-            />
-            <TripOperationalAside
-              trip={trip}
-              seaContainer={seaContainer}
-              incomplete={incomplete && !cancelled && !completed}
-              assignmentMissing={assignmentMissing && showFleet && !cancelled}
-              onOpenPod={() => setTab('pod')}
-              onOpenExpenses={() => setTab('expenses')}
-            />
-          </div>
-
-          {showFleet && assignmentMissing ? fleetEditor : null}
-
+          {/* 1. Where the trip stands */}
           <TransportTripExecutionTimeline trip={trip} />
 
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-            <TransportTripStatusHistory trip={trip} enabled />
-            <ExtraDetailsSection startOpen={extrasOpen}>
-              {showFleet && !assignmentMissing ? fleetEditor : null}
-              {seaContainer ? (
-                  <Can
-                    permission={TRANSPORT_TRIP_PERMISSIONS.containersIndex}
-                    fallback={
-                      <TransportTripCargoSummary trip={trip} order={planningOrder} seaContainer />
-                    }
-                  >
-                    <TransportTripManifestSection
-                      orderId={trip.transport_order_id}
-                      shipmentId={planningOrder?.shipment_id ?? trip.transport_order?.shipment?.id}
-                      tripId={trip.id}
-                      locked={cargoLocked}
-                      lockMessage={
-                        cancelled
-                          ? t('الرحلة ملغاة — بيان الحاويات للقراءة فقط')
-                          : completed
-                            ? t('اكتملت الرحلة — بيان الحاويات للقراءة فقط')
-                            : t('الرحلة قيد التنفيذ — بيان الحاويات للقراءة فقط')
-                      }
-                    />
-                  </Can>
-                ) : (
-                  <TransportTripCargoSummary trip={trip} order={planningOrder} seaContainer={false} />
-                )}
-                <TripSupportingMeta trip={trip} />
-            </ExtraDetailsSection>
+          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            {/* 2. Main column: what to do next, then the trip facts */}
+            <div className="min-w-0 space-y-3">
+              <TransportTripExecutionAction
+                key={`${trip.id}-${trip.status}`}
+                trip={trip}
+                seaContainer={seaContainer}
+                shipmentId={shipmentId}
+                shipmentStage={
+                  shipment?.current_stage ?? planningOrder?.shipment?.current_stage
+                }
+                orderStatus={planningOrder?.status}
+              />
+
+              <TripBlockers
+                trip={trip}
+                incomplete={incomplete && !cancelled && !completed}
+                assignmentMissing={assignmentMissing && showFleet && !cancelled}
+              />
+
+              {showFleet && assignmentMissing ? fleetEditor : null}
+
+              <TransportTripExecutionSnapshot
+                trip={trip}
+                order={planningOrder}
+                seaContainer={seaContainer}
+                expectedDepartureAt={expectedDepartureAt}
+              />
+
+              {notes ? (
+                <section className="rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+                  <h2 className="text-[12.5px] font-semibold text-slate-700">{t('ملاحظات')}</h2>
+                  <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{notes}</p>
+                </section>
+              ) : null}
+
+              {showFleet && !assignmentMissing ? (
+                <CollapsibleSection title={t('تعديل السائق والمركبة')}>{fleetEditor}</CollapsibleSection>
+              ) : null}
+            </div>
+
+            {/* 3. Side column: delivery proof, expenses, activity */}
+            <aside className="min-w-0 space-y-3">
+              <TripOperationalAside
+                trip={trip}
+                seaContainer={seaContainer}
+                onOpenPod={() => setTab('pod')}
+                onOpenExpenses={() => setTab('expenses')}
+              />
+              <TransportTripStatusHistory trip={trip} enabled />
+            </aside>
           </div>
+
+          {/* 4. Container manifest (editing / read-only) */}
+          {seaContainer ? (
+            <Can permission={TRANSPORT_TRIP_PERMISSIONS.containersIndex}>
+              <CollapsibleSection title={t('بيان الحاويات')} startOpen={incomplete && !cargoLocked}>
+                <TransportTripManifestSection
+                  orderId={trip.transport_order_id}
+                  shipmentId={planningOrder?.shipment_id ?? trip.transport_order?.shipment?.id}
+                  tripId={trip.id}
+                  locked={cargoLocked}
+                  lockMessage={
+                    cancelled
+                      ? t('الرحلة ملغاة — بيان الحاويات للقراءة فقط')
+                      : completed
+                        ? t('اكتملت الرحلة — بيان الحاويات للقراءة فقط')
+                        : t('الرحلة قيد التنفيذ — بيان الحاويات للقراءة فقط')
+                  }
+                />
+              </CollapsibleSection>
+            </Can>
+          ) : null}
         </div>
       )}
 
@@ -346,85 +357,107 @@ export function TransportTripDetailsPage() {
   )
 }
 
-function ExtraDetailsSection({
-  startOpen,
+function CollapsibleSection({
+  title,
+  startOpen = false,
   children,
 }: {
-  startOpen: boolean
+  title: string
+  startOpen?: boolean
   children: ReactNode
 }) {
   const [open, setOpen] = useState(startOpen)
 
   return (
     <details
-      className="group rounded-lg border border-slate-200 bg-white"
+      className="rounded-lg border border-slate-200 bg-white"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-500 marker:content-none [&::-webkit-details-marker]:hidden">
-        
-        {t('تفاصيل إضافية')}
-        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-[12.5px] font-semibold text-slate-700 marker:content-none hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </summary>
-      <div className="space-y-3 border-t border-slate-100 px-3 py-2.5">{children}</div>
+      <div className="space-y-3 border-t border-slate-100 px-3 py-3">{children}</div>
     </details>
+  )
+}
+
+/** Things that block the next execution step — shown right under the action. */
+function TripBlockers({
+  trip,
+  incomplete,
+  assignmentMissing,
+}: {
+  trip: TransportTrip
+  incomplete: boolean
+  assignmentMissing: boolean
+}) {
+  if (!incomplete && !assignmentMissing) return null
+  return (
+    <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900">
+      {incomplete ? (
+        <p className="flex items-start gap-2">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+          <span className="font-medium">{SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE}</span>
+        </p>
+      ) : null}
+      {assignmentMissing ? (
+        <p className="flex items-start gap-2">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+          <span className="font-medium">
+            {isExternalMovement(trip)
+              ? t('يجب تعيين شركة النقل قبل بدء التنفيذ.')
+              : t('يجب تعيين سائق ومركبة قبل بدء التنفيذ.')}
+          </span>
+        </p>
+      ) : null}
+    </div>
   )
 }
 
 function TripOperationalAside({
   trip,
   seaContainer,
-  incomplete,
-  assignmentMissing,
   onOpenPod,
   onOpenExpenses,
 }: {
   trip: TransportTrip
   seaContainer: boolean
-  incomplete: boolean
-  assignmentMissing: boolean
   onOpenPod: () => void
   onOpenExpenses: () => void
 }) {
   return (
-    <aside className="space-y-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-      {incomplete ? (
-        <div className="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
-          <p className="font-medium">{SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE}</p>
-        </div>
-      ) : null}
-      {assignmentMissing ? (
-        <p className="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
-          {isExternalMovement(trip)
-            ? t('يجب تعيين شركة النقل قبل بدء التنفيذ.')
-            : t('يجب تعيين سائق ومركبة قبل بدء التنفيذ.')}
-        </p>
-      ) : null}
-
-      {!isYardDestination(trip) ? (
-        <Can permission={TRANSPORT_POD_PERMISSIONS.show}>
-          <TripPodLifecycleSummary trip={trip} seaContainer={seaContainer} onOpenWorkspace={onOpenPod} />
-        </Can>
-      ) : (
-        <p className="text-xs text-slate-500">
-          {t('هذه حركة ساحة وليست تسليماً للعميل.')}
-        </p>
-      )}
+    <section className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+      <div className="px-3 py-2.5">
+        {!isYardDestination(trip) ? (
+          <Can
+            permission={TRANSPORT_POD_PERMISSIONS.show}
+            fallback={<p className="text-xs text-slate-500">{t('ليست لديك صلاحية عرض إثبات التسليم.')}</p>}
+          >
+            <TripPodLifecycleSummary trip={trip} seaContainer={seaContainer} onOpenWorkspace={onOpenPod} />
+          </Can>
+        ) : (
+          <div>
+            <p className="text-[12px] text-slate-500">{t('إثبات التسليم')}</p>
+            <p className="mt-0.5 text-[13px] text-slate-600">{t('هذه حركة ساحة وليست تسليماً للعميل.')}</p>
+          </div>
+        )}
+      </div>
 
       <Can permission="transport-expenses.index">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
-          <p className="text-[11px] text-slate-400">{t('المصروفات')}</p>
+        <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+          <p className="text-[12px] text-slate-500">{t('المصروفات')}</p>
           <button
             type="button"
             onClick={onOpenExpenses}
-            className="text-xs font-medium text-navy-700 hover:underline"
+            className="text-xs font-semibold text-navy-700 hover:underline"
           >
-            
             {t('فتح المصروفات')}
           </button>
         </div>
       </Can>
-    </aside>
+    </section>
   )
 }
 
@@ -479,52 +512,4 @@ function generalPodSummary(pod?: TransportPod | null): { text: string; tone: str
   if (isPodFinalized(pod)) return { text: t('مكتمل'), tone: 'text-emerald-800' }
   if (isPodDraft(pod)) return { text: t('مسودة — غير مكتمل'), tone: 'text-amber-800' }
   return { text: t('POD غير مكتمل'), tone: 'text-amber-800' }
-}
-
-function TripSupportingMeta({ trip }: { trip: TransportTrip }) {
-  const rows = [
-    { key: 'planned_start_at', label: t('موعد البدء المخطط'), value: trip.planned_start_at },
-    { key: 'actual_start_at', label: t('البدء الفعلي'), value: trip.actual_start_at },
-    {
-      key: 'pickup_arrival',
-      label: t('الوصول لموقع الاستلام'),
-      value: trip.port_arrived_at || trip.actual_arrival_pickup_at,
-    },
-    { key: 'loaded_at', label: t('التحميل'), value: trip.loaded_at },
-    { key: 'arrived_at', label: t('الوصول لموقع التسليم'), value: trip.arrived_at },
-    { key: 'delivered_at', label: t('التسليم'), value: trip.delivered_at },
-    { key: 'completed_at', label: t('اكتمال النقل'), value: trip.completed_at },
-    { key: 'expected_return_at', label: t('العودة المتوقعة'), value: trip.expected_return_at },
-  ].filter((row) => Boolean(row.value))
-
-  const notes = trip.status === 'cancelled' ? null : trip.notes?.trim() || null
-
-  if (rows.length === 0 && !notes) return null
-
-  return (
-    <div className="space-y-2">
-      {rows.length > 0 ? (
-        <dl className="grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-2">
-          {rows.map((row) => {
-            const stamp = formatTransportDateTime(row.value)
-            if (!stamp || stamp === '—') return null
-            return (
-              <div key={row.key}>
-                <dt className="text-[11px] text-slate-400">{t(row.label)}</dt>
-                <dd className="text-xs font-medium text-slate-800" dir="ltr">
-                  {stamp}
-                </dd>
-              </div>
-            )
-          })}
-        </dl>
-      ) : null}
-      {notes ? (
-        <div>
-          <p className="text-[11px] text-slate-400">{t('ملاحظات')}</p>
-          <p className="text-sm text-slate-700">{notes}</p>
-        </div>
-      ) : null}
-    </div>
-  )
 }

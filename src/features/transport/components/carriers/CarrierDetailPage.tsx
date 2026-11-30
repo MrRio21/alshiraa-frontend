@@ -29,7 +29,7 @@ export function CarrierDetailPage() {
   }
 
   if (!carrier) {
-    return <div className="p-8 text-center text-slate-500">{t('شركة النقل غير موجودة')}</div>
+    return <div className="p-8 text-center text-slate-500">{t('مورد النقل غير موجود')}</div>
   }
 
   return (
@@ -39,7 +39,7 @@ export function CarrierDetailPage() {
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/transport/carriers" className="hover:text-navy-700 transition-colors">
               
-              {t('شركات النقل')}
+              {t('موردين النقل')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
             <span>{t('التفاصيل')}</span>

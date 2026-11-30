@@ -83,6 +83,7 @@ import { EditTransportOrderPage } from '@/features/transport/components/orders/E
 import { TransportTripsListPage } from '@/features/transport/components/trips/TransportTripsListPage';
 import { TransportTripCreatePage } from '@/features/transport/components/trips/TransportTripCreatePage';
 import { TransportTripDetailsPage } from '@/features/transport/components/trips/TransportTripDetailsPage';
+import { TransportEmptyReturnsPage } from '@/features/transport/components/empty-returns/TransportEmptyReturnsPage';
 import { TransportContainerWorkspacePage } from '@/features/transport/components/container-workspace/TransportContainerWorkspacePage';
 import { ContainerDispatchPage } from '@/features/transport/components/container-workspace/ContainerDispatchPage';
 import { YardsListPage } from '@/features/yards/components/YardsListPage';
@@ -445,6 +446,9 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="transport/trips" element={<ProtectedRoute requiredPermission="transport-trips.index">
               <TransportTripsListPage />
+            </ProtectedRoute>}/>
+        <Route path="transport/empty-returns" element={<ProtectedRoute requiredPermission="transport-empty-returns.index">
+              <TransportEmptyReturnsPage />
             </ProtectedRoute>}/>
         <Route path="transport" element={<ProtectedRoute requiredAnyPermission={[
                 'transport-work-queue.index',

@@ -12,6 +12,15 @@ export const BILLING_READINESS_REQUIREMENT_LABELS: Record<string, string> = {
   pod_missing: 'يوجد إثبات تسليم مفقود',
   pod_not_finalized: 'يوجد إثبات تسليم غير معتمد',
   pending_expenses: 'يوجد مصروف قيد المراجعة',
+  empty_returns_pending: 'يوجد حاويات لم يُرجع فارغها بعد',
+  empty_return_proof_missing: 'يوجد فوارغ أُرجعت بدون إثبات إرجاع',
+}
+
+/** Requirement codes the empties raise on the billing readiness. */
+export const EMPTY_RETURN_REQUIREMENTS = ['empty_returns_pending', 'empty_return_proof_missing'] as const
+
+export function isEmptyReturnRequirement(code: string): boolean {
+  return (EMPTY_RETURN_REQUIREMENTS as readonly string[]).includes(code)
 }
 
 export const BILLING_READINESS_UNKNOWN_LABEL = 'متطلب إضافي من النظام'

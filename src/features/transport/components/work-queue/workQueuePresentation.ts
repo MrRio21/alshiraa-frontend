@@ -6,26 +6,30 @@ import { formatCargoQuantity, workQueuePortName } from '../../utils/transportWor
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
 
-export type WorkQueueTab = 'new' | 'order' | 'working' | 'all'
+export type WorkQueueTab = 'new' | 'order' | 'working' | 'at_yard' | 'all'
 export type WorkQueueStage = 'new' | 'order' | 'working' | 'completed'
 
 export const WORK_QUEUE_TABS: { value: WorkQueueTab; label: string }[] = [
   { value: 'new', label: 'جديدة' },
   { value: 'order', label: 'أمر النقل' },
   { value: 'working', label: 'قيد التشغيل' },
+  // Containers waiting in a yard for their next movement.
+  { value: 'at_yard', label: 'في الساحة' },
   { value: 'all', label: 'الكل' },
 ]
 
-export const WORK_QUEUE_STAGE_LABELS: Record<Exclude<WorkQueueStage, 'completed'>, string> = {
+export const WORK_QUEUE_STAGE_LABELS: Record<WorkQueueStage, string> = {
   new: 'جديدة',
   order: 'أمر النقل',
   working: 'قيد التشغيل',
+  completed: 'مكتملة',
 }
 
-export const WORK_QUEUE_STAGE_STYLES: Record<Exclude<WorkQueueStage, 'completed'>, string> = {
+export const WORK_QUEUE_STAGE_STYLES: Record<WorkQueueStage, string> = {
   new: 'bg-cyan-50 text-cyan-800',
   order: 'bg-indigo-50 text-indigo-800',
   working: 'bg-amber-50 text-amber-800',
+  completed: 'bg-emerald-50 text-emerald-800',
 }
 
 export const WORK_QUEUE_MODE_BADGE: Record<ShipmentMode, string> = {
@@ -72,12 +76,6 @@ export function isActiveWorkQueueStage(stage: WorkQueueStage): boolean {
   return stage !== 'completed'
 }
 
-export function matchesWorkQueueTab(stage: WorkQueueStage, tab: WorkQueueTab): boolean {
-  if (stage === 'completed') return false
-  if (tab === 'all') return true
-  return stage === tab
-}
-
 export function formatWorkQueueShipmentType(
   mode?: string | null,
   cargoForm?: string | null
@@ -120,7 +118,7 @@ export function formatWorkQueueRoute(item: TransportWorkQueueItem): { destinatio
 }
 
 export function parseWorkQueueTab(value: string | null, legacyStatus: string | null): WorkQueueTab {
-  if (value === 'new' || value === 'order' || value === 'working' || value === 'all') return value
+  if (value === 'new' || value === 'order' || value === 'working' || value === 'at_yard' || value === 'all') return value
   if (legacyStatus === 'new') return 'new'
   if (legacyStatus === 'working') return 'working'
   return 'new'
