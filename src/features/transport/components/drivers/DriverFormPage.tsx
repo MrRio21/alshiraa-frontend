@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Loader2, ChevronLeft, Users, IdCard } from 'lucide-react'
+import { Loader2, ChevronLeft, Users, IdCard, Info } from 'lucide-react'
 import { getValidationErrors } from '@/lib/axios'
 import {
   useTransportDriver,
@@ -10,7 +10,7 @@ import {
   useUpdateTransportDriver,
 } from '../../hooks/useTransportDrivers'
 import { driverFormSchema, type DriverFormInput } from '../../schemas/driver.schema'
-import type { TransportDriver } from '../../types/transportDriver.types'
+import type { CreateTransportDriverInput, TransportDriver } from '../../types/transportDriver.types'
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
 import {
   driverRequiresCarrier,
@@ -20,9 +20,14 @@ import { FormSectionCard } from '../shared/FormSectionCard'
 import { selectClassName } from '../shared/formUtils'
 import { CarrierSelect } from '../shared/CarrierSelect'
 import { Button } from '@/components/ui/button'
+import { Can } from '@/components/shared/Can'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 import { t } from '@/i18n/t'
+
+/** Visually locked select (disabled would drop the value from react-hook-form submit data). */
+const LOCKED_SELECT = 'pointer-events-none bg-slate-50 text-slate-500'
 
 const CREATE_DEFAULTS: DriverFormInput = {
   carrier_id: null,
@@ -33,7 +38,8 @@ const CREATE_DEFAULTS: DriverFormInput = {
   identity_number: '',
   license_number: '',
   license_expiry_date: '',
-  driver_type: 'company',
+  // Company drivers are HR employees and are added from HR → Drivers.
+  driver_type: 'external',
   is_active: true,
 }
 
@@ -52,7 +58,15 @@ function toFormValues(driver: TransportDriver): DriverFormInput {
   }
 }
 
-function toPayload(data: DriverFormInput) {
+function toPayload(data: DriverFormInput, managedByHr: boolean) {
+  if (managedByHr) {
+    // Personal data, type and status belong to the HR employee record.
+    return {
+      driver_code: data.driver_code,
+      license_number: data.license_number || null,
+      license_expiry_date: data.license_expiry_date || null,
+    }
+  }
   const requiresCarrier = driverRequiresCarrier(data.driver_type)
   return {
     driver_code: data.driver_code,
@@ -96,13 +110,18 @@ export function DriverFormPage() {
 
   const driverType = watch('driver_type')
   const needsCarrier = driverRequiresCarrier(driverType)
+  const managedByHr = isEdit && Boolean(driver?.is_managed_by_hr)
+  // New company drivers are created from HR; existing (legacy) company drivers keep their type.
+  const typeOptions = TRANSPORT_DRIVER_TYPE_OPTIONS.filter(
+    (o) => o.value === 'external' || (isEdit && driver?.driver_type === 'company')
+  )
 
   useEffect(() => {
     if (driver) reset(toFormValues(driver))
   }, [driver, reset])
 
   const onSubmit = (data: DriverFormInput) => {
-    const payload = toPayload(data)
+    const payload = toPayload(data, managedByHr)
     const onError = (error: unknown) => {
       const validationErrors = getValidationErrors(error)
       if (validationErrors) applyServerValidationErrors(validationErrors, setError)
@@ -114,7 +133,8 @@ export function DriverFormPage() {
         { onSuccess: () => navigate('/transport/drivers'), onError }
       )
     } else {
-      createDriver(payload, {
+      // Create is never HR-managed, so the payload is the full driver shape.
+      createDriver(payload as CreateTransportDriverInput, {
         onSuccess: () => navigate('/transport/drivers'),
         onError,
       })
@@ -154,6 +174,32 @@ export function DriverFormPage() {
         </Link>
       </div>
 
+      {managedByHr ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy-100 bg-navy-50/60 px-4 py-3 text-sm text-navy-800">
+          <span className="flex items-center gap-2">
+            <Info className="h-4 w-4 shrink-0" />
+            {t('هذا السائق موظف في الشركة؛ الاسم والجوال والإقامة والحالة تُعدّل من الموارد البشرية.')}
+          </span>
+          <Can permission="hr-drivers.update">
+            <Link to={`/hr/drivers/${driver?.employee_id}/edit`} className="font-semibold underline underline-offset-2">
+              {t('فتح ملف السائق في الموارد البشرية')}
+            </Link>
+          </Can>
+        </div>
+      ) : !isEdit ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy-100 bg-navy-50/60 px-4 py-3 text-sm text-navy-800">
+          <span className="flex items-center gap-2">
+            <Info className="h-4 w-4 shrink-0" />
+            {t('هنا تُضاف سائقين الموردين (الخارجيين) فقط. سائق الشركة موظف ويُضاف من الموارد البشرية ← السائقين.')}
+          </span>
+          <Can permission="hr-drivers.store">
+            <Link to="/hr/drivers/create" className="font-semibold underline underline-offset-2">
+              {t('إضافة سائق شركة')}
+            </Link>
+          </Can>
+        </div>
+      ) : null}
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <FormSectionCard icon={<Users className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -172,8 +218,8 @@ export function DriverFormPage() {
                 
                 {t('نوع السائق')} <span className="text-red-500">*</span>
               </Label>
-              <select {...register('driver_type')} className={selectClassName}>
-                {TRANSPORT_DRIVER_TYPE_OPTIONS.map((o) => (
+              <select {...register('driver_type')} className={cn(selectClassName, managedByHr && LOCKED_SELECT)} aria-disabled={managedByHr} tabIndex={managedByHr ? -1 : undefined}>
+                {typeOptions.map((o) => (
                   <option key={o.value} value={o.value}>
                     {t(o.label)}
                   </option>
@@ -185,16 +231,16 @@ export function DriverFormPage() {
                 
                 {t('الاسم بالعربية')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('name_ar')} />
+              <Input {...register('name_ar')} readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
               {errors.name_ar && <p className="text-sm text-red-500">{errors.name_ar.message}</p>}
             </div>
             <div className="space-y-2">
               <Label>{t('الاسم بالإنجليزية')}</Label>
-              <Input {...register('name_en')} dir="ltr" />
+              <Input {...register('name_en')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
             </div>
             <div className="space-y-2">
               <Label>{t('الهاتف')}</Label>
-              <Input {...register('phone')} dir="ltr" />
+              <Input {...register('phone')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
             </div>
             <div className="space-y-2">
               <Label>{t('الحالة')}</Label>
@@ -203,8 +249,10 @@ export function DriverFormPage() {
                 control={control}
                 render={({ field }) => (
                   <select
-                    className={selectClassName}
+                    className={cn(selectClassName, managedByHr && LOCKED_SELECT)}
                     value={field.value ? 'true' : 'false'}
+                    aria-disabled={managedByHr}
+                    tabIndex={managedByHr ? -1 : undefined}
                     onChange={(event) => field.onChange(event.target.value === 'true')}
                   >
                     <option value="true">{t('نشط')}</option>
@@ -238,7 +286,7 @@ export function DriverFormPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>{t('رقم الهوية')}</Label>
-              <Input {...register('identity_number')} dir="ltr" />
+              <Input {...register('identity_number')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
             </div>
             <div className="space-y-2">
               <Label>{t('رقم الرخصة')}</Label>

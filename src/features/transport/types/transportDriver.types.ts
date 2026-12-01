@@ -15,9 +15,12 @@ export interface TransportDriver extends BaseEntity {
   driver_type: TransportDriverType
   is_active: boolean
   carrier?: TransportCarrierSummary | null
+  /** Company drivers are HR employees; their personal data is edited from HR. */
+  employee_id?: number | null
+  is_managed_by_hr?: boolean
 }
 
-export type CreateTransportDriverInput = Omit<CreateInput<TransportDriver>, 'carrier'>
+export type CreateTransportDriverInput = Omit<CreateInput<TransportDriver>, 'carrier' | 'employee_id' | 'is_managed_by_hr'>
 export type UpdateTransportDriverInput = UpdateInput<TransportDriver>
 
 export interface TransportDriverListParams extends PaginationParams {

@@ -200,6 +200,8 @@ export interface TransportOrder extends BaseEntity {
   assigned_to_user?: TransportOrderUserSummary | null
   trips_count?: number
   has_active_trip?: boolean
+  /** A trip on the order moved or finished — the order can no longer be cancelled. */
+  has_started_trip?: boolean
   /** Earliest return date of this order's containers (YYYY-MM-DD). */
   containers_return_due_date?: string | null
   /** The order's containers do not all share the same return date. */

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Users, Truck, Warehouse, Wallet, Settings, CheckSquare, Building2, Gauge, } from 'lucide-react';
+import { Users, Truck, Warehouse, Wallet, Settings, CheckSquare, Building2, Gauge, UserCog, } from 'lucide-react';
 import { MANAGEMENT_ANY_PERMISSION } from '@/features/management/constants/permissions';
 export interface DashboardModule {
     id: string;
@@ -80,6 +80,15 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
             'yard-entries.index',
             'yard-service-rates.index',
         ],
+    },
+    {
+        id: 'hr',
+        title: 'hr.title',
+        description: 'hr.description',
+        icon: UserCog,
+        color: '#0e7490',
+        route: '/hr/employees',
+        requiredAnyPermission: ['employees.index', 'hr-drivers.index', 'job-titles.index'],
     },
     {
         id: 'clients',

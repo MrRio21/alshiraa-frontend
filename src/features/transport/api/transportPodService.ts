@@ -279,6 +279,12 @@ export const transportPodService = {
     return res.data
   },
 
+  /** Send our POD to the driver of the trip carrying it. */
+  sendToDriverForOrder: async (orderId: number, podId: number): Promise<TransportPod> => {
+    const res = await axiosInstance.post<TransportPod>(`${orderPodEndpoint(orderId, podId)}/send-to-driver`)
+    return res.data
+  },
+
   generatePdfForOrder: async (orderId: number, podId: number): Promise<TransportPod> => {
     const res = await axiosInstance.post<TransportPod>(
       `${orderPodEndpoint(orderId, podId)}/generate`

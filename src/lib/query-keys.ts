@@ -262,6 +262,10 @@ export const transportVehicleKeys = {
 }
 export const transportLocationKeys = createQueryKeys('transport-locations')
 
+export const transportTripStepKeys = createQueryKeys('transport-trip-steps')
+
+export const driverTripKeys = createQueryKeys('driver-trips')
+
 export const transportWorkQueueKeys = createQueryKeys('transport-work-queue')
 
 export const transportOrderKeys = {

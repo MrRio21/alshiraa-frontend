@@ -56,5 +56,9 @@
     "modulesCount_few": "{{count}} وحدات متاحة لك",
     "modulesCount_many": "{{count}} وحدة متاحة لك",
     "greetingWithName": "{{greeting}}، {{name}}"
+  },
+  "hr": {
+    "title": "الموارد البشرية",
+    "description": "الموظفين والسائقين والإقامات وتصاريح الموانئ"
   }
 }

@@ -140,7 +140,7 @@ export interface TransportOrderAvailableActions {
 }
 
 export function getTransportOrderAvailableActions(
-  order: Pick<TransportOrder, 'status' | 'trips_count' | 'has_active_trip'>,
+  order: Pick<TransportOrder, 'status' | 'trips_count' | 'has_active_trip' | 'has_started_trip'>,
   permissions: TransportOrderActionPermissions
 ): TransportOrderAvailableActions {
   const { status } = order
@@ -150,7 +150,8 @@ export function getTransportOrderAvailableActions(
     canEditDefaults: permissions.canUpdate && canEditTransportOrderDefaults(status),
     canMarkReady: permissions.canUpdate && canMarkTransportOrderReady(status),
     canAssign: permissions.canAssign && (status === 'ready' || status === 'assigned'),
-    canCancel: permissions.canCancel && isTransportOrderCancellable(status),
+    // A trip that moved or finished blocks cancelling (enforced by the API too).
+    canCancel: permissions.canCancel && isTransportOrderCancellable(status) && order.has_started_trip !== true,
     canDelete: permissions.canUpdate && canDeleteTransportOrder(order),
   }
 }

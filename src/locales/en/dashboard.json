@@ -52,5 +52,9 @@
     "modulesCount_other": "{{count}} modules available to you",
     "noModules": "No modules are available for your account yet. Contact your system administrator.",
     "greetingWithName": "{{greeting}}, {{name}}"
+  },
+  "hr": {
+    "title": "Human Resources",
+    "description": "Employees, drivers, residency permits and port permits"
   }
 }

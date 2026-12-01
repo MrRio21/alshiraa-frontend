@@ -17,6 +17,7 @@ export const TRANSPORT_POD_PERMISSIONS = {
   update: 'transport-pod.update',
   generate: 'transport-pod.generate',
   download: 'transport-pod.download',
+  sendToDriver: 'transport-pod.send-to-driver',
 } as const
 
 /** Signature / stamp image limits (legacy evidence). */

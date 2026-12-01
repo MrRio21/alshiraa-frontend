@@ -14,6 +14,8 @@ export const BILLING_READINESS_REQUIREMENT_LABELS: Record<string, string> = {
   pending_expenses: 'يوجد مصروف قيد المراجعة',
   empty_returns_pending: 'يوجد حاويات لم يُرجع فارغها بعد',
   empty_return_proof_missing: 'يوجد فوارغ أُرجعت بدون إثبات إرجاع',
+  transport_order_missing: 'لا يوجد أمر نقل للشحنة',
+  containers_not_on_order: 'يوجد حاويات في الشحنة غير مضافة لأمر النقل',
 }
 
 /** Requirement codes the empties raise on the billing readiness. */

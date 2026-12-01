@@ -62,3 +62,19 @@ describe('transport order default planning helpers', () => {
     ).toBe(false)
   })
 })
+
+describe('cancelling an order', () => {
+  it('is offered while no trip has moved', () => {
+    expect(
+      getTransportOrderAvailableActions({ status: 'assigned', trips_count: 1, has_started_trip: false }, permissions)
+        .canCancel
+    ).toBe(true)
+  })
+
+  it('is hidden once a trip has moved or finished', () => {
+    expect(
+      getTransportOrderAvailableActions({ status: 'in_progress', trips_count: 1, has_started_trip: true }, permissions)
+        .canCancel
+    ).toBe(false)
+  })
+})

@@ -31,6 +31,7 @@
     "transportSuppliers": "موردين النقل",
     "drivers": "السائقون",
     "vehicles": "المركبات",
+    "tripSteps": "خطوات الرحلة",
     "documentTypes": "أنواع المستندات",
     "chargeTypes": "أنواع الرسوم",
     "extraServiceTypes": "أنواع الخدمات الإضافية",
@@ -93,5 +94,15 @@
   "containerExtensions": {
     "title": "تمديد الحاويات",
     "workspace": "تمديد الحاويات"
+  },
+  "driver": {
+    "title": "السائق",
+    "myTrips": "رحلاتي"
+  },
+  "hr": {
+    "title": "الموارد البشرية",
+    "employees": "الموظفين",
+    "drivers": "السائقين",
+    "jobTitles": "الصفات الوظيفية"
   }
 }

@@ -18,6 +18,9 @@ const ROUTE_LABELS: Record<string, string> = {
     agents: 'الوكلاء',
     brokers: 'الوسطاء',
     drivers: 'السائقين',
+    hr: 'الموارد البشرية',
+    employees: 'الموظفين',
+    'job-titles': 'الصفات الوظيفية',
     finance: 'الحسابات',
     'payment-requests': 'طلبات السداد',
     'transport-invoices': 'فوترة النقل',
@@ -52,6 +55,7 @@ const ROUTE_LABELS: Record<string, string> = {
     'work-queue': 'قائمة العمل',
     orders: 'سجل أوامر النقل',
     trips: 'سجل الرحلات',
+    'trip-steps': 'خطوات الرحلة',
     carriers: 'موردين النقل',
     vehicles: 'المركبات',
     notifications: 'الإشعارات',
@@ -74,6 +78,9 @@ function resolveCurrentLabel(segments: string[]): string {
     if (segments.length === 0)
         return t(ROUTE_LABELS['']);
     const last = segments[segments.length - 1];
+    if (segments[0] === 'driver' && segments[1] === 'trips') {
+        return t(segments.length >= 3 ? 'تفاصيل الرحلة' : 'رحلاتي');
+    }
     if (segments[0] === 'shipments' && segments.length === 2 && /^\d+$/.test(last)) {
         return t(ROUTE_LABELS.details);
     }

@@ -422,6 +422,23 @@ export function useGeneratePodPdf() {
   })
 }
 
+export function useSendPodToDriver() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ orderId, podId }: { orderId: number; podId: number; tripId?: number }) =>
+      transportPodService.sendToDriverForOrder(orderId, podId),
+    onSuccess: (pod, variables) => {
+      invalidateTransportPodQueries(queryClient, variables.tripId, variables.orderId)
+      cachePod(queryClient, variables.tripId, variables.orderId, pod)
+      toast.success(t('تم إرسال POD للسائق'))
+    },
+    onError: (error: unknown) => {
+      if (shouldSkipPodMutationToast(error)) return
+      toast.error(getErrorMessage(error, t('تعذر إرسال POD للسائق')))
+    },
+  })
+}
+
 export function useRegeneratePodPdf() {
   const queryClient = useQueryClient()
   return useMutation({

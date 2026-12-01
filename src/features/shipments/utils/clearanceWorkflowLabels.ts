@@ -10,6 +10,7 @@ import type {
   PaymentResponsibility,
 } from '../types/clearanceWorkflow.type'
 import { t } from '@/i18n/t'
+import { BILLING_READINESS_REQUIREMENT_LABELS } from '@/features/transport/constants/billingReadiness.constants'
 
 export const ASSIGNMENT_TYPE_LABELS: Record<AssignmentType, string> = {
   automatic: 'تلقائي',
@@ -96,8 +97,13 @@ export const REQUIREMENT_CODE_LABELS: Record<string, string> = {
   delivery_location: 'تم تحديد مكان التسليم',
 }
 
+/**
+ * Stage-transfer codes. Handing a file to accounts or closing it is gated on
+ * the transport billing-readiness codes, so those labels apply here too.
+ */
 export function getRequirementLabel(code: string): string {
-  return t(REQUIREMENT_CODE_LABELS[code]) ?? code
+  const label = REQUIREMENT_CODE_LABELS[code] ?? BILLING_READINESS_REQUIREMENT_LABELS[code]
+  return label ? t(label) : code
 }
 
 /** Display-only rename for master-data clearance status labels. */

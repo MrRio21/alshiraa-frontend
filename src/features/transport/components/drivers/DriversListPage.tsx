@@ -309,10 +309,10 @@ export function DriversListPage() {
                         showPermission="transport-drivers.show"
                         updatePermission="transport-drivers.update"
                         destroyPermission="transport-drivers.destroy"
-                        onToggleStatus={() =>
+                        onToggleStatus={driver.is_managed_by_hr ? undefined : () =>
                           handleToggleActive(driver.id, driver.name_ar, driver.is_active)
                         }
-                        onDelete={() => handleDelete(driver.id, driver.name_ar)}
+                        onDelete={driver.is_managed_by_hr ? undefined : () => handleDelete(driver.id, driver.name_ar)}
                       />
                     </RegisterCell>
                   </RegisterRow>

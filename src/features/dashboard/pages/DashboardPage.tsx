@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { LogOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Navigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { SUPER_ROLES, useAuthStore } from '@/store/authStore';
@@ -58,6 +59,9 @@ export default function DashboardPage() {
     const { t, i18n } = useTranslation('dashboard');
     const { t: tShell } = useTranslation('shell');
 
+    // Drivers have one job here: their trips. Skip the module grid.
+    const isDriverOnly = hasRole(['driver']) && !hasRole([...SUPER_ROLES]) && hasPermission('driver-trips.index');
+
     const visibleModules = filterDashboardModules(withoutHiddenModules(DASHBOARD_MODULES), {
         hasAnyPermission,
         isSuperRole: hasRole([...SUPER_ROLES]),
@@ -67,6 +71,9 @@ export default function DashboardPage() {
         ? { ...module, route: transportHomePath(hasPermission) }
         : module)
         .sort((a, b) => Number(b.id === PRIMARY_MODULE_ID) - Number(a.id === PRIMARY_MODULE_ID));
+
+    if (isDriverOnly)
+        return <Navigate to="/driver/trips" replace/>;
 
     const now = new Date();
     const firstName = user?.name?.trim().split(/\s+/)[0];

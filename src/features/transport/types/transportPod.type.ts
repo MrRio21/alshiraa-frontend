@@ -109,6 +109,8 @@ export interface TransportPod extends BaseEntity {
   status_label?: string | null
   finalized?: boolean
   finalized_at?: string | null
+  /** Set once the transport officer sent this POD to the driver. */
+  sent_to_driver_at?: string | null
   delivered_quantity?: string | number | null
   shortage_quantity?: string | number | null
   damaged_quantity?: string | number | null

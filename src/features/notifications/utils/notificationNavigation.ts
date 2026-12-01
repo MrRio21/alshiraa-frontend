@@ -229,6 +229,12 @@ export function pathForNotification(
   const paymentRequestId = paymentRequestIdFromNotification(notification)
   const shipmentId = shipmentIdFromNotification(notification)
 
+  // Driver notifications open the trip in "My trips".
+  if (notification.action?.type === 'driver_trip') {
+    const tripId = numericId(notification.action.id)
+    return tripId ? `/driver/trips/${tripId}` : '/driver/trips'
+  }
+
   if (isContainerExtensionNotification(notification)) {
     const extensionPath = containerExtensionPathFromNotification(notification)
     if (extensionPath) return extensionPath

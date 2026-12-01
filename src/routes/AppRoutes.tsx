@@ -73,6 +73,11 @@ import { CarrierDetailPage } from '@/features/transport/components/carriers/Carr
 import { DriversListPage } from '@/features/transport/components/drivers/DriversListPage';
 import { DriverFormPage } from '@/features/transport/components/drivers/DriverFormPage';
 import { DriverDetailPage } from '@/features/transport/components/drivers/DriverDetailPage';
+import { EmployeesListPage } from '@/features/hr/components/EmployeesListPage';
+import { EmployeeFormPage } from '@/features/hr/components/EmployeeFormPage';
+import { HrDriversListPage } from '@/features/hr/components/HrDriversListPage';
+import { HrDriverFormPage } from '@/features/hr/components/HrDriverFormPage';
+import { JobTitlesPage } from '@/features/hr/components/JobTitlesPage';
 import { VehiclesListPage } from '@/features/transport/components/vehicles/VehiclesListPage';
 import { VehicleFormPage } from '@/features/transport/components/vehicles/VehicleFormPage';
 import { VehicleDetailPage } from '@/features/transport/components/vehicles/VehicleDetailPage';
@@ -83,6 +88,9 @@ import { EditTransportOrderPage } from '@/features/transport/components/orders/E
 import { TransportTripsListPage } from '@/features/transport/components/trips/TransportTripsListPage';
 import { TransportTripCreatePage } from '@/features/transport/components/trips/TransportTripCreatePage';
 import { TransportTripDetailsPage } from '@/features/transport/components/trips/TransportTripDetailsPage';
+import { TripStepsPage } from '@/features/transport/components/trip-steps/TripStepsPage';
+import { DriverTripsPage } from '@/features/driver/components/DriverTripsPage';
+import { DriverTripDetailPage } from '@/features/driver/components/DriverTripDetailPage';
 import { TransportEmptyReturnsPage } from '@/features/transport/components/empty-returns/TransportEmptyReturnsPage';
 import { TransportContainerWorkspacePage } from '@/features/transport/components/container-workspace/TransportContainerWorkspacePage';
 import { ContainerDispatchPage } from '@/features/transport/components/container-workspace/ContainerDispatchPage';
@@ -393,6 +401,34 @@ export function AppRoutes() {
         <Route path="transport/drivers" element={<ProtectedRoute requiredPermission="transport-drivers.index">
               <DriversListPage />
             </ProtectedRoute>}/>
+        <Route path="hr" element={<Navigate to="employees" replace/>}/>
+        <Route path="hr/employees/create" element={<ProtectedRoute requiredPermission="employees.store">
+              <EmployeeFormPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/employees/:id/edit" element={<ProtectedRoute requiredAllPermissions={['employees.show', 'employees.update']}>
+              <EmployeeFormPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/employees/:id" element={<ProtectedRoute requiredAllPermissions={['employees.show', 'employees.update']}>
+              <EmployeeFormPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/employees" element={<ProtectedRoute requiredPermission="employees.index">
+              <EmployeesListPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/drivers/create" element={<ProtectedRoute requiredPermission="hr-drivers.store">
+              <HrDriverFormPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/drivers/:id/edit" element={<ProtectedRoute requiredAllPermissions={['hr-drivers.show', 'hr-drivers.update']}>
+              <HrDriverFormPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/drivers/:id" element={<ProtectedRoute requiredAllPermissions={['hr-drivers.show', 'hr-drivers.update']}>
+              <HrDriverFormPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/drivers" element={<ProtectedRoute requiredPermission="hr-drivers.index">
+              <HrDriversListPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/job-titles" element={<ProtectedRoute requiredPermission="job-titles.index">
+              <JobTitlesPage />
+            </ProtectedRoute>}/>
         <Route path="transport/vehicles/create" element={<ProtectedRoute requiredPermission="transport-vehicles.store">
               <VehicleFormPage />
             </ProtectedRoute>}/>
@@ -446,6 +482,15 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="transport/trips" element={<ProtectedRoute requiredPermission="transport-trips.index">
               <TransportTripsListPage />
+            </ProtectedRoute>}/>
+        <Route path="driver/trips/:id" element={<ProtectedRoute requiredPermission="driver-trips.show">
+              <DriverTripDetailPage />
+            </ProtectedRoute>}/>
+        <Route path="driver/trips" element={<ProtectedRoute requiredPermission="driver-trips.index">
+              <DriverTripsPage />
+            </ProtectedRoute>}/>
+        <Route path="transport/trip-steps" element={<ProtectedRoute requiredPermission="transport-trip-steps.index">
+              <TripStepsPage />
             </ProtectedRoute>}/>
         <Route path="transport/empty-returns" element={<ProtectedRoute requiredPermission="transport-empty-returns.index">
               <TransportEmptyReturnsPage />

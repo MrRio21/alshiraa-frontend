@@ -31,6 +31,7 @@
     "transportSuppliers": "Transport suppliers",
     "drivers": "Drivers",
     "vehicles": "Vehicles",
+    "tripSteps": "Trip steps",
     "documentTypes": "Document types",
     "chargeTypes": "Charge types",
     "extraServiceTypes": "Extra service types",
@@ -93,5 +94,15 @@
   "containerExtensions": {
     "title": "Container extensions",
     "workspace": "Container extensions"
+  },
+  "driver": {
+    "title": "Driver",
+    "myTrips": "My trips"
+  },
+  "hr": {
+    "title": "Human Resources",
+    "employees": "Employees",
+    "drivers": "Drivers",
+    "jobTitles": "Job titles"
   }
 }

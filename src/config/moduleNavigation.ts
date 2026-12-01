@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Undo2, Warehouse, Users, Building2, Handshake, ClipboardList, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, } from 'lucide-react';
+import { Anchor, Undo2, Warehouse, Users, Building2, Handshake, ClipboardList, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, } from '@/features/management/constants/permissions';
 export interface ModuleNavItem {
     path: string;
@@ -106,6 +106,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 permission: 'transport-vehicles.index',
             },
             {
+                path: '/transport/trip-steps',
+                label: 'clients.tripSteps',
+                icon: ListOrdered,
+                permission: 'transport-trip-steps.index',
+            },
+            {
                 path: '/document-types',
                 label: 'clients.documentTypes',
                 icon: FileText,
@@ -154,6 +160,24 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 icon: Undo2,
                 permission: 'transport-empty-returns.index',
             },
+        ],
+    },
+    {
+        id: 'driver',
+        title: 'driver.title',
+        homeRoute: '/driver/trips',
+        items: [
+            { path: '/driver/trips', label: 'driver.myTrips', icon: Route, permission: 'driver-trips.index' },
+        ],
+    },
+    {
+        id: 'hr',
+        title: 'hr.title',
+        homeRoute: '/hr/employees',
+        items: [
+            { path: '/hr/employees', label: 'hr.employees', icon: Users, permission: 'employees.index' },
+            { path: '/hr/drivers', label: 'hr.drivers', icon: Truck, permission: 'hr-drivers.index' },
+            { path: '/hr/job-titles', label: 'hr.jobTitles', icon: Briefcase, permission: 'job-titles.index' },
         ],
     },
     {

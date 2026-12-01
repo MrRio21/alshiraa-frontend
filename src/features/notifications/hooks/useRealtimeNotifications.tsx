@@ -21,7 +21,9 @@ import {
 } from '../utils/notificationPresentation'
 import type { AppNotification } from '../types/notification.type'
 import { cn } from '@/lib/utils'
-import { t } from '@/i18n/t'
+import { t, useI18nLanguage } from '@/i18n/t'
+import { playDriverAlert } from '@/lib/alertSound'
+import { syncPushSubscription } from '@/lib/webPush'
 
 const TOAST_DURATION_MS = 7000
 const TOAST_DURATION_URGENT_MS = 12000
@@ -58,6 +60,23 @@ export function useRealtimeNotifications() {
   useEffect(() => {
     seenRealtimeIds.clear()
   }, [userId])
+
+  // Service worker bridge: a tapped push notification opens its page here,
+  // the worker learns the language, and this device stays linked to the
+  // signed-in account.
+  const language = useI18nLanguage()
+  useEffect(() => {
+    if (!userId || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'navigate' && typeof event.data.url === 'string') navigate(event.data.url)
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    navigator.serviceWorker.ready
+      .then((registration) => registration.active?.postMessage({ type: 'locale', locale: language }))
+      .catch(() => undefined)
+    void syncPushSubscription()
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [navigate, userId, language])
 
   // Ask once for OS notification permission so events still reach the employee
   // when the ERP tab is in the background (another tab, another app).
@@ -115,6 +134,11 @@ export function useRealtimeNotifications() {
       const toneStyle = notificationToneStyles(tone)
       const Icon = notificationIcon(payload.event_type)
       const isUrgent = tone === 'urgent'
+
+      // Drivers must notice a new trip or document: sound + vibration.
+      if (!alreadySeen && payload.event_type.startsWith('driver_')) {
+        playDriverAlert()
+      }
 
       // If the tab isn't in view, a toast alone won't be seen — surface an OS-level
       // notification too (best-effort; silently no-ops without permission/support).
