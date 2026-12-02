@@ -33,6 +33,11 @@ describe('createTransportShipmentSchema', () => {
     expect(createTransportShipmentSchema.safeParse(base).success).toBe(true)
   })
 
+  it('sends the intake priority and rejects values outside normal/high/urgent', () => {
+    expect(toCreatePayload(createTransportShipmentSchema.parse({ ...base, priority: 2 })).priority).toBe(2)
+    expect(createTransportShipmentSchema.safeParse({ ...base, priority: 3 }).success).toBe(false)
+  })
+
   it('requires client, BL, delivery city, recipient phone and modes — bayan is optional', () => {
     const result = createTransportShipmentSchema.safeParse({
       ...base,

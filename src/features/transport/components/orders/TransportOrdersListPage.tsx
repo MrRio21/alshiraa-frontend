@@ -16,6 +16,8 @@ import {
 } from '../../constants/transportOrder.constants'
 import { TRANSPORT_WORK_QUEUE_PERMISSIONS } from '../../constants/transportWorkQueue.constants'
 import { useTransportOrders } from '../../hooks/useTransportOrders'
+import { useTransportWorkQueue } from '../../hooks/useTransportWorkQueue'
+import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
 import { isSeaContainerCargo } from '../../utils/transportTrip.helpers'
 import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import { canEditTransportOrderDefaults, formatTransportDate } from '../../utils/transportOrder.helpers'
@@ -33,9 +35,25 @@ import {
   TransportListFilters,
 } from '../shared/TransportListFilters'
 import { t } from '@/i18n/t'
+import { MobilePendingShipmentCard, PendingShipmentTableRow } from './PendingShipmentRows'
+import {
+  ContainerCountCell,
+  LtrText,
+  PriorityBadge,
+  ReferenceText,
+} from './ordersListParts'
+import { URGENT_FIRST_CELL, URGENT_ROW, isUrgentPriority } from '../../utils/transportOrderPriority'
 
-const TABLE_COLS = 10
-const LIST_STATUS_FILTER_OPTIONS = TRANSPORT_ORDER_STATUS_FILTER_OPTIONS
+const TABLE_COLS = 11
+/** Status filter value for shipments that have no transport order yet. */
+const NO_ORDER_STATUS = 'no_order'
+const LIST_STATUS_FILTER_OPTIONS = [
+  TRANSPORT_ORDER_STATUS_FILTER_OPTIONS[0],
+  { value: NO_ORDER_STATUS, label: 'بدون أمر نقل (جديد)' },
+  ...TRANSPORT_ORDER_STATUS_FILTER_OPTIONS.slice(1),
+]
+/** New shipments listed above the orders on page 1 (the filters still apply). */
+const PENDING_ON_FIRST_PAGE = 50
 type SortDir = 'asc' | 'desc'
 
 /** One select for field + direction (mobile has no column headers to click). */
@@ -54,6 +72,9 @@ export function TransportOrdersListPage() {
   const [sortDir, setSortDir] = useState<SortDir>('desc')
   const [startOpen, setStartOpen] = useState(false)
 
+  const canSeeQueue = useAuthStore((state) => state.hasPermission(TRANSPORT_WORK_QUEUE_PERMISSIONS.index))
+  const onlyPending = status === NO_ORDER_STATUS
+
   const params: TransportOrderListParams = {
     page,
     per_page: 10,
@@ -65,8 +86,29 @@ export function TransportOrdersListPage() {
     sort_dir: sortDir,
   }
 
-  const { data, isLoading, error } = useTransportOrders(params)
-  const orders = getPaginatedItems(data)
+  const ordersQuery = useTransportOrders(params, !onlyPending)
+
+  // Shipments saved without a transport order show up here straight away:
+  // above the orders on page 1, or on their own under "بدون أمر نقل".
+  const showPending = canSeeQueue && (onlyPending || (status === '' && page === 1))
+  const pendingQuery = useTransportWorkQueue(
+    {
+      tab: 'new',
+      page: onlyPending ? page : 1,
+      per_page: onlyPending ? 10 : PENDING_ON_FIRST_PAGE,
+      search: search || undefined,
+      priority: priority === '' ? undefined : Number(priority),
+      client_id: clientId ?? undefined,
+    },
+    showPending
+  )
+  const pending = showPending ? sortPendingByPriority(getPaginatedItems(pendingQuery.data)) : []
+
+  const data = onlyPending ? pendingQuery.data : ordersQuery.data
+  const isLoading = onlyPending ? pendingQuery.isLoading : ordersQuery.isLoading
+  const error = onlyPending ? pendingQuery.error : ordersQuery.error
+  const orders = onlyPending ? [] : getPaginatedItems(ordersQuery.data)
+  const isEmpty = orders.length === 0 && pending.length === 0
   const defaultSort = sortBy === 'created_at' && sortDir === 'desc'
   const statusLabel = LIST_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
   const priorityLabel = TRANSPORT_ORDER_PRIORITY_OPTIONS.find((option) => String(option.value) === priority)?.label
@@ -223,10 +265,13 @@ export function TransportOrdersListPage() {
         <div className="md:hidden">
           {isLoading ? (
             <MobileOrdersSkeleton />
-          ) : orders.length === 0 ? (
+          ) : isEmpty ? (
             <OrdersEmptyState hasFilters={hasFilters} onCreate={() => setStartOpen(true)} />
           ) : (
             <div className="divide-y divide-slate-100">
+              {pending.map((item) => (
+                <MobilePendingShipmentCard key={`shipment-${item.shipment_id}`} item={item} />
+              ))}
               {orders.map((order) => (
                 <MobileOrderCard key={order.id} order={order} />
               ))}
@@ -243,6 +288,7 @@ export function TransportOrdersListPage() {
                 <HeaderCell>{t('رقم البوليصة')}</HeaderCell>
                 <HeaderCell>{t('العميل')}</HeaderCell>
                 <HeaderCell>{t('الشحنة')}</HeaderCell>
+                <HeaderCell>{t('عدد الحاويات')}</HeaderCell>
                 <HeaderCell>{t('رجوع الحاويات')}</HeaderCell>
                 <HeaderCell>{t('المسار')}</HeaderCell>
                 <HeaderCell>{sortHeader('status', t('الحالة'))}</HeaderCell>
@@ -255,19 +301,26 @@ export function TransportOrdersListPage() {
             <tbody>
               {isLoading ? (
                 <OrdersTableSkeleton />
-              ) : orders.length === 0 ? (
+              ) : isEmpty ? (
                 <tr>
                   <td colSpan={TABLE_COLS}>
                     <OrdersEmptyState hasFilters={hasFilters} onCreate={() => setStartOpen(true)} />
                   </td>
                 </tr>
               ) : (
-                orders.map((order) => <OrderTableRow key={order.id} order={order} />)
+                <>
+                  {pending.map((item) => (
+                    <PendingShipmentTableRow key={`shipment-${item.shipment_id}`} item={item} />
+                  ))}
+                  {orders.map((order) => (
+                    <OrderTableRow key={order.id} order={order} />
+                  ))}
+                </>
               )}
             </tbody>
           </table>
         </div>
-        {!isLoading && orders.length > 0 ? (
+        {!isLoading && (onlyPending ? pending.length > 0 : orders.length > 0) ? (
           <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} />
         ) : null}
       </div>
@@ -317,22 +370,9 @@ function SortableHeader({
   )
 }
 
-/** Only raised priorities get a badge — status colours (amber), never the brand red. */
-function PriorityBadge({ priority }: { priority?: number | null }) {
-  if (!priority) return null
-  const label = TRANSPORT_ORDER_PRIORITY_OPTIONS.find((option) => option.value === priority)?.label
-  if (!label) return null
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center rounded px-1.5 py-px text-[10px] font-semibold',
-        priority >= 2 ? 'bg-amber-500 text-white' : 'bg-amber-100 text-amber-800'
-      )}
-      data-testid="order-priority-badge"
-    >
-      {t(label)}
-    </span>
-  )
+/** Urgent first, then high; the API order is kept inside each level. */
+function sortPendingByPriority(items: TransportWorkQueueItem[]): TransportWorkQueueItem[] {
+  return [...items].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
 }
 
 function OrderIdentityCell({ order }: { order: TransportOrder }) {
@@ -344,24 +384,21 @@ function OrderIdentityCell({ order }: { order: TransportOrder }) {
   )
 }
 
-/** Reference numbers (order, B/L) share one quiet monospace style. */
-function ReferenceText({ value }: { value: string | null | undefined }) {
-  if (!value) return <span className="text-[13px] text-slate-300">—</span>
-  return (
-    <LtrText className="max-w-[11rem] truncate font-mono text-[12px] text-slate-600" title={value}>
-      {value}
-    </LtrText>
-  )
-}
-
 function OrderTableRow({ order }: { order: TransportOrder }) {
   const blNumber = getOrderBlNumber(order)
   const clientName = getOrderClientName(order)
   const action = getOrderPrimaryAction(order)
+  const urgent = isUrgentPriority(order.priority)
 
   return (
-    <tr className="group border-b border-slate-100 transition-colors last:border-b-0 hover:bg-navy-50/40">
-      <td className="h-14 px-3 align-middle text-start">
+    <tr
+      className={cn(
+        'group border-b border-slate-100 transition-colors last:border-b-0',
+        urgent ? URGENT_ROW : 'hover:bg-navy-50/40'
+      )}
+      data-urgent={urgent || undefined}
+    >
+      <td className={cn('h-14 px-3 align-middle text-start', urgent && URGENT_FIRST_CELL)}>
         <OrderIdentityCell order={order} />
       </td>
       <td className="h-14 px-3 align-middle text-start" data-testid="order-number-cell">
@@ -370,16 +407,23 @@ function OrderTableRow({ order }: { order: TransportOrder }) {
       <td className="h-14 px-3 align-middle text-start">
         <ReferenceText value={blNumber} />
       </td>
-      <td className="h-14 max-w-[10rem] truncate px-3 align-middle text-[13px] font-medium text-slate-800" title={clientName}>
+      <td
+        className={cn(
+          'h-14 max-w-[10rem] truncate px-3 align-middle font-medium text-slate-800',
+          urgent ? 'text-[14px]' : 'text-[13px]'
+        )}
+        title={clientName}
+      >
         {clientName}
       </td>
       <td className="h-14 px-3 align-middle">
-        <div className="flex flex-col items-start gap-0.5">
-          <ShipmentModeBadge mode={order.shipment?.shipment_mode} />
-          <span className="whitespace-nowrap text-[11px] tabular-nums text-slate-500" data-testid="order-containers-count">
-            {getOrderContainerCountLabel(order)}
-          </span>
-        </div>
+        <ShipmentModeBadge mode={order.shipment?.shipment_mode} />
+      </td>
+      <td className="h-14 px-3 align-middle">
+        <ContainerCountCell
+          isContainerCargo={order.shipment?.cargo_form === 'container'}
+          count={getOrderContainerCount(order)}
+        />
       </td>
       <td className="h-14 px-3 align-middle">
         <ContainerReturnDate date={order.containers_return_due_date} mixed={order.containers_return_due_mixed} />
@@ -407,9 +451,10 @@ function MobileOrderCard({ order }: { order: TransportOrder }) {
   const blNumber = getOrderBlNumber(order)
   const clientName = getOrderClientName(order)
   const action = getOrderPrimaryAction(order)
+  const urgent = isUrgentPriority(order.priority)
 
   return (
-    <div className="space-y-2 px-3 py-3">
+    <div className={cn('space-y-2 px-3 py-3', urgent && 'bg-red-50/60')}>
       <div className="flex items-start justify-between gap-2">
         <OrderIdentityCell order={order} />
         <TransportOrderStatusBadge status={order.status} label={order.status_label} />
@@ -424,7 +469,10 @@ function MobileOrderCard({ order }: { order: TransportOrder }) {
         <span className="truncate">{clientName}</span>
         <span className="text-slate-300">·</span>
         <ShipmentModeBadge mode={order.shipment?.shipment_mode} />
-        <span className="text-[12px] tabular-nums text-slate-500">{getOrderContainerCountLabel(order)}</span>
+        <ContainerCountCell
+          isContainerCargo={order.shipment?.cargo_form === 'container'}
+          count={getOrderContainerCount(order)}
+        />
       </div>
       {order.containers_return_due_date ? (
         <ContainerReturnDate date={order.containers_return_due_date} mixed={order.containers_return_due_mixed} />
@@ -566,28 +614,15 @@ function RouteLabel({ order }: { order: TransportOrder }) {
   )
 }
 
-function LtrText({
-  children,
-  className,
-  title,
-}: {
-  children: string
-  className?: string
-  title?: string
-}) {
-  return (
-    <span dir="ltr" className={cn('inline-block align-middle [unicode-bidi:isolate]', className)} title={title}>
-      {children}
-    </span>
-  )
-}
-
 function OrderTransactionLink({ order }: { order: TransportOrder }) {
   const label = getOrderTransactionLabel(order)
   return (
     <Link
       to={`/transport/orders/${order.id}`}
-      className="inline-block max-w-[10rem] truncate text-sm font-bold text-navy-700 hover:underline"
+      className={cn(
+        'inline-block max-w-[10rem] truncate font-bold hover:underline',
+        isUrgentPriority(order.priority) ? 'text-[15px] text-brand-red-dark' : 'text-sm text-navy-700'
+      )}
       title={label}
     >
       <span dir="ltr" className="inline-block [unicode-bidi:isolate]">
@@ -614,12 +649,8 @@ function getOrderClientName(order: TransportOrder): string {
 }
 
 /** Container count straight from the list payload (`containers_count`). */
-function getOrderContainerCountLabel(order: TransportOrder): string {
-  if (order.shipment?.cargo_form !== 'container') return '—'
-  const count = order.containers_count ?? order.containers?.length ?? 0
-  if (count <= 0) return '—'
-  if (count === 1) return t('1 حاوية')
-  return `${count} ${t('حاويات')}`
+function getOrderContainerCount(order: TransportOrder): number {
+  return order.containers_count ?? order.containers?.length ?? 0
 }
 
 type OrderPrimaryAction = {

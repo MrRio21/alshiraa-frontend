@@ -83,6 +83,8 @@ export const transportShipmentHeaderSchema = z.object({
   cargo_form: z.enum(CARGO_FORMS, { error: 'شكل الحمولة مطلوب' }),
   shipping_line_id: optionalId,
   port_of_entry_id: optionalId,
+  /** 0 normal, 1 high, 2 urgent — the transport order starts with it. */
+  priority: z.number().int().min(0).max(2).optional(),
   notes: optionalText,
 
   // The goods — the transport order copies these when it is created.

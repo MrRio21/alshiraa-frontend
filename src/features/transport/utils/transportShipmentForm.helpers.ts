@@ -139,6 +139,7 @@ export function toHeaderValues(item: TransportWorkQueueItem): TransportShipmentH
     cargo_form: (item.cargo_form ?? '') as TransportShipmentHeaderValues['cargo_form'],
     shipping_line_id: item.shipping_line_id ?? null,
     port_of_entry_id: item.port_of_entry_id ?? null,
+    priority: item.priority ?? 0,
     notes: item.notes ?? '',
     cargo_description: item.cargo.cargo_description ?? '',
     packages_count: item.cargo.packages_count != null ? String(item.cargo.packages_count) : '',

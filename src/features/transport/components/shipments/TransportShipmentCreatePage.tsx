@@ -79,6 +79,7 @@ const DEFAULTS = {
   cargo_form: 'container' as CreateTransportShipmentValues['cargo_form'],
   shipping_line_id: null,
   port_of_entry_id: null,
+  priority: 0,
   notes: '',
   cargo_description: '',
   packages_count: '',

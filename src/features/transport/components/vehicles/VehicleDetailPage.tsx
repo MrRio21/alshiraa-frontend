@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { Loader2, ChevronLeft, Pencil, Truck } from 'lucide-react'
+import { Loader2, ChevronLeft, Pencil, Truck, IdCard } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
 import { useTransportVehicle } from '../../hooks/useTransportVehicles'
@@ -106,6 +106,36 @@ export function VehicleDetailPage() {
             label={t('السائق الافتراضي:')}
             value={formatVehicleDefaultDriverName(vehicle.default_driver)}
           />
+        </div>
+      </div>
+
+      <div className="card p-6">
+        <div className="flex items-center gap-2 mb-4 text-navy-700">
+          <IdCard className="h-5 w-5" />
+          <h2 className="font-semibold text-slate-800">{t('بيانات الاستمارة')}</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <DetailRow label={t('المالك:')} value={vehicle.owner_name || '—'} />
+          <DetailRow
+            label={t('هوية المالك:')}
+            value={<span dir="ltr">{vehicle.owner_id_number || '—'}</span>}
+          />
+          <DetailRow label={t('المستخدم:')} value={vehicle.registered_user_name || '—'} />
+          <DetailRow
+            label={t('هوية المستخدم:')}
+            value={<span dir="ltr">{vehicle.registered_user_id_number || '—'}</span>}
+          />
+          <DetailRow
+            label={t('رقم الهيكل:')}
+            value={<span dir="ltr" className="font-mono">{vehicle.chassis_number || '—'}</span>}
+          />
+          <DetailRow
+            label={t('الرقم التسلسلي:')}
+            value={<span dir="ltr">{vehicle.registration_number || '—'}</span>}
+          />
+          <DetailRow label={t('نوع التسجيل:')} value={vehicle.registration_type || '—'} />
+          <DetailRow label={t('اللون:')} value={vehicle.color || '—'} />
+          <DetailRow label={t('حمولة المركبة:')} value={vehicle.passenger_capacity ?? '—'} />
         </div>
       </div>
     </div>

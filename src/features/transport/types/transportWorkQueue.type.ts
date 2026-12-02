@@ -115,6 +115,8 @@ export interface TransportWorkQueueItem {
   operation_type?: OperationType | string | null
   shipment_mode?: ShipmentMode | string | null
   cargo_form?: CargoForm | string | null
+  /** Set at intake: 0 normal, 1 high, 2 urgent. */
+  priority?: number | null
   bl_number?: string | null
   bayan_number?: string | null
   bayan_date_hijri?: string | null
@@ -151,6 +153,7 @@ export interface TransportWorkQueueListParams extends PaginationParams {
   client_id?: number
   sub_client_id?: number
   has_storage_fees?: boolean
+  priority?: number
   /** Only shipments with no (non-cancelled) transport order yet. */
   without_order?: boolean
   /**

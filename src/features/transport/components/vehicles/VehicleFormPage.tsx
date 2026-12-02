@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Loader2, ChevronLeft, Truck } from 'lucide-react'
+import { Loader2, ChevronLeft, Truck, IdCard } from 'lucide-react'
 import { toast } from 'sonner'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import {
@@ -33,7 +33,6 @@ import { t } from '@/i18n/t'
 const CREATE_DEFAULTS: VehicleFormInput = {
   carrier_id: null,
   default_driver_id: null,
-  vehicle_code: '',
   plate_number: '',
   plate_type: '',
   vehicle_type: '',
@@ -42,14 +41,46 @@ const CREATE_DEFAULTS: VehicleFormInput = {
   model: '',
   model_year: null,
   capacity_weight_kg: null,
+  color: '',
+  chassis_number: '',
+  registration_number: '',
+  owner_name: '',
+  owner_id_number: '',
+  registered_user_name: '',
+  registered_user_id_number: '',
+  registration_type: '',
+  passenger_capacity: null,
   is_active: true,
+}
+
+/** Registration-card (istimara) text fields, in the order they appear on the card. */
+const REGISTRATION_TEXT_FIELDS = [
+  { name: 'owner_name', label: 'المالك' },
+  { name: 'owner_id_number', label: 'هوية المالك', ltr: true },
+  { name: 'registered_user_name', label: 'المستخدم' },
+  { name: 'registered_user_id_number', label: 'هوية المستخدم', ltr: true },
+  { name: 'chassis_number', label: 'رقم الهيكل', ltr: true },
+  { name: 'registration_number', label: 'الرقم التسلسلي', ltr: true },
+  { name: 'registration_type', label: 'نوع التسجيل', placeholder: 'نقل عام / خاص / ...' },
+  { name: 'color', label: 'اللون' },
+] as const satisfies readonly {
+  name: keyof VehicleFormInput
+  label: string
+  ltr?: boolean
+  placeholder?: string
+}[]
+
+type RegistrationTextField = (typeof REGISTRATION_TEXT_FIELDS)[number]['name']
+
+function emptyToNull(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
 }
 
 function toFormValues(vehicle: TransportVehicle): VehicleFormInput {
   return {
     carrier_id: vehicle.carrier_id,
     default_driver_id: vehicle.default_driver_id ?? null,
-    vehicle_code: vehicle.vehicle_code,
     plate_number: vehicle.plate_number ?? '',
     plate_type: vehicle.plate_type ?? '',
     vehicle_type: vehicle.vehicle_type ?? '',
@@ -59,13 +90,20 @@ function toFormValues(vehicle: TransportVehicle): VehicleFormInput {
     model_year: vehicle.model_year,
     capacity_weight_kg:
       vehicle.capacity_weight_kg != null ? Number(vehicle.capacity_weight_kg) : null,
+    ...(Object.fromEntries(
+      REGISTRATION_TEXT_FIELDS.map(({ name }) => [name, vehicle[name] ?? '']),
+    ) as Record<RegistrationTextField, string>),
+    passenger_capacity: vehicle.passenger_capacity ?? null,
     is_active: vehicle.is_active,
   }
 }
 
 function toPayload(data: VehicleFormValues) {
   return {
-    vehicle_code: data.vehicle_code,
+    ...(Object.fromEntries(
+      REGISTRATION_TEXT_FIELDS.map(({ name }) => [name, emptyToNull(data[name])]),
+    ) as Record<RegistrationTextField, string | null>),
+    passenger_capacity: data.passenger_capacity ?? null,
     plate_number: data.plate_number || null,
     plate_type: data.plate_type || null,
     vehicle_type: data.vehicle_type || null,
@@ -180,14 +218,14 @@ export function VehicleFormPage() {
         <FormSectionCard icon={<Truck className="h-5 w-5" />} title={t('بيانات المركبة')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>
-                
-                {t('رمز المركبة')} <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('vehicle_code')} dir="ltr" />
-              {errors.vehicle_code && (
-                <p className="text-sm text-red-500">{errors.vehicle_code.message}</p>
-              )}
+              <Label>{t('رمز المركبة')}</Label>
+              <Input
+                value={isEdit ? (vehicle?.vehicle_code ?? '') : ''}
+                placeholder={isEdit ? '' : t('يتولد تلقائياً')}
+                dir="ltr"
+                disabled
+                readOnly
+              />
             </div>
             <div className="space-y-2">
               <Label>
@@ -298,6 +336,31 @@ export function VehicleFormPage() {
               />
               {errors.default_driver_id && (
                 <p className="text-sm text-red-500">{errors.default_driver_id.message}</p>
+              )}
+            </div>
+          </div>
+        </FormSectionCard>
+
+        <FormSectionCard icon={<IdCard className="h-5 w-5" />} title={t('بيانات الاستمارة')}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {REGISTRATION_TEXT_FIELDS.map((field) => (
+              <div key={field.name} className="space-y-2">
+                <Label>{t(field.label)}</Label>
+                <Input
+                  {...register(field.name)}
+                  dir={'ltr' in field && field.ltr ? 'ltr' : undefined}
+                  placeholder={'placeholder' in field ? t(field.placeholder) : undefined}
+                />
+                {errors[field.name] && (
+                  <p className="text-sm text-red-500">{errors[field.name]?.message}</p>
+                )}
+              </div>
+            ))}
+            <div className="space-y-2">
+              <Label>{t('حمولة المركبة (ركاب)')}</Label>
+              <Input type="number" min={0} step={1} {...register('passenger_capacity', nullableNumber)} />
+              {errors.passenger_capacity && (
+                <p className="text-sm text-red-500">{errors.passenger_capacity.message}</p>
               )}
             </div>
           </div>

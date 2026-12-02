@@ -45,6 +45,8 @@ export interface TransportShipmentHeaderInput {
   shipping_line_id?: number | null
   /** The port — when set it is the pickup place of every container. */
   port_of_entry_id?: number | null
+  /** 0 normal, 1 high, 2 urgent. */
+  priority?: number
   notes?: string | null
 
   cargo_description?: string | null

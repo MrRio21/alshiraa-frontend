@@ -67,7 +67,8 @@ export function CreateTransportOrderFromShipmentPage() {
   const canListCarriers = hasPermission('transport-carriers.index')
   const canEditShipment = hasPermission('transport-shipments.update')
 
-  const [priority, setPriority] = useState(0)
+  // null until the planner picks one — the shipment's intake priority is shown and sent.
+  const [priorityChoice, setPriority] = useState<number | null>(null)
   const [executionType, setExecutionType] = useState<TransportExecutionType>('company')
   const [carrierId, setCarrierId] = useState<number | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -107,6 +108,7 @@ export function CreateTransportOrderFromShipmentPage() {
   }
 
   const identity = getCreateOrderShipmentIdentity(item)
+  const priority = priorityChoice ?? item.priority ?? 0
 
   if (activeOrder) {
     return (

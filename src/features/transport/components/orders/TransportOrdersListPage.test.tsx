@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axiosInstance } from '@/lib/axios'
 import { seedAuthUser } from '@/test/authFixtures'
 import { transportOrderService } from '../../api/transportOrderService'
+import { transportWorkQueueService } from '../../api/transportWorkQueueService'
 import type { TransportOrder } from '../../types/transportOrder.type'
+import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
 import { TransportOrdersListPage } from './TransportOrdersListPage'
 
 function makeOrder(overrides: Partial<TransportOrder> = {}): TransportOrder {
@@ -35,6 +37,34 @@ function makeOrder(overrides: Partial<TransportOrder> = {}): TransportOrder {
 }
 
 const META = { current_page: 1, last_page: 1, per_page: 10, total: 2, from: 1, to: 2 }
+
+const PENDING_PERMISSIONS = [
+  'transport-orders.index',
+  'transport-orders.store',
+  'transport-work-queue.index',
+  'transport-work-queue.show',
+]
+
+function makePendingShipment(overrides: Partial<TransportWorkQueueItem> = {}): TransportWorkQueueItem {
+  return {
+    shipment_id: 40,
+    transaction_number: 'GST0040',
+    bl_number: 'BL-40',
+    shipment_mode: 'sea',
+    cargo_form: 'container',
+    priority: 0,
+    client: { id: 3, name_ar: 'عميل ب' },
+    port_of_entry: { id: 1, name_ar: 'ميناء جدة' },
+    transport_status: 'new',
+    cargo: { is_container_cargo: true, containers_count: 2 },
+    delivery: { delivery_city: { id: 2, name_ar: 'الرياض' } },
+    readiness: { has_storage_fees: false },
+    was_transferred_with_override: false,
+    override_missing_requirements: [],
+    created_at: '2026-12-01T09:00:00Z',
+    ...overrides,
+  } as TransportWorkQueueItem
+}
 
 // isolate: false — spy on the service instead of mocking modules.
 function renderPage(orders: TransportOrder[], permissions = ['transport-orders.index', 'transport-orders.update', 'transport-work-queue.show']) {
@@ -66,7 +96,8 @@ describe('TransportOrdersListPage', () => {
 
     expect(within(table).getByTestId('order-route')).toHaveTextContent('ميناء الملك عبدالعزيز')
     expect(within(table).getByTestId('order-route')).toHaveTextContent('الرياض')
-    expect(within(table).getByTestId('order-containers-count')).toHaveTextContent('3 حاويات')
+    expect(within(table).getByRole('columnheader', { name: 'عدد الحاويات' })).toBeInTheDocument()
+    expect(within(table).getByTestId('order-containers-count')).toHaveTextContent(/^3$/)
     // The list is the only request: no per-row work-queue / shipment lookups.
     expect(extra.mock.calls.filter(([url]) => String(url).includes('work-queue') || String(url).includes('/shipments/'))).toHaveLength(0)
   })
@@ -83,6 +114,71 @@ describe('TransportOrdersListPage', () => {
     expect(within(table).getByRole('columnheader', { name: /رقم الأمر/ })).toBeInTheDocument()
     expect(within(rows[0]).getByTestId('order-priority-badge')).toHaveTextContent('عاجل')
     expect(within(rows[1]).queryByTestId('order-priority-badge')).not.toBeInTheDocument()
+  })
+
+  it('marks urgent orders in red and larger', async () => {
+    renderPage([makeOrder({ priority: 2 }), makeOrder({ id: 2, order_number: 'TO-0002', priority: 1 })])
+    const table = await screen.findByTestId('orders-table')
+    await within(table).findAllByTestId('order-row-action')
+    const rows = within(table).getAllByRole('row').slice(1)
+
+    expect(rows[0]).toHaveAttribute('data-urgent', 'true')
+    expect(within(rows[0]).getByTestId('order-priority-badge').className).toContain('bg-brand-red')
+    expect(within(rows[0]).getByRole('link', { name: 'TRX-7' }).className).toContain('text-[15px]')
+    expect(rows[1]).not.toHaveAttribute('data-urgent')
+    expect(within(rows[1]).getByTestId('order-priority-badge').className).not.toContain('bg-brand-red')
+  })
+
+  it('lists new shipments without an order above the orders, urgent first', async () => {
+    const queue = vi.spyOn(transportWorkQueueService, 'getAll').mockResolvedValue({
+      data: [makePendingShipment({ shipment_id: 40, transaction_number: 'GST0040' }), makePendingShipment({ shipment_id: 41, transaction_number: 'GST0041', priority: 2 })],
+      meta: META,
+      links: {},
+    } as never)
+    renderPage([makeOrder()], [...PENDING_PERMISSIONS])
+    const table = await screen.findByTestId('orders-table')
+    await within(table).findAllByTestId('pending-shipment-row')
+    const rows = within(table).getAllByRole('row').slice(1)
+
+    expect(queue).toHaveBeenCalledWith(expect.objectContaining({ tab: 'new', page: 1 }))
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toHaveTextContent('GST0041')
+    expect(within(rows[0]).getByTestId('order-priority-badge')).toHaveTextContent('عاجل')
+    expect(rows[1]).toHaveTextContent('GST0040')
+    expect(within(rows[1]).getByTestId('pending-new-badge')).toHaveTextContent('جديد')
+    expect(within(rows[1]).getByTestId('pending-no-order-badge')).toHaveTextContent('بدون أمر نقل')
+    expect(within(rows[1]).getByTestId('order-containers-count')).toHaveTextContent(/^2$/)
+    expect(within(rows[1]).getByTestId('pending-create-order')).toHaveAttribute(
+      'href',
+      '/transport/work-queue/40/create-order'
+    )
+    expect(rows[2]).toHaveTextContent('TRX-7')
+    // Header and every row keep the same column count.
+    expect(within(rows[1]).getAllByRole('cell')).toHaveLength(within(table).getAllByRole('columnheader').length)
+  })
+
+  it('shows only the shipments without an order under the "بدون أمر نقل" filter', async () => {
+    const user = userEvent.setup()
+    const queue = vi.spyOn(transportWorkQueueService, 'getAll').mockResolvedValue({
+      data: [makePendingShipment()],
+      meta: META,
+      links: {},
+    } as never)
+    renderPage([makeOrder()], [...PENDING_PERMISSIONS])
+    const table = await screen.findByTestId('orders-table')
+    await within(table).findAllByTestId('order-row-action')
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'الحالة' }), 'no_order')
+    await waitFor(() => expect(within(table).queryByTestId('order-row-action')).not.toBeInTheDocument())
+    expect(within(table).getAllByTestId('pending-shipment-row')).toHaveLength(1)
+    expect(queue).toHaveBeenLastCalledWith(expect.objectContaining({ tab: 'new', per_page: 10 }))
+  })
+
+  it('does not ask for new shipments without the work-queue permission', async () => {
+    const queue = vi.spyOn(transportWorkQueueService, 'getAll')
+    renderPage([makeOrder()])
+    await within(await screen.findByTestId('orders-table')).findAllByTestId('order-row-action')
+    expect(queue).not.toHaveBeenCalled()
   })
 
   it('uses a quiet navy action on rows instead of the red primary button', async () => {

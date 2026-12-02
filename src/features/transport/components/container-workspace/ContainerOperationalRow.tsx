@@ -1,6 +1,7 @@
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin } from 'lucide-react'
+import { MapPin, Truck } from 'lucide-react'
+import { useAuthStore } from '@/store/authStore'
 import { Can } from '@/components/shared/Can'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { cn } from '@/lib/utils'
@@ -43,6 +44,10 @@ import { ContainerExecutionControl } from './ContainerExecutionControl'
 import { ContainerMovementHistory } from './ContainerMovementHistory'
 import type { TransportPod } from '../../types/transportPod.type'
 import { ContainerPodCell } from './ContainerPodCell'
+import { EmptyReturnTripDialog } from '../empty-returns/EmptyReturnTripDialog'
+import { EmptyReturnConfirmDialog } from '../empty-returns/EmptyReturnConfirmDialog'
+import { TRANSPORT_EMPTY_RETURN_PERMISSIONS } from '../../hooks/useTransportEmptyReturns'
+import type { TransportEmptyReturnRow } from '../../types/transportEmptyReturn.type'
 import { t } from '@/i18n/t'
 
 interface ContainerOperationalRowProps {
@@ -127,6 +132,29 @@ export function ContainerOperationalRow({
     needsLegacyFleet,
     podFinalized: Boolean(pod && isPodFinalized(pod)),
   })
+  const hasPermission = useAuthStore((auth) => auth.hasPermission)
+  const canDecideEmpty =
+    hasPermission(TRANSPORT_TRIP_PERMISSIONS.store) || hasPermission(TRANSPORT_EMPTY_RETURN_PERMISSIONS.confirm)
+  // Delivered, POD not attached yet: the empty's next step sits beside it.
+  // Sending it to the yard (with the reason) puts it on the empties page.
+  const offerEmptyReturn = primary.kind === 'pod' && emptyReturn?.state === 'pending' && canDecideEmpty
+  const [emptyTripOpen, setEmptyTripOpen] = useState(false)
+  const [emptyConfirmOpen, setEmptyConfirmOpen] = useState(false)
+  const emptyRow: TransportEmptyReturnRow = {
+    ...(emptyReturn ?? { state: 'pending' }),
+    id: row.shipment_container_id,
+    container_number: containerNumberLabel(row),
+    container_size: row.container_size,
+    container_type: row.container_type,
+    delivery_trip: row.trip
+      ? {
+          id: row.trip.trip_id,
+          trip_number: row.trip.trip_number,
+          driver: row.trip.driver ? { id: row.trip.driver.id, name: row.trip.driver.name } : null,
+          vehicle: row.trip.vehicle ? { id: row.trip.vehicle.id, plate_number: row.trip.vehicle.plate_number } : null,
+        }
+      : null,
+  }
 
   return (
     <article
@@ -210,9 +238,40 @@ export function ContainerOperationalRow({
               onOpenPod={onOpenPod}
               onEditPlanning={onEditPlanning}
             />
+            {offerEmptyReturn ? (
+              <button
+                type="button"
+                className="btn-secondary btn-sm inline-flex w-full items-center justify-center gap-1 lg:w-auto"
+                onClick={() => setEmptyTripOpen(true)}
+                data-testid="container-empty-return-action"
+              >
+                <Truck className="h-3.5 w-3.5" />
+                {t('إرجاع الفارغ')}
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
+
+      {emptyTripOpen ? (
+        <EmptyReturnTripDialog
+          row={emptyRow}
+          open={emptyTripOpen}
+          onOpenChange={setEmptyTripOpen}
+          onChooseConfirm={() => {
+            setEmptyTripOpen(false)
+            setEmptyConfirmOpen(true)
+          }}
+        />
+      ) : null}
+      {emptyConfirmOpen ? (
+        <EmptyReturnConfirmDialog
+          row={emptyRow}
+          mode="confirm"
+          open={emptyConfirmOpen}
+          onOpenChange={setEmptyConfirmOpen}
+        />
+      ) : null}
 
       <details className="mt-2">
         <summary className="cursor-pointer text-[11px] font-medium text-navy-700 hover:underline">

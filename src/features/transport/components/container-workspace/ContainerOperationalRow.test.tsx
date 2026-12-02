@@ -18,6 +18,7 @@ function renderRow(options?: {
   listTrip?: TransportTrip | null
   trip?: ContainerWorkspaceRow['trip']
   podFinalized?: boolean
+  emptyState?: string
 }) {
   const canUpdate = options?.canUpdate ?? true
   const canSetPrice = options?.canSetPrice ?? canUpdate
@@ -70,7 +71,9 @@ function renderRow(options?: {
     container_type: 'dry',
     customer_price: container.customer_price ?? null,
     progressStatus: options?.progressStatus ?? 'unplanned',
-    progress: null,
+    progress: options?.emptyState
+      ? ({ empty_return: { state: options.emptyState } } as ContainerWorkspaceRow['progress'])
+      : null,
     trip: options?.trip ?? null,
     listTrip: options?.listTrip ?? null,
   }
@@ -297,6 +300,31 @@ describe('ContainerOperationalRow primary next action', () => {
       trip: { trip_id: 70, trip_number: 'TRP-D', trip_status: 'delivered' },
     })
     expect(screen.getByTestId('container-pod-action')).toHaveTextContent('إثبات التسليم')
+  })
+
+  it('offers إرجاع الفارغ beside the POD until the POD is attached', () => {
+    const delivered = {
+      canUpdate: true,
+      progressStatus: 'delivered',
+      emptyState: 'pending',
+      listTrip: {
+        id: 70,
+        trip_number: 'TRP-D',
+        transport_order_id: 10,
+        status: 'delivered',
+        destination_type: 'customer',
+        created_at: '',
+        updated_at: '',
+      } as TransportTrip,
+      trip: { trip_id: 70, trip_number: 'TRP-D', trip_status: 'delivered' },
+    }
+    const { unmount } = renderRow(delivered)
+    expect(screen.getByTestId('container-pod-action')).toBeInTheDocument()
+    expect(screen.getByTestId('container-empty-return-action')).toHaveTextContent('إرجاع الفارغ')
+    unmount()
+
+    renderRow({ ...delivered, podFinalized: true })
+    expect(screen.queryByTestId('container-empty-return-action')).not.toBeInTheDocument()
   })
 
   it('shows no operational action on a completed customer delivery', () => {

@@ -12,6 +12,7 @@ import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { t } from '@/i18n/t'
+import { cn } from '@/lib/utils'
 import {
   CARGO_FORM_LABELS,
   CARGO_FORMS,
@@ -42,6 +43,53 @@ interface Props {
    * page's containers). When given it takes number 3 and cargo shifts by one.
    */
   afterRoute?: ReactNode
+}
+
+const PRIORITY_CHIPS = [
+  { value: 0, label: 'عادي', checked: 'border-navy-800 bg-navy-800 text-white' },
+  { value: 1, label: 'مرتفع', checked: 'border-amber-500 bg-amber-500 text-white' },
+  { value: 2, label: 'عاجل', checked: 'border-brand-red bg-brand-red text-white' },
+] as const
+
+/** The shipment's priority — the transport order opened from it starts with it. */
+function PriorityChips({
+  value,
+  onChange,
+  className,
+}: {
+  value: number
+  onChange: (value: number) => void
+  className?: string
+}) {
+  return (
+    <fieldset className={cn('space-y-1.5', className)}>
+      <legend className="mb-1.5 text-sm font-medium text-slate-700">{t('الأولوية')}</legend>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('الأولوية')}>
+        {PRIORITY_CHIPS.map((chip) => {
+          const active = value === chip.value
+          return (
+            <button
+              key={chip.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(chip.value)}
+              className={cn(
+                'inline-flex h-9 items-center rounded-lg border px-3.5 text-sm transition-colors',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-700/30',
+                active
+                  ? chip.checked
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-navy-300 hover:bg-navy-50'
+              )}
+              data-testid={`shipment-priority-${chip.value}`}
+            >
+              {t(chip.label)}
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
 }
 
 function filled(value: unknown): boolean {
@@ -149,6 +197,14 @@ export function TransportShipmentHeaderFields({
             registration={register('cargo_form')}
             error={errors.cargo_form?.message}
             className="md:col-span-3"
+          />
+
+          <Controller
+            name="priority"
+            control={control}
+            render={({ field }) => (
+              <PriorityChips value={field.value ?? 0} onChange={field.onChange} className="md:col-span-3" />
+            )}
           />
 
           <div className="space-y-1.5">

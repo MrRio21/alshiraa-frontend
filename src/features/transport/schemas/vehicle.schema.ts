@@ -34,7 +34,6 @@ export const vehicleFormSchema = z
   .object({
     carrier_id: z.number().nullable().optional(),
     default_driver_id: z.number().nullable().optional(),
-    vehicle_code: z.string().min(1, 'رمز المركبة مطلوب'),
     plate_number: z.string().min(1, 'رقم اللوحة مطلوب'),
     plate_type: z.string().optional().nullable(),
     vehicle_type: z.string().optional().nullable(),
@@ -43,6 +42,15 @@ export const vehicleFormSchema = z
     model: z.string().optional().nullable(),
     model_year: optionalModelYear,
     capacity_weight_kg: optionalNullableNumber,
+    color: z.string().optional().nullable(),
+    chassis_number: z.string().optional().nullable(),
+    registration_number: z.string().optional().nullable(),
+    owner_name: z.string().optional().nullable(),
+    owner_id_number: z.string().max(50).optional().nullable(),
+    registered_user_name: z.string().optional().nullable(),
+    registered_user_id_number: z.string().max(50).optional().nullable(),
+    registration_type: z.string().optional().nullable(),
+    passenger_capacity: optionalNullableNumber,
     is_active: formBoolean,
   })
   .superRefine((data, ctx) => {
