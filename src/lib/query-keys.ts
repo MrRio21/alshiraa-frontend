@@ -29,7 +29,6 @@ export const clientBranchKeys = createQueryKeys('client-branches')
 export const countryKeys = createQueryKeys('countries')
 export const cityKeys = createQueryKeys('cities')
 export const departmentKeys = createQueryKeys('departments')
-export const representativeCoverageAreaKeys = createQueryKeys('representative-coverage-areas')
 export const supplierKeys = createQueryKeys('suppliers')
 export const freightForwarderKeys = createQueryKeys('freight-forwarders')
 export const portKeys = createQueryKeys('ports')
@@ -75,39 +74,12 @@ export const contractDocumentKeys = {
 // ── Shipments ─────────────────────────────────────────────────────────────────
 export const shipmentKeys = {
   ...createQueryKeys('shipments'),
-  /** All My Shipments lists; include userId in `my()` so session changes cannot reuse another user’s cache. */
-  myLists: () => ['shipments', 'my'] as const,
-  my: (userId: number, params?: unknown) =>
-    ['shipments', 'my', userId, params] as const,
-  /** GET /shipments?representative_status=pending|completed */
-  representativeLists: () => ['shipments', 'representative'] as const,
-  representativeList: (params?: unknown) =>
-    ['shipments', 'representative', params] as const,
   containers: (shipmentId: number) => ['shipments', shipmentId, 'containers'] as const,
   contractPrice: (shipmentId: number) =>
     ['shipments', shipmentId, 'contract-price'] as const,
-  /** @deprecated legacy status logs — not V5 */
-  statusLogs: (shipmentId: number) => ['shipments', shipmentId, 'status-logs'] as const,
-  /** @deprecated legacy attachments — not V5 */
-  attachments: (shipmentId: number) => ['shipments', shipmentId, 'attachments'] as const,
-  stageHistory: (shipmentId: number) =>
-    ['shipments', shipmentId, 'stage-history'] as const,
-  assignmentHistory: (shipmentId: number) =>
-    ['shipments', shipmentId, 'assignment-history'] as const,
-  clearance: (shipmentId: number) => ['shipments', shipmentId, 'clearance'] as const,
-  documentRequirements: (shipmentId: number) =>
-    ['shipments', shipmentId, 'document-requirements'] as const,
-  stageRequirements: (shipmentId: number, params?: unknown) =>
-    ['shipments', shipmentId, 'stage-requirements', params] as const,
   documents: (shipmentId: number) => ['shipments', shipmentId, 'documents'] as const,
-  updates: (shipmentId: number) => ['shipments', shipmentId, 'updates'] as const,
   deliveryDetails: (shipmentId: number) =>
     ['shipments', shipmentId, 'delivery-details'] as const,
-  followUp: (shipmentId: number) => ['shipments', shipmentId, 'follow-up'] as const,
-  followUpDeliveryOrder: (shipmentId: number) =>
-    ['shipments', shipmentId, 'follow-up', 'delivery-order'] as const,
-  deliveryOrders: (shipmentId: number) =>
-    ['shipments', shipmentId, 'delivery-orders'] as const,
   charges: (shipmentId: number) => ['shipments', shipmentId, 'charges'] as const,
   chargeInvoices: (shipmentId: number) =>
     ['shipments', shipmentId, 'charge-invoices'] as const,
@@ -115,8 +87,6 @@ export const shipmentKeys = {
     ['shipments', shipmentId, 'payment-requests'] as const,
   transportReadiness: (shipmentId: number) =>
     ['shipments', shipmentId, 'transport-readiness'] as const,
-  closureChecks: (shipmentId: number) =>
-    ['shipments', shipmentId, 'closure-checks'] as const,
   activity: (shipmentId: number, params?: unknown) =>
     ['shipments', shipmentId, 'activity', params] as const,
 }
@@ -164,12 +134,6 @@ export const shipmentExtraServiceKeys = createQueryKeys('shipment-extra-services
 export const todoKeys = {
   ...createQueryKeys('todos'),
   my: (params?: unknown) => ['todos', 'my', params] as const,
-}
-
-export const containerExtensionKeys = {
-  all: ['containerExtensions'] as const,
-  workspace: (params?: unknown) => [...containerExtensionKeys.all, 'workspace', params] as const,
-  shipment: (shipmentId: number) => [...containerExtensionKeys.all, 'shipment', shipmentId] as const,
 }
 
 export const clientLedgerKeys = {
@@ -248,6 +212,13 @@ export const yardExitKeys = createQueryKeys('yard-exits')
 
 // ── Yard Service Rates ────────────────────────────────────────────────────────
 export const yardServiceRateKeys = createQueryKeys('yard-service-rates')
+export const yardServiceCatalogKeys = {
+  ...createQueryKeys('yard-services'),
+  options: ['yard-services', 'options'] as const,
+}
+export const yardEntryChargeKeys = {
+  all: (entryId: number) => ['yard-entries', entryId, 'services'] as const,
+}
 
 
 // ── Transport ─────────────────────────────────────────────────────────────────

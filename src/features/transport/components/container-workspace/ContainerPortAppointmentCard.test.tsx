@@ -3,10 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render as rtlRender, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { shipmentDocumentService } from '@/features/shipments/api/clearanceWorkflowServices'
+import { shipmentDocumentService } from '@/features/transport/api/shipmentWorkflowServices'
 import { shipmentKeys } from '@/lib/query-keys'
 import { seedAuthUser } from '@/test/authFixtures'
-import type { ShipmentDocument } from '@/features/shipments/types/clearanceWorkflow.type'
+import type { ShipmentDocument } from '@/features/transport/types/shipmentWorkflow.type'
 import { ContainerPortAppointmentCard } from './ContainerPortAppointmentCard'
 
 const documentsState: { current: ShipmentDocument[] } = { current: [] }

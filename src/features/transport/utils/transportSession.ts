@@ -1,6 +1,6 @@
 import type { AuthUser } from '@/features/auth/types/auth.type'
 import { TRANSPORT_DEPARTMENT_CODE } from '@/features/departments/types/department.type'
-import { hasRepresentativeQueuePrivilegedRole } from '@/features/shipments/utils/representativeQueue'
+import { hasPrivilegedRole } from '@/lib/roles'
 import { t } from '@/i18n/t'
 
 export function isTransportSession(user: AuthUser | null | undefined): boolean {
@@ -20,7 +20,7 @@ export function isTransportSession(user: AuthUser | null | undefined): boolean {
 
 /** Transport-department employees only — not admin / super-admin / developer. */
 export function isTransportDepartmentOnlyUser(user: AuthUser | null | undefined): boolean {
-  return isTransportSession(user) && !hasRepresentativeQueuePrivilegedRole(user)
+  return isTransportSession(user) && !hasPrivilegedRole(user)
 }
 
 export function transportHomePath(hasPermission: (permission: string) => boolean): string {

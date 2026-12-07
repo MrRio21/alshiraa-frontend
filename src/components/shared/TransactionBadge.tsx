@@ -1,7 +1,7 @@
 import { StatusBadge } from './StatusBadge'
-import type { OperationType } from '@/features/shipments/types/shipment.type'
-import { OPERATION_TYPE_LABELS } from '@/features/shipments/utils/shipmentLabels'
-import { TransactionType } from '@/features/shipments/types/shipment.type'
+import type { OperationType } from '@/features/transport/types/shipment.type'
+import { OPERATION_TYPE_LABELS } from '@/features/transport/utils/shipmentLabels'
+import { TransactionType } from '@/features/transport/types/shipment.type'
 import { t } from '@/i18n/t'
 
 

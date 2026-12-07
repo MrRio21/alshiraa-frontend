@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/sheet'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
-import { formatShipmentDateTime } from '@/features/shipments/utils/shipmentTableConstants'
+import { formatShipmentDateTime } from '@/features/transport/utils/shipmentTableConstants'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { ViewInvoiceButton } from './ViewInvoiceButton'
 import {

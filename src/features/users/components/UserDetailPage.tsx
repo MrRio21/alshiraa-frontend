@@ -29,14 +29,8 @@ import { UserDirectPermissionsTab } from './UserDirectPermissionsTab'
 import { UserRoleBadges } from './UserRoleBadges'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
-import { getCoverageAreaDisplayName } from '@/features/representative-coverage-areas/types/representativeCoverageArea.type'
 import { normalizeUserRoleList, getRoleName } from '../utils/userRoles'
 import { getUserAccountStatusLabel, isUserActive } from '../utils/userStatus'
-import {
-  coverageAreasForUser,
-  extractCoverageAreaIds,
-  isRepresentativeDepartmentCode,
-} from '../utils/representativeCoverage'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
 
@@ -237,24 +231,6 @@ export function UserDetailPage() {
                 <DetailRow label={t('الاسم:')} value={user.name} />
                 <DetailRow label={t('البريد الإلكتروني:')} value={<span dir="ltr">{user.email}</span>} />
                 <DetailRow label={t('القسم:')} value={getDepartmentDisplayName(user.department)} />
-                {isRepresentativeDepartmentCode(user.department?.code) ? (
-                  <DetailRow
-                    label={t('نطاق عمل المندوب:')}
-                    value={
-                      coverageAreasForUser(user).length > 0 ? (
-                        <span className="text-right">
-                          {coverageAreasForUser(user)
-                            .map((area) => getCoverageAreaDisplayName(area))
-                            .join('، ')}
-                        </span>
-                      ) : extractCoverageAreaIds(user).length > 0 ? (
-                        extractCoverageAreaIds(user).join('، ')
-                      ) : (
-                        '—'
-                      )
-                    }
-                  />
-                ) : null}
                 <DetailRow
                   label={t('الحالة:')}
                   value={

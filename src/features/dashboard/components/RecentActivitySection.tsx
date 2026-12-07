@@ -1,4 +1,4 @@
-import { useShipments } from '@/features/shipments/hooks/useShipments'
+import { useShipments } from '@/features/transport/hooks/useShipments'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { RecentShipments } from './RecentShipments'
 import { t } from '@/i18n/t'

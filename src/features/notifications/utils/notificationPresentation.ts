@@ -51,12 +51,8 @@ export type NotificationTone = 'urgent' | 'success' | 'info'
 const URGENT_EVENT_TYPES = new Set([
   'payment_request_created',
   'shipment_override_used',
-  'shipment_representative_work_available',
   'container_return_deadline_final_day',
   'container_return_deadline_overdue',
-  'container_extension_request_stale',
-  'container_extension_awaiting_confirmation',
-  'container_extension_invoice_payment_pending',
 ])
 
 function isCancelledEvent(eventType: string): boolean {

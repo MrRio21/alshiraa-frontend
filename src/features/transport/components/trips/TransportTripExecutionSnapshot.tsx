@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { CalendarClock, ExternalLink, MapPin, Package, Truck } from 'lucide-react'
-import { CARGO_FORM_LABELS } from '@/features/shipments/utils/shipmentLabels'
-import type { CargoForm } from '@/features/shipments/types/shipment.type'
+import { CARGO_FORM_LABELS } from '@/features/transport/utils/shipmentLabels'
+import type { CargoForm } from '@/features/transport/types/shipment.type'
 import { cn } from '@/lib/utils'
 import { formatPlanningPointLabel, formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import {

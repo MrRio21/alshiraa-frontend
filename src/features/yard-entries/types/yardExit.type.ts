@@ -1,6 +1,8 @@
 export interface YardExit {
   id: number
   yard_entry_id: number
+  /** Present on list responses. */
+  yard_entry?: { id: number; entry_number: string; yard_id: number; yard_name: string | null } | null
   exited_at: string
   exit_date: string | null
   storage_days: number | null

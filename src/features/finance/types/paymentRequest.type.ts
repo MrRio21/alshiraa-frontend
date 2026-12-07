@@ -1,4 +1,4 @@
-import type { PaymentRequest } from '@/features/shipments/types/clearanceWorkflow.type'
+import type { PaymentRequest } from '@/features/transport/types/shipmentWorkflow.type'
 
 export type {
   MarkPaymentRequestPaidInput,
@@ -6,7 +6,7 @@ export type {
   PaymentRequest,
   PaymentRequestStatus,
   UpdatePaymentRequestInput,
-} from '@/features/shipments/types/clearanceWorkflow.type'
+} from '@/features/transport/types/shipmentWorkflow.type'
 
 /** Query params for GET /payment-requests (IndexPaymentRequestsRequest). */
 export interface PaymentRequestListParams {

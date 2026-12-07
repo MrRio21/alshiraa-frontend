@@ -4,7 +4,7 @@ import { render as rtlRender, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { shipmentKeys } from '@/lib/query-keys'
 import { seedAuthUser } from '@/test/authFixtures'
-import type { ShipmentDocument } from '@/features/shipments/types/clearanceWorkflow.type'
+import type { ShipmentDocument } from '@/features/transport/types/shipmentWorkflow.type'
 import { ContainerDispatchDocuments } from './ContainerDispatchDocuments'
 
 const documentsState: { current: ShipmentDocument[] } = { current: [] }

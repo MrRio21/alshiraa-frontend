@@ -1,5 +1,5 @@
 import type { AuthUser } from '@/features/auth/types/auth.type'
-import { hasRepresentativeQueuePrivilegedRole } from '@/features/shipments/utils/representativeQueue'
+import { hasPrivilegedRole } from '@/lib/roles'
 import { SUPER_ROLES } from '@/store/authStore'
 import type { Todo, TodoStatus } from '../types/todo.type'
 import { t } from '@/i18n/t'
@@ -122,7 +122,7 @@ export function toDatetimeLocalValue(value: string | null | undefined): string {
 }
 
 function isPrivilegedTodoUser(user: AuthUser | null | undefined): boolean {
-  return hasRepresentativeQueuePrivilegedRole(user)
+  return hasPrivilegedRole(user)
 }
 
 export function isTodoCreator(user: AuthUser | null | undefined, todo: Todo): boolean {

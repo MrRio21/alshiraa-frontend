@@ -1,4 +1,4 @@
-import { formatQty } from '@/features/shipments/utils/shipmentLabels'
+import { formatQty } from '@/features/transport/utils/shipmentLabels'
 import type { TransportLocation } from '../types/transportLocation.type'
 import type {
   TransportWorkQueueItem,

@@ -5,7 +5,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { formatShipmentDateTime } from '@/features/shipments/utils/shipmentTableConstants'
+import { formatShipmentDateTime } from '@/features/transport/utils/shipmentTableConstants'
 import { ViewInvoiceButton } from './ViewInvoiceButton'
 import { paymentRequestStatusLabel } from '../utils/paymentRequestLabels'
 import {

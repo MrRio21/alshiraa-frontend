@@ -71,7 +71,7 @@ vi.mock('./TodoDetailDialog', () => ({
   TodoDetailDialog: () => null,
 }))
 
-vi.mock('@/features/shipments/components/shared/EmployeeUserSelect', () => ({
+vi.mock('@/features/transport/components/shared/EmployeeUserSelect', () => ({
   EmployeeUserSelect: () => <div>employee-select</div>,
 }))
 

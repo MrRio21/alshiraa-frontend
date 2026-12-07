@@ -1,6 +1,6 @@
 import { FileText, Loader2, Paperclip } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
-import type { ShipmentDocument } from '@/features/shipments/types/clearanceWorkflow.type'
+import type { ShipmentDocument } from '@/features/transport/types/shipmentWorkflow.type'
 import { useShipmentDocuments } from '../../hooks/useTransportDocumentTypes'
 import { shipmentDocumentName } from '../../utils/shipmentDocument.helpers'
 import type { TransportWorkQueueContainer } from '../../types/transportWorkQueue.type'

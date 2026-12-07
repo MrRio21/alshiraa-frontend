@@ -11,14 +11,9 @@ import {
   getModuleNav,
   filterNavItemsByPermission,
 } from '@/config/moduleNavigation'
-import {
-  canShowRepresentativeQueue,
-  hasRepresentativeQueuePrivilegedRole,
-  isRepresentativeDepartmentOnlyUser,
-} from '@/features/shipments/utils/representativeQueue'
+import { hasPrivilegedRole } from '@/lib/roles'
 import { isAccountsDepartmentOnlyUser } from '@/features/finance/utils/accountsSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
-import { isFollowUpDepartmentOnlyUser } from '@/features/shipments/utils/shipmentDepartmentSession'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
 import { cn } from '@/lib/utils'
@@ -56,14 +51,10 @@ export function Sidebar() {
   const visibleItems =
     isSessionReady && moduleNav
       ? filterNavItemsByPermission(moduleNav.items, hasPermission, hasAnyPermission, {
-          canAccessRepresentativeQueue: canShowRepresentativeQueue(user, hasPermission),
-          hideMyShipmentsForRepresentative: isRepresentativeDepartmentOnlyUser(user),
           hideMyShipmentsForAccounts: isAccountsDepartmentOnlyUser(user),
           hideClearanceForTransport: isTransportDepartmentOnlyUser(user),
-          hideMyShipmentsForPrivileged: hasRepresentativeQueuePrivilegedRole(user),
+          hideMyShipmentsForPrivileged: hasPrivilegedRole(user),
           hideForSuperRoles: hasRole([...SUPER_ROLES]),
-          hideFromFollowUpDepartment: isFollowUpDepartmentOnlyUser(user),
-          hideMasterDataFromRepresentative: isRepresentativeDepartmentOnlyUser(user),
         })
       : []
 

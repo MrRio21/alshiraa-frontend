@@ -37,10 +37,6 @@
     "title": "Tasks",
     "description": "General tasks not linked to shipments"
   },
-  "containerExtensions": {
-    "title": "Container extensions",
-    "description": "Track container return deadlines and extension requests"
-  },
   "home": {
     "greetingMorning": "Good morning",
     "greetingEvening": "Good evening",

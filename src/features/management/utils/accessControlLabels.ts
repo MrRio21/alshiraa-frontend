@@ -21,10 +21,6 @@ export const ROLE_LABELS: Record<AccessKnownRole, string> = {
   manager: 'مدير',
   viewer: 'مشاهد',
   client: 'عميل',
-  operator: 'تشغيل',
-  entry: 'إدخال',
-  'customer-service': 'خدمة العملاء',
-  representative: 'مندوب',
   accounts: 'حسابات',
   transport: 'نقل',
 }
@@ -62,7 +58,6 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   shipments: 'الشحنات',
   containers: 'الحاويات',
   'shipment-stages': 'مراحل الشحنة',
-  'shipment-assignments': 'تعيينات الشحنة',
   'shipment-activity': 'سجل نشاط الشحنة',
   'shipment-clearances': 'تخليص الشحنة',
   'daily-updates': 'التحديثات اليومية',
@@ -83,6 +78,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'yard-entries': 'إدخالات الساحة',
   'yard-exits': 'إخراجات الساحة',
   'yard-service-rates': 'أسعار خدمات الساحة',
+  'yard-services': 'كتالوج خدمات الساحة',
   'payment-requests': 'طلبات السداد',
   'shipment-invoices': 'فواتير الشحنة',
   'client-invoices': 'فواتير العملاء',
@@ -120,16 +116,11 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   'change-status': 'تغيير الحالة',
   'sync-roles': 'تعيين الأدوار',
   'sync-permissions': 'تعيين الصلاحيات',
-  'bulk-assign-follow-up': 'تعيين المتابعة بالجملة',
   collect: 'تحصيل',
   pay: 'سداد',
 }
 
 export const ASSIGNEE_CAPABILITY_LABELS: Record<string, string> = {
-  operation_stage_writes: 'تعديلات مرحلة التشغيل',
-  entry_stage_writes: 'تعديلات مرحلة الإدخال',
-  follow_up_writes: 'تعديلات المتابعة',
-  representative_delivery_order: 'إذن تسليم المندوب',
 }
 
 function labelFromRecord(record: Record<string, string>, value: string | null | undefined, fallback?: string) {

@@ -3,7 +3,7 @@ import { Filter, Search, X } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { DepartmentSelect } from '@/features/departments/components/DepartmentSelect'
-import { EmployeeUserSelect } from '@/features/shipments/components/shared/EmployeeUserSelect'
+import { EmployeeUserSelect } from '@/features/transport/components/shared/EmployeeUserSelect'
 import {
   MANAGEMENT_EXCEPTION_CATEGORIES,
   MANAGEMENT_EXCEPTION_SEVERITIES,

@@ -53,6 +53,7 @@
     "overview": "Overview",
     "yards": "Yards",
     "entries": "In/out records",
+    "services": "Yard services",
     "rates": "Yard service rates"
   },
   "finance": {
@@ -90,10 +91,6 @@
   "tasks": {
     "title": "Tasks",
     "general": "General tasks"
-  },
-  "containerExtensions": {
-    "title": "Container extensions",
-    "workspace": "Container extensions"
   },
   "driver": {
     "title": "Driver",

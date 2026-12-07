@@ -24,7 +24,7 @@ import {
   STORAGE_TYPE_OPTIONS,
   PRICING_BASIS_OPTIONS,
 } from '../types/yardEntry.type'
-import { emptyToNull, toDateTimeLocalValue } from '../utils/yardStay'
+import { emptyToNull, localInputToIso, toDateTimeLocalValue } from '../utils/yardStay'
 import { YardSelect } from '@/features/yards/components/YardSelect'
 import { useYardSlots } from '@/features/yards/hooks/useYardSlots'
 import { getPaginatedItems } from '@/lib/normalizePagination'
@@ -170,8 +170,8 @@ export function YardEntryFormPage() {
       inspection_notes: emptyToNull(data.inspection_notes),
       special_instructions: emptyToNull(data.special_instructions),
       entry_type: data.entry_type as YardEntryType,
-      entered_at: data.entered_at || undefined,
-      expected_exit_at: emptyToNull(data.expected_exit_at),
+      entered_at: localInputToIso(data.entered_at) ?? undefined,
+      expected_exit_at: localInputToIso(data.expected_exit_at),
       free_days: data.free_days,
       weight_kg: optionalNumber(data.weight_kg),
       volume_cbm: optionalNumber(data.volume_cbm),

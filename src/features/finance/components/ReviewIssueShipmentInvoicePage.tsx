@@ -33,20 +33,20 @@ import { summarizeBoardCard } from '../utils/shipmentInvoiceBoard'
 import { FinanceQueryError } from './FinanceQueryError'
 import { InvoiceDraftPreview } from './InvoiceDraftPreview'
 import { useFinanceSettings } from '../hooks/useFinanceSettings'
-import { useShipment } from '@/features/shipments/hooks/useShipments'
-import { useShipmentCharges } from '@/features/shipments/hooks/useClearanceWorkflow'
+import { useShipment } from '@/features/transport/hooks/useShipments'
+import { useShipmentCharges } from '@/features/transport/hooks/useShipmentWorkflow'
 import {
   CARGO_FORM_LABELS,
   OPERATION_TYPE_LABELS,
   SHIPMENT_MODE_LABELS,
   STAGE_LABELS,
   formatShipmentNumber,
-} from '@/features/shipments/utils/shipmentLabels'
-import { entityName } from '@/features/shipments/utils/shipmentDetailPresentation'
+} from '@/features/transport/utils/shipmentLabels'
+import { entityName } from '@/features/transport/utils/shipmentDetailPresentation'
 import { useTransportOrders } from '@/features/transport/hooks/useTransportOrders'
 import { useTransportTrips } from '@/features/transport/hooks/useTransportTrips'
 import type { TransportOrder } from '@/features/transport/types/transportOrder.type'
-import type { ShipmentTransportSummaryTrip } from '@/features/shipments/types/shipment.type'
+import type { ShipmentTransportSummaryTrip } from '@/features/transport/types/shipment.type'
 import { t } from '@/i18n/t'
 
 interface ReviewTrip {

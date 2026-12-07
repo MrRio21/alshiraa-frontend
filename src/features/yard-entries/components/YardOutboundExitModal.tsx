@@ -14,16 +14,17 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { t } from '@/i18n/t'
+import { localInputToIso } from '../utils/yardStay'
 
 interface YardOutboundExitModalProps {
   entries: YardEntry[]
-  defaultServicesAmount: number
+  /** null = let the backend compute services per entry (entry services + handling). */
+  defaultServicesAmount: number | null
   onClose: () => void
   onDone: (result: { succeededIds: number[]; failedIds: number[] }) => void
 }
 
 const toOptionalNum = (v: string) => (v === '' || v === null ? null : Number(v))
-const toRequiredNum = (v: string) => (v === '' || Number.isNaN(Number(v)) ? 0 : Number(v))
 
 /**
  * Executes real per-entry checkouts entry-by-entry (`POST /yard-entries/{id}/exit` × N).
@@ -59,7 +60,7 @@ export function YardOutboundExitModal({
 
   const onSubmit = async (data: YardExitFormInput) => {
     const payload: CreateYardExitInput = {
-      exited_at: data.exited_at || undefined,
+      exited_at: localInputToIso(data.exited_at) ?? undefined,
       free_days_used: data.free_days_used ?? null,
       storage_amount: data.storage_amount ?? null,
       services_amount: data.services_amount ?? null,
@@ -164,8 +165,8 @@ export function YardOutboundExitModal({
                 type="number"
                 step="0.01"
                 min={0}
-                {...register('services_amount', { setValueAs: toRequiredNum })}
-                placeholder="0.00"
+                {...register('services_amount', { setValueAs: toOptionalNum })}
+                placeholder={t('تلقائي: خدمات الإدخال + المناولة')}
               />
             </div>
             <div className="space-y-2">

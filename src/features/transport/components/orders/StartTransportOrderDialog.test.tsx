@@ -29,9 +29,7 @@ function shipment(id: number, number: string): TransportWorkQueueItem {
     transport_status: 'new',
     cargo: { is_container_cargo: true, containers_count: 2 },
     delivery: { pickup_city: { id: 1, name_ar: 'جدة' }, delivery_city: { id: 2, name_ar: 'الرياض' } },
-    readiness: { has_storage_fees: false },
-    was_transferred_with_override: false,
-    override_missing_requirements: [],
+    readiness: {},
   }
 }
 

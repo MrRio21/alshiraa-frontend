@@ -1,5 +1,5 @@
-import type { Shipment, ShipmentContainer } from '@/features/shipments/types/shipment.type'
-import { SHIPMENT_MODE_LABELS } from '@/features/shipments/utils/shipmentLabels'
+import type { Shipment, ShipmentContainer } from '@/features/transport/types/shipment.type'
+import { SHIPMENT_MODE_LABELS } from '@/features/transport/utils/shipmentLabels'
 import { formatWorkQueueShipmentType } from '../work-queue/workQueuePresentation'
 import { workQueuePartyName } from '../../utils/transportWorkQueue.helpers'
 import type {

@@ -4,8 +4,8 @@ import {
   CARGO_FORM_LABELS,
   SHIPMENT_MODE_LABELS,
   formatQty,
-} from '@/features/shipments/utils/shipmentLabels'
-import type { CargoForm, Shipment, ShipmentMode } from '@/features/shipments/types/shipment.type'
+} from '@/features/transport/utils/shipmentLabels'
+import type { CargoForm, Shipment, ShipmentMode } from '@/features/transport/types/shipment.type'
 import { CARGO_CATEGORY_LABELS } from '@/features/contracts/utils/contractLabels'
 import type { CargoCategory } from '@/features/contracts/types/contract.type'
 import { formatTransportCityName } from '../../utils/transportOrder.helpers'

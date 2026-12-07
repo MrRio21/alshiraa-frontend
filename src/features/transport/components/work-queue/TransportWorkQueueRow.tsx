@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { CargoForm } from '@/features/shipments/types/shipment.type'
-import { CARGO_FORM_LABELS } from '@/features/shipments/utils/shipmentLabels'
+import type { CargoForm } from '@/features/transport/types/shipment.type'
+import { CARGO_FORM_LABELS } from '@/features/transport/utils/shipmentLabels'
 import { ShipmentModeBadge } from '../shared/ShipmentModeBadge'
 import { ContainerReturnDate } from '../shared/ContainerReturnDate'
 import { cn } from '@/lib/utils'
-import { readinessCodeLabel } from '@/features/shipments/utils/followUpLabels'
 import { useMarkTransportWorkQueueWorking } from '../../hooks/useTransportWorkQueue'
 import type { TransportOrder, TransportOrderContainer } from '../../types/transportOrder.type'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
@@ -49,15 +48,6 @@ function LtrValue({ children, className }: { children: ReactNode; className?: st
 function collectWarning(item: TransportWorkQueueItem): string | null {
   if (item.transport_status === 'working' && !item.expected_departure_at) {
     return t('موعد الخروج غير محدد')
-  }
-  if (item.was_transferred_with_override) {
-    const codes = item.override_missing_requirements ?? []
-    return codes.length > 0
-      ? `تجاوز الجاهزية — ${codes.map((code) => readinessCodeLabel(code)).join('، ')}`
-      : t('تجاوز الجاهزية')
-  }
-  if (item.readiness.has_storage_fees) {
-    return t('أرضيات')
   }
   return null
 }

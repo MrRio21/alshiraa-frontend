@@ -58,9 +58,7 @@ function makePendingShipment(overrides: Partial<TransportWorkQueueItem> = {}): T
     transport_status: 'new',
     cargo: { is_container_cargo: true, containers_count: 2 },
     delivery: { delivery_city: { id: 2, name_ar: 'الرياض' } },
-    readiness: { has_storage_fees: false },
-    was_transferred_with_override: false,
-    override_missing_requirements: [],
+    readiness: {},
     created_at: '2026-12-01T09:00:00Z',
     ...overrides,
   } as TransportWorkQueueItem

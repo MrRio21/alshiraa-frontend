@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useAuthStore } from '@/store/authStore'
-import { EmployeeUserSelect } from '@/features/shipments/components/shared/EmployeeUserSelect'
+import { EmployeeUserSelect } from '@/features/transport/components/shared/EmployeeUserSelect'
 import {
   canChangeTodoStatus,
   canDeleteTodo,

@@ -27,7 +27,7 @@ import type {
   ShipmentInvoiceBoardParams,
   ShipmentInvoiceBoardStatusFilter,
 } from '../types/clientInvoice.type'
-import { CloseShipmentForFinanceButton } from '@/features/shipments/components/workflow/CloseShipmentForFinanceButton'
+import { CloseShipmentForFinanceButton } from '@/features/transport/components/workflow/CloseShipmentForFinanceButton'
 import { t } from '@/i18n/t'
 
 type StatusFilter = '' | ShipmentInvoiceBoardStatusFilter

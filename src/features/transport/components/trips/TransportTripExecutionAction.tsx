@@ -26,7 +26,7 @@ import {
 } from '../../utils/transportTrip.helpers'
 import { isYardDestination } from '../../utils/transportMovement.helpers'
 import type { TransportTrip } from '../../types/transportTrip.type'
-import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
+import { HandShipmentToAccountsButton } from '@/features/transport/components/workflow/HandShipmentToAccountsButton'
 import { t } from '@/i18n/t'
 
 interface TransportTripExecutionActionProps {

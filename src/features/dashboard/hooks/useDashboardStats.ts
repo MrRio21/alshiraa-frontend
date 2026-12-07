@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { axiosInstance } from '@/lib/axios'
-import type { Shipment } from '@/features/shipments/types/shipment.type'
+import type { Shipment } from '@/features/transport/types/shipment.type'
 
 export interface DashboardStats {
   active_shipments: number

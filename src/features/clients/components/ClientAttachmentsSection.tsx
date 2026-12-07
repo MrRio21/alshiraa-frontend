@@ -12,7 +12,7 @@ import {
   useUploadClientAttachment,
 } from '../hooks/useClientAttachments'
 import type { ClientAttachment } from '../types/clientAttachment.type'
-import { isClientAuthUser } from '@/features/shipments/utils/shipmentInvoiceAccess'
+import { isClientAuthUser } from '@/features/transport/utils/shipmentInvoiceAccess'
 import {
   CLIENT_ATTACHMENT_MAX_BYTES,
   canDestroyClientAttachments,

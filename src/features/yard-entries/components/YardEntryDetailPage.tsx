@@ -20,6 +20,7 @@ import { useDeleteYardExit } from '../hooks/useYardExits'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { YardExitModal } from './YardExitModal'
+import { YardEntryServicesSection } from './YardEntryServicesSection'
 import {
   ENTRY_TYPE_LABELS,
   ENTRY_STATUS_LABELS,
@@ -104,7 +105,7 @@ export function YardEntryDetailPage() {
   const handleDeleteExit = () => {
     if (
       confirm(
-        t('هل تريد إلغاء تسجيل الخروج؟ سيعود السجل إلى «داخل الساحة». هذا الإجراء لا يعني إعادة حساب الرسوم.')
+        t('هل تريد إلغاء تسجيل الخروج؟ سيعود السجل إلى «داخل الساحة» وتُحسب الرسوم من جديد عند تسجيل الخروج التالي.')
       )
     ) {
       deleteExit()
@@ -312,6 +313,8 @@ export function YardEntryDetailPage() {
         </div>
       </DetailCard>
 
+      <YardEntryServicesSection entryId={entry.id} yardId={yardId} locked={!!exit} />
+
       <div className="card overflow-hidden">
         <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -382,10 +385,7 @@ export function YardEntryDetailPage() {
               <p className="text-xs font-medium text-slate-500 mb-2">{t('ملخص المبالغ كما أعادها النظام')}</p>
               <DetailRow label={t('رسوم التخزين:')} value={formatYardMoney(getExitStorageAmount(exit))} />
               <DetailRow label={t('رسوم الخدمات:')} value={formatYardMoney(getExitServicesAmount(exit))} />
-              {exit.handling_fees != null && (
-                <DetailRow label={t('رسوم المناولة:')} value={formatYardMoney(exit.handling_fees)} />
-              )}
-              {exit.extra_fees != null && (
+              {exit.extra_fees != null && Number(exit.extra_fees) > 0 && (
                 <DetailRow label={t('رسوم إضافية:')} value={formatYardMoney(exit.extra_fees)} />
               )}
               <div className="border-t border-slate-200 pt-2 mt-2">

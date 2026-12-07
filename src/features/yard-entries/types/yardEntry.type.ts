@@ -1,5 +1,5 @@
 import type { YardSlot } from '@/features/yards/types/yardSlot.type'
-import type { ShipmentContainer } from '@/features/shipments/types/shipment.type'
+import type { ShipmentContainer } from '@/features/transport/types/shipment.type'
 import type { Yard } from '@/features/yards/types/yard.type'
 import { t } from '@/i18n/t'
 
@@ -27,7 +27,7 @@ export const ENTRY_STATUS_COLORS: Record<YardEntryStatus, string> = {
   active: 'bg-blue-100 text-blue-700',
   reserved: 'bg-amber-100 text-amber-700',
   exited: 'bg-slate-100 text-slate-600',
-  cancelled: 'bg-red-100 text-red-700',
+  cancelled: 'bg-slate-200 text-slate-600',
 }
 
 /** Integer condition_status values accepted by current StoreYardEntryRequest. */

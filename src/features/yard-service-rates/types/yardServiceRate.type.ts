@@ -17,6 +17,9 @@ export const BILLING_UNIT_LABELS: Record<YardBillingUnit, string> = {
 export interface YardServiceRate {
   id: number
   yard_id: number
+  /** Catalog service (`/yard-services`). */
+  yard_service_id: number | null
+  service?: { id: number; code: string; name: string; billing_unit: YardBillingUnit; is_system: boolean } | null
   service_code: string
   service_key: string | null
   service_name_ar: string
@@ -40,18 +43,21 @@ export interface YardServiceRateListParams extends PaginationParams {
   yard_id?: number
 }
 
+/** Prices a catalog service in one yard; code, name and unit come from the catalog. */
 export interface CreateYardServiceRateInput {
   yard_id: number
-  service_code: string
-  service_name_ar: string
-  service_name_en?: string | null
-  billing_unit: YardBillingUnit
+  yard_service_id: number
   rate: number
   currency_code?: string
   is_active?: boolean
 }
 
-export type UpdateYardServiceRateInput = Partial<CreateYardServiceRateInput>
+/** Only the price side is editable once created. */
+export interface UpdateYardServiceRateInput {
+  rate?: number
+  currency_code?: string
+  is_active?: boolean
+}
 
 /** Well-known service codes used across Inbound/Outbound default pricing. */
 export const SERVICE_CODE = {

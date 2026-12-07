@@ -1,5 +1,5 @@
-import { CARGO_FORM_LABELS } from '@/features/shipments/utils/shipmentLabels'
-import type { CargoForm } from '@/features/shipments/types/shipment.type'
+import { CARGO_FORM_LABELS } from '@/features/transport/utils/shipmentLabels'
+import type { CargoForm } from '@/features/transport/types/shipment.type'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import { tripContainerLabel } from '../../utils/transportTrip.helpers'
 import type { TransportTrip } from '../../types/transportTrip.type'

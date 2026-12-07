@@ -14,9 +14,8 @@ import {
   formatShipmentDate,
   formatShipmentDateTime,
   formatShipmentTime,
-} from '@/features/shipments/utils/shipmentTableConstants'
+} from '@/features/transport/utils/shipmentTableConstants'
 import { formatNotificationRelativeTime } from '@/features/notifications/utils/notificationPresentation'
-import { toDateInputValue } from '@/features/shipments/utils/followUpWorkspace'
 
 const SAUDI_17 = '2026-09-22T14:00:00.000000Z'
 const MIDNIGHT_BOUNDARY = '2026-09-22T22:30:00Z'
@@ -143,10 +142,10 @@ describe('business timezone display', () => {
     expect(formatShipmentTime(SAUDI_17)).toBe('17:00')
   })
 
-  it('keeps representative container return dates as YYYY-MM-DD', () => {
-    expect(toDateInputValue('2026-10-10')).toBe('2026-10-10')
-    expect(toDateInputValue('2026-10-10T00:00:00Z')).toBe('2026-10-10')
-    expect(toDateInputValue('2026-10-10T00:00:00.000000Z')).toBe('2026-10-10')
+  it('keeps container return dates as YYYY-MM-DD', () => {
+    expect(calendarDateFromValue('2026-10-10')).toBe('2026-10-10')
+    expect(calendarDateFromValue('2026-10-10T00:00:00Z')).toBe('2026-10-10')
+    expect(calendarDateFromValue('2026-10-10T00:00:00.000000Z')).toBe('2026-10-10')
   })
 
   it('shows absolute notification dates in Asia/Riyadh', () => {

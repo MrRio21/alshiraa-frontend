@@ -1,4 +1,4 @@
-import { shipmentDocumentService } from '@/features/shipments/api/clearanceWorkflowServices'
+import { shipmentDocumentService } from '@/features/transport/api/shipmentWorkflowServices'
 import type { TransportWorkQueueItem } from '../types/transportWorkQueue.type'
 import { normalizeContainerNumber } from './transportShipmentForm.helpers'
 

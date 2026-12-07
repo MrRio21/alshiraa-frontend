@@ -12,10 +12,6 @@ export interface DashboardModule {
     requiredAnyPermission?: string[];
     /** Hide from developer / super-admin (permission bypass still applies to routes). */
     hideFromSuperRoles?: boolean;
-    /** Hide from follow-up department employees (privileged roles still see it). */
-    hideFromFollowUpDepartment?: boolean;
-    /** Hide from representative-department employees (privileged roles still see it). */
-    hideFromRepresentativeDepartment?: boolean;
     /** Temporarily hidden from the dashboard UI (route and permissions stay intact). */
     hidden?: boolean;
 }
@@ -26,14 +22,8 @@ export function withoutHiddenModules(modules: DashboardModule[]): DashboardModul
 export function filterDashboardModules(modules: DashboardModule[], options: {
     hasAnyPermission: (permissions: string[]) => boolean;
     isSuperRole?: boolean;
-    hideFromFollowUpDepartment?: boolean;
-    hideFromRepresentativeDepartment?: boolean;
 }): DashboardModule[] {
     return modules.filter((module) => {
-        if (module.hideFromFollowUpDepartment && options.hideFromFollowUpDepartment)
-            return false;
-        if (module.hideFromRepresentativeDepartment && options.hideFromRepresentativeDepartment)
-            return false;
         if (module.hideFromSuperRoles && options.isSuperRole)
             return false;
         if (!module.requiredAnyPermission)
@@ -97,7 +87,6 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         icon: Users,
         color: '#3b82f6',
         route: '/clients',
-        hideFromRepresentativeDepartment: true,
     },
     {
         id: 'finance',
@@ -106,7 +95,6 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         icon: Wallet,
         color: '#0d9488',
         route: '/finance',
-        hideFromFollowUpDepartment: true,
         requiredAnyPermission: [
             'shipment-charges.index',
             'shipment-charges.show',

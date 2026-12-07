@@ -1,5 +1,5 @@
 /** GLS Transport intake — payloads for `/transport/shipments`. */
-import type { CargoForm, OperationType, ShipmentMode } from '@/features/shipments/types/shipment.type'
+import type { CargoForm, OperationType, ShipmentMode } from '@/features/transport/types/shipment.type'
 import type { ContainerSize, ContainerType } from '../constants/transportShipment.constants'
 import type { PickupPlaceType } from './transportWorkQueue.type'
 

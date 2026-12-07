@@ -32,7 +32,6 @@ function normalizeUser(raw: RawUserPayload): User {
     department_id: raw.department_id ?? null,
     department: raw.department ?? null,
     profile_image_url: raw.profile_image_url ?? null,
-    representative_coverage_areas: raw.representative_coverage_areas ?? [],
   }
 }
 

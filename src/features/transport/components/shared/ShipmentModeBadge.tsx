@@ -1,6 +1,6 @@
 import { Plane, Ship, Truck, type LucideIcon } from 'lucide-react'
-import type { ShipmentMode } from '@/features/shipments/types/shipment.type'
-import { SHIPMENT_MODE_LABELS } from '@/features/shipments/utils/shipmentLabels'
+import type { ShipmentMode } from '@/features/transport/types/shipment.type'
+import { SHIPMENT_MODE_LABELS } from '@/features/transport/utils/shipmentLabels'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/t'
 

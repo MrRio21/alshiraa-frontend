@@ -48,12 +48,12 @@ describe('ExceptionsPage', () => {
     const user = userEvent.setup()
     renderExceptions()
 
-    expect(screen.getByText('الشحنة بدون موظف عمليات مسؤول')).toBeInTheDocument()
-    expect(screen.getAllByText('مرتفع').length).toBeGreaterThan(0)
-    expect(screen.getByText('تحتاج إلى موظف عمليات')).toBeInTheDocument()
+    expect(screen.getByText('تم التسليم ولا يزال إثبات التسليم مطلوبًا')).toBeInTheDocument()
+    expect(screen.getAllByText('متوسط').length).toBeGreaterThan(0)
+    expect(screen.getByText('إثبات التسليم مطلوب')).toBeInTheDocument()
     expect(screen.getByText('TXN-44')).toBeInTheDocument()
     expect(screen.getByText('شركة النور')).toBeInTheDocument()
-    expect(screen.queryByText('OPERATION_UNASSIGNED')).not.toBeInTheDocument()
+    expect(screen.queryByText('TRANSPORT_DELIVERED_AWAITING_POD')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'فتح الشحنة' }))
     expect(screen.getByText('تفاصيل الشحنة')).toBeInTheDocument()

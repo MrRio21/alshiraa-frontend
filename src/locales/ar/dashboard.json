@@ -37,10 +37,6 @@
     "title": "المهام",
     "description": "مهام عامة مستقلة غير مرتبطة بالشحنات"
   },
-  "containerExtensions": {
-    "title": "تمديد الحاويات",
-    "description": "متابعة مواعيد رجوع الحاويات وطلبات التمديد"
-  },
   "home": {
     "greetingMorning": "صباح الخير",
     "greetingEvening": "مساء الخير",

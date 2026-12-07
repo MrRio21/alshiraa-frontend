@@ -1,6 +1,6 @@
-import { formatQty } from '@/features/shipments/utils/shipmentLabels'
-import { chargeHasInvoice } from '@/features/shipments/utils/followUpWorkspace'
-import type { Shipment } from '@/features/shipments/types/shipment.type'
+import { formatQty } from '@/features/transport/utils/shipmentLabels'
+import { chargeHasInvoice } from '@/features/transport/utils/shipmentInvoiceAccess'
+import type { Shipment } from '@/features/transport/types/shipment.type'
 import type { PaymentRequest } from '../types/paymentRequest.type'
 import { t } from '@/i18n/t'
 

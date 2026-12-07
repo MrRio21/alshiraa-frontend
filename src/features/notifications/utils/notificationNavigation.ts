@@ -1,7 +1,4 @@
-import { getMyShipmentOpenPath } from '@/features/shipments/utils/shipmentWorkflow'
-import { representativeShipmentPath } from '@/features/shipments/utils/representativeQueue'
 import { workQueueShipmentPath } from '@/features/transport/utils/transportSession'
-import type { ShipmentStage } from '@/features/shipments/types/shipment.type'
 import type { AppNotification } from '../types/notification.type'
 
 function numericId(value: unknown): number | null {
@@ -145,20 +142,9 @@ export function isTransportHandoffNotification(notification: AppNotification): b
   return stageFromNotification(notification) === 'transport'
 }
 
-const REPRESENTATIVE_WORK_AVAILABLE = 'shipment_representative_work_available'
-const DELIVERY_ORDER_LINKED = 'delivery_order_linked'
-const REPRESENTATIVE_WORK_COMPLETED = 'representative_work_completed'
-
-function isRepresentativeWorkEvent(eventType: string): boolean {
-  return (
-    eventType === REPRESENTATIVE_WORK_AVAILABLE ||
-    eventType === DELIVERY_ORDER_LINKED ||
-    eventType === REPRESENTATIVE_WORK_COMPLETED
-  )
-}
-
-function followUpShipmentPath(shipmentId: number): string {
-  return getMyShipmentOpenPath({ id: shipmentId, current_stage: 'follow_up' as ShipmentStage })
+/** Shipment-level events open the transport shipment page. */
+function shipmentPath(shipmentId: number): string {
+  return `/transport/shipments/${shipmentId}/edit`
 }
 
 function isCurrentTransportEvent(eventType: string): boolean {
@@ -182,37 +168,17 @@ function transportOperationalPath(notification: AppNotification): string | null 
   return null
 }
 
-const CONTAINER_EXTENSION_EVENTS = new Set([
-  'container_return_deadline_approaching',
-  'container_return_deadline_final_day',
-  'container_return_deadline_overdue',
-  'container_extension_request_created',
-  'container_extension_request_stale',
-  'container_extension_awaiting_confirmation',
-  'container_extension_confirmed',
-  'container_extension_invoice_uploaded',
-  'container_extension_invoice_payment_pending',
-  'container_empty_returned',
-])
-
-export function isContainerExtensionNotification(notification: AppNotification): boolean {
-  if (CONTAINER_EXTENSION_EVENTS.has(notification.event_type)) return true
-  if (notification.action?.type === 'container_extensions') return true
-  if (notification.meta?.route === 'container-extensions.shipment') return true
+/** Container return-deadline reminders (e.g. `container_return_deadline_due_soon`). */
+export function isContainerReturnNotification(notification: AppNotification): boolean {
   const event = notification.event_type.toLowerCase()
-  return (
-    event.startsWith('container_return_deadline_') ||
-    event.startsWith('container_extension_') ||
-    event === 'container_empty_returned'
-  )
+  return event.startsWith('container_return_deadline_') || event === 'container_empty_returned'
 }
 
-export function containerExtensionPathFromNotification(notification: AppNotification): string | null {
+export function containerReturnPathFromNotification(notification: AppNotification): string | null {
   const shipmentId =
     shipmentIdFromNotification(notification) ??
     numericId(notification.action?.id)
   if (!shipmentId) return null
-  // Container extension was removed — open the transport shipment instead.
   return `/transport/shipments/${shipmentId}/edit`
 }
 
@@ -221,7 +187,6 @@ export function pathForNotification(
   options?: {
     canOpenPaymentRequests?: boolean
     canOpenFinanceTransportExpenses?: boolean
-    openRepresentativeWork?: boolean
     openTransportWork?: boolean
     canOpenTransportWorkQueue?: boolean
   }
@@ -235,9 +200,9 @@ export function pathForNotification(
     return tripId ? `/driver/trips/${tripId}` : '/driver/trips'
   }
 
-  if (isContainerExtensionNotification(notification)) {
-    const extensionPath = containerExtensionPathFromNotification(notification)
-    if (extensionPath) return extensionPath
+  if (isContainerReturnNotification(notification)) {
+    const returnPath = containerReturnPathFromNotification(notification)
+    if (returnPath) return returnPath
   }
 
   if (isTransportExpenseNotification(notification)) {
@@ -256,11 +221,8 @@ export function pathForNotification(
     if (options?.canOpenPaymentRequests) {
       return accountsPaymentRequestPath(paymentRequestId)
     }
-    if (shipmentId && options?.openRepresentativeWork) {
-      return representativeShipmentPath(shipmentId)
-    }
     if (shipmentId) {
-      return followUpShipmentPath(shipmentId)
+      return shipmentPath(shipmentId)
     }
     return accountsPaymentRequestPath(paymentRequestId)
   }
@@ -269,11 +231,8 @@ export function pathForNotification(
     notification.event_type === 'payment_request_paid' ||
     notification.event_type === 'payment_request_cancelled'
   ) {
-    if (shipmentId && options?.openRepresentativeWork) {
-      return representativeShipmentPath(shipmentId)
-    }
     if (shipmentId) {
-      return followUpShipmentPath(shipmentId)
+      return shipmentPath(shipmentId)
     }
     if (options?.canOpenPaymentRequests) {
       return accountsPaymentRequestPath(paymentRequestId)
@@ -284,21 +243,13 @@ export function pathForNotification(
     return accountsPaymentRequestPath(paymentRequestId)
   }
 
-  if (shipmentId && options?.openRepresentativeWork && isRepresentativeWorkEvent(notification.event_type)) {
-    return representativeShipmentPath(shipmentId)
-  }
-
-  if (shipmentId && options?.openRepresentativeWork) {
-    return representativeShipmentPath(shipmentId)
-  }
-
   if (options?.openTransportWork) {
     const transportPath = transportOperationalPath(notification)
     if (transportPath) return transportPath
   }
 
   if (shipmentId && isCurrentTransportEvent(notification.event_type)) {
-    return followUpShipmentPath(shipmentId)
+    return shipmentPath(shipmentId)
   }
 
   if (options?.canOpenTransportWorkQueue && isTransportHandoffNotification(notification)) {
@@ -306,7 +257,7 @@ export function pathForNotification(
   }
 
   if (shipmentId) {
-    return followUpShipmentPath(shipmentId)
+    return shipmentPath(shipmentId)
   }
 
   if (isPaymentRequestNotification(notification)) {

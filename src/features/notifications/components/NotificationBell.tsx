@@ -5,8 +5,6 @@ import i18n from '@/i18n/config'
 import { Button } from '@/components/ui/button'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
-import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
-import { canOpenFinanceModule } from '@/features/shipments/utils/shipmentDepartmentSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import {
   useCanReadNotifications,
@@ -51,15 +49,14 @@ export function NotificationBell() {
   const canRead = useCanReadNotifications()
   const user = useAuthStore((state) => state.user)
   const canOpenPaymentRequests = useAuthStore((state) =>
-    state.hasPermission('payment-requests.index') && canOpenFinanceModule(state.user)
+    state.hasPermission('payment-requests.index')
   )
   const canOpenFinanceTransportExpenses = useAuthStore((state) =>
-    state.hasPermission('transport-expenses.index') && canOpenFinanceModule(state.user)
+    state.hasPermission('transport-expenses.index')
   )
   const canOpenTransportWorkQueue = useAuthStore((state) =>
     state.hasPermission('transport-work-queue.index')
   )
-  const openRepresentativeWork = isRepresentativeSession(user)
   const openTransportWork = isTransportDepartmentOnlyUser(user)
   useRealtimeNotifications()
   const navigate = useNavigate()
@@ -113,7 +110,6 @@ export function NotificationBell() {
     const path = pathForNotification(notification, {
       canOpenPaymentRequests,
       canOpenFinanceTransportExpenses,
-      openRepresentativeWork,
       openTransportWork,
       canOpenTransportWorkQueue,
     })

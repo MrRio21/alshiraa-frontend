@@ -31,7 +31,6 @@ const ACTION_LABELS_AR: Record<string, string> = {
   'sync-permissions': 'مزامنة الصلاحيات',
   'mark-working': 'بدء العمل',
   'set-expected-departure': 'تحديد موعد المغادرة المتوقع',
-  'bulk-assign-follow-up': 'تعيين المتابعة بالجملة',
 }
 
 /** Best-effort Arabic label for a permission action suffix; falls back to the raw slug. */

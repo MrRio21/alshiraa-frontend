@@ -7,8 +7,6 @@ import { disconnectEcho, isReverbConfigured, subscribeUserChannel } from '@/lib/
 import { financeTransportExpenseKeys, notificationKeys, paymentRequestKeys } from '@/lib/query-keys'
 import { useAuthStore } from '@/store/authStore'
 import { API_CONFIG } from '@/lib/apiConfig'
-import { isRepresentativeSession } from '@/features/shipments/utils/followUpWorkspace'
-import { canOpenFinanceModule } from '@/features/shipments/utils/shipmentDepartmentSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { pathForNotification } from '../utils/notificationNavigation'
 import { notificationExistsInInbox, upsertNotificationInPage } from '../utils/notificationInboxCache'
@@ -35,10 +33,10 @@ export function useRealtimeNotifications() {
   const userId = useAuthStore((state) => state.user?.id)
   const user = useAuthStore((state) => state.user)
   const canOpenPaymentRequests = useAuthStore((state) =>
-    state.hasPermission('payment-requests.index') && canOpenFinanceModule(state.user)
+    state.hasPermission('payment-requests.index')
   )
   const canOpenFinanceTransportExpenses = useAuthStore((state) =>
-    state.hasPermission('transport-expenses.index') && canOpenFinanceModule(state.user)
+    state.hasPermission('transport-expenses.index')
   )
   const canOpenTransportWorkQueue = useAuthStore((state) =>
     state.hasPermission('transport-work-queue.index')
@@ -46,14 +44,12 @@ export function useRealtimeNotifications() {
   const canOpenPaymentRequestsRef = useRef(canOpenPaymentRequests)
   const canOpenFinanceTransportExpensesRef = useRef(canOpenFinanceTransportExpenses)
   const canOpenTransportWorkQueueRef = useRef(canOpenTransportWorkQueue)
-  const openRepresentativeWorkRef = useRef(isRepresentativeSession(user))
   const openTransportWorkRef = useRef(isTransportDepartmentOnlyUser(user))
 
   useEffect(() => {
     canOpenPaymentRequestsRef.current = canOpenPaymentRequests
     canOpenFinanceTransportExpensesRef.current = canOpenFinanceTransportExpenses
     canOpenTransportWorkQueueRef.current = canOpenTransportWorkQueue
-    openRepresentativeWorkRef.current = isRepresentativeSession(user)
     openTransportWorkRef.current = isTransportDepartmentOnlyUser(user)
   }, [canOpenPaymentRequests, canOpenFinanceTransportExpenses, canOpenTransportWorkQueue, user])
 
@@ -124,7 +120,6 @@ export function useRealtimeNotifications() {
       const path = pathForNotification(payload, {
         canOpenPaymentRequests: canOpenPaymentRequestsRef.current,
         canOpenFinanceTransportExpenses: canOpenFinanceTransportExpensesRef.current,
-        openRepresentativeWork: openRepresentativeWorkRef.current,
         openTransportWork: openTransportWorkRef.current,
         canOpenTransportWorkQueue: canOpenTransportWorkQueueRef.current,
       })

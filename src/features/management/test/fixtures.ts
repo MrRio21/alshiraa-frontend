@@ -16,7 +16,7 @@ export const commandCenterFixture: CommandCenterResponse = {
       follow_up: 3,
       transport: 2,
       yard: 0,
-      closure: 0,
+      closure: 3,
       closed: 1,
       settled: 0,
       cancelled: 0,
@@ -44,7 +44,7 @@ export const commandCenterFixture: CommandCenterResponse = {
       oldest_shipment_reference: 'TXN-12',
     },
     {
-      stage: 'follow_up',
+      stage: 'closure',
       count: 3,
       average_age_minutes: 400,
       oldest_age_minutes: 2880,
@@ -61,14 +61,6 @@ export const commandCenterFixture: CommandCenterResponse = {
     },
     {
       stage: 'yard',
-      count: 0,
-      average_age_minutes: 0,
-      oldest_age_minutes: 0,
-      oldest_shipment_id: null,
-      oldest_shipment_reference: null,
-    },
-    {
-      stage: 'closure',
       count: 0,
       average_age_minutes: 0,
       oldest_age_minutes: 0,
@@ -125,18 +117,18 @@ export const emptyCommandCenterFixture: CommandCenterResponse = {
 }
 
 export const exceptionFixture: ManagementException = {
-  code: 'OPERATION_UNASSIGNED',
-  severity: 'high',
-  category: 'assignment',
+  code: 'TRANSPORT_DELIVERED_AWAITING_POD',
+  severity: 'medium',
+  category: 'transport',
   shipment_id: 44,
   shipment_reference: 'TXN-44',
   bl_number: 'HLCU123',
-  current_stage: 'operation',
+  current_stage: 'transport',
   assignee: null,
   client: { id: 7, code: 'C7', name: 'شركة النور' },
   detected_at: '2026-09-06T10:00:00+00:00',
   age_minutes: 180,
-  reason: 'operation_requires_assignee',
+  reason: 'delivered_trip_awaiting_pod',
   metadata: {},
 }
 

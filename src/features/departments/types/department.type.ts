@@ -36,18 +36,6 @@ export interface ChangeDepartmentStatusInput {
   is_active: boolean
 }
 
-/** Seeded organizational code used to resolve the Operation assignee picker. Not a database id. */
-export const OPERATION_DEPARTMENT_CODE = 'operation'
-
-/** Seeded organizational code used to resolve the Entry assignee picker. Not a database id. */
-export const ENTRY_DEPARTMENT_CODE = 'entry'
-
-/** Seeded department code for Follow-up / خدمة العملاء — session field, not a role name. */
-export const FOLLOW_UP_DEPARTMENT_CODE = 'follow_up'
-
-/** Seeded department code for Representative / مندوب — session field, not a role name. */
-export const REPRESENTATIVE_DEPARTMENT_CODE = 'representative'
-
 /** Seeded department code for Accounts / الحسابات — session field, not a role name. */
 export const ACCOUNTS_DEPARTMENT_CODE = 'accounts'
 

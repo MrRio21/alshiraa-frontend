@@ -13,6 +13,14 @@ vi.mock('../hooks/useUsers', () => ({
   }),
 }))
 
+vi.mock('@/lib/resourceOptions', () => ({
+  useResourceOptions: () => ({
+    data: [{ id: 2, name: 'الإدخال' }],
+    isLoading: false,
+    error: null,
+  }),
+}))
+
 vi.mock('@/features/departments/hooks/useDepartments', () => ({
   useDepartments: () => ({
     data: {

@@ -1,4 +1,4 @@
-import { useContainers } from '@/features/shipments/hooks/useContainers'
+import { useContainers } from '@/features/transport/hooks/useContainers'
 import { t } from '@/i18n/t'
 
 interface ShipmentContainerSelectProps {

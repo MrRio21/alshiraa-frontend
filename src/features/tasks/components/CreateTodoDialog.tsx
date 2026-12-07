@@ -10,8 +10,8 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { EmployeeUserSelect } from '@/features/shipments/components/shared/EmployeeUserSelect'
-import { hasRepresentativeQueuePrivilegedRole } from '@/features/shipments/utils/representativeQueue'
+import { EmployeeUserSelect } from '@/features/transport/components/shared/EmployeeUserSelect'
+import { hasPrivilegedRole } from '@/lib/roles'
 import { useAuthStore } from '@/store/authStore'
 import { TODO_STATUS_LABELS, toDatetimeLocalValue } from '../constants/todo.constants'
 import { useCreateTodo, useUpdateTodo } from '../hooks/useTodos'
@@ -26,7 +26,7 @@ interface Props {
 
 export function CreateTodoDialog({ open, onOpenChange, todo = null }: Props) {
   const currentUser = useAuthStore((state) => state.user)
-  const canAssignOthers = hasRepresentativeQueuePrivilegedRole(currentUser)
+  const canAssignOthers = hasPrivilegedRole(currentUser)
   const isEdit = Boolean(todo)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')

@@ -102,13 +102,3 @@ export interface CreateClientInput {
 }
 
 export type UpdateClientInput = Partial<CreateClientInput>
-
-/** POST /clients/bulk-assign-follow-up */
-export interface BulkAssignClientFollowUpInput {
-  client_ids: number[]
-  default_follow_up_user_id: number | null
-}
-
-export interface BulkAssignClientFollowUpResult {
-  updated_count: number | null
-}

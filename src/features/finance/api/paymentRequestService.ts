@@ -3,7 +3,7 @@ import {
   normalizePaginatedResponse,
   type LaravelPaginatedPayload,
 } from '@/lib/normalizePagination'
-import { shipmentChargeService } from '@/features/shipments/api/clearanceWorkflowServices'
+import { shipmentChargeService } from '@/features/transport/api/shipmentWorkflowServices'
 import type { PaginatedResponse } from '@/types/api.type'
 import type {
   ConfirmPaymentPayload,

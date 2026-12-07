@@ -13,9 +13,6 @@ export const SHIPMENT_STAGES = [
 export type ShipmentStage = (typeof SHIPMENT_STAGES)[number]
 
 export const ACTIVE_SHIPMENT_STAGES = [
-  'operation',
-  'entry',
-  'follow_up',
   'transport',
   'yard',
   'closure',
@@ -24,23 +21,9 @@ export const ACTIVE_SHIPMENT_STAGES = [
 export type ActiveShipmentStage = (typeof ACTIVE_SHIPMENT_STAGES)[number]
 
 export const MANAGEMENT_EXCEPTION_CODES = [
-  'OPERATION_UNASSIGNED',
-  'ENTRY_UNASSIGNED',
-  'FOLLOW_UP_UNASSIGNED',
-  'ENTRY_INELIGIBLE_ASSIGNEE',
-  'ENTRY_AGING_ATTENTION',
-  'FOLLOW_UP_RECIPIENT_PHONE_MISSING',
-  'FOLLOW_UP_DELIVERY_LOCATION_MISSING',
-  'REQUIRED_CHARGE_INCOMPLETE',
-  'COMPANY_PAYMENT_PENDING',
-  'DELIVERY_ORDER_INCOMPLETE',
   'TRANSPORT_QUEUE_AGING_ATTENTION',
   'TRANSPORT_DELIVERED_AWAITING_POD',
   'TRANSPORT_ORDER_DRAFT_LEFTOVER',
-  'ASSIGNEE_INACTIVE',
-  'ASSIGNEE_DEPARTMENT_MISMATCH',
-  'REPRESENTATIVE_UNASSIGNED',
-  'REPRESENTATIVE_COVERAGE_MISMATCH',
 ] as const
 
 export type ManagementExceptionCode = (typeof MANAGEMENT_EXCEPTION_CODES)[number]
@@ -50,22 +33,12 @@ export const MANAGEMENT_EXCEPTION_SEVERITIES = ['critical', 'high', 'medium', 'l
 export type ManagementExceptionSeverity = (typeof MANAGEMENT_EXCEPTION_SEVERITIES)[number]
 
 export const MANAGEMENT_EXCEPTION_CATEGORIES = [
-  'assignment',
-  'entry',
-  'follow_up',
-  'charges',
-  'delivery_order',
   'transport',
-  'integrity',
 ] as const
 
 export type ManagementExceptionCategory = (typeof MANAGEMENT_EXCEPTION_CATEGORIES)[number]
 
 export const MANAGEMENT_DEPARTMENT_CODES = [
-  'operation',
-  'entry',
-  'customer_service',
-  'representative',
   'accounts',
   'transport',
 ] as const
@@ -73,10 +46,6 @@ export const MANAGEMENT_DEPARTMENT_CODES = [
 export type ManagementDepartmentCode = (typeof MANAGEMENT_DEPARTMENT_CODES)[number]
 
 export const WORKLOAD_EMPLOYEE_DEPARTMENT_CODES = [
-  'operation',
-  'entry',
-  'customer_service',
-  'representative',
   'transport',
 ] as const
 

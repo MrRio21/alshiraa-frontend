@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { getErrorMessage } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
-import { useContainers } from '@/features/shipments/hooks/useContainers'
+import { useContainers } from '@/features/transport/hooks/useContainers'
 import {
   useAttachTransportTripContainers,
   useDetachTransportTripContainer,
@@ -13,7 +13,7 @@ import {
 import { useTransportOrderContainerProgress } from '../../hooks/useTransportOrders'
 import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
 import { tripContainerLabel } from '../../utils/transportTrip.helpers'
-import type { ShipmentContainer } from '@/features/shipments/types/shipment.type'
+import type { ShipmentContainer } from '@/features/transport/types/shipment.type'
 import { t } from '@/i18n/t'
 
 interface TransportTripManifestSectionProps {

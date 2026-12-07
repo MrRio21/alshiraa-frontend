@@ -5,7 +5,7 @@ import { getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
-import { useShipment } from '@/features/shipments/hooks/useShipments'
+import { useShipment } from '@/features/transport/hooks/useShipments'
 import {
   useTransportOrder,
   useTransportOrderBillingReadiness,

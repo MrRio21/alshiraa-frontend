@@ -29,9 +29,7 @@ function renderActions(options?: {
     cargo_form: options?.sea === false ? 'bulk' : 'container',
     shipment_mode: options?.sea === false ? 'air' : 'sea',
     delivery: { delivery_city: { id: 1, name_ar: 'جدة' } },
-    readiness: { has_storage_fees: false },
-    was_transferred_with_override: false,
-    override_missing_requirements: [],
+    readiness: {},
   }
   const order =
     options?.order === null

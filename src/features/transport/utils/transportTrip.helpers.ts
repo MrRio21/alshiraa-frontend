@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
-import type { Shipment } from '@/features/shipments/types/shipment.type'
+import type { Shipment } from '@/features/transport/types/shipment.type'
 import {
   getExecutableNextStatus,
   SEA_CONTAINER_EXECUTION_BLOCK_MESSAGE,

@@ -7,7 +7,6 @@ export const yardExitSchema = z.object({
   free_days_used: z.number().int().nonnegative().optional().nullable(),
   storage_amount: z.number().nonnegative().optional().nullable(),
   services_amount: z.number().nonnegative().optional().nullable(),
-  handling_fees: z.number().nonnegative().optional().nullable(),
   extra_fees: z.number().nonnegative().optional().nullable(),
   condition_on_exit: optionalText(500),
   inspection_notes: optionalText(2000),

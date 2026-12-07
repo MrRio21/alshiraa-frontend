@@ -8,7 +8,7 @@ import { useUpdateYardExit } from '../hooks/useUpdateYardExit'
 import type { YardExit, CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
 import type { YardEntry } from '../types/yardEntry.type'
 import { getEntryCargoLabel, getEntrySlot, getEntryYardName } from '../types/yardEntry.type'
-import { emptyToNull, formatYardDateTime, formatYardStayDuration, toDateTimeLocalValue } from '../utils/yardStay'
+import { emptyToNull, formatYardDateTime, formatYardStayDuration, localInputToIso, toDateTimeLocalValue } from '../utils/yardStay'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -35,7 +35,6 @@ function toFormValues(exit: YardExit): YardExitFormInput {
     free_days_used: exit.free_days_used,
     storage_amount: exit.storage_amount,
     services_amount: exit.services_amount,
-    handling_fees: exit.handling_fees,
     extra_fees: exit.extra_fees,
     condition_on_exit: exit.condition_on_exit ?? '',
     inspection_notes: exit.inspection_notes ?? '',
@@ -73,11 +72,10 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
 
   const onSubmit = (data: YardExitFormInput) => {
     const payload: CreateYardExitInput = {
-      exited_at: data.exited_at || undefined,
+      exited_at: localInputToIso(data.exited_at) ?? undefined,
       free_days_used: data.free_days_used ?? null,
       storage_amount: data.storage_amount ?? null,
       services_amount: data.services_amount ?? null,
-      handling_fees: data.handling_fees ?? null,
       extra_fees: data.extra_fees ?? null,
       condition_on_exit: emptyToNull(data.condition_on_exit),
       inspection_notes: emptyToNull(data.inspection_notes),
@@ -151,7 +149,7 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-2">
               <Label>{t('رسوم التخزين')}</Label>
               <Input
@@ -159,7 +157,7 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
                 step="0.01"
                 min={0}
                 {...register('storage_amount', { setValueAs: toOptionalNum })}
-                placeholder={t('يحسبه النظام إن تُرك فارغاً')}
+                placeholder={t('تلقائي')}
               />
             </div>
             <div className="space-y-2">
@@ -169,10 +167,23 @@ export function YardExitModal({ entryId, yardId, entry, existingExit, onClose }:
                 step="0.01"
                 min={0}
                 {...register('services_amount', { setValueAs: toOptionalNum })}
-                placeholder={t('يحسبه النظام إن تُرك فارغاً')}
+                placeholder={t('تلقائي')}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>{t('رسوم إضافية')}</Label>
+              <Input
+                type="number"
+                step="0.01"
+                min={0}
+                {...register('extra_fees', { setValueAs: toOptionalNum })}
+                placeholder="0.00"
               />
             </div>
           </div>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            {t('اترك رسوم التخزين والخدمات فارغة ليحسبها النظام: التخزين من سعر الإدخال أو سعر التخزين اليومي للساحة بعد الأيام المجانية، والخدمات من خدمات الإدخال مع رسوم المناولة. الإجمالي = التخزين + الخدمات + الرسوم الإضافية.')}
+          </p>
 
           <div className="space-y-2">
             <Label>{t('حالة الحمولة عند الخروج')}</Label>

@@ -1,5 +1,5 @@
 import type { PaginationParams } from '@/types/api.type'
-import type { CargoForm, OperationType, ShipmentMode, ShipmentStage } from '@/features/shipments/types/shipment.type'
+import type { CargoForm, OperationType, ShipmentMode, ShipmentStage } from '@/features/transport/types/shipment.type'
 
 export type TransportWorkItemStatus = 'new' | 'working'
 
@@ -90,9 +90,6 @@ export interface TransportWorkQueueReadiness {
   entered_transport_at?: string | null
   entered_transport_by?: TransportWorkQueueUser | null
   waiting_hours?: number | null
-  has_storage_fees: boolean
-  storage_start_date?: string | null
-  storage_days?: number | null
   free_days?: number | null
   discharged_at?: string | null
 }
@@ -139,8 +136,6 @@ export interface TransportWorkQueueItem {
   cargo: TransportWorkQueueCargo
   delivery: TransportWorkQueueDelivery
   readiness: TransportWorkQueueReadiness
-  was_transferred_with_override: boolean
-  override_missing_requirements: string[]
   created_at?: string | null
   updated_at?: string | null
 }
@@ -152,7 +147,6 @@ export interface TransportWorkQueueListParams extends PaginationParams {
   cargo_form?: CargoForm | string
   client_id?: number
   sub_client_id?: number
-  has_storage_fees?: boolean
   priority?: number
   /** Only shipments with no (non-cancelled) transport order yet. */
   without_order?: boolean

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from 'react-router-dom'
@@ -7,19 +7,11 @@ import { useCreateUser } from '../hooks/useUsers'
 import { createUserSchema, type CreateUserFormData } from '../schemas/user.schema'
 import type { CreateUserInput } from '../types/user.types'
 import { ProfileImageField } from './ProfileImageField'
-import { RepresentativeCoverageField } from './RepresentativeCoverageField'
 import { DepartmentSelect } from '@/features/departments/components/DepartmentSelect'
-import { useDepartments } from '@/features/departments/hooks/useDepartments'
-import { getPaginatedItems } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
-import {
-  coveragePayload,
-  isRepresentativeDepartment,
-  mapCoverageFieldError,
-} from '../utils/representativeCoverage'
 import { t } from '@/i18n/t'
 
 
@@ -29,8 +21,6 @@ const DEFAULTS: CreateUserFormData = {
   password: '',
   password_confirmation: '',
   department_id: null,
-  representative_coverage_area_ids: [],
-  requires_representative_coverage: false,
 }
 
 export function UserCreatePage() {
@@ -46,7 +36,6 @@ export function UserCreatePage() {
     handleSubmit,
     control,
     setError,
-    setValue,
     watch,
     formState: { errors },
   } = useForm<CreateUserFormData>({
@@ -55,13 +44,6 @@ export function UserCreatePage() {
   })
 
   const name = watch('name')
-  const departmentId = watch('department_id')
-  const { data: departmentsData } = useDepartments({ per_page: 200, status: 'active' })
-  const isRepresentative = isRepresentativeDepartment(departmentId, getPaginatedItems(departmentsData))
-
-  useEffect(() => {
-    setValue('requires_representative_coverage', isRepresentative)
-  }, [isRepresentative, setValue])
 
   const applyServerErrors = (error: unknown) => {
     const fieldErrors = getValidationErrors(error)
@@ -71,8 +53,7 @@ export function UserCreatePage() {
         setImageError(messages[0])
         continue
       }
-      const coverageField = mapCoverageFieldError(field)
-      setError((coverageField ?? field) as keyof CreateUserFormData, {
+      setError(field as keyof CreateUserFormData, {
         type: 'server',
         message: messages[0],
       })
@@ -87,7 +68,6 @@ export function UserCreatePage() {
       password: data.password,
       password_confirmation: data.password_confirmation,
       user_type: 'employee',
-      ...coveragePayload(isRepresentative, data.representative_coverage_area_ids),
     }
     if (data.department_id) payload.department_id = data.department_id
     if (imageFile) payload.profile_image = imageFile
@@ -148,17 +128,7 @@ export function UserCreatePage() {
                 render={({ field }) => (
                   <DepartmentSelect
                     value={field.value ?? null}
-                    onChange={(id) => {
-                      field.onChange(id)
-                      const nextIsRep = isRepresentativeDepartment(
-                        id,
-                        getPaginatedItems(departmentsData)
-                      )
-                      setValue('requires_representative_coverage', nextIsRep)
-                      if (!nextIsRep) {
-                        setValue('representative_coverage_area_ids', [])
-                      }
-                    }}
+                    onChange={(id) => field.onChange(id)}
                     allowEmpty
                     emptyLabel={t('بدون قسم')}
                   />
@@ -172,20 +142,6 @@ export function UserCreatePage() {
                 <p className="text-sm text-red-500">{t(errors.department_id.message)}</p>
               )}
             </div>
-            {isRepresentative ? (
-              <Controller
-                name="representative_coverage_area_ids"
-                control={control}
-                render={({ field }) => (
-                  <RepresentativeCoverageField
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.representative_coverage_area_ids?.message}
-                    disabled={isPending}
-                  />
-                )}
-              />
-            ) : null}
             <div className="space-y-2">
               <Label>
                 

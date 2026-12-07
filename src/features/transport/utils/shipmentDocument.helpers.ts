@@ -1,4 +1,4 @@
-import type { ShipmentDocument } from '@/features/shipments/types/clearanceWorkflow.type'
+import type { ShipmentDocument } from '@/features/transport/types/shipmentWorkflow.type'
 import { documentTypeLabel } from '../hooks/useTransportDocumentTypes'
 import { OTHER_ATTACHMENT_TYPE_CODE } from '../types/transportShipment.type'
 import { t } from '@/i18n/t'

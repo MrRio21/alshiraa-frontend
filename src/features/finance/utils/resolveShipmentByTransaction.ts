@@ -1,4 +1,4 @@
-import { shipmentService } from '@/features/shipments/api/shipmentService'
+import { shipmentService } from '@/features/transport/api/shipmentService'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 
 export async function resolveShipmentIdByTransactionNumber(

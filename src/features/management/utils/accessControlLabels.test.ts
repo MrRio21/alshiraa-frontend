@@ -57,7 +57,6 @@ describe('access control labels', () => {
         { type: 'direct' },
       ])
     ).toBe('مدير + صلاحية مباشرة')
-    expect(getRoleLabel('customer-service')).toBe('خدمة العملاء')
     expect(getRoleLabel('super-admin')).toBe('مدير النظام الأعلى')
   })
 })

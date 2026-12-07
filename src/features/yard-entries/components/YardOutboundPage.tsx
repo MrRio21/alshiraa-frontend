@@ -198,7 +198,7 @@ export function YardOutboundPage() {
       {exitModalOpen && selectedEntries.length > 0 && (
         <YardOutboundExitModal
           entries={selectedEntries}
-          defaultServicesAmount={0}
+          defaultServicesAmount={null}
           onClose={() => setExitModalOpen(false)}
           onDone={handleExitDone}
         />

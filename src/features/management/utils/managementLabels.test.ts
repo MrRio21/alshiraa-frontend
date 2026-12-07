@@ -19,32 +19,11 @@ describe('management labels', () => {
   })
 
   it('uses the specified assignment and transport wording', () => {
-    expect(getExceptionTitle('OPERATION_UNASSIGNED')).toBe('الشحنة بدون موظف عمليات مسؤول')
-    expect(getExceptionTitle('ENTRY_UNASSIGNED')).toBe('الشحنة بدون موظف إدخال مسؤول')
-    expect(getExceptionTitle('ENTRY_INELIGIBLE_ASSIGNEE')).toBe(
-      'الموظف الحالي غير مؤهل لمرحلة الإدخال'
-    )
-    expect(getExceptionTitle('FOLLOW_UP_RECIPIENT_PHONE_MISSING')).toBe('رقم المستلم غير مكتمل')
-    expect(getExceptionTitle('FOLLOW_UP_DELIVERY_LOCATION_MISSING')).toBe(
-      'بيانات التسليم غير مكتملة'
-    )
-    expect(getExceptionTitle('COMPANY_PAYMENT_PENDING')).toBe(
-      'يوجد مبلغ مطلوب من الشركة لم يتم تأكيد سداده'
-    )
-    expect(getExceptionTitle('DELIVERY_ORDER_INCOMPLETE')).toBe('إذن التسليم غير مكتمل')
     expect(getExceptionTitle('TRANSPORT_QUEUE_AGING_ATTENTION')).toBe(
       'الشحنة في انتظار بدء إجراءات النقل منذ فترة'
     )
     expect(getExceptionTitle('TRANSPORT_DELIVERED_AWAITING_POD')).toBe(
       'تم التسليم ولا يزال إثبات التسليم مطلوبًا'
-    )
-    expect(getExceptionTitle('ASSIGNEE_INACTIVE')).toBe('الشحنة مسندة لموظف غير نشط')
-    expect(getExceptionTitle('ASSIGNEE_DEPARTMENT_MISMATCH')).toBe(
-      'الموظف المسؤول لا يتبع القسم الصحيح'
-    )
-    expect(getExceptionTitle('REPRESENTATIVE_UNASSIGNED')).toBe('غير مسند لمندوب')
-    expect(getExceptionTitle('REPRESENTATIVE_COVERAGE_MISMATCH')).toBe(
-      'المندوب خارج نطاق التغطية'
     )
   })
 

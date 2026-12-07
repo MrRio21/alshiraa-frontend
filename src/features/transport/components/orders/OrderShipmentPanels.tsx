@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { ClipboardList, Container, Package } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { CargoForm, OperationType, ShipmentMode } from '@/features/shipments/types/shipment.type'
+import type { CargoForm, OperationType, ShipmentMode } from '@/features/transport/types/shipment.type'
 import {
   CARGO_FORM_LABELS,
   OPERATION_TYPE_LABELS,
   SHIPMENT_MODE_LABELS,
-} from '@/features/shipments/utils/shipmentLabels'
+} from '@/features/transport/utils/shipmentLabels'
 import { formatTransportDate, formatTransportDateTime } from '../../utils/transportOrder.helpers'
 import { containerPickupLabel, nameOf } from '../../utils/orderShipmentSummary.helpers'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'

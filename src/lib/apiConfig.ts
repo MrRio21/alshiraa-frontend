@@ -40,7 +40,6 @@ export const API_ROUTES = {
     detail: (id: number) => `/permissions/${id}`,
   },
   clients: '/clients',
-  clientBulkAssignFollowUp: '/clients/bulk-assign-follow-up',
   clientNextCode: '/clients/next-code',
   clientAttachments: (clientId: number) => `/clients/${clientId}/attachments`,
   clientAttachment: (clientId: number, attachmentId: number) =>
@@ -56,7 +55,6 @@ export const API_ROUTES = {
   subClients: '/sub-clients',
   countries: '/countries',
   cities: '/cities',
-  representativeCoverageAreas: '/representative-coverage-areas',
   suppliers: '/suppliers',
   freightForwarders: '/freight-forwarders',
   ports: '/ports',
@@ -76,17 +74,12 @@ export const API_ROUTES = {
   },
   shipments: {
     list: '/shipments',
-    my: '/shipments/my',
     detail: (id: number) => `/shipments/${id}`,
     containers: (id: number) => `/shipments/${id}/containers`,
     container: (shipmentId: number, containerId: number) =>
       `/shipments/${shipmentId}/containers/${containerId}`,
     applyContractPrice: (id: number) => `/shipments/${id}/apply-contract-price`,
     contractPrice: (id: number) => `/shipments/${id}/contract-price`,
-    statusLogs: (id: number) => `/shipments/${id}/status-logs`,
-    shipmentAttachments: (id: number) => `/shipments/${id}/shipment-attachments`,
-    shipmentAttachment: (shipmentId: number, attachmentId: number) =>
-      `/shipments/${shipmentId}/shipment-attachments/${attachmentId}`,
   },
   attachmentNames: '/attachment-names',
   attachments: '/attachments',

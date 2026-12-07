@@ -41,9 +41,7 @@ const item = {
     delivery_city_id: 2,
     delivery_city: { id: 2, name_ar: 'الرياض' },
   },
-  readiness: { has_storage_fees: false },
-  was_transferred_with_override: false,
-  override_missing_requirements: [],
+  readiness: {},
 } as unknown as TransportWorkQueueItem
 
 // isolate: false — seed the query cache and spy on the service.

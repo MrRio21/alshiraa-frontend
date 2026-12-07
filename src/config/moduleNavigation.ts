@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Undo2, Warehouse, Users, Building2, Handshake, ClipboardList, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, } from 'lucide-react';
+import { Anchor, Undo2, Warehouse, Users, Building2, Handshake, ClipboardList, Truck, Wallet, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Receipt, Tags, Layers, BarChart3, BookOpen, Landmark, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, } from '@/features/management/constants/permissions';
 export interface ModuleNavItem {
     path: string;
@@ -9,13 +9,6 @@ export interface ModuleNavItem {
     permission?: string;
     /** Hide this item unless the user holds at least one listed permission. */
     anyPermissions?: string[];
-    /**
-     * Hide unless the session is representative department or a privileged role
-     * (developer / super-admin / admin). Combined with permission checks.
-     */
-    requiresRepresentativeAccess?: boolean;
-    /** Hide from representative-department employees (privileged roles still see it). */
-    hideFromRepresentativeDepartment?: boolean;
     /** Hide from accounts-department employees (privileged roles still see it). */
     hideFromAccountsDepartment?: boolean;
     /** Hide from transport-department employees (privileged roles still see it). */
@@ -24,8 +17,6 @@ export interface ModuleNavItem {
     hideFromPrivilegedRoles?: boolean;
     /** Hide from developer / super-admin. Regular admin still sees the item. */
     hideFromSuperRoles?: boolean;
-    /** Hide from follow-up department employees (privileged roles still see it). */
-    hideFromFollowUpDepartment?: boolean;
 }
 export interface ModuleNavConfig {
     id: string;
@@ -202,6 +193,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 label: 'yards.entries',
                 icon: ClipboardList,
                 permission: 'yard-entries.index',
+            },
+            {
+                path: '/yard-services',
+                label: 'yards.services',
+                icon: Layers,
+                permission: 'yard-services.index',
             },
             {
                 path: '/yard-service-rates',
@@ -428,13 +425,6 @@ export function getModuleIdFromPath(pathname: string): string | null {
     const match = PATH_PREFIXES.find(({ prefix }) => normalized === prefix || normalized.startsWith(`${prefix}/`));
     return match?.moduleId ?? null;
 }
-const CLIENTS_PATH_PREFIXES = (MODULE_NAV_CONFIG.find((module) => module.id === 'clients')?.items ?? [])
-    .map((item) => item.path)
-    .sort((a, b) => b.length - a.length);
-export function isClientsModulePath(pathname: string): boolean {
-    const normalized = pathname.replace(/^\/(ar|en)(?=\/|$)/, '') || '/';
-    return CLIENTS_PATH_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`));
-}
 export function getModuleNav(moduleId: string | null): ModuleNavConfig | null {
     if (!moduleId)
         return null;
@@ -442,22 +432,12 @@ export function getModuleNav(moduleId: string | null): ModuleNavConfig | null {
 }
 /** Filters out nav items the user lacks permission for (items with no `permission` are always visible). */
 export function filterNavItemsByPermission(items: ModuleNavItem[], hasPermission: (permission: string) => boolean, hasAnyPermission: (permissions: string[]) => boolean, options?: {
-    canAccessRepresentativeQueue?: boolean;
-    hideMyShipmentsForRepresentative?: boolean;
     hideMyShipmentsForAccounts?: boolean;
     hideClearanceForTransport?: boolean;
     hideMyShipmentsForPrivileged?: boolean;
     hideForSuperRoles?: boolean;
-    hideFromFollowUpDepartment?: boolean;
-    hideMasterDataFromRepresentative?: boolean;
 }): ModuleNavItem[] {
     return items.filter((item) => {
-        if (item.hideFromRepresentativeDepartment && options?.hideMyShipmentsForRepresentative) {
-            return false;
-        }
-        if (options?.hideMasterDataFromRepresentative && isClientsModulePath(item.path)) {
-            return false;
-        }
         if (item.hideFromAccountsDepartment && options?.hideMyShipmentsForAccounts) {
             return false;
         }
@@ -469,12 +449,6 @@ export function filterNavItemsByPermission(items: ModuleNavItem[], hasPermission
         }
         if (item.hideFromSuperRoles && options?.hideForSuperRoles) {
             return false;
-        }
-        if ((item.hideFromFollowUpDepartment || item.path.startsWith('/finance')) && options?.hideFromFollowUpDepartment) {
-            return false;
-        }
-        if (item.requiresRepresentativeAccess) {
-            return Boolean(options?.canAccessRepresentativeQueue);
         }
         if (item.permission && !hasPermission(item.permission))
             return false;

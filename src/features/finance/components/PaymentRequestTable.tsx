@@ -1,7 +1,7 @@
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { Can } from '@/components/shared/Can'
-import { formatQty } from '@/features/shipments/utils/shipmentLabels'
+import { formatQty } from '@/features/transport/utils/shipmentLabels'
 import { PAYMENT_REQUESTS_UPDATE_PERMISSION } from '../hooks/usePaymentRequests'
 import type { PaymentRequestShipmentSummary } from '../types/paymentRequest.type'
 import { t } from '@/i18n/t'

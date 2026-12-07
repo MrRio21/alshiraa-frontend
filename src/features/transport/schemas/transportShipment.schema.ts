@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CARGO_FORMS, OPERATION_TYPES, SHIPMENT_MODES } from '@/features/shipments/utils/shipmentLabels'
+import { CARGO_FORMS, OPERATION_TYPES, SHIPMENT_MODES } from '@/features/transport/utils/shipmentLabels'
 import { CONTAINER_SIZES, CONTAINER_TYPES } from '../constants/transportShipment.constants'
 
 const optionalText = z.string().trim().optional().nullable()

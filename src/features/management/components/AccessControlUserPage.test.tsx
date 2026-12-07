@@ -46,8 +46,8 @@ describe('AccessControlUserPage', () => {
     expect(screen.getByText('صلاحيات أحمد محمد')).toBeInTheDocument()
     expect(screen.getByText('ahmed@example.com')).toBeInTheDocument()
     expect(screen.getByText('موظف')).toBeInTheDocument()
-    expect(screen.getByText('الإدخال')).toBeInTheDocument()
-    expect(screen.getByText('إدخال')).toBeInTheDocument()
+    expect(screen.getAllByText('النقل').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('نقل').length).toBeGreaterThan(0)
     expect(
       screen.getByText('هذا العرض يوضح الصلاحيات ولا يقوم بتسجيل الدخول كمستخدم')
     ).toBeInTheDocument()
@@ -64,7 +64,7 @@ describe('AccessControlUserPage', () => {
 
     await user.click(screen.getByRole('button', { name: /الشحنات/ }))
     expect(screen.getByText('عرض الشحنات')).toBeInTheDocument()
-    expect(screen.getAllByText('إدخال').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('نقل').length).toBeGreaterThan(0)
     expect(screen.getByText('زائدة عن الحاجة')).toBeInTheDocument()
     expect(
       screen.getByText('هذه الصلاحية مضافة مباشرة لكنها موجودة بالفعل من خلال الدور')

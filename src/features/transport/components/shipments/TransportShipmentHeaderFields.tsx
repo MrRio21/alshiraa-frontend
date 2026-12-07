@@ -20,7 +20,7 @@ import {
   OPERATION_TYPES,
   SHIPMENT_MODE_LABELS,
   SHIPMENT_MODES,
-} from '@/features/shipments/utils/shipmentLabels'
+} from '@/features/transport/utils/shipmentLabels'
 import {
   CONTAINER_PICKUP_PLACE_TYPES,
   type TransportShipmentHeaderValues,

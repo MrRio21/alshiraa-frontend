@@ -29,10 +29,6 @@ export const STAGE_LABELS: Record<ShipmentStage, string> = {
 }
 
 export const DEPARTMENT_LABELS: Record<ManagementDepartmentCode, string> = {
-  operation: 'التشغيل',
-  entry: 'الإدخال',
-  customer_service: 'خدمة العملاء',
-  representative: 'المندوبون',
   accounts: 'الحسابات',
   transport: 'النقل',
 }
@@ -52,55 +48,19 @@ export const SEVERITY_RANK: Record<ManagementExceptionSeverity, number> = {
 }
 
 export const CATEGORY_LABELS: Record<ManagementExceptionCategory, string> = {
-  assignment: 'الإسناد',
-  entry: 'الإدخال',
-  follow_up: 'المتابعة',
-  charges: 'الرسوم',
-  delivery_order: 'إذن التسليم',
   transport: 'النقل',
-  integrity: 'سلامة البيانات',
 }
 
 export const EXCEPTION_CODE_LABELS: Record<ManagementExceptionCode, string> = {
-  OPERATION_UNASSIGNED: 'الشحنة بدون موظف عمليات مسؤول',
-  ENTRY_UNASSIGNED: 'الشحنة بدون موظف إدخال مسؤول',
-  FOLLOW_UP_UNASSIGNED: 'الشحنة بدون موظف متابعة مسؤول',
-  ENTRY_INELIGIBLE_ASSIGNEE: 'الموظف الحالي غير مؤهل لمرحلة الإدخال',
-  ENTRY_AGING_ATTENTION: 'الشحنة في مرحلة الإدخال منذ فترة وتحتاج متابعة',
-  FOLLOW_UP_RECIPIENT_PHONE_MISSING: 'رقم المستلم غير مكتمل',
-  FOLLOW_UP_DELIVERY_LOCATION_MISSING: 'بيانات التسليم غير مكتملة',
-  REQUIRED_CHARGE_INCOMPLETE: 'رسوم الشركة المطلوبة غير مكتملة',
-  COMPANY_PAYMENT_PENDING: 'يوجد مبلغ مطلوب من الشركة لم يتم تأكيد سداده',
-  DELIVERY_ORDER_INCOMPLETE: 'إذن التسليم غير مكتمل',
   TRANSPORT_QUEUE_AGING_ATTENTION: 'الشحنة في انتظار بدء إجراءات النقل منذ فترة',
   TRANSPORT_DELIVERED_AWAITING_POD: 'تم التسليم ولا يزال إثبات التسليم مطلوبًا',
   TRANSPORT_ORDER_DRAFT_LEFTOVER: 'أمر النقل ما زال في حالة مسودة',
-  ASSIGNEE_INACTIVE: 'الشحنة مسندة لموظف غير نشط',
-  ASSIGNEE_DEPARTMENT_MISMATCH: 'الموظف المسؤول لا يتبع القسم الصحيح',
-  REPRESENTATIVE_UNASSIGNED: 'غير مسند لمندوب',
-  REPRESENTATIVE_COVERAGE_MISMATCH: 'المندوب خارج نطاق التغطية',
 }
 
 export const EXCEPTION_REASON_LABELS: Record<string, string> = {
-  operation_requires_assignee: 'تحتاج إلى موظف عمليات',
-  entry_requires_assignee: 'تحتاج إلى موظف إدخال',
-  follow_up_requires_assignee: 'تحتاج إلى موظف متابعة',
-  entry_assignee_not_eligible: 'الموظف غير مؤهل للإدخال',
-  entry_aging_attention: 'تحتاج متابعة في الإدخال',
-  recipient_phone_missing: 'رقم المستلم غير مكتمل',
-  delivery_location_missing: 'موقع التسليم غير مكتمل',
-  required_company_charge_incomplete: 'رسوم الشركة غير مكتملة',
-  company_payment_request_pending: 'سداد الشركة معلّق',
-  delivery_order_not_linked: 'إذن التسليم غير مرتبط',
   transport_queue_aging_attention: 'انتظار بدء النقل',
   delivered_trip_awaiting_pod: 'إثبات التسليم مطلوب',
   transport_order_still_draft: 'أمر النقل ما زال مسودة',
-  current_assignee_inactive: 'الموظف المسؤول غير نشط',
-  assignee_department_incompatible_with_stage: 'القسم لا يطابق المرحلة',
-  representative_unassigned: 'غير مسند لمندوب',
-  representative_coverage_mismatch: 'المندوب خارج نطاق التغطية',
-  REPRESENTATIVE_UNASSIGNED: 'غير مسند لمندوب',
-  REPRESENTATIVE_COVERAGE_MISMATCH: 'المندوب خارج نطاق التغطية',
 }
 
 export const SEARCH_ENTITY_LABELS: Record<SearchEntityType, string> = {
@@ -222,10 +182,6 @@ export function isKnownSearchEntity(value: string): value is SearchEntityType {
 }
 
 export const DEPARTMENT_DISPLAY_ORDER: readonly string[] = [
-  'operation',
-  'entry',
-  'customer_service',
-  'representative',
   'transport',
   'accounts',
 ]

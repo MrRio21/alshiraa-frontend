@@ -7,7 +7,6 @@ const ROUTE_LABELS: Record<string, string> = {
     '': 'لوحة التحكم',
     shipments: 'الشحنات',
     my: 'معاملاتي',
-    representative: 'أذونات التسليم',
     'follow-up': 'متابعة العملاء',
     details: 'تفاصيل الشحنة',
     clients: 'العملاء',
@@ -67,7 +66,8 @@ const ROUTE_LABELS: Record<string, string> = {
     inbound: 'دخول دفعة',
     outbound: 'تسجيل خروج',
     'yard-entries': 'سجلات الدخول والخروج',
-    'yard-service-rates': 'أسعار وخدمات الساحات',
+    'yard-service-rates': 'أسعار الساحات',
+    'yard-services': 'خدمات الساحات',
     management: 'مركز التحكم',
     exceptions: 'التنبيهات التشغيلية',
     workloads: 'أحمال العمل',
@@ -116,9 +116,6 @@ function resolveCurrentLabel(segments: string[]): string {
     }
     if (segments[0] === 'departments' && last === 'edit') {
         return t('تعديل القسم');
-    }
-    if (segments[0] === 'shipments' && segments[1] === 'representative') {
-        return t(segments.length >= 3 ? 'تفاصيل الإذن' : ROUTE_LABELS.representative);
     }
     if (segments[0] === 'shipments' && segments[1] === 'my' && segments[2] === 'follow-up') {
         return t('متابعة العملاء');

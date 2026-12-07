@@ -31,10 +31,6 @@ export const ACCESS_KNOWN_ROLES = [
   'manager',
   'viewer',
   'client',
-  'operator',
-  'entry',
-  'customer-service',
-  'representative',
   'accounts',
   'transport',
 ] as const
@@ -44,10 +40,6 @@ export type AccessKnownRole = (typeof ACCESS_KNOWN_ROLES)[number]
 export const ACCESS_MANAGEMENT_ROLES = ['manager', 'admin', 'super-admin', 'developer'] as const
 
 export const ACCESS_OPERATIONAL_ROLES = [
-  'operator',
-  'entry',
-  'customer-service',
-  'representative',
   'accounts',
   'transport',
 ] as const

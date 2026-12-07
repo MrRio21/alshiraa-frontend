@@ -7,7 +7,7 @@ import { orderClientName, orderRouteLabel } from '../../utils/containerWorkspace
 import { EditTransportOrderDefaultsAction } from '../orders/EditTransportOrderDefaultsAction'
 import { TransportOrderStatusBadge } from '../orders/TransportOrderStatusBadge'
 import type { TransportOrder } from '../../types/transportOrder.type'
-import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
+import { HandShipmentToAccountsButton } from '@/features/transport/components/workflow/HandShipmentToAccountsButton'
 import { t } from '@/i18n/t'
 
 interface ContainerWorkspaceHeaderProps {

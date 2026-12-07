@@ -1,5 +1,5 @@
-import { CARGO_FORM_LABELS, SHIPMENT_MODE_LABELS } from '@/features/shipments/utils/shipmentLabels'
-import type { CargoForm, ShipmentMode } from '@/features/shipments/types/shipment.type'
+import { CARGO_FORM_LABELS, SHIPMENT_MODE_LABELS } from '@/features/transport/utils/shipmentLabels'
+import type { CargoForm, ShipmentMode } from '@/features/transport/types/shipment.type'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
 import { formatCargoQuantity, workQueuePortName } from '../../utils/transportWorkQueue.helpers'

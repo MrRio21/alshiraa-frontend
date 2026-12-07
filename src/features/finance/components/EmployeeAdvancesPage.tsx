@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { EmployeeUserSelect } from '@/features/shipments/components/shared/EmployeeUserSelect'
+import { EmployeeUserSelect } from '@/features/transport/components/shared/EmployeeUserSelect'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import {
   Dialog,

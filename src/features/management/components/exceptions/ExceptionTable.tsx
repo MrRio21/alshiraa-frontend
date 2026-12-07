@@ -10,7 +10,6 @@ import {
   getExceptionTitle,
   getStageLabel,
 } from '../../utils/managementLabels'
-import { REPRESENTATIVE_COVERAGE_MISMATCH_REVIEW_NOTE } from '@/features/shipments/utils/representativeAssignment'
 import { SeverityBadge } from './SeverityBadge'
 import { t } from '@/i18n/t'
 
@@ -50,14 +49,7 @@ export function ExceptionTable({ items, isLoading }: ExceptionTableProps) {
               items.map((item) => (
                 <tr key={`${item.code}-${item.shipment_id}`} className="table-row">
                   <td className="table-cell whitespace-normal font-medium text-slate-800">
-                    <div className="space-y-1">
-                      <p>{getExceptionTitle(item.code)}</p>
-                      {item.code === 'REPRESENTATIVE_COVERAGE_MISMATCH' ? (
-                        <p className="text-xs font-normal text-amber-700">
-                          {REPRESENTATIVE_COVERAGE_MISMATCH_REVIEW_NOTE}
-                        </p>
-                      ) : null}
-                    </div>
+                    <p>{getExceptionTitle(item.code)}</p>
                   </td>
                   <td className="table-cell">
                     <div className="flex flex-col">

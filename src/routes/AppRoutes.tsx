@@ -6,7 +6,6 @@ import { LoginPage } from '@/features/auth/components/LoginPage';
 import { ProfilePage } from '@/features/auth/components/ProfilePage';
 import { AppShell } from '@/components/layout/AppShell';
 import DashboardPage from '@/features/dashboard/pages/DashboardPage';
-import { HideFinanceFromFollowUp } from '@/features/finance/components/HideFinanceFromFollowUp';
 import { LegacyShipmentRedirect } from './LegacyShipmentRedirect';
 import { ContractsListPage } from '@/features/contracts/components/ContractsListPage';
 import { ContractFormPage } from '@/features/contracts/components/ContractFormPage';
@@ -104,6 +103,7 @@ import { YardInboundPage } from '@/features/yard-entries/components/YardInboundP
 import { YardOutboundPage } from '@/features/yard-entries/components/YardOutboundPage';
 import { YardDashboardPage } from '@/features/yards/components/dashboard/YardDashboardPage';
 import { YardServiceRatesPage } from '@/features/yard-service-rates/components/YardServiceRatesPage';
+import { YardServicesPage } from '@/features/yard-services/components/YardServicesPage';
 import AdminPage from '@/features/admin/components/AdminPage';
 import TasksPage from '@/features/tasks/components/TasksPage';
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage';
@@ -205,7 +205,6 @@ export function AppRoutes() {
               <CommandCenterPage />
             </ProtectedRoute>}/>
         <Route path="profile" element={<ProfilePage />}/>
-        <Route element={<HideFinanceFromFollowUp />}>
         <Route path="finance" element={<ProtectedRoute requiredAnyPermission={[
                 'shipment-charges.index',
                 'shipment-charges.show',
@@ -544,6 +543,9 @@ export function AppRoutes() {
         <Route path="tasks" element={<ProtectedRoute requiredAnyPermission={['todos.my', 'todos.index', 'todos.store']}>
               <TasksPage />
             </ProtectedRoute>}/>
+        <Route path="yard-services" element={<ProtectedRoute requiredPermission="yard-services.index">
+              <YardServicesPage />
+            </ProtectedRoute>}/>
         <Route path="yard-service-rates" element={<ProtectedRoute requiredPermission="yard-service-rates.index">
               <YardServiceRatesPage />
             </ProtectedRoute>}/>
@@ -558,7 +560,6 @@ export function AppRoutes() {
               <Navigate to="/settings/company" replace/>
             </ProtectedRoute>}/>
         <Route path="reports" element={<Navigate to="/clearance/reports" replace/>}/>
-        </Route>
       </Route>
       </Route>
     </Routes>);

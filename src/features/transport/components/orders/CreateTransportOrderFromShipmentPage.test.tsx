@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { seedAuthUser } from '@/test/authFixtures'
 import { shipmentKeys, transportWorkQueueKeys } from '@/lib/query-keys'
-import type { ShipmentDocument } from '@/features/shipments/types/clearanceWorkflow.type'
+import type { ShipmentDocument } from '@/features/transport/types/shipmentWorkflow.type'
 import { transportOrderService } from '../../api/transportOrderService'
 import type { TransportWorkQueueItem } from '../../types/transportWorkQueue.type'
 import type { TransportOrder } from '../../types/transportOrder.type'
@@ -32,9 +32,7 @@ function makeItem(overrides: Partial<TransportWorkQueueItem> = {}): TransportWor
       delivery_city: { id: 2, name_ar: 'الرياض' },
       recipient_name: 'Ali',
     },
-    readiness: { has_storage_fees: false },
-    was_transferred_with_override: false,
-    override_missing_requirements: [],
+    readiness: {},
     ...overrides,
   } as TransportWorkQueueItem
 }

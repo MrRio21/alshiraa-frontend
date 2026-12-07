@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { Ship, ChevronLeft } from 'lucide-react'
-import type { Shipment } from '@/features/shipments/types/shipment.type'
+import type { Shipment } from '@/features/transport/types/shipment.type'
 import { TransactionBadge } from '@/components/shared/TransactionBadge'
-import { STAGE_LABELS, formatShipmentNumber } from '@/features/shipments/utils/shipmentLabels'
-import type { ShipmentStage } from '@/features/shipments/types/shipment.type'
+import { STAGE_LABELS, formatShipmentNumber } from '@/features/transport/utils/shipmentLabels'
+import type { ShipmentStage } from '@/features/transport/types/shipment.type'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
 

@@ -4,8 +4,8 @@ import { toast } from 'sonner'
 import { getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
-import { openShipmentDocumentFile } from '@/features/shipments/utils/openShipmentDocument'
-import type { ShipmentDocument } from '@/features/shipments/types/clearanceWorkflow.type'
+import { openShipmentDocumentFile } from '@/features/transport/utils/openShipmentDocument'
+import type { ShipmentDocument } from '@/features/transport/types/shipmentWorkflow.type'
 import { t } from '@/i18n/t'
 
 interface ShipmentDocumentActionsProps {

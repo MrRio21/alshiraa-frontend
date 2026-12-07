@@ -4,7 +4,7 @@ import { AlertTriangle, ChevronDown, ChevronLeft, Loader2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
-import { useShipment } from '@/features/shipments/hooks/useShipments'
+import { useShipment } from '@/features/transport/hooks/useShipments'
 import { useTransportTrip } from '../../hooks/useTransportTrips'
 import { useTransportOrder } from '../../hooks/useTransportOrders'
 import { useTransportWorkQueueItem } from '../../hooks/useTransportWorkQueue'
@@ -42,7 +42,7 @@ import {
 } from '../../constants/transportTrip.constants'
 import { TRANSPORT_POD_PERMISSIONS } from '../../constants/transportPod.constants'
 import { TRANSPORT_WORK_QUEUE_PERMISSIONS } from '../../constants/transportWorkQueue.constants'
-import { HandShipmentToAccountsButton } from '@/features/shipments/components/workflow/HandShipmentToAccountsButton'
+import { HandShipmentToAccountsButton } from '@/features/transport/components/workflow/HandShipmentToAccountsButton'
 import { t } from '@/i18n/t'
 
 const TABS = [

@@ -1,20 +1,17 @@
 import { useEffect } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { X, Loader2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import {
   yardServiceRateSchema,
   type YardServiceRateFormInput,
 } from '../schemas/yardServiceRate.schema'
 import { useCreateYardServiceRate } from '../hooks/useCreateYardServiceRate'
 import { useUpdateYardServiceRate } from '../hooks/useUpdateYardServiceRate'
-import type {
-  YardServiceRate,
-  YardBillingUnit,
-  CreateYardServiceRateInput,
-  UpdateYardServiceRateInput,
-} from '../types/yardServiceRate.type'
-import { BILLING_UNIT_LABELS, getServiceRateName } from '../types/yardServiceRate.type'
+import type { YardServiceRate } from '../types/yardServiceRate.type'
+import { getBillingUnitLabel, getServiceRateName } from '../types/yardServiceRate.type'
+import { useYardServiceOptions } from '@/features/yard-services/hooks/useYardServices'
 import { YardSelect } from '@/features/yards/components/YardSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,43 +25,17 @@ interface YardServiceRateModalProps {
   onClose: () => void
 }
 
-const billingUnits = Object.keys(BILLING_UNIT_LABELS) as YardBillingUnit[]
-
 function createDefaults(yardId?: number): YardServiceRateFormInput {
-  return {
-    yard_id: yardId ?? 0,
-    service_code: '',
-    service_name_ar: '',
-    service_name_en: '',
-    billing_unit: 'day',
-    rate: 0,
-    is_active: true,
-  }
+  return { yard_id: yardId ?? 0, yard_service_id: 0, rate: 0, is_active: true }
 }
 
 function toFormValues(rate: YardServiceRate): YardServiceRateFormInput {
   return {
     yard_id: rate.yard_id,
-    service_code: rate.service_code,
-    service_name_ar: rate.service_name_ar,
-    service_name_en: rate.service_name_en ?? '',
-    billing_unit: rate.billing_unit,
-    rate: rate.rate,
+    yard_service_id: rate.yard_service_id ?? 0,
+    rate: Number(rate.rate),
     currency_code: rate.currency_code,
     is_active: rate.is_active,
-  }
-}
-
-function toPayload(data: YardServiceRateFormInput): CreateYardServiceRateInput {
-  return {
-    yard_id: data.yard_id,
-    service_code: data.service_code,
-    service_name_ar: data.service_name_ar,
-    service_name_en: data.service_name_en || null,
-    billing_unit: data.billing_unit,
-    rate: data.rate,
-    currency_code: data.currency_code || undefined,
-    is_active: data.is_active ?? true,
   }
 }
 
@@ -80,6 +51,7 @@ export function YardServiceRateModal({
   const isEdit = mode === 'edit' && !!rate
   const { mutate: createRate, isPending: isCreating } = useCreateYardServiceRate()
   const { mutate: updateRate, isPending: isUpdating } = useUpdateYardServiceRate()
+  const { data: services = [], isLoading: servicesLoading } = useYardServiceOptions(!isView && !isEdit)
   const isPending = isCreating || isUpdating
 
   const {
@@ -87,6 +59,7 @@ export function YardServiceRateModal({
     handleSubmit,
     reset,
     control,
+
     formState: { errors },
   } = useForm<YardServiceRateFormInput>({
     resolver: zodResolver(yardServiceRateSchema),
@@ -94,23 +67,30 @@ export function YardServiceRateModal({
   })
 
   useEffect(() => {
-    if (rate) {
-      reset(toFormValues(rate))
-    } else {
-      reset(createDefaults(yardId))
-    }
+    reset(rate ? toFormValues(rate) : createDefaults(yardId))
   }, [rate, yardId, reset])
+
+  const selectedServiceId = useWatch({ control, name: 'yard_service_id' })
+  const selectedService = services.find((s) => s.id === selectedServiceId)
+  const unitLabel = rate
+    ? getBillingUnitLabel(rate.service?.billing_unit ?? rate.billing_unit)
+    : getBillingUnitLabel(selectedService?.billing_unit)
 
   const onSubmit = (data: YardServiceRateFormInput) => {
     if (isView) return
-    const payload = toPayload({ ...data, yard_id: yardId ?? data.yard_id })
+    const priceFields = {
+      rate: data.rate,
+      currency_code: data.currency_code || undefined,
+      is_active: data.is_active ?? true,
+    }
+
     if (isEdit && rate) {
-      updateRate(
-        { id: rate.id, data: payload as UpdateYardServiceRateInput },
+      updateRate({ id: rate.id, data: priceFields }, { onSuccess: onClose })
+    } else {
+      createRate(
+        { yard_id: yardId ?? data.yard_id, yard_service_id: data.yard_service_id, ...priceFields },
         { onSuccess: onClose }
       )
-    } else {
-      createRate(payload, { onSuccess: onClose })
     }
   }
 
@@ -137,7 +117,6 @@ export function YardServiceRateModal({
         <form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4 sm:p-6">
           <div className="space-y-2">
             <Label>
-              
               {t('الساحة')} <span className="text-red-500">*</span>
             </Label>
             <Controller
@@ -148,45 +127,50 @@ export function YardServiceRateModal({
                   value={field.value || null}
                   onChange={(id) => field.onChange(id ?? 0)}
                   allowEmpty
-                  disabled={isView || !!yardId}
+                  disabled={isView || isEdit || !!yardId}
                   activeOnly={false}
                 />
               )}
             />
-            {errors.yard_id && <p className="text-sm text-red-500">{errors.yard_id.message}</p>}
+            {errors.yard_id && <p className="text-sm text-red-500">{t(errors.yard_id.message ?? '')}</p>}
           </div>
 
           <div className="space-y-2">
             <Label>
-              
-              {t('رمز الخدمة')} <span className="text-red-500">*</span>
+              {t('الخدمة')} <span className="text-red-500">*</span>
             </Label>
-            <Input {...register('service_code')} placeholder="daily_storage" dir="ltr" disabled={isView} />
-            {errors.service_code && (
-              <p className="text-sm text-red-500">{errors.service_code.message}</p>
+            {isView || isEdit ? (
+              <Input value={rate ? getServiceRateName(rate) : ''} disabled />
+            ) : (
+              <select
+                {...register('yard_service_id', { setValueAs: (v) => Number(v) || 0 })}
+                className="input h-9 w-full"
+                disabled={servicesLoading}
+              >
+                <option value={0}>{servicesLoading ? t('جارٍ التحميل...') : t('اختر خدمة من الكتالوج')}</option>
+                {services.map((service) => (
+                  <option key={service.id} value={service.id}>
+                    {service.name} ({service.code})
+                  </option>
+                ))}
+              </select>
             )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>
-              
-              {t('اسم الخدمة بالعربية')} <span className="text-red-500">*</span>
-            </Label>
-            <Input {...register('service_name_ar')} placeholder={t('تخزين يومي')} disabled={isView} />
-            {errors.service_name_ar && (
-              <p className="text-sm text-red-500">{errors.service_name_ar.message}</p>
+            {errors.yard_service_id && (
+              <p className="text-sm text-red-500">{t(errors.yard_service_id.message ?? '')}</p>
             )}
-          </div>
-
-          <div className="space-y-2">
-            <Label>{t('اسم الخدمة بالإنجليزية')}</Label>
-            <Input {...register('service_name_en')} placeholder="Daily Storage" dir="ltr" disabled={isView} />
+            {!isView && !isEdit && (
+              <p className="text-xs text-slate-500">
+                {t('الخدمة غير موجودة؟ أضفها أولاً من')}{' '}
+                <Link to="/yard-services" className="text-navy-700 font-medium hover:underline">
+                  {t('خدمات الساحات')}
+                </Link>
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>
-                
                 {t('السعر')} <span className="text-red-500">*</span>
               </Label>
               <Input
@@ -196,27 +180,17 @@ export function YardServiceRateModal({
                 {...register('rate', { setValueAs: toRequiredNum })}
                 disabled={isView}
               />
-              {errors.rate && <p className="text-sm text-red-500">{errors.rate.message}</p>}
+              {errors.rate && <p className="text-sm text-red-500">{t(errors.rate.message ?? '')}</p>}
             </div>
             <div className="space-y-2">
               <Label>{t('وحدة الفوترة')}</Label>
-              <select
-                {...register('billing_unit')}
-                className="input h-9 w-full"
-                disabled={isView}
-              >
-                {billingUnits.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {t(BILLING_UNIT_LABELS[unit])}
-                  </option>
-                ))}
-              </select>
+              <Input value={unitLabel} disabled />
             </div>
           </div>
 
           <label className="flex items-center gap-2 text-sm cursor-pointer pt-1">
             <input type="checkbox" {...register('is_active')} className="rounded" disabled={isView} />
-            <span>{t('الخدمة نشطة')}</span>
+            <span>{t('السعر نشط')}</span>
           </label>
 
           <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
@@ -226,7 +200,7 @@ export function YardServiceRateModal({
             {!isView && (
               <Button type="submit" disabled={isPending} className="w-full min-w-0 sm:w-auto sm:min-w-[120px]">
                 {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
-                {isEdit ? t('حفظ التعديلات') : t('إضافة الخدمة')}
+                {isEdit ? t('حفظ التعديلات') : t('إضافة السعر')}
               </Button>
             )}
           </div>

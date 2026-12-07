@@ -18,9 +18,7 @@ function makeItem(
     delivery: {
       delivery_city: { id: 2, name_ar: 'جدة' },
     },
-    readiness: { has_storage_fees: false },
-    was_transferred_with_override: false,
-    override_missing_requirements: [],
+    readiness: {},
     ...overrides,
   }
 }

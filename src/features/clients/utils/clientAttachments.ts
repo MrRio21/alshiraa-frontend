@@ -4,7 +4,7 @@ import {
   downloadAuthorizedFile,
   openBlobInNewTab,
 } from '@/features/finance/utils/authorizedDownload'
-import { isClientAuthUser } from '@/features/shipments/utils/shipmentInvoiceAccess'
+import { isClientAuthUser } from '@/features/transport/utils/shipmentInvoiceAccess'
 import { API_ROUTES } from '@/lib/apiConfig'
 import type {
   ClientAttachment,

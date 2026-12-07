@@ -93,7 +93,7 @@ vi.mock('../../hooks/useTransportTrips', () => ({
   useTransportTrips: () => ({ data: { data: [] }, isLoading: false, isError: false }),
 }))
 
-vi.mock('@/features/shipments/hooks/useShipments', () => ({
+vi.mock('@/features/transport/hooks/useShipments', () => ({
   useShipment: () => ({
     data: {
       id: 8,

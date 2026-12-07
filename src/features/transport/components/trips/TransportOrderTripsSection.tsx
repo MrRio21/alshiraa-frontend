@@ -18,7 +18,7 @@ import {
 } from '../../utils/transportTrip.helpers'
 import { transportContainerWorkspacePath } from '../../utils/containerWorkspace.helpers'
 import type { TransportOrder } from '../../types/transportOrder.type'
-import type { Shipment } from '@/features/shipments/types/shipment.type'
+import type { Shipment } from '@/features/transport/types/shipment.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
 

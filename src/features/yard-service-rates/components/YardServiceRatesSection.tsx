@@ -53,10 +53,10 @@ export function YardServiceRatesSection({
       {!embedded && (
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="text-lg font-bold text-slate-800">{t('أسعار وخدمات الساحات')}</h2>
+            <h2 className="text-lg font-bold text-slate-800">{t('أسعار الساحات')}</h2>
             <p className="text-slate-500 text-sm mt-0.5">
               
-              {t('الأسعار الحالية كما يعيدها نظام الساحات')}
+              {t('سعر كل خدمة من الكتالوج في كل ساحة')}
             </p>
           </div>
           <Can permission="yard-service-rates.store">

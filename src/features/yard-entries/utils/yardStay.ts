@@ -42,9 +42,27 @@ export function formatYardMoney(value: number | null | undefined): string {
   return `${Number(value).toLocaleString(getDateLocale())} ر.س`
 }
 
+/**
+ * Backend timestamp (UTC ISO) → value for <input type="datetime-local">, in the
+ * user's local time. Slicing the string would show UTC (3h off in Saudi Arabia).
+ */
 export function toDateTimeLocalValue(value?: string | null): string {
   if (!value) return ''
-  return value.length >= 16 ? value.slice(0, 16) : value
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value.length >= 16 ? value.slice(0, 16) : value
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/**
+ * <input type="datetime-local"> value (local time, no zone) → UTC ISO string for
+ * the API. Sending the bare value would make the server read it as UTC.
+ */
+export function localInputToIso(value?: string | null): string | null {
+  const trimmed = value?.trim()
+  if (!trimmed) return null
+  const date = new Date(trimmed)
+  return Number.isNaN(date.getTime()) ? trimmed : date.toISOString()
 }
 
 export function emptyToNull(value: string | null | undefined): string | null {
