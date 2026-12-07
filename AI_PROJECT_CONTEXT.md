@@ -4,6 +4,22 @@
 
 ---
 
+## ⚠️ Current State (2026-12-07) — GLS Transport separation
+
+The system is now **transport and yards only**. Customs clearance was removed end to end (backend plan: `docs/GLS_TRANSPORT_SEPARATION_PLAN.md` in the backend repo). Sections 1–10 below were written in July 2026 and describe the old customs ERP; where they conflict with this section, this section wins.
+
+**Removed:** the customs module and shipment form (Bayan, Hijri transaction dates, clearance/vessel statuses, customs payment, cutting status, delivery orders), the `operation / entry / follow_up` stages, daily updates, representative coverage areas, container extension, and the entry / customer-service / operation departments.
+
+**Where things live now:**
+- `src/features/shipments/*` moved to `src/features/transport/*` (same sub-structure). Old `clearanceWorkflow*` files are now `shipmentWorkflow*` (`api/shipmentWorkflowServices.ts`, `hooks/useShipmentWorkflow.ts`, `types/shipmentWorkflow.type.ts`, `utils/shipmentWorkflowLabels.ts`).
+- The file is opened from **"طلب نقل جديد"**: `features/transport/components/shipments/TransportShipmentCreatePage.tsx` (edit: `TransportShipmentEditPage.tsx`, schema: `schemas/transportShipment.schema.ts`). It starts directly in the `transport` stage.
+- Flow: work queue → transport order (`components/orders`) → trips (`components/trips`, internal / external) → POD (`components/pod`, final POD required to complete a delivery) → empty returns with proof (`components/empty-returns`) → hand-over to accounts (closure) → closed.
+- Container data is read-only on the frontend (`api/shipmentContainerService.ts`: `getAll`, `list`, `getById`); containers are written through the intake form.
+- Yards: `features/yards`, `yard-entries` (manual entries/exits plus services and charges), `yard-services`, `yard-service-rates`.
+- Driver portal: `features/driver`. HR: `features/hr`. Finance: `features/finance`.
+
+---
+
 ## Table of Contents
 
 1. [Project Overview & Business Logic](#1-project-overview--business-logic)
@@ -777,11 +793,10 @@ Paginated lists may use `{ items, pagination }` or `{ data, meta, links }` — b
 
 ### Add a Shipment Field
 
-1. Add to `Shipment` interface in `features/shipments/types/shipment.type.ts`.
-2. Add to Zod schema in `features/shipments/schemas/shipment.schema.ts`.
-3. Add form input in appropriate step of `ShipmentFormPage.tsx`.
-4. Add to `shipmentFormUtils.ts` (defaults + `shipmentToFormValues`).
-5. Add to detail view in `ShipmentDetailPage.tsx` if display-only.
+1. Add to `Shipment` interface in `features/transport/types/shipment.type.ts` (and `transportShipment.type.ts` if the intake payload needs it).
+2. Add to the Zod schema in `features/transport/schemas/transportShipment.schema.ts`.
+3. Add the input in `features/transport/components/shipments/TransportShipmentHeaderFields.tsx` (used by the create and edit pages).
+4. Show it where needed in the transport order / container workspace screens.
 
 ### Run the Project
 
@@ -811,9 +826,9 @@ Copy `.env.example` → `.env` and set `VITE_API_URL`.
 | CRUD factory | `src/lib/genericCrudService.ts` |
 | Pagination | `src/lib/normalizePagination.ts`, `src/components/shared/Pagination.tsx` |
 | Query keys | `src/lib/query-keys.ts` |
-| Shipment form | `src/features/shipments/components/ShipmentFormPage.tsx` |
-| Shipment detail | `src/features/shipments/components/ShipmentDetailPage.tsx` |
-| Shipment utils | `src/features/shipments/utils/shipmentFormUtils.ts`, `containerSync.ts` |
+| New transport request | `src/features/transport/components/shipments/TransportShipmentCreatePage.tsx` |
+| Transport order | `src/features/transport/components/orders/TransportOrderDetailsPage.tsx` |
+| Container workspace | `src/features/transport/components/container-workspace/TransportContainerWorkspacePage.tsx` |
 | Client enums | `src/features/clients/utils/clientEnums.ts` |
 | Hijri picker | `src/components/shared/HijriDatePicker.tsx` |
 | Master types | `src/features/master-data/types/index.ts` |
