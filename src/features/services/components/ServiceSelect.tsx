@@ -1,9 +1,9 @@
-import { useExtraServiceTypes } from '../hooks/useExtraServiceTypes'
+import { useServices } from '../hooks/useServices'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { t } from '@/i18n/t'
 import { localizedName } from '@/i18n/locale'
 
-interface ExtraServiceTypeSelectProps {
+interface ServiceSelectProps {
   value: number | null
   onChange: (id: number | null) => void
   disabled?: boolean
@@ -13,7 +13,7 @@ interface ExtraServiceTypeSelectProps {
   enabled?: boolean
 }
 
-export function ExtraServiceTypeSelect({
+export function ServiceSelect({
   value,
   onChange,
   disabled,
@@ -21,8 +21,8 @@ export function ExtraServiceTypeSelect({
   emptyLabel = t('— اختر الخدمة —'),
   className = 'input w-full',
   enabled = true,
-}: ExtraServiceTypeSelectProps) {
-  const { data, isLoading } = useExtraServiceTypes({ per_page: 100, status: 'active' }, enabled)
+}: ServiceSelectProps) {
+  const { data, isLoading } = useServices({ per_page: 100, status: 'active' }, enabled)
   const items = getPaginatedItems(data)
 
   return (
@@ -34,7 +34,7 @@ export function ExtraServiceTypeSelect({
         const raw = e.target.value
         onChange(raw === '' ? null : Number(raw))
       }}
-      data-testid="extra-service-type"
+      data-testid="service-select"
     >
       {(allowEmpty || value == null) && <option value="">{isLoading ? t('جاري التحميل...') : emptyLabel}</option>}
       {items.map((item) => (

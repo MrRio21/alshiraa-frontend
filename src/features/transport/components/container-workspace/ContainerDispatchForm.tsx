@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { CitySelect } from '@/features/cities/components/CitySelect'
+import { PlaceSelect } from '@/features/places/components/PlaceSelect'
+import { cityOfPlace, usePlaceOptions } from '@/features/places/hooks/usePlaceOptions'
 import { YardSelect } from '@/features/yards/components/YardSelect'
 import { useYard } from '@/features/yards/hooks/useYards'
 import { CarrierSelect } from '../shared/CarrierSelect'
@@ -49,7 +51,6 @@ import {
 } from '../../utils/transportMovement.helpers'
 import { planningPlace, planningPlaceLabel, type PlanningPlace } from '../../utils/planningPlace.helpers'
 import {
-  formatTransportCityName,
   fromDatetimeLocalValue,
   planningLocationSelectFallback,
   planningPointLocationId,
@@ -296,13 +297,15 @@ export function ContainerDispatchForm({
   const [externalYardCityId, setExternalYardCityId] = useState<number | null>(null)
   const [externalYardAddress, setExternalYardAddress] = useState('')
   const [externalYardUrl, setExternalYardUrl] = useState('')
-  const [pickupCityId, setPickupCityId] = useState<number | null>(origin.pickup_city_id)
+  // Carrier contracts price the trip's places (port / yard / city).
+  const [pickupPlaceId, setPickupPlaceId] = useState<number | null>(origin.pickup_place_id)
   const [pickupLocationId, setPickupLocationId] = useState<number | null>(
     origin.pickup_location_id ?? planningPointLocationId(container.pickup)
   )
-  const [deliveryCityId, setDeliveryCityId] = useState<number | null>(
-    container.delivery?.city_id ?? container.delivery?.city?.id ?? null
+  const [deliveryPlaceId, setDeliveryPlaceId] = useState<number | null>(
+    container.delivery?.place_id ?? null
   )
+  const { data: places } = usePlaceOptions()
   const [deliveryLocationId, setDeliveryLocationId] = useState<number | null>(
     planningPointLocationId(container.delivery)
   )
@@ -363,12 +366,12 @@ export function ContainerDispatchForm({
 
   const pickupSnapshot = originLocked
     ? {
-        pickup_city_id: origin.pickup_city_id,
+        pickup_place_id: origin.pickup_place_id,
         pickup_location_id: origin.pickup_location_id,
         pickup_location_url: origin.pickup_location_url,
       }
     : {
-        pickup_city_id: pickupCityId,
+        pickup_place_id: pickupPlaceId,
         pickup_location_id: pickupLocationId,
         pickup_location_url: container.pickup?.location_url ?? null,
       }
@@ -384,10 +387,10 @@ export function ContainerDispatchForm({
     external_yard_city_id: destinationType === 'external_yard' ? externalYardCityId : null,
     external_yard_address: destinationType === 'external_yard' ? externalYardAddress : null,
     external_yard_location_url: destinationType === 'external_yard' ? externalYardUrl : null,
-    pickup_city_id: pickupSnapshot.pickup_city_id,
+    pickup_place_id: pickupSnapshot.pickup_place_id,
     pickup_location_id: pickupSnapshot.pickup_location_id,
     pickup_location_url: pickupSnapshot.pickup_location_url,
-    delivery_city_id: destinationType === 'customer' ? deliveryCityId : null,
+    delivery_place_id: destinationType === 'customer' ? deliveryPlaceId : null,
     delivery_location_id: destinationType === 'customer' ? deliveryLocationId : null,
     location_url: destinationType === 'customer' ? container.delivery?.location_url ?? null : null,
     notes,
@@ -481,19 +484,9 @@ export function ContainerDispatchForm({
     (vehicleId ? t('تم الاختيار') : '—')
   const suggestedVehicleApplied =
     Boolean(suggestedVehicle) && vehicleId === suggestedVehicle?.id && !vehicleTouched
-  const pickupCityName =
-    pickupCityId != null &&
-    (pickupCityId === origin.pickup_city_id ||
-      pickupCityId === container.pickup?.city_id ||
-      pickupCityId === container.pickup?.city?.id)
-      ? formatTransportCityName(container.pickup?.city)
-      : null
-  const deliveryCityName =
-    deliveryCityId != null &&
-    (deliveryCityId === container.delivery?.city_id ||
-      deliveryCityId === container.delivery?.city?.id)
-      ? formatTransportCityName(container.delivery?.city)
-      : null
+  // Saved locations belong to the chosen place's city.
+  const pickupCityId = cityOfPlace(places, pickupPlaceId)
+  const deliveryCityId = cityOfPlace(places, deliveryPlaceId)
 
   return (
     <div
@@ -583,7 +576,7 @@ export function ContainerDispatchForm({
             ) : (
               <div className="space-y-3" data-testid="external-execution-fields">
                 <Field label={t('شركة النقل')}>
-                  <CarrierSelect value={carrierId} onChange={setCarrierId} />
+                  <CarrierSelect value={carrierId} onChange={setCarrierId} withActiveContract />
                   {carriers.length === 0 ? (
                     <p className="text-[11px] text-amber-800">{t('لا توجد شركات نقل متاحة حالياً.')}</p>
                   ) : null}
@@ -665,27 +658,11 @@ export function ContainerDispatchForm({
                 />
               ) : (
                 <div className="space-y-2">
-                  <CitySelect
-                    value={pickupCityId}
-                    onChange={setPickupCityId}
-                    allowEmpty
-                    emptyLabel={t('— اختر المدينة —')}
-                    selectedFallback={
-                      container.pickup?.city
-                        ? {
-                            id: container.pickup.city.id,
-                            name:
-                              container.pickup.city.name_ar ||
-                              container.pickup.city.name_en ||
-                              String(container.pickup.city.id),
-                          }
-                        : null
-                    }
-                  />
+                  <PlaceSelect value={pickupPlaceId} onChange={setPickupPlaceId} />
                   <TransportLocationSelect
                     value={pickupLocationId}
                     onChange={(id) => setPickupLocationId(id)}
-                    city={pickupCityName}
+                    cityId={pickupCityId}
                     selectedFallback={planningLocationSelectFallback(container.pickup?.location)}
                   />
                 </div>
@@ -708,27 +685,11 @@ export function ContainerDispatchForm({
                 />
               ) : !deliverToYard ? (
                 <div className="space-y-2">
-                  <CitySelect
-                    value={deliveryCityId}
-                    onChange={setDeliveryCityId}
-                    allowEmpty
-                    emptyLabel={t('— اختر المدينة —')}
-                    selectedFallback={
-                      container.delivery?.city
-                        ? {
-                            id: container.delivery.city.id,
-                            name:
-                              container.delivery.city.name_ar ||
-                              container.delivery.city.name_en ||
-                              String(container.delivery.city.id),
-                          }
-                        : null
-                    }
-                  />
+                  <PlaceSelect value={deliveryPlaceId} onChange={setDeliveryPlaceId} />
                   <TransportLocationSelect
                     value={deliveryLocationId}
                     onChange={(id) => setDeliveryLocationId(id)}
-                    city={deliveryCityName}
+                    cityId={deliveryCityId}
                     selectedFallback={planningLocationSelectFallback(container.delivery?.location)}
                   />
                   {container.delivery?.location_url?.trim() ? (

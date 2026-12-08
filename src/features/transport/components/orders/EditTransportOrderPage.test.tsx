@@ -19,6 +19,8 @@ function makeOrder(overrides: Partial<TransportOrder> = {}): TransportOrder {
     priority: 0,
     pickup_city_id: 1,
     delivery_city_id: 2,
+    pickup_place_id: 101,
+    delivery_place_id: 102,
     pickup_city: { id: 1, name_ar: 'الدمام' },
     delivery_city: { id: 2, name_ar: 'الرياض' },
     receiver_name: 'Ali',
@@ -89,7 +91,7 @@ describe('EditTransportOrderPage', () => {
 
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
     expect(update.mock.calls[0][0]).toBe(20)
-    expect(update.mock.calls[0][1]).toMatchObject({ pickup_city_id: 1, delivery_city_id: 2, priority: 2 })
+    expect(update.mock.calls[0][1]).toMatchObject({ pickup_place_id: 101, delivery_place_id: 102, priority: 2 })
     expect(await screen.findByText('back page')).toBeInTheDocument()
   })
 

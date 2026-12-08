@@ -1,7 +1,6 @@
 /** GLS Transport intake — payloads for `/transport/shipments`. */
 import type { CargoForm, OperationType, ShipmentMode } from '@/features/transport/types/shipment.type'
 import type { ContainerSize, ContainerType } from '../constants/transportShipment.constants'
-import type { PickupPlaceType } from './transportWorkQueue.type'
 
 /**
  * A container's own pickup / delivery. Omitted fields mean "same as the
@@ -10,12 +9,10 @@ import type { PickupPlaceType } from './transportWorkQueue.type'
  */
 export interface TransportShipmentContainerPlacesInput {
   uses_shipment_pickup?: boolean
-  pickup_place_type?: Exclude<PickupPlaceType, 'port'> | null
-  pickup_yard_id?: number | null
-  pickup_city_id?: number | null
+  pickup_place_id?: number | null
   pickup_location_url?: string | null
   uses_shipment_delivery?: boolean
-  delivery_city_id?: number | null
+  delivery_place_id?: number | null
   location_url?: string | null
   recipient_name?: string | null
   recipient_phone?: string | null
@@ -43,7 +40,7 @@ export interface TransportShipmentHeaderInput {
   shipment_mode?: ShipmentMode
   cargo_form?: CargoForm
   shipping_line_id?: number | null
-  /** The port — when set it is the pickup place of every container. */
+  /** The port of entry — the form pre-selects it as the pickup place. */
   port_of_entry_id?: number | null
   /** 0 normal, 1 high, 2 urgent. */
   priority?: number
@@ -54,12 +51,10 @@ export interface TransportShipmentHeaderInput {
   packages_count?: number | string | null
   gross_weight?: number | string | null
 
-  pickup_place_type?: PickupPlaceType | null
-  pickup_yard_id?: number | null
-  /** Required for a city pickup; taken from the port / yard otherwise. */
-  pickup_city_id?: number | null
+  /** A port, yard or city; the type / yard / city columns are derived. */
+  pickup_place_id: number
   pickup_location_url?: string | null
-  delivery_city_id: number
+  delivery_place_id: number
   location_url?: string | null
   recipient_name?: string | null
   recipient_phone: string

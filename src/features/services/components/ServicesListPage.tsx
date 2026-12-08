@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, Briefcase } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
-import { useDeleteExtraServiceType, useExtraServiceTypes } from '../hooks/useExtraServiceTypes'
+import { useDeleteService, useServices } from '../hooks/useServices'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
@@ -12,18 +12,18 @@ import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/s
 import { Can } from '@/components/shared/Can'
 import { t } from '@/i18n/t'
 
-export function ExtraServiceTypesListPage() {
+export function ServicesListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<ActiveStatusFilterValue>('all')
-  const { data, isLoading, error } = useExtraServiceTypes({
+  const { data, isLoading, error } = useServices({
     page,
     per_page: 10,
     search: search || undefined,
     status,
   })
-  const { mutate: deleteItem } = useDeleteExtraServiceType()
+  const { mutate: deleteItem } = useDeleteService()
   const items = getPaginatedItems(data)
   const total = getTotalCount(data)
 
@@ -40,16 +40,16 @@ export function ExtraServiceTypesListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('أنواع الخدمات الإضافية')}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('الخدمات')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            {t('أسماء الخدمات بالكود والعربية والإنجليزية —')} {total} {t('سجل')}
+            {t('كتالوج الخدمات المستخدمة في أسعار العقود —')} {total} {t('سجل')}
           </p>
         </div>
-        <Can permission="shipment-extra-service-types.store">
-          <Link to="/extra-service-types/create">
+        <Can permission="services.store">
+          <Link to="/services/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
-              {t('إضافة نوع خدمة')}
+              {t('إضافة خدمة')}
             </button>
           </Link>
         </Can>
@@ -94,13 +94,13 @@ export function ExtraServiceTypesListPage() {
                 <TableSkeleton rows={8} cols={5} />
               ) : items.length === 0 ? (
                 <EmptyState
-                  title={t('لا توجد أنواع خدمات')}
-                  description={t('أضف نوع خدمة للبدء')}
+                  title={t('لا توجد خدمات')}
+                  description={t('أضف خدمة للبدء')}
                   icon={Briefcase}
                   colSpan={5}
                   action={{
-                    label: t('إضافة نوع خدمة'),
-                    onClick: () => navigate('/extra-service-types/create'),
+                    label: t('إضافة خدمة'),
+                    onClick: () => navigate('/services/create'),
                   }}
                 />
               ) : (
@@ -119,8 +119,8 @@ export function ExtraServiceTypesListPage() {
                     </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1">
-                        <Can permission="shipment-extra-service-types.update">
-                          <Link to={`/extra-service-types/${item.id}/edit`}>
+                        <Can permission="services.update">
+                          <Link to={`/services/${item.id}/edit`}>
                             <button
                               type="button"
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
@@ -130,7 +130,7 @@ export function ExtraServiceTypesListPage() {
                             </button>
                           </Link>
                         </Can>
-                        <Can permission="shipment-extra-service-types.destroy">
+                        <Can permission="services.destroy">
                           <button
                             type="button"
                             className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"

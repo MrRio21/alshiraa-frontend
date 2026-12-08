@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/axios'
 import { CONTRACT_STATUS_LABELS } from '../utils/contractLabels'
 import { TransportRatesSection } from './TransportRatesSection'
+import { ServiceRatesSection } from './ServiceRatesSection'
 import { ContractDocumentsSection } from './ContractDocumentsSection'
 import type { ContractStatus } from '../types/contract.type'
 import { t } from '@/i18n/t'
@@ -15,6 +16,7 @@ import { getDateLocale } from '@/i18n/locale'
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
   { id: 'transport', label: 'أسعار النقل' },
+  { id: 'services', label: 'أسعار الخدمات' },
   { id: 'documents', label: 'المستندات' },
 ] as const
 
@@ -158,6 +160,7 @@ export function ContractDetailPage() {
       )}
 
       {tab === 'transport' && <TransportRatesSection contractId={contract.id} />}
+      {tab === 'services' && <ServiceRatesSection contractId={contract.id} />}
       {tab === 'documents' && <ContractDocumentsSection contractId={contract.id} />}
     </div>
   )

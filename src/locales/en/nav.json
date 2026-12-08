@@ -18,7 +18,8 @@
     "title": "Master data",
     "clients": "Clients",
     "branches": "Client branches",
-    "contracts": "Contracts",
+    "contracts": "Client contracts",
+    "carrierContracts": "Carrier contracts",
     "countries": "Countries",
     "cities": "Cities",
     "ports": "Ports",
@@ -33,7 +34,7 @@
     "vehicles": "Vehicles",
     "tripSteps": "Trip steps",
     "documentTypes": "Document types",
-    "extraServiceTypes": "Extra service types",
+    "services": "Services",
     "shipmentUpdateStatuses": "Shipment update statuses"
   },
   "transport": {

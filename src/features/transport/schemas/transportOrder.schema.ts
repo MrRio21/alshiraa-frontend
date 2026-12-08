@@ -55,8 +55,8 @@ export type UpdateTransportOrderContainerPriceFormInput = z.infer<
 >
 
 export const transportOrderPlanningSchema = z.object({
-  pickup_city_id: z.number({ error: 'مدينة الاستلام مطلوبة' }).min(1, 'مدينة الاستلام مطلوبة'),
-  delivery_city_id: z.number({ error: 'مدينة التسليم مطلوبة' }).min(1, 'مدينة التسليم مطلوبة'),
+  pickup_place_id: z.number({ error: 'مكان الاستلام مطلوب' }).min(1, 'مكان الاستلام مطلوب'),
+  delivery_place_id: z.number({ error: 'مكان التسليم مطلوب' }).min(1, 'مكان التسليم مطلوب'),
   pickup_location_id: z.number().nullable().optional(),
   delivery_location_id: z.number().nullable().optional(),
   pickup_location_url: z.string().trim().optional().nullable().or(z.literal('')),
@@ -87,11 +87,6 @@ export const transportOrderExecutionSchema = z.object({
 
 export const createTransportOrderFromShipmentSchema = transportOrderPlanningSchema
   .extend(transportOrderExecutionSchema.shape)
-  .extend({
-    // A port picked as the place; its city is copied into *_city_id.
-    pickup_port_id: z.number().nullable().optional(),
-    delivery_port_id: z.number().nullable().optional(),
-  })
   .superRefine((value, ctx) => {
     if (value.execution_type === 'external' && !(value.carrier_id && value.carrier_id > 0)) {
       ctx.addIssue({ code: 'custom', path: ['carrier_id'], message: 'اختر الناقل الخارجي' })
@@ -116,8 +111,8 @@ export type CreateTransportOrderFromShipmentFormInput = z.input<typeof createTra
 export type UpdateTransportOrderPlanningFormInput = TransportOrderPlanningFormInput
 
 export const EMPTY_TRANSPORT_ORDER_PLANNING_FORM: TransportOrderPlanningFormInput = {
-  pickup_city_id: 0,
-  delivery_city_id: 0,
+  pickup_place_id: 0,
+  delivery_place_id: 0,
   pickup_location_id: null,
   delivery_location_id: null,
   pickup_location_url: '',
@@ -139,8 +134,6 @@ export const EMPTY_TRANSPORT_ORDER_EXECUTION_FORM: TransportOrderExecutionFormIn
 export const EMPTY_CREATE_TRANSPORT_ORDER_FORM: CreateTransportOrderFromShipmentFormInput = {
   ...EMPTY_TRANSPORT_ORDER_PLANNING_FORM,
   ...EMPTY_TRANSPORT_ORDER_EXECUTION_FORM,
-  pickup_port_id: null,
-  delivery_port_id: null,
 }
 
 /** <input type="datetime-local"> value (local time) → ISO string, '' → undefined. */
@@ -167,8 +160,8 @@ export function createTransportOrderFromShipmentFormToPayload(
 ): CreateTransportOrderFromShipmentPayload {
   return {
     shipment_id: shipmentId,
-    pickup_city_id: data.pickup_city_id,
-    delivery_city_id: data.delivery_city_id,
+    pickup_place_id: data.pickup_place_id,
+    delivery_place_id: data.delivery_place_id,
     pickup_location_id: optionalId(data.pickup_location_id),
     delivery_location_id: optionalId(data.delivery_location_id),
     // The form is prefilled from the shipment, so an empty field means the
@@ -177,9 +170,6 @@ export function createTransportOrderFromShipmentFormToPayload(
     location_url: optionalText(data.location_url) ?? null,
     receiver_name: optionalText(data.receiver_name) ?? null,
     receiver_phone: optionalText(data.receiver_phone) ?? null,
-
-    pickup_port_id: optionalId(data.pickup_port_id),
-    delivery_port_id: optionalId(data.delivery_port_id),
 
     execution_type: data.execution_type,
     carrier_id: data.execution_type === 'external' ? optionalId(data.carrier_id) : undefined,
@@ -196,8 +186,8 @@ export function updateTransportOrderPlanningFormToPayload(
   data: UpdateTransportOrderPlanningFormInput
 ): UpdateTransportOrderPlanningPayload {
   return {
-    pickup_city_id: data.pickup_city_id,
-    delivery_city_id: data.delivery_city_id,
+    pickup_place_id: data.pickup_place_id,
+    delivery_place_id: data.delivery_place_id,
     pickup_location_id: optionalId(data.pickup_location_id) ?? null,
     delivery_location_id: optionalId(data.delivery_location_id) ?? null,
     pickup_location_url: optionalText(data.pickup_location_url) ?? null,
@@ -211,8 +201,8 @@ export function transportOrderToPlanningForm(
   order: TransportOrder
 ): TransportOrderPlanningFormInput {
   return {
-    pickup_city_id: order.pickup_city_id ?? order.pickup?.city_id ?? 0,
-    delivery_city_id: order.delivery_city_id ?? order.delivery?.city_id ?? 0,
+    pickup_place_id: order.pickup_place_id ?? order.pickup?.place_id ?? 0,
+    delivery_place_id: order.delivery_place_id ?? order.delivery?.place_id ?? 0,
     pickup_location_id:
       order.pickup_location_id ?? order.pickup?.location_id ?? order.pickup?.location?.id ?? null,
     delivery_location_id:
@@ -233,8 +223,8 @@ export function transportOrderContainerToPlanningForm(
 ): TransportOrderPlanningFormInput {
   const orderForm = order ? transportOrderToPlanningForm(order) : EMPTY_TRANSPORT_ORDER_PLANNING_FORM
   return {
-    pickup_city_id: container.pickup?.city_id ?? orderForm.pickup_city_id,
-    delivery_city_id: container.delivery?.city_id ?? orderForm.delivery_city_id,
+    pickup_place_id: container.pickup?.place_id ?? orderForm.pickup_place_id,
+    delivery_place_id: container.delivery?.place_id ?? orderForm.delivery_place_id,
     pickup_location_id:
       container.pickup?.location_id ??
       container.pickup?.location?.id ??
@@ -256,7 +246,7 @@ function normalizedPlanningValue(
   key: keyof TransportOrderPlanningFormInput,
   value: TransportOrderPlanningFormInput[keyof TransportOrderPlanningFormInput]
 ): string | number | null {
-  if (key === 'pickup_city_id' || key === 'delivery_city_id') {
+  if (key === 'pickup_place_id' || key === 'delivery_place_id') {
     return typeof value === 'number' && value > 0 ? value : 0
   }
   if (key === 'pickup_location_id' || key === 'delivery_location_id') {
@@ -276,10 +266,10 @@ export function transportOrderContainerPlanningFormToPayload(
 ): UpdateTransportOrderContainerPlanningPayload | null {
   const payload: UpdateTransportOrderContainerPlanningPayload = {}
   const keys: Array<keyof TransportOrderPlanningFormInput> = [
-    'pickup_city_id',
+    'pickup_place_id',
     'pickup_location_id',
     'pickup_location_url',
-    'delivery_city_id',
+    'delivery_place_id',
     'delivery_location_id',
     'location_url',
     'receiver_name',
@@ -290,7 +280,7 @@ export function transportOrderContainerPlanningFormToPayload(
     const next = normalizedPlanningValue(key, current[key])
     const prev = normalizedPlanningValue(key, original[key])
     if (next === prev) continue
-    if (key === 'pickup_city_id' || key === 'delivery_city_id') {
+    if (key === 'pickup_place_id' || key === 'delivery_place_id') {
       payload[key] = typeof next === 'number' && next > 0 ? next : null
       continue
     }

@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { YardSelect } from '@/features/yards/components/YardSelect'
+import { PlaceSelect } from '@/features/places/components/PlaceSelect'
 import { CarrierSelect } from '../shared/CarrierSelect'
 import { TransportTripFleetAssignment } from '../trips/TransportTripFleetAssignment'
 import { TRANSPORT_TRIP_PERMISSIONS } from '../../constants/transportTrip.constants'
@@ -67,6 +68,8 @@ export function EmptyReturnTripDialog({ row, open, onOpenChange, onChooseConfirm
 
   const [decision, setDecision] = useState<EmptyDecision | null>(null)
   const [companyYardId, setCompanyYardId] = useState<number | null>(null)
+  // Where the empty is handed back: any port, yard or city.
+  const [returnPlaceId, setReturnPlaceId] = useState<number | null>(null)
   const [yardReason, setYardReason] = useState('')
   const [sameFleet, setSameFleet] = useState(canReuseFleet)
   const [execution, setExecution] = useState<TransportMovementExecutionInput>('internal')
@@ -122,6 +125,10 @@ export function EmptyReturnTripDialog({ row, open, onOpenChange, onChooseConfirm
       setFormError(t('اختر ماذا ستفعل بالفارغ'))
       return
     }
+    if (destination === 'empty_return' && !returnPlaceId) {
+      setFormError(t('اختر مكان إرجاع الفارغ'))
+      return
+    }
     if (destination === 'company_yard' && !companyYardId) {
       setFormError(t('اختر ساحة الشركة'))
       return
@@ -146,6 +153,7 @@ export function EmptyReturnTripDialog({ row, open, onOpenChange, onChooseConfirm
         data: {
           destination_type: destination,
           company_yard_id: destination === 'company_yard' ? companyYardId : null,
+          delivery_place_id: destination === 'empty_return' ? returnPlaceId : null,
           yard_reason: destination === 'company_yard' ? yardReason.trim() : null,
           same_fleet: sameFleet,
           execution_type: sameFleet ? undefined : execution,
@@ -207,6 +215,15 @@ export function EmptyReturnTripDialog({ row, open, onOpenChange, onChooseConfirm
               })}
             </div>
           </fieldset>
+
+          {destination === 'empty_return' ? (
+            <div className="space-y-1.5 rounded-xl border border-slate-200 p-3">
+              <Label>
+                {t('مكان إرجاع الفارغ')} <span className="text-red-600">*</span>
+              </Label>
+              <PlaceSelect value={returnPlaceId} onChange={setReturnPlaceId} />
+            </div>
+          ) : null}
 
           {destination === 'company_yard' ? (
             <div className="space-y-3 rounded-xl border border-slate-200 p-3">
@@ -283,7 +300,7 @@ export function EmptyReturnTripDialog({ row, open, onOpenChange, onChooseConfirm
                         dense
                       />
                     ) : (
-                      <CarrierSelect value={carrierId} onChange={setCarrierId} />
+                      <CarrierSelect value={carrierId} onChange={setCarrierId} withActiveContract />
                     )}
                   </div>
                 ) : null}

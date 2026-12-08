@@ -9,9 +9,9 @@ describe('transportOrderContainerService', () => {
 
   it('updates planning on the container endpoint', async () => {
     vi.spyOn(axiosInstance, 'patch').mockResolvedValue({ data: { id: 1 } } as never)
-    await transportOrderContainerService.updatePlanning(10, 4, { delivery_city_id: 9 })
+    await transportOrderContainerService.updatePlanning(10, 4, { delivery_place_id: 9 })
     expect(axiosInstance.patch).toHaveBeenCalledWith('/transport-orders/10/containers/4', {
-      delivery_city_id: 9,
+      delivery_place_id: 9,
     })
   })
 

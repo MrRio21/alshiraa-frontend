@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
-import { CitySelect } from '@/features/cities/components/CitySelect'
+import { PlacePicker } from '@/features/places/components/PlacePicker'
+import { placeLabel } from '@/features/places/types/place.type'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getValidationErrors } from '@/lib/axios'
 import {
@@ -31,8 +32,8 @@ interface TransportRatesSectionProps {
 }
 
 const DEFAULTS: TransportRateFormInput = {
-  from_city_id: 0,
-  to_city_id: 0,
+  from: { type: 'port', id: 0 },
+  to: { type: 'city', id: 0 },
   cargo_category: 'mixed_container',
   price: 0,
   is_active: true,
@@ -72,8 +73,8 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
   const openEdit = (rate: ContractTransportRate) => {
     setEditing(rate)
     reset({
-      from_city_id: rate.from_city_id,
-      to_city_id: rate.to_city_id,
+      from: { type: rate.from_place?.type ?? 'city', id: rate.from_place_id },
+      to: { type: rate.to_place?.type ?? 'city', id: rate.to_place_id },
       cargo_category: rate.cargo_category,
       price: Number(rate.price),
       is_active: rate.is_active,
@@ -85,7 +86,8 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
     const fieldErrors = getValidationErrors(err)
     if (!fieldErrors) return
     for (const [field, messages] of Object.entries(fieldErrors)) {
-      setError(field as keyof TransportRateFormInput, {
+      const target = field.startsWith('from_') ? 'from' : field.startsWith('to_') ? 'to' : field
+      setError(target as keyof TransportRateFormInput, {
         type: 'server',
         message: messages[0],
       })
@@ -94,8 +96,8 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
 
   const onSubmit = (form: TransportRateFormInput) => {
     const payload: CreateTransportRateInput = {
-      from_city_id: form.from_city_id,
-      to_city_id: form.to_city_id,
+      from_place_id: form.from.id,
+      to_place_id: form.to.id,
       cargo_category: form.cargo_category,
       price: form.price,
       is_active: form.is_active,
@@ -114,17 +116,12 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
     }
   }
 
-  const cityLabel = (
-    city: { name_ar?: string } | null | undefined,
-    id: number
-  ) => city?.name_ar ?? `#${id}`
-
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-semibold text-slate-800">{t('أسعار النقل')}</h2>
-          <p className="text-sm text-slate-500">{t('من مدينة → إلى مدينة حسب نوع الحمولة')}</p>
+          <p className="text-sm text-slate-500">{t('من مدينة أو ميناء أو ساحة → إلى أي منها حسب نوع الحمولة')}</p>
         </div>
         <Can permission="contract-transport-rates.store">
           <Button type="button" className="btn-primary" onClick={openCreate}>
@@ -158,10 +155,8 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
               ) : (
                 rates.map((rate) => (
                   <tr key={rate.id} className="table-row">
-                    <td className="table-cell">
-                      {cityLabel(rate.from_city, rate.from_city_id)}
-                    </td>
-                    <td className="table-cell">{cityLabel(rate.to_city, rate.to_city_id)}</td>
+                    <td className="table-cell">{placeLabel(rate.from_place)}</td>
+                    <td className="table-cell">{placeLabel(rate.to_place)}</td>
                     <td className="table-cell">
                       {t(CARGO_CATEGORY_LABELS[rate.cargo_category]) ?? rate.cargo_category}
                     </td>
@@ -218,39 +213,23 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
             </h3>
 
             <div className="space-y-2">
-              <Label>{t('من مدينة')}</Label>
+              <Label>{t('من')}</Label>
               <Controller
-                name="from_city_id"
+                name="from"
                 control={control}
-                render={({ field }) => (
-                  <CitySelect
-                    value={field.value || null}
-                    onChange={(id) => field.onChange(id ?? 0)}
-                    allowEmpty
-                  />
-                )}
+                render={({ field }) => <PlacePicker value={field.value} onChange={field.onChange} />}
               />
-              {errors.from_city_id && (
-                <p className="text-sm text-red-500">{errors.from_city_id.message}</p>
-              )}
+              {errors.from && <p className="text-sm text-red-500">{errors.from.message}</p>}
             </div>
 
             <div className="space-y-2">
-              <Label>{t('إلى مدينة')}</Label>
+              <Label>{t('إلى')}</Label>
               <Controller
-                name="to_city_id"
+                name="to"
                 control={control}
-                render={({ field }) => (
-                  <CitySelect
-                    value={field.value || null}
-                    onChange={(id) => field.onChange(id ?? 0)}
-                    allowEmpty
-                  />
-                )}
+                render={({ field }) => <PlacePicker value={field.value} onChange={field.onChange} />}
               />
-              {errors.to_city_id && (
-                <p className="text-sm text-red-500">{errors.to_city_id.message}</p>
-              )}
+              {errors.to && <p className="text-sm text-red-500">{errors.to.message}</p>}
             </div>
 
             <div className="space-y-2">

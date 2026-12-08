@@ -258,10 +258,10 @@ export interface CreateTransportContainerMovementPayload {
   external_yard_city_id?: number | null
   external_yard_address?: string | null
   external_yard_location_url?: string | null
-  pickup_city_id?: number | null
+  pickup_place_id?: number | null
   pickup_location_id?: number | null
   pickup_location_url?: string | null
-  delivery_city_id?: number | null
+  delivery_place_id?: number | null
   delivery_location_id?: number | null
   location_url?: string | null
   receiver_name?: string | null

@@ -35,7 +35,7 @@ export const portKeys = createQueryKeys('ports')
 export const terminalKeys = createQueryKeys('terminals')
 export const shippingLineKeys = createQueryKeys('shipping-lines')
 export const documentTypeKeys = createQueryKeys('document-types')
-export const extraServiceTypeKeys = createQueryKeys('shipment-extra-service-types')
+export const serviceKeys = createQueryKeys('services')
 export const shipmentUpdateStatusKeys = createQueryKeys('shipment-update-statuses')
 /** @deprecated legacy lookup — not in Postman V5; kept for out-of-scope consumers */
 export const shipmentStatusKeys = createQueryKeys('shipment-statuses')
@@ -53,6 +53,22 @@ export const contractTransportRateKeys = {
     [...contractTransportRateKeys.all(contractId), 'list'] as const,
   list: (contractId: number, params?: unknown) =>
     [...contractTransportRateKeys.lists(contractId), params] as const,
+}
+
+export const contractServiceRateKeys = {
+  all: (contractId: number) => ['contracts', contractId, 'service-rates'] as const,
+  lists: (contractId: number) => [...contractServiceRateKeys.all(contractId), 'list'] as const,
+  list: (contractId: number, params?: unknown) =>
+    [...contractServiceRateKeys.lists(contractId), params] as const,
+}
+
+export const carrierContractKeys = createQueryKeys('carrier-contracts')
+
+export const carrierContractRateKeys = {
+  all: (contractId: number, kind: 'transport-rates' | 'service-rates') =>
+    ['carrier-contracts', contractId, kind] as const,
+  list: (contractId: number, kind: 'transport-rates' | 'service-rates', params?: unknown) =>
+    [...carrierContractRateKeys.all(contractId, kind), 'list', params] as const,
 }
 
 export const contractDocumentKeys = {

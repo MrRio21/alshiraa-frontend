@@ -27,7 +27,8 @@ import {
   type TransportShipmentContainerValues,
   type TransportShipmentHeaderValues,
 } from '../../schemas/transportShipment.schema'
-import { toCreatePayload } from '../../utils/transportShipmentForm.helpers'
+import { confirmPickupChoice, toCreatePayload } from '../../utils/transportShipmentForm.helpers'
+import { placeOfPort, usePlaceOptions } from '@/features/places/hooks/usePlaceOptions'
 import {
   hasPendingFiles,
   uploadPendingAttachments,
@@ -49,12 +50,10 @@ const EMPTY_CONTAINER: TransportShipmentContainerValues = {
   container_type: '',
   return_due_date: '',
   own_pickup: false,
-  pickup_place_type: '',
-  pickup_yard_id: null,
-  pickup_city_id: null,
+  pickup_place_id: null,
   pickup_location_url: '',
   own_delivery: false,
-  delivery_city_id: null,
+  delivery_place_id: null,
   location_url: '',
   recipient_name: '',
   recipient_phone: '',
@@ -84,12 +83,10 @@ const DEFAULTS = {
   cargo_description: '',
   packages_count: '',
   gross_weight: '',
-  // Used only without a port — a chosen port is the pickup.
-  pickup_place_type: 'city' as CreateTransportShipmentValues['pickup_place_type'],
-  pickup_yard_id: null,
-  pickup_city_id: null,
+  // Chosen by the user; choosing the port pre-selects it as the pickup.
+  pickup_place_id: undefined as unknown as number,
   pickup_location_url: '',
-  delivery_city_id: undefined as unknown as number,
+  delivery_place_id: undefined as unknown as number,
   location_url: '',
   recipient_name: '',
   recipient_phone: '',
@@ -147,8 +144,7 @@ export function TransportShipmentCreatePage() {
   // What is typed in "number of containers"; null → show the actual count.
   const [countDraft, setCountDraft] = useState<string | null>(null)
 
-  // A port on the shipment is the pickup of every container.
-  const shipmentHasPort = hasId(values.port_of_entry_id)
+  const { data: places } = usePlaceOptions()
 
   /**
    * "Number of containers" → add empty sections or drop the last ones.
@@ -206,13 +202,8 @@ export function TransportShipmentCreatePage() {
     },
     { label: t('رقم البوليصة'), done: hasText(values.bl_number), target: 'step-operation' },
     {
-      label: t('موقع الاستلام ومدينة التسليم'),
-      done:
-        (shipmentHasPort
-          ? true
-          : values.pickup_place_type === 'yard'
-            ? hasId(values.pickup_yard_id)
-            : hasId(values.pickup_city_id)) && hasId(values.delivery_city_id),
+      label: t('مكان الاستلام ومكان التسليم'),
+      done: hasId(values.pickup_place_id) && hasId(values.delivery_place_id),
       target: 'step-route',
     },
     { label: t('رقم المستلم'), done: hasText(values.recipient_phone), target: 'step-route' },
@@ -223,6 +214,8 @@ export function TransportShipmentCreatePage() {
   const doneCount = checklist.filter((item) => item.done).length
 
   const onSubmit = (formValues: CreateTransportShipmentValues) => {
+    if (!confirmPickupChoice(placeOfPort(places, formValues.port_of_entry_id), formValues.pickup_place_id)) return
+
     const pending: PendingAttachments = {
       shipment: shipmentFiles,
       shipmentExtras,
@@ -286,6 +279,9 @@ export function TransportShipmentCreatePage() {
             register={register as unknown as UseFormRegister<TransportShipmentHeaderValues>}
             errors={errors as FieldErrors<TransportShipmentHeaderValues>}
             onClientChange={() => setValue('sub_client_id', null)}
+            onPortPlace={(placeId) => {
+              if (placeId) setValue('pickup_place_id', placeId, { shouldValidate: true })
+            }}
             operationExtra={isContainerCargo ? (
               <div className="space-y-1.5">
                 <Label htmlFor="containers_total">
@@ -338,7 +334,6 @@ export function TransportShipmentCreatePage() {
                     control={control}
                     register={register}
                     errors={errors}
-                    shipmentHasPort={shipmentHasPort}
                     canRemove={fields.length > 1}
                     onRemove={() => removeContainer(index)}
                     documentTypes={containerDocumentTypes}
@@ -352,12 +347,7 @@ export function TransportShipmentCreatePage() {
                     canAddExtras={otherTypeId !== null}
                     extras={containerExtras[field.id] ?? []}
                     onExtrasChange={(next) => setContainerExtras((current) => ({ ...current, [field.id]: next }))}
-                    setOwnPickup={(on) => {
-                      setValue(`containers.${index}.own_pickup`, on)
-                      if (on && !values.containers?.[index]?.pickup_place_type) {
-                        setValue(`containers.${index}.pickup_place_type`, 'city')
-                      }
-                    }}
+                    setOwnPickup={(on) => setValue(`containers.${index}.own_pickup`, on)}
                     setOwnDelivery={(on) => setValue(`containers.${index}.own_delivery`, on)}
                   />
                 ))}

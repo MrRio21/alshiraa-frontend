@@ -7,7 +7,7 @@ import {
   type UseFormRegisterReturn,
 } from 'react-hook-form'
 import type { ReactNode } from 'react'
-import { ArrowLeft, Lock, MapPin, Navigation } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, MapPin, Navigation } from 'lucide-react'
 import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,17 +21,17 @@ import {
   SHIPMENT_MODE_LABELS,
   SHIPMENT_MODES,
 } from '@/features/transport/utils/shipmentLabels'
-import {
-  CONTAINER_PICKUP_PLACE_TYPES,
-  type TransportShipmentHeaderValues,
-} from '../../schemas/transportShipment.schema'
-import { PICKUP_PLACE_TYPE_LABELS } from '../../constants/transportShipment.constants'
+import type { TransportShipmentHeaderValues } from '../../schemas/transportShipment.schema'
+import { PlaceSelect } from '@/features/places/components/PlaceSelect'
+import { placeOfPort, usePlaceOptions } from '@/features/places/hooks/usePlaceOptions'
 import { ChoiceChips, FieldError, FormStep, MoreDetails, Required } from './shipmentFormParts'
 
 interface Props {
   control: Control<TransportShipmentHeaderValues>
   register: UseFormRegister<TransportShipmentHeaderValues>
   errors: FieldErrors<TransportShipmentHeaderValues>
+  /** Called with the port's place when the port changes — the pickup starts as the port. */
+  onPortPlace?: (placeId: number | null) => void
   /** Called when the client changes — the hidden sub-client must be cleared. */
   onClientChange?: () => void
   /** When given, the operation number is shown as an editable input bound to this field. */
@@ -106,17 +106,20 @@ export function TransportShipmentHeaderFields({
   register,
   errors,
   onClientChange,
+  onPortPlace,
   transactionNumberField,
   operationExtra,
   afterRoute,
 }: Props) {
   const cargoStep = afterRoute ? 4 : 3
-  const [portId, pickupType, notes, deliveryNotes] = useWatch({
+  const [portId, pickupPlaceId, notes, deliveryNotes] = useWatch({
     control,
-    name: ['port_of_entry_id', 'pickup_place_type', 'notes', 'delivery_notes'],
+    name: ['port_of_entry_id', 'pickup_place_id', 'notes', 'delivery_notes'],
   })
-  // A port on the shipment is the pickup of every container.
-  const hasPort = typeof portId === 'number' && portId > 0
+  const { data: places } = usePlaceOptions()
+  const portPlaceId = placeOfPort(places, portId)
+  // The pickup starts as the port; a different choice is allowed but flagged.
+  const pickupDiffersFromPort = portPlaceId !== null && !!pickupPlaceId && pickupPlaceId !== portPlaceId
 
   return (
     <>
@@ -213,7 +216,14 @@ export function TransportShipmentHeaderFields({
               name="port_of_entry_id"
               control={control}
               render={({ field }) => (
-                <ResourceOptionSelect resourcePath="ports" value={field.value ?? null} onChange={field.onChange} />
+                <ResourceOptionSelect
+                  resourcePath="ports"
+                  value={field.value ?? null}
+                  onChange={(id) => {
+                    field.onChange(id)
+                    onPortPlace?.(placeOfPort(places, id))
+                  }}
+                />
               )}
             />
             <FieldError message={errors.port_of_entry_id?.message} />
@@ -256,61 +266,24 @@ export function TransportShipmentHeaderFields({
               {t('من — الاستلام')}
             </p>
 
-            {hasPort ? (
-              <div className="space-y-1.5">
-                <Label>{t('موقع الاستلام')}</Label>
-                <p className="flex h-9 items-center gap-1.5 rounded-lg border border-navy-200 bg-navy-50 px-3 text-sm font-medium text-navy-800">
-                  <Lock className="h-3.5 w-3.5" />
-                  {t('ميناء الشحنة')}
-                </p>
-                <p className="text-xs text-slate-500">{t('الميناء هو موقع استلام كل الحاويات')}</p>
-              </div>
-            ) : (
-              <ChoiceChips
-                label={
-                  <>
-                    {t('موقع الاستلام')}
-                    <Required />
-                  </>
-                }
-                options={CONTAINER_PICKUP_PLACE_TYPES}
-                labels={PICKUP_PLACE_TYPE_LABELS}
-                registration={register('pickup_place_type')}
-                error={errors.pickup_place_type?.message}
+            <div className="space-y-1.5">
+              <Label>
+                {t('مكان الاستلام')}
+                <Required />
+              </Label>
+              <Controller
+                name="pickup_place_id"
+                control={control}
+                render={({ field }) => <PlaceSelect value={field.value ?? null} onChange={field.onChange} />}
               />
-            )}
-
-            {hasPort ? null : pickupType === 'yard' ? (
-              <div className="space-y-1.5">
-                <Label>
-                  {t('الساحة')}
-                  <Required />
-                </Label>
-                <Controller
-                  name="pickup_yard_id"
-                  control={control}
-                  render={({ field }) => (
-                    <ResourceOptionSelect resourcePath="yards" value={field.value ?? null} onChange={field.onChange} />
-                  )}
-                />
-                <FieldError message={errors.pickup_yard_id?.message} />
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <Label>
-                  {t('المدينة')}
-                  <Required />
-                </Label>
-                <Controller
-                  name="pickup_city_id"
-                  control={control}
-                  render={({ field }) => (
-                    <ResourceOptionSelect resourcePath="cities" value={field.value ?? null} onChange={field.onChange} />
-                  )}
-                />
-                <FieldError message={errors.pickup_city_id?.message} />
-              </div>
-            )}
+              {pickupDiffersFromPort ? (
+                <p className="flex items-center gap-1 text-xs text-amber-700">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  {t('مكان الاستلام مختلف عن ميناء الشحنة')}
+                </p>
+              ) : null}
+              <FieldError message={errors.pickup_place_id?.message} />
+            </div>
 
             <div className="space-y-1.5">
               <Label>{t('رابط الموقع')}</Label>
@@ -332,17 +305,15 @@ export function TransportShipmentHeaderFields({
             </p>
             <div className="space-y-1.5">
               <Label>
-                {t('المدينة')}
+                {t('مكان التسليم')}
                 <Required />
               </Label>
               <Controller
-                name="delivery_city_id"
+                name="delivery_place_id"
                 control={control}
-                render={({ field }) => (
-                  <ResourceOptionSelect resourcePath="cities" value={field.value ?? null} onChange={field.onChange} />
-                )}
+                render={({ field }) => <PlaceSelect value={field.value ?? null} onChange={field.onChange} />}
               />
-              <FieldError message={errors.delivery_city_id?.message} />
+              <FieldError message={errors.delivery_place_id?.message} />
             </div>
             <div className="space-y-1.5">
               <Label>{t('رابط الموقع')}</Label>

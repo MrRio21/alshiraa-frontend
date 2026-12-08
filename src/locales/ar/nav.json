@@ -18,7 +18,8 @@
     "title": "البيانات الأساسية",
     "clients": "العملاء",
     "branches": "العميل الفرعي",
-    "contracts": "العقود",
+    "contracts": "عقود العملاء",
+    "carrierContracts": "عقود الناقلين",
     "countries": "الدول",
     "cities": "المدن",
     "ports": "الموانئ",
@@ -33,7 +34,7 @@
     "vehicles": "المركبات",
     "tripSteps": "خطوات الرحلة",
     "documentTypes": "أنواع المستندات",
-    "extraServiceTypes": "أنواع الخدمات الإضافية",
+    "services": "الخدمات",
     "shipmentUpdateStatuses": "حالات تحديث الشحنة"
   },
   "transport": {

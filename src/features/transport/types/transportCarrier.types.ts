@@ -54,4 +54,6 @@ export type UpdateTransportCarrierInput = UpdateInput<TransportCarrier> & {
 
 export interface TransportCarrierListParams extends PaginationParams {
   city_id?: number
+  /** Only carriers with an active carrier contract today. */
+  has_active_contract?: 0 | 1
 }

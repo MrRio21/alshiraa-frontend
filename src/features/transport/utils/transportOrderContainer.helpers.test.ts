@@ -214,8 +214,8 @@ describe('workspace rows belong to the container', () => {
 describe('container planning payload', () => {
   it('sends only changed fields so untouched defaults stay inherited', () => {
     const original = {
-      pickup_city_id: 1,
-      delivery_city_id: 2,
+      pickup_place_id: 1,
+      delivery_place_id: 2,
       pickup_location_id: null,
       delivery_location_id: null,
       pickup_location_url: '',
@@ -226,11 +226,11 @@ describe('container planning payload', () => {
     expect(transportOrderContainerPlanningFormToPayload(original, original)).toBeNull()
     expect(
       transportOrderContainerPlanningFormToPayload(
-        { ...original, delivery_city_id: 9, receiver_name: 'Makkah Receiver' },
+        { ...original, delivery_place_id: 9, receiver_name: 'Makkah Receiver' },
         original
       )
     ).toEqual({
-      delivery_city_id: 9,
+      delivery_place_id: 9,
       receiver_name: 'Makkah Receiver',
     })
   })

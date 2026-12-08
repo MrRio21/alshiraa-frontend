@@ -185,7 +185,7 @@ describe('movement payloads', () => {
           execution_type: 'internal',
           driver_id: 1,
           vehicle_id: 2,
-          delivery_city_id: 2,
+          delivery_place_id: 2,
         },
         null
       )
@@ -197,7 +197,7 @@ describe('movement payloads', () => {
           execution_type: 'external',
           carrier_id: 3,
           // No carrier cost: the external carrier's price is set in its contract.
-          delivery_city_id: 2,
+          delivery_place_id: 2,
         },
         { ...carrier, supplier_id: 9, supplier: { id: 9, name_ar: 'ABC Transport Supplier' } }
       )
@@ -340,7 +340,7 @@ describe('AT_YARD continuation', () => {
           city: { id: 1, name_ar: 'جدة' },
           location: { id: 10, name: 'ميناء جدة' },
         },
-        delivery: { city_id: 9, city: { id: 9, name_ar: 'الرياض' } },
+        delivery: { place_id: 41, city_id: 9, city: { id: 9, name_ar: 'الرياض' } },
       }),
       { progressStatus: 'at_yard' }
     )
@@ -355,11 +355,11 @@ describe('AT_YARD continuation', () => {
         execution_type: 'internal',
         driver_id: 1,
         vehicle_id: 2,
-        pickup_city_id: origin.pickup_city_id,
+        pickup_place_id: origin.pickup_place_id,
         pickup_location_id: origin.pickup_location_id,
-        delivery_city_id: 2,
-      }).pickup_city_id
-    ).toBe(9)
+        delivery_place_id: 2,
+      }).pickup_place_id
+    ).toBe(41)
   })
 
   it('uses the previous external yard as the next pickup', () => {
@@ -436,11 +436,11 @@ describe('dispatch destination toggle mapping', () => {
       execution_type: 'internal',
       driver_id: 8,
       vehicle_id: 9,
-      pickup_city_id: 4,
-      delivery_city_id: 6,
+      pickup_place_id: 4,
+      delivery_place_id: 6,
     })
-    expect(internalPayload.pickup_city_id).toBe(4)
-    expect(internalPayload.delivery_city_id).toBe(6)
+    expect(internalPayload.pickup_place_id).toBe(4)
+    expect(internalPayload.delivery_place_id).toBe(6)
   })
 })
 

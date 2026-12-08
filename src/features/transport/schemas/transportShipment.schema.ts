@@ -30,9 +30,6 @@ const optionalChoice = <T extends readonly [string, ...string[]]>(values: T) =>
 export const CONTAINER_NUMBER_PATTERN = /^[A-Za-z]{4}\d{7}$/
 export const CONTAINER_NUMBER_MESSAGE = 'رقم الحاوية 4 حروف ثم 7 أرقام (مثال: MSKU1234567)'
 
-export const PICKUP_PLACE_TYPES = ['port', 'yard', 'city'] as const
-export const CONTAINER_PICKUP_PLACE_TYPES = ['yard', 'city'] as const
-
 /**
  * A container row. `own_pickup` / `own_delivery` are form-only switches:
  * off → the container follows the shipment; on → the filled fields are sent
@@ -50,24 +47,18 @@ export const transportShipmentContainerSchema = z
     return_due_date: optionalDate,
 
     own_pickup: z.boolean().optional(),
-    pickup_place_type: optionalChoice(CONTAINER_PICKUP_PLACE_TYPES),
-    pickup_yard_id: optionalId,
-    pickup_city_id: optionalId,
+    pickup_place_id: optionalId,
     pickup_location_url: optionalUrl,
 
     own_delivery: z.boolean().optional(),
-    delivery_city_id: optionalId,
+    delivery_place_id: optionalId,
     location_url: optionalUrl,
     recipient_name: optionalText,
     recipient_phone: z.string().trim().max(50).optional().nullable(),
   })
   .superRefine((value, ctx) => {
-    if (!value.own_pickup) return
-    if (value.pickup_place_type === 'yard' && !value.pickup_yard_id) {
-      ctx.addIssue({ code: 'custom', path: ['pickup_yard_id'], message: 'اختر ساحة الاستلام' })
-    }
-    if (value.pickup_place_type === 'city' && !value.pickup_city_id) {
-      ctx.addIssue({ code: 'custom', path: ['pickup_city_id'], message: 'اختر مدينة الاستلام' })
+    if (value.own_pickup && !value.pickup_place_id) {
+      ctx.addIssue({ code: 'custom', path: ['pickup_place_id'], message: 'اختر مكان الاستلام' })
     }
   })
 
@@ -102,12 +93,11 @@ export const transportShipmentHeaderSchema = z.object({
     .nullable()
     .refine((value) => !value || /^\d+(\.\d+)?$/.test(value), 'الوزن يجب أن يكون رقمًا موجبًا'),
 
-  // Pickup: port (the port above) / yard / city — see refinePickup().
-  pickup_place_type: z.enum(PICKUP_PLACE_TYPES, { error: 'حدد موقع الاستلام' }),
-  pickup_yard_id: optionalId,
-  pickup_city_id: optionalId,
+  // Pickup / delivery: a port, yard or city. The pickup starts as the port
+  // of entry; the user may change it (warned on save).
+  pickup_place_id: requiredId('مكان الاستلام مطلوب'),
   pickup_location_url: optionalUrl,
-  delivery_city_id: requiredId('مدينة التسليم مطلوبة'),
+  delivery_place_id: requiredId('مكان التسليم مطلوب'),
   location_url: optionalUrl,
   recipient_name: optionalText,
   recipient_phone: z.string().trim().min(1, 'رقم المستلم مطلوب').max(50),
@@ -115,37 +105,12 @@ export const transportShipmentHeaderSchema = z.object({
   delivery_notes: optionalText,
 })
 
-type PickupFields = {
-  pickup_place_type?: (typeof PICKUP_PLACE_TYPES)[number]
-  port_of_entry_id?: number | null
-  pickup_yard_id?: number | null
-  pickup_city_id?: number | null
-}
-
-/**
- * A port on the shipment is the pickup — nothing else is needed. Without a
- * port the pickup is a yard or a city, and that place is required.
- */
-export function refinePickup(value: PickupFields, ctx: z.RefinementCtx) {
-  if (value.port_of_entry_id) return
-  if (value.pickup_place_type === 'port') {
-    ctx.addIssue({ code: 'custom', path: ['port_of_entry_id'], message: 'اختر الميناء' })
-  }
-  if (value.pickup_place_type === 'yard' && !value.pickup_yard_id) {
-    ctx.addIssue({ code: 'custom', path: ['pickup_yard_id'], message: 'اختر ساحة الاستلام' })
-  }
-  if (value.pickup_place_type === 'city' && !value.pickup_city_id) {
-    ctx.addIssue({ code: 'custom', path: ['pickup_city_id'], message: 'مدينة الاستلام مطلوبة' })
-  }
-}
-
 export const createTransportShipmentSchema = transportShipmentHeaderSchema
   .extend({
     return_due_date: optionalDate,
     containers: z.array(transportShipmentContainerSchema),
   })
   .superRefine((value, ctx) => {
-    refinePickup(value, ctx)
     // Containers exist only for container cargo (the form clears them otherwise).
     if (value.cargo_form !== 'container') return
     if (value.containers.length === 0) {
@@ -172,7 +137,6 @@ export const transportShipmentEditSchema = transportShipmentHeaderSchema
   .extend({
     transaction_number: z.string().trim().min(1, 'رقم العملية مطلوب').max(100, 'رقم العملية طويل جدًا').optional(),
   })
-  .superRefine(refinePickup)
 
 export type TransportShipmentHeaderValues = z.infer<typeof transportShipmentHeaderSchema>
 export type TransportShipmentEditValues = z.infer<typeof transportShipmentEditSchema>

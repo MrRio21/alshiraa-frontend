@@ -16,7 +16,6 @@ import { t } from '@/i18n/t'
 
 const CREATE_DEFAULTS: ContractFormInput = {
   client_id: 0,
-  contract_number: '',
   start_date: '',
   end_date: '',
   status: 'draft',
@@ -50,7 +49,6 @@ export function ContractFormPage() {
     if (contract) {
       reset({
         client_id: contract.client_id,
-        contract_number: contract.contract_number,
         start_date: contract.start_date,
         end_date: contract.end_date,
         status: contract.status,
@@ -62,7 +60,6 @@ export function ContractFormPage() {
 
   const toPayload = (data: ContractFormInput): CreateContractInput => ({
     client_id: data.client_id,
-    contract_number: data.contract_number.trim(),
     start_date: data.start_date,
     end_date: data.end_date,
     status: data.status,
@@ -149,14 +146,15 @@ export function ContractFormPage() {
           </div>
 
           <div className="space-y-2">
-            <Label>
-              
-              {t('رقم العقد')} <span className="text-red-500">*</span>
-            </Label>
-            <Input {...register('contract_number')} dir="ltr" className="font-mono" />
-            {errors.contract_number && (
-              <p className="text-sm text-red-500">{errors.contract_number.message}</p>
-            )}
+            <Label>{t('رقم العقد')}</Label>
+            <Input
+              value={contract?.contract_number ?? ''}
+              placeholder={t('يُولَّد تلقائياً: سنة وشهر البداية - رقم العميل')}
+              dir="ltr"
+              className="font-mono"
+              disabled
+              readOnly
+            />
           </div>
 
           <div className="space-y-2">

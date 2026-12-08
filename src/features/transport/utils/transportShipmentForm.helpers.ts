@@ -1,3 +1,4 @@
+import { t } from '@/i18n/t'
 import {
   blankToNull,
   type CreateTransportShipmentValues,
@@ -11,20 +12,12 @@ import type {
 import type { TransportWorkQueueContainer, TransportWorkQueueItem } from '../types/transportWorkQueue.type'
 
 /**
- * A shipment port is the pickup (its city comes from the port). Without a
- * port only the chosen place is kept: the yard or the city.
+ * The pickup starts as the shipment port. Saving a different pickup asks
+ * for confirmation first; returns false when the user cancels.
  */
-export function normalizePickup<T extends TransportShipmentHeaderValues>(header: T): T {
-  if (header.port_of_entry_id) {
-    return { ...header, pickup_place_type: 'port', pickup_yard_id: null, pickup_city_id: null }
-  }
-  const type = header.pickup_place_type === 'yard' ? 'yard' : 'city'
-  return {
-    ...header,
-    pickup_place_type: type,
-    pickup_yard_id: type === 'yard' ? header.pickup_yard_id : null,
-    pickup_city_id: type === 'city' ? header.pickup_city_id : null,
-  }
+export function confirmPickupChoice(portPlaceId: number | null, pickupPlaceId: number | null | undefined): boolean {
+  if (portPlaceId === null || !pickupPlaceId || pickupPlaceId === portPlaceId) return true
+  return window.confirm(t('مكان الاستلام مختلف عن ميناء الشحنة. هل تريد الحفظ بهذا المكان؟'))
 }
 
 const filledValue = (value: unknown) =>
@@ -40,22 +33,17 @@ function pickFilled(source: Record<string, unknown>, keys: readonly string[]): R
   return result
 }
 
-const CONTAINER_PICKUP_KEYS = ['pickup_place_type', 'pickup_yard_id', 'pickup_city_id', 'pickup_location_url'] as const
-const CONTAINER_DELIVERY_KEYS = ['delivery_city_id', 'location_url', 'recipient_name', 'recipient_phone'] as const
+const CONTAINER_PICKUP_KEYS = ['pickup_place_id', 'pickup_location_url'] as const
+const CONTAINER_DELIVERY_KEYS = ['delivery_place_id', 'location_url', 'recipient_name', 'recipient_phone'] as const
 
 /** One container row → API container (own places only when switched on). */
-export function toContainerPayload(
-  container: TransportShipmentContainerValues,
-  shipmentHasPort: boolean
-): TransportShipmentContainerInput {
+export function toContainerPayload(container: TransportShipmentContainerValues): TransportShipmentContainerInput {
   const {
     own_pickup,
     own_delivery,
-    pickup_place_type,
-    pickup_yard_id,
-    pickup_city_id,
+    pickup_place_id,
     pickup_location_url,
-    delivery_city_id,
+    delivery_place_id,
     location_url,
     recipient_name,
     recipient_phone,
@@ -64,22 +52,14 @@ export function toContainerPayload(
 
   const payload = blankToNull(base) as TransportShipmentContainerInput
 
-  if (own_pickup && !shipmentHasPort) {
-    const pickup = pickFilled(
-      {
-        pickup_place_type,
-        pickup_yard_id: pickup_place_type === 'yard' ? pickup_yard_id : null,
-        pickup_city_id: pickup_place_type === 'city' ? pickup_city_id : null,
-        pickup_location_url,
-      },
-      CONTAINER_PICKUP_KEYS
-    )
+  if (own_pickup) {
+    const pickup = pickFilled({ pickup_place_id, pickup_location_url }, CONTAINER_PICKUP_KEYS)
     if (Object.keys(pickup).length > 0) Object.assign(payload, pickup)
   }
 
   if (own_delivery) {
     const delivery = pickFilled(
-      { delivery_city_id, location_url, recipient_name, recipient_phone },
+      { delivery_place_id, location_url, recipient_name, recipient_phone },
       CONTAINER_DELIVERY_KEYS
     )
     if (Object.keys(delivery).length > 0) Object.assign(payload, delivery)
@@ -90,15 +70,13 @@ export function toContainerPayload(
 
 /** Containers and their return date are sent for container cargo only. */
 export function toCreatePayload(values: CreateTransportShipmentValues): CreateTransportShipmentPayload {
-  const { containers, return_due_date, ...rawHeader } = values
-  const header = normalizePickup(rawHeader)
+  const { containers, return_due_date, ...header } = values
   if (values.cargo_form !== 'container') {
     return blankToNull(header) as CreateTransportShipmentPayload
   }
-  const hasPort = !!header.port_of_entry_id
   return {
     ...blankToNull({ ...header, return_due_date }),
-    containers: containers.map((container) => toContainerPayload(container, hasPort)),
+    containers: containers.map((container) => toContainerPayload(container)),
   } as CreateTransportShipmentPayload
 }
 
@@ -145,12 +123,9 @@ export function toHeaderValues(item: TransportWorkQueueItem): TransportShipmentH
     packages_count: item.cargo.packages_count != null ? String(item.cargo.packages_count) : '',
     // Stored as decimal(14,3): show 24000.5 rather than 24000.500.
     gross_weight: item.cargo.gross_weight != null ? String(Number(item.cargo.gross_weight)) : '',
-    // The port itself is the shipment's port field; the chips only hold yard / city.
-    pickup_place_type: item.delivery.pickup_place_type === 'yard' ? 'yard' : 'city',
-    pickup_yard_id: item.delivery.pickup_yard_id ?? null,
-    pickup_city_id: item.delivery.pickup_city_id ?? null,
+    pickup_place_id: item.delivery.pickup_place_id as number,
     pickup_location_url: item.delivery.pickup_location_url ?? '',
-    delivery_city_id: item.delivery.delivery_city_id as number,
+    delivery_place_id: item.delivery.delivery_place_id as number,
     location_url: item.delivery.location_url ?? '',
     recipient_name: item.delivery.recipient_name ?? '',
     recipient_phone: item.delivery.recipient_phone ?? '',

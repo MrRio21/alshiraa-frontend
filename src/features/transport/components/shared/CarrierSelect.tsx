@@ -9,6 +9,8 @@ interface CarrierSelectProps {
   disabled?: boolean
   required?: boolean
   activeOnly?: boolean
+  /** Trip pickers: only carriers with an active contract today (the trip cost comes from it). */
+  withActiveContract?: boolean
 }
 
 /** Alias: TransportCarrierSelect */
@@ -18,10 +20,12 @@ export function CarrierSelect({
   disabled,
   required,
   activeOnly = true,
+  withActiveContract = false,
 }: CarrierSelectProps) {
   const { data, isLoading, error } = useTransportCarriers({
     per_page: 200,
     status: activeOnly ? 'active' : undefined,
+    ...(withActiveContract ? { has_active_contract: 1 } : {}),
   })
 
   const carriers = getPaginatedItems(data)
@@ -46,7 +50,7 @@ export function CarrierSelect({
       <option value="">{isLoading ? t('جارٍ التحميل...') : t('اختر شركة النقل')}</option>
       {!isLoading && carriers.length === 0 ? (
         <option value="" disabled>
-          {t('لا توجد شركات نقل')}
+          {withActiveContract ? t('لا توجد شركات نقل لها عقد ساري') : t('لا توجد شركات نقل')}
         </option>
       ) : null}
       {carriers.map((carrier) => (

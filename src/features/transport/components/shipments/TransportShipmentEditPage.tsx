@@ -21,7 +21,8 @@ import {
   type TransportShipmentHeaderValues,
 } from '../../schemas/transportShipment.schema'
 import type { UpdateTransportShipmentPayload } from '../../types/transportShipment.type'
-import { normalizePickup, toHeaderValues } from '../../utils/transportShipmentForm.helpers'
+import { confirmPickupChoice, toHeaderValues } from '../../utils/transportShipmentForm.helpers'
+import { placeOfPort, usePlaceOptions } from '@/features/places/hooks/usePlaceOptions'
 import { TransportShipmentHeaderFields } from './TransportShipmentHeaderFields'
 import { TransportShipmentContainersCard } from './TransportShipmentContainersCard'
 import { TransportShipmentAttachmentsCard } from './TransportShipmentAttachmentsCard'
@@ -60,12 +61,16 @@ export function TransportShipmentEditPage() {
     resolver: zodResolver(transportShipmentEditSchema),
   })
 
+  const { data: places } = usePlaceOptions()
+
   useEffect(() => {
     if (item) reset({ ...toHeaderValues(item), transaction_number: item.transaction_number ?? '' })
   }, [item, reset])
 
   const onSubmit = ({ transaction_number, ...values }: TransportShipmentEditValues) => {
-    const payload: UpdateTransportShipmentPayload = blankToNull(normalizePickup(values))
+    if (!confirmPickupChoice(placeOfPort(places, values.port_of_entry_id), values.pickup_place_id)) return
+
+    const payload: UpdateTransportShipmentPayload = blankToNull(values)
     // The number is sent only when an allowed role actually changed it —
     // the backend rejects the field for everyone else.
     const nextNumber = transaction_number?.trim().toUpperCase()
@@ -149,6 +154,9 @@ export function TransportShipmentEditPage() {
             register={register as unknown as UseFormRegister<TransportShipmentHeaderValues>}
             errors={errors as FieldErrors<TransportShipmentHeaderValues>}
             onClientChange={() => setValue('sub_client_id', null, { shouldDirty: true })}
+            onPortPlace={(placeId) => {
+              if (placeId) setValue('pickup_place_id', placeId, { shouldDirty: true, shouldValidate: true })
+            }}
             transactionNumberField={
               canEditNumber
                 ? { registration: register('transaction_number'), error: errors.transaction_number?.message }
@@ -174,7 +182,6 @@ export function TransportShipmentEditPage() {
           containers={containers}
           canEdit={canEdit}
           access={attachmentAccess}
-          shipmentHasPort={item.delivery.pickup_place_type === 'port'}
         />
       ) : null}
 

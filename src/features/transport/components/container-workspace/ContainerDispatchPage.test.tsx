@@ -178,12 +178,14 @@ function makeContainer(
     container_number: 'ABCU1111111',
     customer_price: null,
     pickup: {
+      place_id: 101,
       city_id: 1,
       city: { id: 1, name_ar: 'جدة' },
       location: { id: 10, name: 'ميناء جدة' },
       uses_order_defaults: true,
     },
     delivery: {
+      place_id: 102,
       city_id: 2,
       city: { id: 2, name_ar: 'مكة' },
       uses_order_defaults: true,

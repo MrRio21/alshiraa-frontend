@@ -36,7 +36,6 @@ interface Props {
   canEdit: boolean
   access: AttachmentAccess
   /** The shipment is collected from a port — container pickups are locked. */
-  shipmentHasPort: boolean
 }
 
 export function TransportShipmentContainersCard({
@@ -44,7 +43,6 @@ export function TransportShipmentContainersCard({
   containers,
   canEdit,
   access,
-  shipmentHasPort,
 }: Props) {
   const [openId, setOpenId] = useState<number | null>(null)
   const typesData = useTransportDocumentTypes().data
@@ -218,7 +216,6 @@ export function TransportShipmentContainersCard({
                       ].join('-')}
                       shipmentId={shipmentId}
                       container={container}
-                      shipmentHasPort={shipmentHasPort}
                       canEdit={canEdit}
                       access={access}
                       documentTypes={documentTypes}

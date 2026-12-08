@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { Loader2, Lock, MapPin, Navigation, Save } from 'lucide-react'
-import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
+import { Loader2, MapPin, Navigation, Save } from 'lucide-react'
+import { PlaceSelect } from '@/features/places/components/PlaceSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ShipmentDocument } from '@/features/transport/types/shipmentWorkflow.type'
 import type { DocumentType } from '@/features/document-types/types/documentType.type'
 import { t } from '@/i18n/t'
-import { PICKUP_PLACE_TYPE_LABELS } from '../../constants/transportShipment.constants'
-import { CONTAINER_PICKUP_PLACE_TYPES } from '../../schemas/transportShipment.schema'
 import type { TransportShipmentContainerInput } from '../../types/transportShipment.type'
 import type { TransportWorkQueueContainer } from '../../types/transportWorkQueue.type'
 import { useShipmentDocumentActions } from '../../hooks/useTransportDocumentTypes'
@@ -20,7 +18,6 @@ const URL_PATTERN = /^https?:\/\//i
 interface Props {
   shipmentId: number
   container: TransportWorkQueueContainer
-  shipmentHasPort: boolean
   canEdit: boolean
   access: AttachmentAccess
   /** Client POD, Fasah appointment. */
@@ -40,7 +37,6 @@ interface Props {
 export function ContainerDetailsPanel({
   shipmentId,
   container,
-  shipmentHasPort,
   canEdit,
   access,
   documentTypes,
@@ -52,23 +48,18 @@ export function ContainerDetailsPanel({
   const actions = useShipmentDocumentActions(shipmentId)
   const containerId = container.id
   const [ownPickup, setOwnPickup] = useState(container.uses_shipment_pickup === false)
-  const [pickupType, setPickupType] = useState<'yard' | 'city'>(
-    container.pickup_place_type === 'yard' ? 'yard' : 'city'
-  )
-  const [pickupYardId, setPickupYardId] = useState<number | null>(container.pickup_yard_id ?? null)
-  const [pickupCityId, setPickupCityId] = useState<number | null>(container.pickup_city_id ?? null)
+  const [pickupPlaceId, setPickupPlaceId] = useState<number | null>(container.pickup_place_id ?? null)
   const [pickupUrl, setPickupUrl] = useState(container.pickup_location_url ?? '')
   const [ownDelivery, setOwnDelivery] = useState(container.uses_shipment_delivery === false)
-  const [deliveryCityId, setDeliveryCityId] = useState<number | null>(container.delivery_city_id ?? null)
+  const [deliveryPlaceId, setDeliveryPlaceId] = useState<number | null>(container.delivery_place_id ?? null)
   const [deliveryUrl, setDeliveryUrl] = useState(container.location_url ?? '')
   const [recipientName, setRecipientName] = useState(container.recipient_name ?? '')
   const [recipientPhone, setRecipientPhone] = useState(container.recipient_phone ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const save = () => {
-    if (ownPickup && !shipmentHasPort) {
-      if (pickupType === 'yard' && !pickupYardId) return setError(t('اختر ساحة الاستلام'))
-      if (pickupType === 'city' && !pickupCityId) return setError(t('اختر مدينة الاستلام'))
+    if (ownPickup) {
+      if (!pickupPlaceId) return setError(t('اختر مكان الاستلام'))
       if (pickupUrl.trim() && !URL_PATTERN.test(pickupUrl.trim())) return setError(t('الرابط يجب أن يبدأ بـ http:// أو https://'))
     }
     if (ownDelivery && deliveryUrl.trim() && !URL_PATTERN.test(deliveryUrl.trim())) {
@@ -78,22 +69,19 @@ export function ContainerDetailsPanel({
 
     const payload: Partial<TransportShipmentContainerInput> = {}
 
-    if (!shipmentHasPort) {
-      if (ownPickup) {
-        Object.assign(payload, {
-          pickup_place_type: pickupType,
-          pickup_yard_id: pickupType === 'yard' ? pickupYardId : null,
-          pickup_city_id: pickupType === 'city' ? pickupCityId : null,
-          pickup_location_url: pickupUrl.trim() || null,
-        })
-      } else if (container.uses_shipment_pickup === false) {
-        payload.uses_shipment_pickup = true
-      }
+    if (ownPickup) {
+      Object.assign(payload, {
+        pickup_place_id: pickupPlaceId,
+        pickup_location_url: pickupUrl.trim() || null,
+      })
+    } else if (container.uses_shipment_pickup === false) {
+      payload.uses_shipment_pickup = true
     }
 
     if (ownDelivery) {
       Object.assign(payload, {
-        delivery_city_id: deliveryCityId,
+        // Not chosen → the shipment's delivery place stays.
+        ...(deliveryPlaceId ? { delivery_place_id: deliveryPlaceId } : {}),
         location_url: deliveryUrl.trim() || null,
         recipient_name: recipientName.trim() || null,
         recipient_phone: recipientPhone.trim() || null,
@@ -109,44 +97,19 @@ export function ContainerDetailsPanel({
     <div className="space-y-3 bg-slate-50/70 px-3 py-3">
       <fieldset disabled={!canEdit} className="space-y-3">
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {shipmentHasPort ? (
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-              <Lock className="h-3.5 w-3.5" />
-              {t('الاستلام من ميناء الشحنة')}
-            </span>
-          ) : (
-            <ToggleSwitch checked={ownPickup} onChange={setOwnPickup} label={t('موقع استلام مختلف')} disabled={!canEdit} />
-          )}
+          <ToggleSwitch checked={ownPickup} onChange={setOwnPickup} label={t('موقع استلام مختلف')} disabled={!canEdit} />
           <ToggleSwitch checked={ownDelivery} onChange={setOwnDelivery} label={t('تسليم أو مستلم مختلف')} disabled={!canEdit} />
         </div>
 
-        {ownPickup && !shipmentHasPort ? (
-          <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 md:grid-cols-3">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 md:col-span-3">
+        {ownPickup ? (
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 md:grid-cols-2">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 md:col-span-2">
               <MapPin className="h-3.5 w-3.5" />
               {t('استلام هذه الحاوية')}
             </p>
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('النوع')}</Label>
-              <select
-                className="input h-9 w-full"
-                value={pickupType}
-                onChange={(event) => setPickupType(event.target.value as 'yard' | 'city')}
-              >
-                {CONTAINER_PICKUP_PLACE_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(PICKUP_PLACE_TYPE_LABELS[type])}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{pickupType === 'yard' ? t('الساحة') : t('المدينة')}</Label>
-              {pickupType === 'yard' ? (
-                <ResourceOptionSelect resourcePath="yards" value={pickupYardId} onChange={setPickupYardId} className="input h-9 w-full" />
-              ) : (
-                <ResourceOptionSelect resourcePath="cities" value={pickupCityId} onChange={setPickupCityId} className="input h-9 w-full" />
-              )}
+              <Label className="text-xs">{t('مكان الاستلام')}</Label>
+              <PlaceSelect value={pickupPlaceId} onChange={setPickupPlaceId} className="input h-9 w-full" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">{t('رابط الموقع')}</Label>
@@ -162,8 +125,8 @@ export function ContainerDetailsPanel({
               {t('تسليم هذه الحاوية')}
             </p>
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('مدينة التسليم')}</Label>
-              <ResourceOptionSelect resourcePath="cities" value={deliveryCityId} onChange={setDeliveryCityId} className="input h-9 w-full" />
+              <Label className="text-xs">{t('مكان التسليم')}</Label>
+              <PlaceSelect value={deliveryPlaceId} onChange={setDeliveryPlaceId} className="input h-9 w-full" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">{t('رابط الموقع')}</Label>

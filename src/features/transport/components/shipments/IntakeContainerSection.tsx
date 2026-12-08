@@ -1,6 +1,6 @@
 import { Controller, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
-import { Lock, MapPin, Navigation, Trash2 } from 'lucide-react'
-import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
+import { MapPin, Navigation, Trash2 } from 'lucide-react'
+import { PlaceSelect } from '@/features/places/components/PlaceSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { DocumentType } from '@/features/document-types/types/documentType.type'
@@ -11,13 +11,9 @@ import {
   CONTAINER_SIZES,
   CONTAINER_TYPE_LABELS,
   CONTAINER_TYPES,
-  PICKUP_PLACE_TYPE_LABELS,
 } from '../../constants/transportShipment.constants'
 import { documentTypeLabel } from '../../hooks/useTransportDocumentTypes'
-import {
-  CONTAINER_PICKUP_PLACE_TYPES,
-  type CreateTransportShipmentValues,
-} from '../../schemas/transportShipment.schema'
+import type { CreateTransportShipmentValues } from '../../schemas/transportShipment.schema'
 import type { PendingNamedFile } from '../../utils/uploadPendingAttachments'
 import { FieldError, PendingExtraFiles, PendingFilePicker, ToggleSwitch } from './shipmentFormParts'
 
@@ -29,8 +25,6 @@ interface Props {
   control: Control<CreateTransportShipmentValues>
   register: UseFormRegister<CreateTransportShipmentValues>
   errors: FieldErrors<CreateTransportShipmentValues>
-  /** The shipment pickup is a port — every container is collected there. */
-  shipmentHasPort: boolean
   canRemove: boolean
   onRemove: () => void
   documentTypes: DocumentType[]
@@ -54,7 +48,6 @@ export function IntakeContainerSection({
   control,
   register,
   errors,
-  shipmentHasPort,
   canRemove,
   onRemove,
   documentTypes,
@@ -66,9 +59,9 @@ export function IntakeContainerSection({
   setOwnPickup,
   setOwnDelivery,
 }: Props) {
-  const [ownPickup, ownDelivery, pickupType] = useWatch({
+  const [ownPickup, ownDelivery] = useWatch({
     control,
-    name: [`containers.${index}.own_pickup`, `containers.${index}.own_delivery`, `containers.${index}.pickup_place_type`],
+    name: [`containers.${index}.own_pickup`, `containers.${index}.own_delivery`],
   })
   const rowErrors = errors.containers?.[index]
   const numberError = rowErrors?.container_number?.message
@@ -147,58 +140,27 @@ export function IntakeContainerSection({
       {/* Places that differ from the shipment */}
       <div className="space-y-3 border-t border-slate-100 bg-slate-50/60 px-3 py-2.5">
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {shipmentHasPort ? (
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-              <Lock className="h-3.5 w-3.5" />
-              {t('الاستلام من ميناء الشحنة')}
-            </span>
-          ) : (
-            <ToggleSwitch checked={!!ownPickup} onChange={setOwnPickup} label={t('موقع استلام مختلف')} />
-          )}
+          <ToggleSwitch checked={!!ownPickup} onChange={setOwnPickup} label={t('موقع استلام مختلف')} />
           <ToggleSwitch checked={!!ownDelivery} onChange={setOwnDelivery} label={t('تسليم أو مستلم مختلف')} />
         </div>
 
-        {ownPickup && !shipmentHasPort ? (
-          <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 md:grid-cols-3">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 md:col-span-3">
+        {ownPickup ? (
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-3 md:grid-cols-2">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 md:col-span-2">
               <MapPin className="h-3.5 w-3.5" />
               {t('استلام هذه الحاوية')}
             </p>
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('النوع')}</Label>
-              <select {...register(`containers.${index}.pickup_place_type`)} className="input h-9 w-full">
-                {CONTAINER_PICKUP_PLACE_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(PICKUP_PLACE_TYPE_LABELS[type])}
-                  </option>
-                ))}
-              </select>
+              <Label className="text-xs">{t('مكان الاستلام')}</Label>
+              <Controller
+                name={`containers.${index}.pickup_place_id`}
+                control={control}
+                render={({ field }) => (
+                  <PlaceSelect value={field.value ?? null} onChange={field.onChange} className="input h-9 w-full" />
+                )}
+              />
+              <FieldError message={rowErrors?.pickup_place_id?.message} />
             </div>
-            {pickupType === 'yard' ? (
-              <div className="space-y-1.5">
-                <Label className="text-xs">{t('الساحة')}</Label>
-                <Controller
-                  name={`containers.${index}.pickup_yard_id`}
-                  control={control}
-                  render={({ field }) => (
-                    <ResourceOptionSelect resourcePath="yards" value={field.value ?? null} onChange={field.onChange} className="input h-9 w-full" />
-                  )}
-                />
-                <FieldError message={rowErrors?.pickup_yard_id?.message} />
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                <Label className="text-xs">{t('المدينة')}</Label>
-                <Controller
-                  name={`containers.${index}.pickup_city_id`}
-                  control={control}
-                  render={({ field }) => (
-                    <ResourceOptionSelect resourcePath="cities" value={field.value ?? null} onChange={field.onChange} className="input h-9 w-full" />
-                  )}
-                />
-                <FieldError message={rowErrors?.pickup_city_id?.message} />
-              </div>
-            )}
             <div className="space-y-1.5">
               <Label className="text-xs">{t('رابط الموقع')}</Label>
               <Input {...register(`containers.${index}.pickup_location_url`)} dir="ltr" className="h-9" placeholder="https://maps.google.com/..." />
@@ -215,12 +177,12 @@ export function IntakeContainerSection({
               <span className="font-normal text-slate-400">— {t('الحقل الفارغ يأخذ قيمة الشحنة')}</span>
             </p>
             <div className="space-y-1.5">
-              <Label className="text-xs">{t('مدينة التسليم')}</Label>
+              <Label className="text-xs">{t('مكان التسليم')}</Label>
               <Controller
-                name={`containers.${index}.delivery_city_id`}
+                name={`containers.${index}.delivery_place_id`}
                 control={control}
                 render={({ field }) => (
-                  <ResourceOptionSelect resourcePath="cities" value={field.value ?? null} onChange={field.onChange} className="input h-9 w-full" />
+                  <PlaceSelect value={field.value ?? null} onChange={field.onChange} className="input h-9 w-full" />
                 )}
               />
             </div>

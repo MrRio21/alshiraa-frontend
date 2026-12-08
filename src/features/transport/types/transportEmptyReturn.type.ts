@@ -57,6 +57,8 @@ export type TransportEmptyLegDestination = 'empty_return' | 'company_yard'
 export interface CreateTransportEmptyReturnTripPayload {
   destination_type: TransportEmptyLegDestination
   company_yard_id?: number | null
+  /** Required for empty_return: where the empty is handed back. */
+  delivery_place_id?: number | null
   /** Required for a yard: why the empty is not handed back straight away. */
   yard_reason?: string | null
   /** The delivery's own driver and vehicle (straight back after unloading). */

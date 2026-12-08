@@ -1,3 +1,4 @@
+import type { PlaceSummary } from '@/features/places/types/place.type'
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { Client } from '@/features/clients/types/client.type'
 
@@ -31,8 +32,10 @@ export interface ClientContract extends BaseEntity {
   approved_at: string | null
   notes: string | null
   transport_rates_count?: number
+  service_rates_count?: number
   documents_count?: number
   transport_rates?: ContractTransportRate[]
+  service_rates?: ContractServiceRate[]
   documents?: ContractDocument[]
   created_by?: number | null
   updated_by?: number | null
@@ -40,7 +43,6 @@ export interface ClientContract extends BaseEntity {
 
 export interface CreateContractInput {
   client_id: number
-  contract_number: string
   start_date: string
   end_date: string
   status?: ContractStatus
@@ -59,24 +61,40 @@ export interface ContractListParams extends PaginationParams {
 
 export interface ContractTransportRate extends BaseEntity {
   client_contract_id: number
-  from_city_id: number
-  to_city_id: number
-  from_city?: { id: number; name_ar: string; name_en: string | null } | null
-  to_city?: { id: number; name_ar: string; name_en: string | null } | null
+  from_place_id: number
+  to_place_id: number
+  from_place?: PlaceSummary | null
+  to_place?: PlaceSummary | null
   cargo_category: CargoCategory
   price: number | string
   is_active: boolean
 }
 
 export interface CreateTransportRateInput {
-  from_city_id: number
-  to_city_id: number
+  from_place_id: number
+  to_place_id: number
   cargo_category: CargoCategory
   price: number
   is_active?: boolean
 }
 
 export type UpdateTransportRateInput = Partial<CreateTransportRateInput>
+
+export interface ContractServiceRate extends BaseEntity {
+  client_contract_id: number
+  service_id: number
+  service?: { id: number; code: string | null; name_ar: string; name_en: string | null } | null
+  price: number | string
+  is_active: boolean
+}
+
+export interface CreateServiceRateInput {
+  service_id: number
+  price: number
+  is_active?: boolean
+}
+
+export type UpdateServiceRateInput = Partial<CreateServiceRateInput>
 
 export interface ContractDocument extends BaseEntity {
   client_contract_id: number

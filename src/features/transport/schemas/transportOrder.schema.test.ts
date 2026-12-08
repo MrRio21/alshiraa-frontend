@@ -10,8 +10,8 @@ import {
 import type { TransportOrder, TransportOrderContainer } from '../types/transportOrder.type'
 
 const validForm = {
-  pickup_city_id: 4,
-  delivery_city_id: 9,
+  pickup_place_id: 4,
+  delivery_place_id: 9,
   pickup_location_id: 11,
   delivery_location_id: null,
   pickup_location_url: '',
@@ -33,13 +33,13 @@ describe('transport order planning payloads', () => {
     expect(
       createTransportOrderFromShipmentSchema.safeParse({
         ...validForm,
-        pickup_city_id: 0,
+        pickup_place_id: 0,
       }).success
     ).toBe(false)
     expect(
       createTransportOrderFromShipmentSchema.safeParse({
         ...validForm,
-        delivery_city_id: 0,
+        delivery_place_id: 0,
       }).success
     ).toBe(false)
   })
@@ -55,8 +55,8 @@ describe('transport order planning payloads', () => {
     })
     expect(payload).toEqual({
       shipment_id: 32,
-      pickup_city_id: 4,
-      delivery_city_id: 9,
+      pickup_place_id: 4,
+      delivery_place_id: 9,
       pickup_location_id: 11,
       delivery_location_id: undefined,
       // Cleared in the prefilled form → null, so the backend clears it too.
@@ -113,8 +113,8 @@ describe('transport order planning payloads', () => {
   it('builds an update payload with planning fields only', () => {
     const payload = updateTransportOrderPlanningFormToPayload(validForm)
     expect(payload).toEqual({
-      pickup_city_id: 4,
-      delivery_city_id: 9,
+      pickup_place_id: 4,
+      delivery_place_id: 9,
       pickup_location_id: 11,
       delivery_location_id: null,
       pickup_location_url: null,
@@ -129,15 +129,15 @@ describe('transport order planning payloads', () => {
 
   it('maps an existing order into default planning form values', () => {
     const form = transportOrderToPlanningForm({
-      pickup_city_id: 4,
-      delivery_city_id: 9,
+      pickup_place_id: 4,
+      delivery_place_id: 9,
       pickup_location_id: 11,
       receiver_name: 'أحمد',
       receiver_phone: '0500000000',
       location_url: 'https://maps.google.com/?q=delivery',
     } as TransportOrder)
-    expect(form.pickup_city_id).toBe(4)
-    expect(form.delivery_city_id).toBe(9)
+    expect(form.pickup_place_id).toBe(4)
+    expect(form.delivery_place_id).toBe(9)
     expect(form.receiver_name).toBe('أحمد')
   })
 

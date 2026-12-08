@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Controller, useWatch, type Control, type FieldErrors, type UseFormRegister, type UseFormSetValue } from 'react-hook-form'
 import { MapPin, Navigation } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { CitySelect } from '@/features/cities/components/CitySelect'
-import { resolvePickupCityFromLocation } from '../../hooks/useCreateTransportOrderDefaults'
+import { PlaceSelect } from '@/features/places/components/PlaceSelect'
+import { cityOfPlace, usePlaceOptions } from '@/features/places/hooks/usePlaceOptions'
 import { TransportLocationSelect } from '../shared/TransportLocationSelect'
 import type { TransportOrderPlanningFormInput } from '../../schemas/transportOrder.schema'
 import type { PlanningSourceKind } from '../../utils/transportOrderPlanningForm.helpers'
@@ -58,10 +58,7 @@ export function TransportOrderDefaultPlanningFields({
   setValue,
   errors,
   disabled,
-  cities = [],
-  pickupCityFallback,
   pickupLocationFallback,
-  deliveryCityFallback,
   deliveryLocationFallback,
   sources,
   helperText = t('سيتم تطبيق هذه البيانات مبدئيًا على الحاويات، ويمكن تعديل وجهة كل حاوية بشكل مستقل قبل تشغيلها.'),
@@ -69,16 +66,17 @@ export function TransportOrderDefaultPlanningFields({
   pickupTitle = t('الاستلام الافتراضي'),
   deliveryTitle = t('التسليم الافتراضي'),
   receiverTitle = t('جهة الاتصال عند التسليم'),
-  autoFillPickupCityFromLocation = false,
   arrivalPortName,
   pickupDefaultLocationType = '',
 }: TransportOrderDefaultPlanningFieldsProps) {
-  const pickupCityManualRef = useRef(false)
   const [showPickupMaps, setShowPickupMaps] = useState(false)
   const [showDeliveryMaps, setShowDeliveryMaps] = useState(false)
   const pickupMapsUrl = useWatch({ control, name: 'pickup_location_url' }) ?? ''
   const deliveryMapsUrl = useWatch({ control, name: 'location_url' }) ?? ''
-  const deliveryCityId = useWatch({ control, name: 'delivery_city_id' })
+  const deliveryPlaceId = useWatch({ control, name: 'delivery_place_id' })
+  const { data: places } = usePlaceOptions()
+  // Saved delivery locations belong to the delivery place's city.
+  const deliveryCityId = cityOfPlace(places, deliveryPlaceId)
   const pickupMapsVisible =
     showPickupMaps || Boolean(pickupMapsUrl?.trim()) || Boolean(errors.pickup_location_url)
   const deliveryMapsVisible =
@@ -102,25 +100,19 @@ export function TransportOrderDefaultPlanningFields({
             </p>
           ) : null}
           <Field
-            label={t('مدينة الاستلام')}
+            label={t('مكان الاستلام')}
             required
             source={sources?.pickupCity}
-            error={errors.pickup_city_id?.message}
+            error={errors.pickup_place_id?.message}
           >
             <Controller
-              name="pickup_city_id"
+              name="pickup_place_id"
               control={control}
               render={({ field }) => (
-                <CitySelect
+                <PlaceSelect
                   value={field.value || null}
-                  onChange={(id) => {
-                    pickupCityManualRef.current = true
-                    field.onChange(id ?? 0)
-                  }}
-                  allowEmpty
-                  emptyLabel={t('اختر المدينة')}
-                  className={cn(CITY_SELECT_CLASS, errors.pickup_city_id && 'input-error')}
-                  selectedFallback={pickupCityFallback}
+                  onChange={(id) => field.onChange(id ?? 0)}
+                  className={cn(CITY_SELECT_CLASS, errors.pickup_place_id && 'input-error')}
                   disabled={disabled}
                 />
               )}
@@ -139,14 +131,7 @@ export function TransportOrderDefaultPlanningFields({
                 render={({ field }) => (
                   <TransportLocationSelect
                     value={field.value}
-                    onChange={(id, location) => {
-                      field.onChange(id)
-                      if (!autoFillPickupCityFromLocation || pickupCityManualRef.current) return
-                      const resolved = resolvePickupCityFromLocation(location, cities)
-                      if (resolved.id > 0) {
-                        setValue('pickup_city_id', resolved.id, { shouldValidate: true })
-                      }
-                    }}
+                    onChange={(id) => field.onChange(id)}
                     disabled={disabled}
                     placeholder={t('اختر ميناء أو ساحة مسجّلة...')}
                     selectedFallback={pickupLocationFallback}
@@ -173,28 +158,25 @@ export function TransportOrderDefaultPlanningFields({
           title={t(deliveryTitle)}
         >
           <Field
-            label={t('مدينة التسليم')}
+            label={t('مكان التسليم')}
             required
             source={sources?.deliveryCity}
-            error={errors.delivery_city_id?.message}
+            error={errors.delivery_place_id?.message}
           >
             <Controller
-              name="delivery_city_id"
+              name="delivery_place_id"
               control={control}
               render={({ field }) => (
-                <CitySelect
+                <PlaceSelect
                   value={field.value || null}
                   onChange={(id) => {
-                    // A saved location belongs to one city — drop it when the city changes.
+                    // A saved location belongs to one place — drop it when the place changes.
                     if ((id ?? 0) !== (field.value ?? 0)) {
                       setValue('delivery_location_id', null, { shouldDirty: true })
                     }
                     field.onChange(id ?? 0)
                   }}
-                  allowEmpty
-                  emptyLabel={t('اختر المدينة')}
-                  className={cn(CITY_SELECT_CLASS, errors.delivery_city_id && 'input-error')}
-                  selectedFallback={deliveryCityFallback}
+                  className={cn(CITY_SELECT_CLASS, errors.delivery_place_id && 'input-error')}
                   disabled={disabled}
                 />
               )}
@@ -223,7 +205,7 @@ export function TransportOrderDefaultPlanningFields({
                   )}
                 />
               ) : (
-                <p className="text-xs text-slate-400">{t('اختر مدينة التسليم أولاً لعرض المواقع المحفوظة.')}</p>
+                <p className="text-xs text-slate-400">{t('اختر مكان التسليم أولاً لعرض المواقع المحفوظة.')}</p>
               )
             }
             mapsInput={

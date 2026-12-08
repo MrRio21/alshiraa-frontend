@@ -39,6 +39,7 @@ export interface NextMovementOrigin {
   kind: NextMovementOriginKind
   label: string
   locked: boolean
+  pickup_place_id: number | null
   pickup_city_id: number | null
   pickup_location_id: number | null
   pickup_location_url: string | null
@@ -56,10 +57,10 @@ export interface ContainerMovementDispatchDraft {
   external_yard_city_id?: number | null
   external_yard_address?: string | null
   external_yard_location_url?: string | null
-  pickup_city_id?: number | null
+  pickup_place_id?: number | null
   pickup_location_id?: number | null
   pickup_location_url?: string | null
-  delivery_city_id?: number | null
+  delivery_place_id?: number | null
   delivery_location_id?: number | null
   location_url?: string | null
   notes?: string | null
@@ -340,6 +341,7 @@ export function resolveNextMovementOrigin(
     kind: 'container_pickup',
     label: formatPlanningPointLabel(container?.pickup),
     locked: false,
+    pickup_place_id: optionalId(container?.pickup?.place_id),
     pickup_city_id: optionalId(container?.pickup?.city_id),
     pickup_location_id: planningPointLocationId(container?.pickup),
     pickup_location_url: optionalText(container?.pickup?.location_url),
@@ -359,6 +361,7 @@ export function resolveNextMovementOrigin(
       kind: 'unknown_yard',
       label: t('الساحة الحالية'),
       locked: true,
+      pickup_place_id: null,
       pickup_city_id: null,
       pickup_location_id: null,
       pickup_location_url: null,
@@ -390,6 +393,7 @@ export function resolveNextMovementOrigin(
         options?.companyYard?.code?.trim() ||
         t('ساحة الشركة'),
       locked: true,
+      pickup_place_id: optionalId(previousMovement.delivery?.place_id),
       pickup_city_id: cityId,
       pickup_location_id: planningPointLocationId(previousMovement.delivery),
       pickup_location_url: locationUrl,
@@ -401,6 +405,7 @@ export function resolveNextMovementOrigin(
       kind: 'external_yard',
       label: yardLabel || previousMovement.external_yard?.name?.trim() || t('ساحة خارجية'),
       locked: true,
+      pickup_place_id: optionalId(previousMovement.delivery?.place_id),
       pickup_city_id:
         optionalId(previousMovement.external_yard?.city_id) ??
         optionalId(previousMovement.delivery?.city_id),
@@ -416,6 +421,7 @@ export function resolveNextMovementOrigin(
       kind: 'previous_delivery',
       label: formatPlanningPointLabel(previousMovement.delivery),
       locked: true,
+      pickup_place_id: optionalId(previousMovement.delivery.place_id),
       pickup_city_id: optionalId(previousMovement.delivery.city_id),
       pickup_location_id: planningPointLocationId(previousMovement.delivery),
       pickup_location_url: optionalText(previousMovement.delivery.location_url),
@@ -584,7 +590,7 @@ export function validateContainerMovementDraft(
   if (draft.destination_type === 'external_yard' && !draft.external_yard_name?.trim()) {
     return t('أدخل اسم الساحة الخارجية')
   }
-  if (draft.destination_type === 'customer' && !optionalId(draft.delivery_city_id)) {
+  if (draft.destination_type === 'customer' && !optionalId(draft.delivery_place_id)) {
     return t('حدد وجهة التسليم')
   }
   return null
@@ -600,10 +606,10 @@ export function buildContainerMovementPayload(
     planned_start_at: draft.planned_start_at || null,
   }
 
-  const pickupCityId = optionalId(draft.pickup_city_id)
+  const pickupPlaceId = optionalId(draft.pickup_place_id)
   const pickupLocationId = optionalId(draft.pickup_location_id)
   const pickupLocationUrl = optionalText(draft.pickup_location_url)
-  if (pickupCityId != null) payload.pickup_city_id = pickupCityId
+  if (pickupPlaceId != null) payload.pickup_place_id = pickupPlaceId
   if (pickupLocationId != null) payload.pickup_location_id = pickupLocationId
   if (pickupLocationUrl) payload.pickup_location_url = pickupLocationUrl
 
@@ -617,10 +623,10 @@ export function buildContainerMovementPayload(
   }
 
   if (draft.destination_type === 'customer') {
-    const deliveryCityId = optionalId(draft.delivery_city_id)
+    const deliveryPlaceId = optionalId(draft.delivery_place_id)
     const deliveryLocationId = optionalId(draft.delivery_location_id)
     const locationUrl = optionalText(draft.location_url)
-    if (deliveryCityId != null) payload.delivery_city_id = deliveryCityId
+    if (deliveryPlaceId != null) payload.delivery_place_id = deliveryPlaceId
     if (deliveryLocationId != null) payload.delivery_location_id = deliveryLocationId
     if (locationUrl) payload.location_url = locationUrl
   }

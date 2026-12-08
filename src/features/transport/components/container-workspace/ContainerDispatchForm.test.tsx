@@ -47,11 +47,11 @@ vi.mock('../shared/TransportLocationSelect', () => ({
   TransportLocationSelect: ({
     value,
     selectedFallback,
-    city,
+    cityId,
   }: {
     value: number | null
     selectedFallback?: { id: number; name: string } | null
-    city?: string | null
+    cityId?: number | null
   }) => (
     <div data-testid="mock-location">
       {value
@@ -59,9 +59,21 @@ vi.mock('../shared/TransportLocationSelect', () => ({
           ? selectedFallback.name
           : `location-${value}`
         : 'no-location'}
-      {city ? <span data-testid="mock-location-city">{city}</span> : null}
+      {cityId ? <span data-testid="mock-location-city">{cityId}</span> : null}
     </div>
   ),
+}))
+
+vi.mock('@/features/places/hooks/usePlaceOptions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/places/hooks/usePlaceOptions')>()),
+  usePlaceOptions: () => ({
+    data: [
+      { id: 101, type: 'port', source_id: 1, city_id: 1, name: 'ميناء جدة' },
+      { id: 102, type: 'city', source_id: 2, city_id: 2, name: 'مكة' },
+    ],
+    isLoading: false,
+    error: null,
+  }),
 }))
 
 vi.mock('@/features/yards/components/YardSelect', () => ({
@@ -118,6 +130,7 @@ const container: TransportOrderContainer = {
   container_number: 'ABCU1111111',
   customer_price: 1600,
   pickup: {
+    place_id: 101,
     city_id: 1,
     city: { id: 1, name_ar: 'جدة' },
     location_id: 10,
@@ -125,6 +138,7 @@ const container: TransportOrderContainer = {
     uses_order_defaults: true,
   },
   delivery: {
+    place_id: 102,
     city_id: 2,
     city: { id: 2, name_ar: 'مكة' },
     location: { id: 20, name: 'مستودع العميل' },
@@ -326,9 +340,9 @@ describe('ContainerDispatchForm', () => {
         destination_type: 'customer',
         driver_id: 11,
         vehicle_id: 22,
-        pickup_city_id: 1,
+        pickup_place_id: 101,
         pickup_location_id: 10,
-        delivery_city_id: 2,
+        delivery_place_id: 102,
         delivery_location_id: 20,
       })
     )
@@ -345,7 +359,7 @@ describe('ContainerDispatchForm', () => {
     expect(within(screen.getByTestId('dispatch-to')).queryByTestId('mock-location-city')).not.toBeInTheDocument()
 
     await user.click(within(place).getByRole('button', { name: 'تغيير' }))
-    expect(within(screen.getByTestId('dispatch-to')).getByTestId('mock-location-city')).toHaveTextContent('مكة')
+    expect(within(screen.getByTestId('dispatch-to')).getByTestId('mock-location-city')).toHaveTextContent('2')
   })
 
   it('shows a port pickup by the port name, not the city', () => {
@@ -482,7 +496,7 @@ describe('ContainerDispatchForm', () => {
         city: { id: 1, name_ar: 'جدة' },
         location: { id: 10, name: 'ميناء جدة' },
       },
-      delivery: { city_id: 9, city: { id: 9, name_ar: 'الرياض' } },
+      delivery: { place_id: 41, city_id: 9, city: { id: 9, name_ar: 'الرياض' } },
       execution_mode: 'external',
       execution_type: 'external_carrier',
       created_at: '',
@@ -502,11 +516,11 @@ describe('ContainerDispatchForm', () => {
       expect.objectContaining({
         execution_type: 'internal',
         destination_type: 'customer',
-        pickup_city_id: 9,
-        delivery_city_id: 2,
+        pickup_place_id: 41,
+        delivery_place_id: 102,
       })
     )
-    expect(submitted(onSubmit).payload.pickup_city_id).not.toBe(1)
+    expect(submitted(onSubmit).payload.pickup_place_id).not.toBe(101)
   })
 
   it('uses an external yard as the next pickup origin', async () => {
@@ -528,6 +542,7 @@ describe('ContainerDispatchForm', () => {
         city: { id: 1, name_ar: 'جدة' },
         location: { id: 10, name: 'ميناء جدة' },
       },
+      delivery: { place_id: 77, city_id: 12 },
       created_at: '',
       updated_at: '',
     }
@@ -542,7 +557,7 @@ describe('ContainerDispatchForm', () => {
     await user.click(screen.getByTestId('dispatch-submit'))
     expect(submitted(onSubmit).payload).toEqual(
       expect.objectContaining({
-        pickup_city_id: 12,
+        pickup_place_id: 77,
         pickup_location_url: 'https://maps.example/yard',
         destination_type: 'customer',
         execution_type: 'internal',

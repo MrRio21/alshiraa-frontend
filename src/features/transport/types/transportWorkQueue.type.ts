@@ -1,3 +1,4 @@
+import type { PlaceSummary } from '@/features/places/types/place.type'
 import type { PaginationParams } from '@/types/api.type'
 import type { CargoForm, OperationType, ShipmentMode, ShipmentStage } from '@/features/transport/types/shipment.type'
 
@@ -36,6 +37,10 @@ export interface TransportWorkQueueContainer {
   fasah_appointment_at?: string | null
   /** false → the container has its own pickup (not the shipment's). */
   uses_shipment_pickup?: boolean
+  pickup_place_id?: number | null
+  pickup_place?: PlaceSummary | null
+  delivery_place_id?: number | null
+  delivery_place?: PlaceSummary | null
   pickup_place_type?: PickupPlaceType | null
   pickup_yard_id?: number | null
   pickup_yard?: TransportWorkQueueCity | null
@@ -71,6 +76,10 @@ export interface TransportWorkQueueCargo {
 }
 
 export interface TransportWorkQueueDelivery {
+  pickup_place_id?: number | null
+  pickup_place?: PlaceSummary | null
+  delivery_place_id?: number | null
+  delivery_place?: PlaceSummary | null
   pickup_place_type?: PickupPlaceType | null
   pickup_yard_id?: number | null
   pickup_yard?: TransportWorkQueueCity | null

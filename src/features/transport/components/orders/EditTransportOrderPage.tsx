@@ -103,8 +103,8 @@ export function EditTransportOrderPage() {
     defaultValues: transportOrderToPlanningForm(
       order ??
         ({
-          pickup_city_id: 0,
-          delivery_city_id: 0,
+          pickup_place_id: 0,
+          delivery_place_id: 0,
         } as TransportOrder)
     ),
   })

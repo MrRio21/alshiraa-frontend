@@ -1,3 +1,4 @@
+import type { PlaceSummary } from '@/features/places/types/place.type'
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { CargoCategory } from '@/features/contracts/types/contract.type'
 
@@ -83,6 +84,8 @@ export interface TransportOrderPlanningLocation {
 }
 
 export interface TransportOrderPlanningPoint {
+  place_id?: number | null
+  place?: PlaceSummary | null
   city_id?: number | null
   city?: TransportOrderCitySummary | null
   location_id?: number | null
@@ -95,6 +98,8 @@ export interface TransportOrderPlanningPoint {
 
 /** Nested pickup/delivery block from GET /transport-orders/{order}/containers */
 export interface TransportOrderContainerPlanningPoint {
+  place_id?: number | null
+  place?: PlaceSummary | null
   city_id?: number | null
   city?: TransportOrderCitySummary | null
   location_id?: number | null
@@ -162,6 +167,8 @@ export interface TransportOrder extends BaseEntity {
   client?: TransportOrderClientSummary | null
   sub_client_id?: number | null
   sub_client?: TransportOrderClientSummary | null
+  pickup_place_id?: number | null
+  delivery_place_id?: number | null
   pickup_city_id?: number | null
   pickup_city?: TransportOrderCitySummary | null
   delivery_city_id?: number | null
@@ -234,18 +241,15 @@ export interface TransportOrderListParams extends Omit<PaginationParams, 'status
 /** Operational path: POST /transport/orders — planning defaults only, no selling price. */
 export interface CreateTransportOrderFromShipmentPayload {
   shipment_id: number
-  pickup_city_id?: number
-  delivery_city_id?: number
+  /** Omitted → the shipment's places. */
+  pickup_place_id?: number
+  delivery_place_id?: number
   pickup_location_id?: number | null
   delivery_location_id?: number | null
   pickup_location_url?: string | null
   location_url?: string | null
   receiver_name?: string | null
   receiver_phone?: string | null
-
-  /** Master-data port chosen as the place (backend derives city + location). */
-  pickup_port_id?: number
-  delivery_port_id?: number
 
   execution_type?: TransportExecutionType
   carrier_id?: number
@@ -259,8 +263,8 @@ export interface CreateTransportOrderFromShipmentPayload {
 
 /** Order-level default planning fields accepted by PUT /transport-orders/{id}. */
 export type UpdateTransportOrderPlanningPayload = {
-  pickup_city_id: number
-  delivery_city_id: number
+  pickup_place_id: number
+  delivery_place_id: number
   pickup_location_id?: number | null
   delivery_location_id?: number | null
   pickup_location_url?: string | null
@@ -329,10 +333,10 @@ export interface AttachTransportOrderContainerPayload {
 
 /** PATCH /transport-orders/{order}/containers/{container} — send only changed fields. */
 export interface UpdateTransportOrderContainerPlanningPayload {
-  pickup_city_id?: number | null
+  pickup_place_id?: number | null
   pickup_location_id?: number | null
   pickup_location_url?: string | null
-  delivery_city_id?: number | null
+  delivery_place_id?: number | null
   delivery_location_id?: number | null
   location_url?: string | null
   receiver_name?: string | null

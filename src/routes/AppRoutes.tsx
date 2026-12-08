@@ -10,6 +10,9 @@ import { LegacyShipmentRedirect } from './LegacyShipmentRedirect';
 import { ContractsListPage } from '@/features/contracts/components/ContractsListPage';
 import { ContractFormPage } from '@/features/contracts/components/ContractFormPage';
 import { ContractDetailPage } from '@/features/contracts/components/ContractDetailPage';
+import { CarrierContractsListPage } from '@/features/carrier-contracts/components/CarrierContractsListPage';
+import { CarrierContractFormPage } from '@/features/carrier-contracts/components/CarrierContractFormPage';
+import { CarrierContractDetailPage } from '@/features/carrier-contracts/components/CarrierContractDetailPage';
 import { ClientsListPage } from '@/features/clients/components/ClientsListPage';
 import { ClientFormPage } from '@/features/clients/components/ClientFormPage';
 import { ClientDetailPage } from '@/features/clients/components/ClientDetailPage';
@@ -25,8 +28,8 @@ import { PortsListPage } from '@/features/ports/components/PortsListPage';
 import { PortFormPage } from '@/features/ports/components/PortFormPage';
 import { DocumentTypesListPage } from '@/features/document-types/components/DocumentTypesListPage';
 import { DocumentTypeFormPage } from '@/features/document-types/components/DocumentTypeFormPage';
-import { ExtraServiceTypesListPage } from '@/features/extra-service-types/components/ExtraServiceTypesListPage';
-import { ExtraServiceTypeFormPage } from '@/features/extra-service-types/components/ExtraServiceTypeFormPage';
+import { ServicesListPage } from '@/features/services/components/ServicesListPage';
+import { ServiceFormPage } from '@/features/services/components/ServiceFormPage';
 import { UsersPage } from '@/features/users/components/UsersPage';
 import { UserCreatePage } from '@/features/users/components/UserCreatePage';
 import { UserEditPage } from '@/features/users/components/UserEditPage';
@@ -123,6 +126,18 @@ export function AppRoutes() {
         <Route path="contracts" element={<ProtectedRoute requiredPermission="contracts.index">
               <ContractsListPage />
             </ProtectedRoute>}/>
+        <Route path="carrier-contracts/create" element={<ProtectedRoute requiredPermission="carrier-contracts.store">
+              <CarrierContractFormPage />
+            </ProtectedRoute>}/>
+        <Route path="carrier-contracts/:id/edit" element={<ProtectedRoute requiredPermission="carrier-contracts.update">
+              <CarrierContractFormPage />
+            </ProtectedRoute>}/>
+        <Route path="carrier-contracts/:id" element={<ProtectedRoute requiredPermission="carrier-contracts.show">
+              <CarrierContractDetailPage />
+            </ProtectedRoute>}/>
+        <Route path="carrier-contracts" element={<ProtectedRoute requiredPermission="carrier-contracts.index">
+              <CarrierContractsListPage />
+            </ProtectedRoute>}/>
         <Route path="clients/create" element={<ProtectedRoute requiredPermission="clients.store">
               <ClientFormPage />
             </ProtectedRoute>}/>
@@ -208,14 +223,14 @@ export function AppRoutes() {
         <Route path="document-types" element={<ProtectedRoute requiredPermission="document-types.index">
               <DocumentTypesListPage />
             </ProtectedRoute>}/>
-        <Route path="extra-service-types/create" element={<ProtectedRoute requiredPermission="shipment-extra-service-types.store">
-              <ExtraServiceTypeFormPage />
+        <Route path="services/create" element={<ProtectedRoute requiredPermission="services.store">
+              <ServiceFormPage />
             </ProtectedRoute>}/>
-        <Route path="extra-service-types/:id/edit" element={<ProtectedRoute requiredPermission="shipment-extra-service-types.update">
-              <ExtraServiceTypeFormPage />
+        <Route path="services/:id/edit" element={<ProtectedRoute requiredPermission="services.update">
+              <ServiceFormPage />
             </ProtectedRoute>}/>
-        <Route path="extra-service-types" element={<ProtectedRoute requiredPermission="shipment-extra-service-types.index">
-              <ExtraServiceTypesListPage />
+        <Route path="services" element={<ProtectedRoute requiredPermission="services.index">
+              <ServicesListPage />
             </ProtectedRoute>}/>
         <Route path="users/create" element={<ProtectedRoute requiredPermission="auth.register">
               <UserCreatePage />
