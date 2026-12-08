@@ -11,7 +11,6 @@ describe('search routes', () => {
     expect(getSearchResultPath({ entity_type: 'trip', id: 3 })).toBe('/transport/trips/3')
     expect(getSearchResultPath({ entity_type: 'driver', id: 2 })).toBe('/transport/drivers/2')
     expect(getSearchResultPath({ entity_type: 'vehicle', id: 6 })).toBe('/transport/vehicles/6')
-    expect(getSearchResultPath({ entity_type: 'invoice', id: 15 })).toBe('/finance/invoices/15')
   })
 
   it('does not invent routes for unknown entities', () => {

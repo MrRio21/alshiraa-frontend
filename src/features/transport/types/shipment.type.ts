@@ -1,7 +1,6 @@
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { Client } from '@/features/clients/types/client.type'
 import type { ClientBranch } from '@/features/client-branches/types/clientBranch.type'
-import type { CargoCategory } from '@/features/contracts/types/contract.type'
 
 /** Backend OperationType */
 export type OperationType = 'import' | 'export' | 'transit'
@@ -75,25 +74,6 @@ export interface ShippingBlDocument {
   updated_at?: string
 }
 
-export interface AppliedContractPrice {
-  id: number
-  client_contract_id: number
-  contract_clearance_rate_id: number | null
-  cargo_category: CargoCategory
-  container_count: number | null
-  base_price_snapshot: number | string
-  additional_container_price_snapshot: number | string | null
-  calculated_clearance_price: number | string
-  applied_at: string | null
-  applied_by: number | null
-}
-
-export interface ShipmentContractPrice extends AppliedContractPrice {
-  shipment_id: number
-  created_at?: string
-  updated_at?: string
-}
-
 export interface ShipmentContractSummary {
   id: number
   contract_number: string
@@ -117,12 +97,6 @@ export interface ShipmentContainer extends BaseEntity {
   notes: string | null
 }
 
-export interface ApplyContractPriceInput {
-  client_contract_id?: number | null
-  cargo_category: CargoCategory
-  container_count?: number | null
-}
-
 /** Backend ShipmentResource V5 */
 export interface Shipment extends BaseEntity {
   transaction_number: string
@@ -140,7 +114,6 @@ export interface Shipment extends BaseEntity {
   sub_client?: Pick<ClientBranch, 'id' | 'name_ar' | 'name_en'> | null
   client_contract_id: number | null
   contract?: ShipmentContractSummary | null
-  applied_contract_price?: AppliedContractPrice | null
 
   client_follow_up_user_id?: number | null
   client_follow_up_user?: { id: number; name: string; email?: string } | null

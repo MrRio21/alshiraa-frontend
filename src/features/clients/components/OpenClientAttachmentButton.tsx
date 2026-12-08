@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
-import { authorizedDownloadError } from '@/features/finance/utils/authorizedDownload'
+import { authorizedDownloadError } from '@/lib/authorizedDownload'
 import { openClientAttachmentFile } from '../utils/clientAttachments'
 import { t } from '@/i18n/t'
 

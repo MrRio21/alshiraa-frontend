@@ -33,7 +33,6 @@
     "vehicles": "Vehicles",
     "tripSteps": "Trip steps",
     "documentTypes": "Document types",
-    "chargeTypes": "Charge types",
     "extraServiceTypes": "Extra service types",
     "shipmentUpdateStatuses": "Shipment update statuses"
   },
@@ -55,25 +54,6 @@
     "entries": "In/out records",
     "services": "Yard services",
     "rates": "Yard service rates"
-  },
-  "finance": {
-    "title": "Accounts",
-    "home": "Accounts",
-    "paymentRequests": "Payment requests",
-    "invoices": "Invoice register",
-    "invoicing": "Shipment invoicing",
-    "brokerCommissions": "Broker commissions",
-    "carrierPayables": "Carrier payables",
-    "advances": "Client advances",
-    "employeeAdvances": "Employee advances",
-    "expenses": "General expenses",
-    "transportExpenses": "Transport expenses",
-    "extraServices": "Extra services",
-    "accounts": "Chart of accounts",
-    "openingBalances": "Opening balances",
-    "ledgers": "Client statement",
-    "reports": "Financial reports",
-    "settings": "Accounts settings"
   },
   "admin": {
     "title": "Administration",

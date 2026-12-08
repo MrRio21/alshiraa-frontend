@@ -9,7 +9,7 @@ export type ContractStatus =
   | 'expired'
   | 'cancelled'
 
-/** Backend CargoCategory enum — shared by clearance/transport rates */
+/** Backend CargoCategory enum — used by transport rates */
 export type CargoCategory = 'mixed_container' | 'packages' | 'bulk'
 
 /** Backend ContractDocumentStatus enum */
@@ -30,10 +30,8 @@ export interface ClientContract extends BaseEntity {
   payment_terms_days: number
   approved_at: string | null
   notes: string | null
-  clearance_rates_count?: number
   transport_rates_count?: number
   documents_count?: number
-  clearance_rates?: ContractClearanceRate[]
   transport_rates?: ContractTransportRate[]
   documents?: ContractDocument[]
   created_by?: number | null
@@ -58,23 +56,6 @@ export interface ContractListParams extends PaginationParams {
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
 }
-
-export interface ContractClearanceRate extends BaseEntity {
-  client_contract_id: number
-  cargo_category: CargoCategory
-  base_price: number | string
-  additional_container_price: number | string | null
-  is_active: boolean
-}
-
-export interface CreateClearanceRateInput {
-  cargo_category: CargoCategory
-  base_price: number
-  additional_container_price?: number | null
-  is_active?: boolean
-}
-
-export type UpdateClearanceRateInput = Partial<CreateClearanceRateInput>
 
 export interface ContractTransportRate extends BaseEntity {
   client_contract_id: number

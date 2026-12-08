@@ -13,7 +13,6 @@ const SEARCH_ROUTES: Record<SearchEntityType, (id: number) => string> = {
   trip: (id) => `/transport/trips/${id}`,
   driver: (id) => `/transport/drivers/${id}`,
   vehicle: (id) => `/transport/vehicles/${id}`,
-  invoice: (id) => `/finance/invoices/${id}`,
 }
 
 export function getSearchResultPath(hit: Pick<SearchHit, 'entity_type' | 'id'>): string | null {

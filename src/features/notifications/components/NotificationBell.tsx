@@ -48,12 +48,6 @@ function useUnreadTitleBadge(unreadCount: number, active: boolean) {
 export function NotificationBell() {
   const canRead = useCanReadNotifications()
   const user = useAuthStore((state) => state.user)
-  const canOpenPaymentRequests = useAuthStore((state) =>
-    state.hasPermission('payment-requests.index')
-  )
-  const canOpenFinanceTransportExpenses = useAuthStore((state) =>
-    state.hasPermission('transport-expenses.index')
-  )
   const canOpenTransportWorkQueue = useAuthStore((state) =>
     state.hasPermission('transport-work-queue.index')
   )
@@ -108,8 +102,6 @@ export function NotificationBell() {
   const openItem = (notification: AppNotification) => {
     if (!notification.read_at) markRead(notification.id)
     const path = pathForNotification(notification, {
-      canOpenPaymentRequests,
-      canOpenFinanceTransportExpenses,
       openTransportWork,
       canOpenTransportWorkQueue,
     })

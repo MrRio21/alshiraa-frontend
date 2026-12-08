@@ -33,10 +33,6 @@ export function NotificationsPage() {
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const canOpenPaymentRequests =
-    hasPermission('payment-requests.index')
-  const canOpenFinanceTransportExpenses =
-    hasPermission('transport-expenses.index')
   const openTransportWork = isTransportDepartmentOnlyUser(user)
   const canOpenTransportWorkQueue = hasPermission('transport-work-queue.index')
   const [page, setPage] = useState(1)
@@ -59,8 +55,6 @@ export function NotificationsPage() {
   const openItem = (notification: AppNotification) => {
     if (!notification.read_at) markRead(notification.id)
     const path = pathForNotification(notification, {
-      canOpenPaymentRequests,
-      canOpenFinanceTransportExpenses,
       openTransportWork,
       canOpenTransportWorkQueue,
     })

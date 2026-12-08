@@ -7,7 +7,6 @@ const AUDIT_TARGET_ROUTES: Record<string, (id: number) => string> = {
   transport_order: (id) => `/transport/orders/${id}`,
   transport_trip: (id) => `/transport/trips/${id}`,
   contract: (id) => `/contracts/${id}`,
-  client_invoice: (id) => `/finance/invoices/${id}`,
   yard: (id) => `/yards/${id}`,
   yard_entry: (id) => `/yard-entries/${id}`,
   role: (id) => `/roles/${id}`,

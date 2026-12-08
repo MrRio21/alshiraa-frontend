@@ -20,21 +20,7 @@ const ROUTE_LABELS: Record<string, string> = {
     hr: 'الموارد البشرية',
     employees: 'الموظفين',
     'job-titles': 'الصفات الوظيفية',
-    finance: 'الحسابات',
-    'payment-requests': 'طلبات السداد',
-    'transport-invoices': 'فوترة النقل',
-    invoicing: 'فوترة الشحنات',
-    invoices: 'سجل الفواتير',
-    'broker-commissions': 'عمولات الوسطاء',
-    'carrier-payables': 'ذمم الناقلين',
-    advances: 'الدفعات المقدمة',
-    'employee-advances': 'عهدة الموظفين',
-    expenses: 'المصروفات العامة',
-    'transport-expenses': 'مصروفات النقل',
-    'extra-services': 'خدمات إضافية',
     'extra-service-types': 'أنواع الخدمات الإضافية',
-    accounts: 'دليل الحسابات',
-    ledgers: 'كشف العميل',
     suppliers: 'الموردون',
     ports: 'الموانئ',
     terminals: 'المحطات',
@@ -119,27 +105,6 @@ function resolveCurrentLabel(segments: string[]): string {
     }
     if (segments[0] === 'shipments' && segments[1] === 'my' && segments[2] === 'follow-up') {
         return t('متابعة العملاء');
-    }
-    if (segments[0] === 'finance' && segments[1] === 'invoices') {
-        return t(segments.length >= 3 ? 'تفاصيل الفاتورة' : ROUTE_LABELS.invoices);
-    }
-    if (segments[0] === 'finance' && segments[1] === 'carrier-payables') {
-        return t(segments.length >= 3 ? 'تفاصيل ذمة الناقل' : ROUTE_LABELS['carrier-payables']);
-    }
-    if (segments[0] === 'finance' && segments[1] === 'expenses' && segments[2] === 'create') {
-        return t('تسجيل مصروف عام');
-    }
-    if (segments[0] === 'finance' && segments[1] === 'invoicing') {
-        if (segments[3] === 'review') {
-            return t('مراجعة الرسوم والإصدار');
-        }
-        return t(ROUTE_LABELS.invoicing);
-    }
-    if (segments[0] === 'finance' && segments[1] === 'clearance-invoices') {
-        return t(segments.length >= 4 && segments[2] === 'issue' ? 'إصدار فاتورة تخليص' : ROUTE_LABELS.invoicing);
-    }
-    if (segments[0] === 'finance' && segments[1] === 'transport-invoices') {
-        return t(segments.length >= 3 ? 'سياق فاتورة النقل' : ROUTE_LABELS.invoicing);
     }
     if (segments[0] === 'transport' && last === 'workspace') {
         return t('تشغيل الشحنة');

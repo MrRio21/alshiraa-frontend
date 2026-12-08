@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { t } from '@/i18n/t'
 
 export const contractSchema = z
   .object({
@@ -26,25 +25,6 @@ export const contractSchema = z
   })
 
 export type ContractFormInput = z.infer<typeof contractSchema>
-
-export const clearanceRateSchema = z
-  .object({
-    cargo_category: z.enum(['mixed_container', 'packages', 'bulk']),
-    base_price: z.number({ error: 'السعر الأساسي مطلوب' }).min(0, 'يجب أن يكون 0 أو أكثر'),
-    additional_container_price: z.number().min(0).nullable().optional(),
-    is_active: z.boolean(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.cargo_category !== 'mixed_container' && data.additional_container_price != null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['additional_container_price'],
-        message: t('سعر الحاويات الإضافية مسموح فقط لنوع الحاويات المختلطة'),
-      })
-    }
-  })
-
-export type ClearanceRateFormInput = z.infer<typeof clearanceRateSchema>
 
 export const transportRateSchema = z
   .object({

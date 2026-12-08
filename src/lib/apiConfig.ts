@@ -68,7 +68,6 @@ export const API_ROUTES = {
   contracts: {
     list: '/contracts',
     detail: (id: number) => `/contracts/${id}`,
-    clearanceRates: (id: number) => `/contracts/${id}/clearance-rates`,
     transportRates: (id: number) => `/contracts/${id}/transport-rates`,
     documents: (id: number) => `/contracts/${id}/documents`,
   },
@@ -78,8 +77,6 @@ export const API_ROUTES = {
     containers: (id: number) => `/shipments/${id}/containers`,
     container: (shipmentId: number, containerId: number) =>
       `/shipments/${shipmentId}/containers/${containerId}`,
-    applyContractPrice: (id: number) => `/shipments/${id}/apply-contract-price`,
-    contractPrice: (id: number) => `/shipments/${id}/contract-price`,
   },
   attachmentNames: '/attachment-names',
   attachments: '/attachments',

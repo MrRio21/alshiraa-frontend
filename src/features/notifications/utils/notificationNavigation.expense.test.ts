@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  financeTransportExpensePath,
   isTransportExpenseNotification,
   pathForNotification,
 } from './notificationNavigation'
@@ -21,11 +20,9 @@ function expenseNote(overrides: Partial<AppNotification> = {}): AppNotification 
 }
 
 describe('transport expense notifications', () => {
-  it('opens the finance ledger for accounts', () => {
+  it('opens the trip for everyone', () => {
     expect(isTransportExpenseNotification(expenseNote())).toBe(true)
-    expect(
-      pathForNotification(expenseNote(), { canOpenFinanceTransportExpenses: true })
-    ).toBe(financeTransportExpensePath())
+    expect(pathForNotification(expenseNote())).toBe('/transport/trips/7')
   })
 
   it('opens the trip for transport staff', () => {

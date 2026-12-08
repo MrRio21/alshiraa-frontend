@@ -255,7 +255,6 @@ export const searchFixture: SearchResponse = {
   trips: [],
   drivers: [],
   vehicles: [],
-  invoices: [],
 }
 
 export const MANAGEMENT_PERMISSIONS = [

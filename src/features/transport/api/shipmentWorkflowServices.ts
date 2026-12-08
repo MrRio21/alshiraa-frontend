@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { axiosInstance } from '@/lib/axios'
-import { downloadAuthorizedFile } from '@/features/finance/utils/authorizedDownload'
+import { downloadAuthorizedFile } from '@/lib/authorizedDownload'
 import { shipmentDocumentFilePath } from '../utils/openShipmentDocument'
 import {
   normalizePaginatedResponse,
@@ -9,7 +9,6 @@ import {
 import type { PaginatedResponse } from '@/types/api.type'
 import type { Shipment } from '../types/shipment.type'
 import type {
-  ShipmentCharge,
   ShipmentDeliveryDetail,
   ShipmentDocument,
   TransferStageInput,
@@ -112,23 +111,3 @@ export const shipmentDeliveryService = {
     getOrNull<ShipmentDeliveryDetail>(`${base(shipmentId)}/delivery-details`),
 }
 
-export const shipmentChargeService = {
-  list: async (shipmentId: number, options?: { skipGlobalErrorHandler?: boolean }) => {
-    const res = await axiosInstance.get<LaravelPaginatedPayload<ShipmentCharge>>(
-      `${base(shipmentId)}/charges`,
-      {
-        params: { per_page: 100 },
-        skipGlobalErrorHandler: options?.skipGlobalErrorHandler,
-      }
-    )
-    return normalizePaginatedResponse(res.data)
-  },
-
-  downloadInvoice: async (shipmentId: number, chargeId: number): Promise<Blob> => {
-    const res = await axiosInstance.get<Blob>(`${base(shipmentId)}/charges/${chargeId}/invoice`, {
-      responseType: 'blob',
-      skipGlobalErrorHandler: true,
-    })
-    return res.data
-  },
-}

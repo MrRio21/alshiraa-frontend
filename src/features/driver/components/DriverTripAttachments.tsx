@@ -6,7 +6,7 @@ import {
   authorizedDownloadError,
   downloadAuthorizedFile,
   openBlobInNewTab,
-} from '@/features/finance/utils/authorizedDownload'
+} from '@/lib/authorizedDownload'
 import { useI18nLanguage, t } from '@/i18n/t'
 import type { DriverTrip, DriverTripAttachment } from '../types/driverTrip.type'
 

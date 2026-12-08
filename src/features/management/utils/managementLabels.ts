@@ -70,7 +70,6 @@ export const SEARCH_ENTITY_LABELS: Record<SearchEntityType, string> = {
   trip: 'الرحلات',
   driver: 'السائقون',
   vehicle: 'المركبات',
-  invoice: 'الفواتير',
 }
 
 export const SEARCH_ENTITY_SINGULAR: Record<SearchEntityType, string> = {
@@ -80,7 +79,6 @@ export const SEARCH_ENTITY_SINGULAR: Record<SearchEntityType, string> = {
   trip: 'رحلة',
   driver: 'سائق',
   vehicle: 'مركبة',
-  invoice: 'فاتورة',
 }
 
 export const SEARCH_GROUP_ORDER = [
@@ -90,7 +88,6 @@ export const SEARCH_GROUP_ORDER = [
   'trips',
   'drivers',
   'vehicles',
-  'invoices',
 ] as const
 
 export type SearchGroupKey = (typeof SEARCH_GROUP_ORDER)[number]
@@ -102,7 +99,6 @@ export const SEARCH_GROUP_TO_ENTITY: Record<SearchGroupKey, SearchEntityType> = 
   trips: 'trip',
   drivers: 'driver',
   vehicles: 'vehicle',
-  invoices: 'invoice',
 }
 
 function labelFromRecord<T extends string>(

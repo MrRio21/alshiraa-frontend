@@ -1,7 +1,7 @@
 import {
   downloadAuthorizedFile,
   openBlobInNewTab,
-} from '@/features/finance/utils/authorizedDownload'
+} from '@/lib/authorizedDownload'
 
 export function shipmentDocumentFilePath(shipmentId: number, documentId: number): string {
   return `/shipments/${shipmentId}/documents/${documentId}/file`

@@ -9,11 +9,10 @@ describe('audit target navigation', () => {
     expect(getAuditTargetPath({ type: 'transport_order', id: 8 })).toBe('/transport/orders/8')
     expect(getAuditTargetPath({ type: 'transport_trip', id: 3 })).toBe('/transport/trips/3')
     expect(getAuditTargetPath({ type: 'contract', id: 4 })).toBe('/contracts/4')
-    expect(getAuditTargetPath({ type: 'client_invoice', id: 15 })).toBe('/finance/invoices/15')
   })
 
   it('leaves unsupported targets non-clickable', () => {
-    expect(getAuditTargetPath({ type: 'payment_request', id: 9 })).toBeNull()
+    expect(getAuditTargetPath({ type: 'client_invoice', id: 9 })).toBeNull()
     expect(getAuditTargetPath({ type: 'department', id: 2 })).toBeNull()
     expect(getAuditTargetPath({ type: 'unknown', id: 1 })).toBeNull()
     expect(getAuditTargetPath({ type: 'user', id: null })).toBeNull()

@@ -33,7 +33,6 @@
     "vehicles": "المركبات",
     "tripSteps": "خطوات الرحلة",
     "documentTypes": "أنواع المستندات",
-    "chargeTypes": "أنواع الرسوم",
     "extraServiceTypes": "أنواع الخدمات الإضافية",
     "shipmentUpdateStatuses": "حالات تحديث الشحنة"
   },
@@ -55,25 +54,6 @@
     "entries": "سجلات الدخول والخروج",
     "services": "خدمات الساحات",
     "rates": "أسعار الساحات"
-  },
-  "finance": {
-    "title": "الحسابات",
-    "home": "الحسابات",
-    "paymentRequests": "طلبات السداد",
-    "invoices": "سجل الفواتير",
-    "invoicing": "فوترة الشحنات",
-    "brokerCommissions": "عمولات الوسطاء",
-    "carrierPayables": "ذمم الناقلين",
-    "advances": "الدفعات المقدمة",
-    "employeeAdvances": "عهدة الموظفين",
-    "expenses": "المصروفات العامة",
-    "transportExpenses": "مصروفات النقل",
-    "extraServices": "خدمات إضافية",
-    "accounts": "دليل الحسابات",
-    "openingBalances": "الأرصدة الافتتاحية",
-    "ledgers": "كشف العميل",
-    "reports": "التقارير المالية",
-    "settings": "إعدادات الحسابات"
   },
   "admin": {
     "title": "الإدارة",

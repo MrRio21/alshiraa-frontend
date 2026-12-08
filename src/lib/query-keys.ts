@@ -35,7 +35,6 @@ export const portKeys = createQueryKeys('ports')
 export const terminalKeys = createQueryKeys('terminals')
 export const shippingLineKeys = createQueryKeys('shipping-lines')
 export const documentTypeKeys = createQueryKeys('document-types')
-export const chargeTypeKeys = createQueryKeys('shipment-charge-types')
 export const extraServiceTypeKeys = createQueryKeys('shipment-extra-service-types')
 export const shipmentUpdateStatusKeys = createQueryKeys('shipment-update-statuses')
 /** @deprecated legacy lookup — not in Postman V5; kept for out-of-scope consumers */
@@ -47,14 +46,6 @@ export const driverKeys = createQueryKeys('drivers')
 
 // ── Contracts ─────────────────────────────────────────────────────────────────
 export const contractKeys = createQueryKeys('contracts')
-
-export const contractClearanceRateKeys = {
-  all: (contractId: number) => ['contracts', contractId, 'clearance-rates'] as const,
-  lists: (contractId: number) =>
-    [...contractClearanceRateKeys.all(contractId), 'list'] as const,
-  list: (contractId: number, params?: unknown) =>
-    [...contractClearanceRateKeys.lists(contractId), params] as const,
-}
 
 export const contractTransportRateKeys = {
   all: (contractId: number) => ['contracts', contractId, 'transport-rates'] as const,
@@ -75,16 +66,9 @@ export const contractDocumentKeys = {
 export const shipmentKeys = {
   ...createQueryKeys('shipments'),
   containers: (shipmentId: number) => ['shipments', shipmentId, 'containers'] as const,
-  contractPrice: (shipmentId: number) =>
-    ['shipments', shipmentId, 'contract-price'] as const,
   documents: (shipmentId: number) => ['shipments', shipmentId, 'documents'] as const,
   deliveryDetails: (shipmentId: number) =>
     ['shipments', shipmentId, 'delivery-details'] as const,
-  charges: (shipmentId: number) => ['shipments', shipmentId, 'charges'] as const,
-  chargeInvoices: (shipmentId: number) =>
-    ['shipments', shipmentId, 'charge-invoices'] as const,
-  paymentRequests: (shipmentId: number) =>
-    ['shipments', shipmentId, 'payment-requests'] as const,
   transportReadiness: (shipmentId: number) =>
     ['shipments', shipmentId, 'transport-readiness'] as const,
   activity: (shipmentId: number, params?: unknown) =>
@@ -98,78 +82,9 @@ export const notificationKeys = {
   unreadCount: () => [...notificationKeys.all, 'unread-count'] as const,
 }
 
-export const financeAccountKeys = {
-  all: ['accounts-chart'] as const,
-  tree: () => [...financeAccountKeys.all, 'tree'] as const,
-  cashBank: () => [...financeAccountKeys.all, 'cash-bank'] as const,
-}
-
-export const openingBalanceKeys = {
-  all: ['opening-balances'] as const,
-  list: () => [...openingBalanceKeys.all, 'list'] as const,
-}
-
-export const paymentRequestKeys = {
-  ...createQueryKeys('payment-requests'),
-  byShipment: (params?: unknown) => [...paymentRequestKeys.all, 'by-shipment', params] as const,
-  confirmPreview: (ids: number[]) =>
-    [...paymentRequestKeys.all, 'confirm-preview', [...ids].sort((a, b) => a - b)] as const,
-}
-
-export const clientInvoiceKeys = {
-  ...createQueryKeys('client-invoices'),
-  unexportedClearance: (params?: unknown) =>
-    ['client-invoices', 'clearance-unexported', params] as const,
-  readyToIssueClearance: (params?: unknown) =>
-    ['client-invoices', 'clearance-ready-to-issue', params] as const,
-  byShipment: (params?: unknown) => ['client-invoices', 'by-shipment', params] as const,
-  brokerCommissions: (params?: unknown) => ['client-invoices', 'broker-commissions', params] as const,
-}
-export const carrierPayableKeys = createQueryKeys('carrier-payables')
-export const clientAdvanceKeys = createQueryKeys('client-advances')
-export const employeeAdvanceKeys = createQueryKeys('employee-advances')
-export const generalExpenseKeys = createQueryKeys('general-expenses')
-export const financeTransportExpenseKeys = createQueryKeys('finance-transport-expenses')
-export const shipmentExtraServiceKeys = createQueryKeys('shipment-extra-services')
 export const todoKeys = {
   ...createQueryKeys('todos'),
   my: (params?: unknown) => ['todos', 'my', params] as const,
-}
-
-export const clientLedgerKeys = {
-  all: ['client-ledgers'] as const,
-  list: (clientId: number, params?: unknown) =>
-    [...clientLedgerKeys.all, clientId, 'list', params] as const,
-  summary: (clientId: number) => [...clientLedgerKeys.all, clientId, 'summary'] as const,
-}
-
-export const financialReportKeys = {
-  all: ['financial-reports'] as const,
-  accountStatement: (accountId: number, params?: unknown) =>
-    [...financialReportKeys.all, 'account-statement', accountId, params] as const,
-  clientStatement: (clientId: number, params?: unknown) =>
-    [...financialReportKeys.all, 'client-statement', clientId, params] as const,
-  trialBalance: (asOf?: string) => [...financialReportKeys.all, 'trial-balance', asOf] as const,
-  profitLoss: (params?: unknown) => [...financialReportKeys.all, 'profit-loss', params] as const,
-  balanceSheet: (asOf?: string) => [...financialReportKeys.all, 'balance-sheet', asOf] as const,
-  clients: (params?: unknown) => [...financialReportKeys.all, 'clients', params] as const,
-  shipments: (params?: unknown) => [...financialReportKeys.all, 'shipments', params] as const,
-  uninvoicedFees: (params?: unknown) =>
-    [...financialReportKeys.all, 'uninvoiced-fees', params] as const,
-  paidReturnedFees: (params?: unknown) =>
-    [...financialReportKeys.all, 'paid-returned-fees', params] as const,
-  vehicles: (params?: unknown) => [...financialReportKeys.all, 'vehicles', params] as const,
-  expenses: (params?: unknown) => [...financialReportKeys.all, 'expenses', params] as const,
-}
-
-export const financeSettingKeys = {
-  all: ['finance-settings'] as const,
-  list: () => [...financeSettingKeys.all, 'list'] as const,
-}
-
-export const fiscalYearKeys = {
-  all: ['fiscal-years'] as const,
-  preview: (year: number) => [...fiscalYearKeys.all, 'preview', year] as const,
 }
 
 export const attachmentNameKeys = createQueryKeys('attachment-names')

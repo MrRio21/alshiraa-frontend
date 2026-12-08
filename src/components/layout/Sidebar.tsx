@@ -12,7 +12,7 @@ import {
   filterNavItemsByPermission,
 } from '@/config/moduleNavigation'
 import { hasPrivilegedRole } from '@/lib/roles'
-import { isAccountsDepartmentOnlyUser } from '@/features/finance/utils/accountsSession'
+import { isAccountsDepartmentOnlyUser } from '@/features/departments/utils/accountsSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'

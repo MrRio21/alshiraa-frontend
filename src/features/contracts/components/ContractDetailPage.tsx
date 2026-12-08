@@ -6,7 +6,6 @@ import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
 import { getErrorMessage } from '@/lib/axios'
 import { CONTRACT_STATUS_LABELS } from '../utils/contractLabels'
-import { ClearanceRatesSection } from './ClearanceRatesSection'
 import { TransportRatesSection } from './TransportRatesSection'
 import { ContractDocumentsSection } from './ContractDocumentsSection'
 import type { ContractStatus } from '../types/contract.type'
@@ -15,7 +14,6 @@ import { getDateLocale } from '@/i18n/locale'
 
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
-  { id: 'clearance', label: 'أسعار التخليص' },
   { id: 'transport', label: 'أسعار النقل' },
   { id: 'documents', label: 'المستندات' },
 ] as const
@@ -159,7 +157,6 @@ export function ContractDetailPage() {
         </div>
       )}
 
-      {tab === 'clearance' && <ClearanceRatesSection contractId={contract.id} />}
       {tab === 'transport' && <TransportRatesSection contractId={contract.id} />}
       {tab === 'documents' && <ContractDocumentsSection contractId={contract.id} />}
     </div>

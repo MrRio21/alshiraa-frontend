@@ -63,7 +63,6 @@ describe('ManagementSearchResults', () => {
         trips: [],
         drivers: [],
         vehicles: [],
-        invoices: [],
       },
     })
     expect(screen.getByText('لا توجد نتائج مطابقة')).toBeInTheDocument()

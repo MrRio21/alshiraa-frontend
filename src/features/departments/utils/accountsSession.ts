@@ -17,7 +17,3 @@ export function isAccountsSession(user: AuthUser | null | undefined): boolean {
 export function isAccountsDepartmentOnlyUser(user: AuthUser | null | undefined): boolean {
   return isAccountsSession(user) && !hasPrivilegedRole(user)
 }
-
-export function accountsHomePath(_hasPermission: (permission: string) => boolean): string {
-  return '/finance'
-}

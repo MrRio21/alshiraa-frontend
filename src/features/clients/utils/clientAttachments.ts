@@ -3,7 +3,7 @@ import type { AuthUser } from '@/features/auth/types/auth.type'
 import {
   downloadAuthorizedFile,
   openBlobInNewTab,
-} from '@/features/finance/utils/authorizedDownload'
+} from '@/lib/authorizedDownload'
 import { isClientAuthUser } from '@/features/transport/utils/shipmentInvoiceAccess'
 import { API_ROUTES } from '@/lib/apiConfig'
 import type {

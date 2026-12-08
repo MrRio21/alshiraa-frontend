@@ -34,7 +34,6 @@ describe('useManagementSearch', () => {
       trips: [],
       drivers: [],
       vehicles: [],
-      invoices: [],
     })
   })
 

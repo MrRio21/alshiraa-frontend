@@ -21,10 +21,10 @@ function visibleNavPaths(moduleId: string) {
 }
 
 describe('Dashboard module order', () => {
-  it('places yards before master data and accounts after yards', () => {
+  it('places yards before master data and drops the finance module', () => {
     const ids = DASHBOARD_MODULES.map((module) => module.id)
     expect(ids.indexOf('yards')).toBeLessThan(ids.indexOf('clients'))
-    expect(ids.indexOf('clients')).toBeLessThan(ids.indexOf('finance'))
+    expect(ids).not.toContain('finance')
   })
 })
 

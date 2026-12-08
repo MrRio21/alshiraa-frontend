@@ -58,7 +58,6 @@ export const SEARCH_ENTITY_TYPES = [
   'trip',
   'driver',
   'vehicle',
-  'invoice',
 ] as const
 
 export type SearchEntityType = (typeof SEARCH_ENTITY_TYPES)[number]
@@ -198,5 +197,4 @@ export interface SearchResponse {
   trips: SearchHit[]
   drivers: SearchHit[]
   vehicles: SearchHit[]
-  invoices: SearchHit[]
 }

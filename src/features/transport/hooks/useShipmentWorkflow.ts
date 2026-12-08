@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { toast } from 'sonner'
 import {
-  clientInvoiceKeys,
   shipmentKeys,
   transportOrderKeys,
   transportWorkQueueKeys,
@@ -14,7 +13,6 @@ import {
 } from '@/lib/axios'
 import { invalidateShipmentLists } from './useShipments'
 import {
-  shipmentChargeService,
   shipmentDocumentService,
   shipmentStageService,
 } from '../api/shipmentWorkflowServices'
@@ -69,7 +67,6 @@ export function useTransferShipmentStage(
       queryClient.setQueryData(shipmentKeys.detail(shipmentId), shipment)
       queryClient.refetchQueries({ queryKey: shipmentKeys.detail(shipmentId) })
       invalidateShipmentLists(queryClient)
-      queryClient.invalidateQueries({ queryKey: clientInvoiceKeys.all })
       queryClient.invalidateQueries({ queryKey: transportOrderKeys.all })
       queryClient.invalidateQueries({ queryKey: transportWorkQueueKeys.all })
       const message =
@@ -148,15 +145,5 @@ export function useDeleteShipmentDocument(shipmentId: number) {
       toast.success(t('تم حذف المستند'))
     },
     onError: (error: unknown) => showMutationError(error, t('فشل حذف المستند')),
-  })
-}
-
-// ── Charges ───────────────────────────────────────────────────────────────────
-
-export function useShipmentCharges(shipmentId: number | undefined, enabled = true) {
-  return useQuery({
-    queryKey: shipmentKeys.charges(shipmentId!),
-    queryFn: () => shipmentChargeService.list(shipmentId!),
-    enabled: !!shipmentId && shipmentId > 0 && enabled,
   })
 }

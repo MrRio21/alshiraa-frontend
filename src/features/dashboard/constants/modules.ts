@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Users, Truck, Warehouse, Wallet, Settings, CheckSquare, Building2, Gauge, UserCog, } from 'lucide-react';
+import { Users, Truck, Warehouse, Settings, CheckSquare, Building2, Gauge, UserCog, } from 'lucide-react';
 import { MANAGEMENT_ANY_PERMISSION } from '@/features/management/constants/permissions';
 export interface DashboardModule {
     id: string;
@@ -87,33 +87,6 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         icon: Users,
         color: '#3b82f6',
         route: '/clients',
-    },
-    {
-        id: 'finance',
-        title: 'finance.title',
-        description: 'finance.description',
-        icon: Wallet,
-        color: '#0d9488',
-        route: '/finance',
-        requiredAnyPermission: [
-            'shipment-charges.index',
-            'shipment-charges.show',
-            'payment-requests.index',
-            'payment-requests.show',
-            'payment-requests.update',
-            'client-invoices.index',
-            'client-invoices.store',
-            'client-advances.index',
-            'employee-advances.index',
-            'general-expenses.index',
-            'shipment-extra-services.index',
-            'accounts-chart.index',
-            'client-ledgers.index',
-            'finance-settings.index',
-            'financial-reports.trial-balance',
-            'financial-reports.profit-loss',
-            'financial-reports.balance-sheet',
-        ],
     },
     {
         id: 'admin',

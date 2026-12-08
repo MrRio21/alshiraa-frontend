@@ -49,7 +49,6 @@ export function notificationBody(
 export type NotificationTone = 'urgent' | 'success' | 'info'
 
 const URGENT_EVENT_TYPES = new Set([
-  'payment_request_created',
   'shipment_override_used',
   'container_return_deadline_final_day',
   'container_return_deadline_overdue',
@@ -115,7 +114,7 @@ export function notificationToneStyles(tone: NotificationTone): ToneStyle {
 
 /** Icon representing the notification's domain (transport, payment, docs, …). */
 export function notificationIcon(eventType: string): ComponentType<{ className?: string }> {
-  if (eventType.startsWith('payment_request') || eventType === 'charge_paid' || eventType === 'expense_submitted') return Banknote
+  if (eventType === 'expense_submitted') return Banknote
   if (eventType.startsWith('transport_')) return Truck
   if (eventType.startsWith('document_')) return FileText
   if (eventType === 'todo_assigned') return ClipboardList
