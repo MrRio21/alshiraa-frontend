@@ -2,6 +2,9 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
+// Backend for the dev proxy: Herd locally, the backend nginx container in Docker.
+const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://gs-trans.test'
+
 export default defineConfig({
   plugins: [react()],
   base: '/', // CRITICAL: Use '/' for development. Only change to '/app/' for production build.
@@ -14,11 +17,15 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://gs-trans.test',
+        target: proxyTarget,
         changeOrigin: true,
       },
       '/storage': {
-        target: 'http://gs-trans.test',
+        target: proxyTarget,
+        changeOrigin: true,
+      },
+      '/broadcasting': {
+        target: proxyTarget,
         changeOrigin: true,
       },
     },
