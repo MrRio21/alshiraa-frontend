@@ -8,6 +8,7 @@ import { getErrorMessage } from '@/lib/axios'
 import { CONTRACT_STATUS_LABELS } from '@/features/contracts/utils/contractLabels'
 import { CarrierTransportRatesSection } from './CarrierTransportRatesSection'
 import { CarrierServiceRatesSection } from './CarrierServiceRatesSection'
+import { ContractDocumentsSection } from '@/features/contracts/components/ContractDocumentsSection'
 import type { ContractStatus } from '@/features/contracts/types/contract.type'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
@@ -16,6 +17,7 @@ const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
   { id: 'transport', label: 'أسعار النقل' },
   { id: 'services', label: 'أسعار الخدمات' },
+  { id: 'documents', label: 'المستندات' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -159,6 +161,9 @@ export function CarrierContractDetailPage() {
 
       {tab === 'transport' && <CarrierTransportRatesSection contractId={contract.id} />}
       {tab === 'services' && <CarrierServiceRatesSection contractId={contract.id} />}
+      {tab === 'documents' && (
+        <ContractDocumentsSection contractId={contract.id} owner="carrier-contract" />
+      )}
     </div>
   )
 }

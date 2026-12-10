@@ -33,6 +33,8 @@ export interface TransportShipmentContainerInput extends TransportShipmentContai
 export interface TransportShipmentHeaderInput {
   client_id: number
   sub_client_id?: number | null
+  /** Empty = the client's single active contract. */
+  client_contract_id?: number | null
   client_reference_number?: string | null
   bayan_number?: string | null
   bl_number: string

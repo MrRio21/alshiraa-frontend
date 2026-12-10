@@ -112,9 +112,9 @@ export function TransportShipmentHeaderFields({
   afterRoute,
 }: Props) {
   const cargoStep = afterRoute ? 4 : 3
-  const [portId, pickupPlaceId, notes, deliveryNotes] = useWatch({
+  const [portId, pickupPlaceId, notes, deliveryNotes, clientId] = useWatch({
     control,
-    name: ['port_of_entry_id', 'pickup_place_id', 'notes', 'delivery_notes'],
+    name: ['port_of_entry_id', 'pickup_place_id', 'notes', 'delivery_notes', 'client_id'],
   })
   const { data: places } = usePlaceOptions()
   const portPlaceId = placeOfPort(places, portId)
@@ -146,6 +146,27 @@ export function TransportShipmentHeaderFields({
               )}
             />
             <FieldError message={errors.client_id?.message} />
+          </div>
+
+          <div className="space-y-1.5 md:col-span-3">
+            <Label>{t('عقد العميل')}</Label>
+            <Controller
+              name="client_contract_id"
+              control={control}
+              render={({ field }) => (
+                <ResourceOptionSelect
+                  resourcePath="transport/shipments/contracts"
+                  params={{ client_id: clientId ?? undefined }}
+                  enabled={!!clientId}
+                  value={field.value ?? null}
+                  onChange={field.onChange}
+                  emptyLabel={t('— العقد الساري الوحيد للعميل —')}
+                  skipGlobalErrorHandler
+                />
+              )}
+            />
+            <p className="text-xs text-slate-500">{t('لا يمكن فتح شحنة لعميل بدون عقد ساري. اختر العقد لو للعميل أكثر من عقد.')}</p>
+            <FieldError message={errors.client_contract_id?.message} />
           </div>
 
           {transactionNumberField ? (

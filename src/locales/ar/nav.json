@@ -31,6 +31,7 @@
     "suppliers": "الموردون",
     "transportSuppliers": "موردين النقل",
     "drivers": "السائقون",
+    "driverAllowance": "رد السائق",
     "vehicles": "المركبات",
     "tripSteps": "خطوات الرحلة",
     "documentTypes": "أنواع المستندات",
@@ -82,5 +83,15 @@
     "employees": "الموظفين",
     "drivers": "السائقين",
     "jobTitles": "الصفات الوظيفية"
+  },
+  "appSettings": {
+    "title": "الإعدادات",
+    "accounting": "إعدادات الحسابات"
+  },
+  "accounting": {
+    "title": "الحسابات",
+    "shipmentServices": "خدمات الشحنات",
+    "chartOfAccounts": "دليل الحسابات",
+    "serviceExpenses": "مصروفات الخدمات"
   }
 }

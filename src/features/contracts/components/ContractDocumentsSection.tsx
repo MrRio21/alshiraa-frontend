@@ -7,15 +7,18 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import {
+  CONTRACT_DOCUMENT_EXTENSIONS,
   CONTRACT_DOCUMENT_MAX_BYTES,
+  isAllowedContractDocument,
 } from '../api/contractDocumentService'
 import {
   useContractDocuments,
   useUploadContractDocument,
   useUpdateContractDocumentStatus,
   useDeleteContractDocument,
+  useDownloadContractDocument,
 } from '../hooks/useContractDocuments'
-import type { ContractDocumentStatus } from '../types/contract.type'
+import type { ContractDocumentOwner, ContractDocumentStatus } from '../types/contract.type'
 import {
   DOCUMENT_STATUSES,
   DOCUMENT_STATUS_LABELS,
@@ -25,7 +28,11 @@ import { getDateLocale } from '@/i18n/locale'
 
 interface ContractDocumentsSectionProps {
   contractId: number
+  /** Client contract (default) or carrier contract. */
+  owner?: ContractDocumentOwner
 }
+
+const ACCEPT = CONTRACT_DOCUMENT_EXTENSIONS.map((extension) => `.${extension}`).join(',')
 
 function formatBytes(size: number | null | undefined): string {
   if (size == null) return '—'
@@ -34,23 +41,30 @@ function formatBytes(size: number | null | undefined): string {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function ContractDocumentsSection({ contractId }: ContractDocumentsSectionProps) {
+export function ContractDocumentsSection({ contractId, owner = 'contract' }: ContractDocumentsSectionProps) {
+  const permission = owner === 'carrier-contract' ? 'carrier-contract-documents' : 'contract-documents'
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [documentStatus, setDocumentStatus] =
     useState<ContractDocumentStatus>('generated')
   const [localError, setLocalError] = useState<string | null>(null)
 
-  const { data, isLoading, error } = useContractDocuments(contractId, { per_page: 50 })
-  const { mutate: upload, isPending } = useUploadContractDocument(contractId)
-  const { mutate: updateStatus } = useUpdateContractDocumentStatus(contractId)
-  const { mutate: removeDoc } = useDeleteContractDocument(contractId)
+  const { data, isLoading, error } = useContractDocuments(contractId, { per_page: 50 }, owner)
+  const { mutate: upload, isPending } = useUploadContractDocument(contractId, owner)
+  const { mutate: updateStatus } = useUpdateContractDocumentStatus(contractId, owner)
+  const { mutate: removeDoc } = useDeleteContractDocument(contractId, owner)
+  const { mutate: download, isPending: isDownloading, variables: downloading } = useDownloadContractDocument()
   const documents = getPaginatedItems(data)
+
 
   const handleUpload = () => {
     setLocalError(null)
     if (!file) {
       setLocalError(t('اختر ملفاً للرفع'))
+      return
+    }
+    if (!isAllowedContractDocument(file.name)) {
+      setLocalError(t('نوع الملف غير مسموح — PDF أو صورة أو Word أو Excel'))
       return
     }
     if (file.size > CONTRACT_DOCUMENT_MAX_BYTES) {
@@ -79,7 +93,7 @@ export function ContractDocumentsSection({ contractId }: ContractDocumentsSectio
             {t('رفع ومشاهدة مستندات العقد (حد أقصى 20 ميجابايت)')}
           </p>
         </div>
-        <Can permission="contract-documents.store">
+        <Can permission={`${permission}.store`}>
           <Button type="button" className="btn-primary" onClick={() => setOpen(true)}>
             <Upload className="w-4 h-4" />
             
@@ -114,7 +128,7 @@ export function ContractDocumentsSection({ contractId }: ContractDocumentsSectio
                     <td className="table-cell text-sm">{formatBytes(doc.file_size)}</td>
                     <td className="table-cell">
                       <Can
-                        permission="contract-documents.update"
+                        permission={`${permission}.update`}
                         fallback={
                           <span className="badge badge-secondary">
                             {t(DOCUMENT_STATUS_LABELS[doc.document_status]) ??
@@ -149,18 +163,22 @@ export function ContractDocumentsSection({ contractId }: ContractDocumentsSectio
                     </td>
                     <td className="table-cell">
                       <div className="flex gap-1">
-                        <Can permission="contract-documents.show">
-                          <a
-                            href={doc.file_url}
-                            target="_blank"
-                            rel="noreferrer"
+                        <Can permission={`${permission}.show`}>
+                          <button
+                            type="button"
                             className="btn-ghost btn-sm"
                             title={t('تحميل / عرض')}
+                            disabled={isDownloading && downloading?.id === doc.id}
+                            onClick={() => download(doc)}
                           >
-                            <Download className="w-4 h-4" />
-                          </a>
+                            {isDownloading && downloading?.id === doc.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Download className="w-4 h-4" />
+                            )}
+                          </button>
                         </Can>
-                        <Can permission="contract-documents.destroy">
+                        <Can permission={`${permission}.destroy`}>
                           <button
                             type="button"
                             className="btn-ghost btn-sm text-red-600"
@@ -188,14 +206,14 @@ export function ContractDocumentsSection({ contractId }: ContractDocumentsSectio
           <div className="card w-full max-w-md space-y-4 p-6 bg-white">
             <h3 className="font-semibold text-slate-800">{t('رفع مستند عقد')}</h3>
             <p className="text-xs text-slate-500">
-              
-              {t('Backend لا يتطلب document_type_id — يُرفع الملف مباشرة عبر FormData')}
+              {t('PDF أو صورة أو Word أو Excel — حد أقصى 20 ميجابايت')}
             </p>
 
             <div className="space-y-2">
               <Label>{t('الملف')}</Label>
               <input
                 type="file"
+                accept={ACCEPT}
                 className="input w-full"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />

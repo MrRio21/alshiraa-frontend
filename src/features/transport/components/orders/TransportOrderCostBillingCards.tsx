@@ -7,6 +7,7 @@ import { TRANSPORT_ORDER_PERMISSIONS } from '../../constants/transportOrder.cons
 import { useTransportOrderCostSummary } from '../../hooks/useTransportOrders'
 import { formatTransportMoney } from '../../utils/transportOrder.helpers'
 import { t } from '@/i18n/t'
+import { useCanSeePrices } from '@/hooks/useCanSeePrices'
 
 interface Props {
   orderId: number
@@ -20,7 +21,9 @@ export function TransportOrderCostBillingCards({
   currencyCode,
 }: Props) {
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const canViewCost = hasPermission(TRANSPORT_ORDER_PERMISSIONS.costSummary)
+  const canSeePrices = useCanSeePrices()
+  // Every amount on these cards is a price or a cost.
+  const canViewCost = hasPermission(TRANSPORT_ORDER_PERMISSIONS.costSummary) && canSeePrices
   const {
     data: cost,
     isLoading: costLoading,
@@ -30,6 +33,8 @@ export function TransportOrderCostBillingCards({
   } = useTransportOrderCostSummary(orderId, enabled && canViewCost)
 
   const currency = cost?.currency_code ?? currencyCode
+
+  if (!canSeePrices) return null
 
   return (
     <Can permission={TRANSPORT_ORDER_PERMISSIONS.costSummary}>

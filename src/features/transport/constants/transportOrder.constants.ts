@@ -56,16 +56,10 @@ export const TRANSPORT_ORDER_CONTAINER_PERMISSIONS = {
   index: 'transport-order-containers.index',
   store: 'transport-order-containers.store',
   update: 'transport-order-containers.update',
-  price: 'transport-order-containers.price',
   destroy: 'transport-order-containers.destroy',
   progressShow: 'transport-order-container-progress.show',
 } as const
 
-/** Backend accepts either the dedicated price permission or full container update. */
-export const TRANSPORT_ORDER_CONTAINER_PRICE_PERMISSIONS = [
-  TRANSPORT_ORDER_CONTAINER_PERMISSIONS.price,
-  TRANSPORT_ORDER_CONTAINER_PERMISSIONS.update,
-] as const
 
 export const TRANSPORT_ORDER_SORT_OPTIONS = [
   { value: 'created_at', label: 'تاريخ الإنشاء' },

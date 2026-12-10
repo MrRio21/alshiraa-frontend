@@ -10,6 +10,7 @@ import {
   movementHistoryOrdered,
 } from '../../utils/transportMovement.helpers'
 import { t } from '@/i18n/t'
+import { useCanSeePrices } from '@/hooks/useCanSeePrices'
 
 interface ContainerMovementHistoryProps {
   orderId: number
@@ -23,6 +24,7 @@ export function ContainerMovementHistory({
   currencyCode,
 }: ContainerMovementHistoryProps) {
   const [open, setOpen] = useState(false)
+  const canSeePrices = useCanSeePrices()
   const { data, isLoading, isError } = useTransportOrderContainerMovements(
     orderId,
     containerId,
@@ -59,7 +61,7 @@ export function ContainerMovementHistory({
                   <p className="text-[11px] font-semibold text-slate-700">{line.title}</p>
                   <p className="text-xs text-slate-800">{line.route}</p>
                   <p className="text-[11px] text-slate-600">{line.execution}</p>
-                  {isExternalMovement(movement) ? (
+                  {canSeePrices && isExternalMovement(movement) ? (
                     <p className="text-[11px] text-slate-500">
                       {t('تكلفة الناقل')}: {formatSupplierCost(movement.supplier_cost, currencyCode)}
                     </p>

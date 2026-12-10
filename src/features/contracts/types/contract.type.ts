@@ -96,20 +96,24 @@ export interface CreateServiceRateInput {
 
 export type UpdateServiceRateInput = Partial<CreateServiceRateInput>
 
+/** Which contract a document belongs to (route prefix and permission prefix). */
+export type ContractDocumentOwner = 'contract' | 'carrier-contract'
+
 export interface ContractDocument extends BaseEntity {
-  client_contract_id: number
+  client_contract_id: number | null
+  carrier_contract_id: number | null
   document_status: ContractDocumentStatus
   original_name: string
   mime_type: string | null
   file_size: number | null
-  file_url: string
+  /** Private file: fetch with the user's token (downloadAuthorizedFile). */
+  download_url: string
   uploaded_by: number | null
 }
 
 export interface UploadContractDocumentInput {
   file: File
   document_status?: ContractDocumentStatus
-  original_name?: string
 }
 
 export interface UpdateContractDocumentInput {

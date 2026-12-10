@@ -117,6 +117,8 @@ export interface TransportWorkQueueItem {
   transaction_number?: string | null
   /** The customer's own operation number. */
   client_reference_number?: string | null
+  /** The client contract the shipment is billed on. */
+  client_contract_id?: number | null
   current_stage?: ShipmentStage | string | null
   operation_type?: OperationType | string | null
   shipment_mode?: ShipmentMode | string | null

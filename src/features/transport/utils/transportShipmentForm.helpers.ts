@@ -109,6 +109,7 @@ export function toHeaderValues(item: TransportWorkQueueItem): TransportShipmentH
   return {
     client_id: item.client?.id as number,
     sub_client_id: item.sub_client?.id ?? null,
+    client_contract_id: item.client_contract_id ?? null,
     client_reference_number: item.client_reference_number ?? '',
     bayan_number: item.bayan_number ?? '',
     bl_number: item.bl_number ?? '',

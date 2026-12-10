@@ -105,9 +105,10 @@ vi.mock('@/features/transport/hooks/useShipments', () => ({
   }),
 }))
 
-function renderPage() {
+function renderPage(extraPermissions: string[] = []) {
   seedAuthUser({
     permissions: [
+      ...extraPermissions,
       'shipments.show',
       'transport-orders.show',
       'transport-orders.update',
@@ -161,9 +162,16 @@ describe('TransportOrderDetailsPage', () => {
 
   it('lists trip expenses on the financial costs tab', async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage(['prices.view'])
     await user.click(screen.getByRole('tab', { name: 'التكاليف والفوترة' }))
     expect(screen.getByText('ملخص تكلفة النقل')).toBeInTheDocument()
     expect(screen.getByTestId('order-finance-expenses')).toHaveTextContent('مصروفات الرحلات')
+  })
+
+  it('hides the cost summary without prices.view', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('tab', { name: 'التكاليف والفوترة' }))
+    expect(screen.queryByText('ملخص تكلفة النقل')).not.toBeInTheDocument()
   })
 })

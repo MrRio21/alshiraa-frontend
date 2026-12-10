@@ -68,6 +68,7 @@ function omitKeys<T>(record: Record<string, T>, keys: string[]): Record<string, 
 const DEFAULTS = {
   client_id: undefined as unknown as number,
   sub_client_id: null,
+  client_contract_id: null,
   client_reference_number: '',
   bayan_number: '',
   bl_number: '',
@@ -278,7 +279,10 @@ export function TransportShipmentCreatePage() {
             control={control as unknown as Control<TransportShipmentHeaderValues>}
             register={register as unknown as UseFormRegister<TransportShipmentHeaderValues>}
             errors={errors as FieldErrors<TransportShipmentHeaderValues>}
-            onClientChange={() => setValue('sub_client_id', null)}
+            onClientChange={() => {
+              setValue('sub_client_id', null)
+              setValue('client_contract_id', null)
+            }}
             onPortPlace={(placeId) => {
               if (placeId) setValue('pickup_place_id', placeId, { shouldValidate: true })
             }}

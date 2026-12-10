@@ -47,6 +47,7 @@ import { CarriersListPage } from '@/features/transport/components/carriers/Carri
 import { CarrierFormPage } from '@/features/transport/components/carriers/CarrierFormPage';
 import { CarrierDetailPage } from '@/features/transport/components/carriers/CarrierDetailPage';
 import { DriversListPage } from '@/features/transport/components/drivers/DriversListPage';
+import { DriverAllowanceRatesPage } from '@/features/transport/components/driver-allowance/DriverAllowanceRatesPage';
 import { DriverFormPage } from '@/features/transport/components/drivers/DriverFormPage';
 import { DriverDetailPage } from '@/features/transport/components/drivers/DriverDetailPage';
 import { EmployeesListPage } from '@/features/hr/components/EmployeesListPage';
@@ -85,6 +86,14 @@ import AdminPage from '@/features/admin/components/AdminPage';
 import TasksPage from '@/features/tasks/components/TasksPage';
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage';
 import { CompanySettingsPage } from '@/features/company-settings/components/CompanySettingsPage';
+import { AccountingSettingsPage } from '@/features/management/components/settings/AccountingSettingsPage';
+import { AccountingShipmentsPage } from '@/features/accounting/components/AccountingShipmentsPage';
+import { AccountingServicesPage } from '@/features/accounting/components/AccountingServicesPage';
+import { ChartOfAccountsPage } from '@/features/accounting/components/accounts/ChartOfAccountsPage';
+import { ServiceExpensesListPage } from '@/features/accounting/components/expenses/ServiceExpensesListPage';
+import { ShipmentServicesPage } from '@/features/accounting/components/ShipmentServicesPage';
+import { ACCOUNTS_INDEX, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
+import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
 import { ExceptionsPage } from '@/features/management/components/ExceptionsPage';
 import { WorkloadsPage } from '@/features/management/components/WorkloadsPage';
@@ -281,6 +290,9 @@ export function AppRoutes() {
         <Route path="transport/drivers/:id" element={<ProtectedRoute requiredPermission="transport-drivers.show">
               <DriverDetailPage />
             </ProtectedRoute>}/>
+        <Route path="transport/driver-allowance-rates" element={<ProtectedRoute requiredPermission="driver-allowance-rates.index">
+              <DriverAllowanceRatesPage />
+            </ProtectedRoute>}/>
         <Route path="transport/drivers" element={<ProtectedRoute requiredPermission="transport-drivers.index">
               <DriversListPage />
             </ProtectedRoute>}/>
@@ -436,6 +448,24 @@ export function AppRoutes() {
         <Route path="settings/yard-service-rates" element={<Navigate to="/yard-service-rates" replace/>}/>
         <Route path="notifications" element={<ProtectedRoute requiredAnyPermission={['notifications.index', 'notifications.read']}>
               <NotificationsPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/shipments" element={<ProtectedRoute requiredPermission={SHIPMENT_SERVICES_INDEX}>
+              <AccountingServicesPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/shipments/select" element={<ProtectedRoute requiredPermission={SHIPMENT_SERVICES_INDEX}>
+              <AccountingShipmentsPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/expenses" element={<ProtectedRoute requiredPermission={SERVICE_EXPENSES_INDEX}>
+              <ServiceExpensesListPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/accounts" element={<ProtectedRoute requiredPermission={ACCOUNTS_INDEX}>
+              <ChartOfAccountsPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/shipments/:shipmentId" element={<ProtectedRoute requiredPermission={SHIPMENT_SERVICES_INDEX}>
+              <ShipmentServicesPage />
+            </ProtectedRoute>}/>
+        <Route path="settings/accounting" element={<ProtectedRoute requiredPermission={SETTINGS_SHOW}>
+              <AccountingSettingsPage />
             </ProtectedRoute>}/>
         <Route path="settings/company" element={<ProtectedRoute requiredPermission="company-settings.show">
               <CompanySettingsPage />

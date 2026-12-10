@@ -82,6 +82,21 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   CONTRACT_DOCUMENT_CREATED: 'إضافة مستند عقد',
   CONTRACT_DOCUMENT_UPDATED: 'تعديل مستند عقد',
   CONTRACT_DOCUMENT_DELETED: 'حذف مستند عقد',
+  SETTINGS_UPDATED: 'تعديل الإعدادات',
+  SHIPMENT_SERVICE_ADDED: 'إضافة خدمة على شحنة',
+  SHIPMENT_SERVICE_UPDATED: 'تعديل خدمة على شحنة',
+  SHIPMENT_SERVICE_DELETED: 'حذف خدمة من شحنة',
+  SHIPMENT_SERVICE_PRICE_RAISED: 'زيادة سعر خدمة عن سعر العقد',
+  ACCOUNT_CREATED: 'إضافة حساب',
+  ACCOUNT_UPDATED: 'تعديل حساب',
+  ACCOUNT_DELETED: 'حذف حساب',
+  JOURNAL_ENTRY_POSTED: 'تسجيل قيد',
+  JOURNAL_ENTRY_UPDATED: 'تعديل قيد',
+  JOURNAL_ENTRY_CANCELLED: 'إلغاء قيد',
+  SHIPMENT_SERVICE_CANCELLED: 'إلغاء خدمة شحنة',
+  SERVICE_EXPENSE_ADDED: 'إضافة مصروف على خدمة',
+  SERVICE_EXPENSE_UPDATED: 'تعديل مصروف خدمة',
+  SERVICE_EXPENSE_CANCELLED: 'إلغاء مصروف خدمة',
 }
 
 export const AUDIT_SEVERITY_LABELS: Record<AuditSeverity, string> = {
@@ -114,6 +129,7 @@ export const AUDIT_MODULE_LABELS: Record<AuditModule, string> = {
   yard: 'الساحات',
   masterdata: 'البيانات الأساسية',
   contracts: 'العقود',
+  management: 'مركز التحكم',
 }
 
 export const AUDIT_ENTITY_LABELS: Record<AuditEntityType, string> = {

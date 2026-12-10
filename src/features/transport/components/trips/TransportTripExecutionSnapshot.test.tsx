@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { seedAuthUser } from '@/test/authFixtures'
 import { TransportTripExecutionSnapshot } from './TransportTripExecutionSnapshot'
 import type { TransportTrip } from '../../types/transportTrip.type'
 
@@ -16,6 +17,10 @@ function makeTrip(overrides: Partial<TransportTrip> = {}): TransportTrip {
 }
 
 describe('TransportTripExecutionSnapshot operational view', () => {
+  beforeEach(() => {
+    seedAuthUser({ permissions: ['prices.view'] })
+  })
+
   it('shows carrier and supplier cost without supplier identity', () => {
     render(
       <TransportTripExecutionSnapshot
@@ -44,6 +49,17 @@ describe('TransportTripExecutionSnapshot operational view', () => {
     expect(snapshot).not.toHaveTextContent('ABC Transport Supplier')
     expect(snapshot).not.toHaveTextContent('المورد المرتبط')
     expect(snapshot.textContent).not.toMatch(/supplier_id/i)
+  })
+
+  it('hides the carrier cost without prices.view', () => {
+    seedAuthUser({ permissions: [] })
+    render(
+      <TransportTripExecutionSnapshot
+        trip={makeTrip({ execution_type: 'external_carrier', supplier_cost: 900, currency_code: 'SAR' })}
+        seaContainer
+      />
+    )
+    expect(screen.getByTestId('trip-execution-snapshot')).not.toHaveTextContent('تكلفة الناقل')
   })
 
   it('renders a yard route instead of the original customer city as the destination', () => {

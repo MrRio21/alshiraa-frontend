@@ -39,4 +39,13 @@ describe('Super Admin / Developer access regression', () => {
     expect(hasPermission('users.destroy')).toBe(true)
     expect(hasPermission('finance.reports')).toBe(false)
   })
+
+  it('keeps developer-only permissions away from super-admin', () => {
+    seedAuthUser({ id: 4, roles: ['super-admin'], permissions: [] })
+    expect(useAuthStore.getState().hasPermission('users.destroy')).toBe(true)
+    expect(useAuthStore.getState().hasPermission('shipment-services.view-deleted')).toBe(false)
+
+    seedAuthUser({ id: 5, roles: ['developer'], permissions: [] })
+    expect(useAuthStore.getState().hasPermission('shipment-services.view-deleted')).toBe(true)
+  })
 })

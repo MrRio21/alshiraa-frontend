@@ -31,6 +31,7 @@
     "suppliers": "Suppliers",
     "transportSuppliers": "Transport suppliers",
     "drivers": "Drivers",
+    "driverAllowance": "Driver allowance",
     "vehicles": "Vehicles",
     "tripSteps": "Trip steps",
     "documentTypes": "Document types",
@@ -82,5 +83,15 @@
     "employees": "Employees",
     "drivers": "Drivers",
     "jobTitles": "Job titles"
+  },
+  "appSettings": {
+    "title": "Settings",
+    "accounting": "Accounting settings"
+  },
+  "accounting": {
+    "title": "Accounting",
+    "shipmentServices": "Shipment services",
+    "chartOfAccounts": "Chart of accounts",
+    "serviceExpenses": "Service expenses"
   }
 }

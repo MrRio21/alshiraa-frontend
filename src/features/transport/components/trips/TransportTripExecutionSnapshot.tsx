@@ -26,6 +26,7 @@ import { EmptyLegChargeToggle } from './EmptyLegChargeToggle'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
+import { useCanSeePrices } from '@/hooks/useCanSeePrices'
 import { getDateLocale } from '@/i18n/locale'
 
 interface TransportTripExecutionSnapshotProps {
@@ -155,6 +156,7 @@ export function TransportTripExecutionSnapshot({
 }: TransportTripExecutionSnapshotProps) {
   const yard = isYardDestination(trip)
   const external = isExternalMovement(trip)
+  const canSeePrices = useCanSeePrices()
   const pickup = pointLabel(trip.pickup ?? order?.pickup)
   const emptyReturn = isEmptyReturnDestination(trip)
   // Where the empty is handed back is not tracked — never the customer's address.
@@ -245,10 +247,12 @@ export function TransportTripExecutionSnapshot({
         {external ? (
           <>
             <Row label={t('شركة النقل')} value={carrierDisplayName(trip.carrier)} />
-            <Row
-              label={t('تكلفة الناقل')}
-              value={formatSupplierCost(trip.supplier_cost, trip.currency_code ?? order?.currency_code)}
-            />
+            {canSeePrices ? (
+              <Row
+                label={t('تكلفة الناقل')}
+                value={formatSupplierCost(trip.supplier_cost, trip.currency_code ?? order?.currency_code)}
+              />
+            ) : null}
           </>
         ) : (
           <>

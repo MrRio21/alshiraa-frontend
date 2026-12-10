@@ -72,10 +72,12 @@ export const carrierContractRateKeys = {
 }
 
 export const contractDocumentKeys = {
-  all: (contractId: number) => ['contracts', contractId, 'documents'] as const,
-  lists: (contractId: number) => [...contractDocumentKeys.all(contractId), 'list'] as const,
-  list: (contractId: number, params?: unknown) =>
-    [...contractDocumentKeys.lists(contractId), params] as const,
+  all: (contractId: number, owner: 'contract' | 'carrier-contract' = 'contract') =>
+    [owner === 'carrier-contract' ? 'carrier-contracts' : 'contracts', contractId, 'documents'] as const,
+  lists: (contractId: number, owner?: 'contract' | 'carrier-contract') =>
+    [...contractDocumentKeys.all(contractId, owner), 'list'] as const,
+  list: (contractId: number, params?: unknown, owner?: 'contract' | 'carrier-contract') =>
+    [...contractDocumentKeys.lists(contractId, owner), params] as const,
 }
 
 // ── Shipments ─────────────────────────────────────────────────────────────────
@@ -154,6 +156,9 @@ export const yardEntryChargeKeys = {
 
 // ── Transport ─────────────────────────────────────────────────────────────────
 export const transportCarrierKeys = createQueryKeys('transport-carriers')
+export const driverAllowanceRateKeys = createQueryKeys('driver-allowance-rates')
+export const driverServiceAllowanceKeys = createQueryKeys('driver-service-allowances')
+
 export const transportDriverKeys = {
   ...createQueryKeys('transport-drivers'),
   availability: (id: number) => ['transport-drivers', 'detail', id, 'availability'] as const,
@@ -223,11 +228,27 @@ export const companySettingsKeys = {
 }
 
 // ── Management ────────────────────────────────────────────────────────────────
+/** Accounting: shipments and the services billed on them. */
+export const accountingKeys = {
+  all: ['accounting'] as const,
+  accounts: () => [...accountingKeys.all, 'accounts'] as const,
+  serviceList: (params?: object) => [...accountingKeys.all, 'services', params ?? {}] as const,
+  expenses: (itemId: number) => [...accountingKeys.all, 'expenses', itemId] as const,
+  parties: (type: string) => [...accountingKeys.all, 'parties', type] as const,
+  accountOptions: (kinds: readonly string[]) => [...accountingKeys.all, 'accounts', 'options', kinds.join(',')] as const,
+  shipments: (params?: object) => [...accountingKeys.all, 'shipments', params ?? {}] as const,
+  shipment: (shipmentId: number) => [...accountingKeys.all, 'shipment', shipmentId] as const,
+  services: (shipmentId: number) => [...accountingKeys.all, 'shipment', shipmentId, 'services'] as const,
+  contractPrice: (shipmentId: number, serviceId: number) =>
+    [...accountingKeys.all, 'shipment', shipmentId, 'price', serviceId] as const,
+}
+
 export const managementKeys = {
   all: ['management'] as const,
   commandCenter: () => [...managementKeys.all, 'command-center'] as const,
   exceptions: (params?: unknown) => [...managementKeys.all, 'exceptions', params] as const,
   workloads: () => [...managementKeys.all, 'workloads'] as const,
+  settings: (group: string) => [...managementKeys.all, 'settings', group] as const,
   search: (query: string) => [...managementKeys.all, 'search', query] as const,
   auditLogs: (params?: unknown) => [...managementKeys.all, 'audit-logs', params] as const,
   accessControlOverview: () => [...managementKeys.all, 'access-control', 'overview'] as const,

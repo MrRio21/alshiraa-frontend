@@ -19,6 +19,19 @@ function hasSuperRole(roles: string[]): boolean {
   return roles.some((role) => (SUPER_ROLES as readonly string[]).includes(role))
 }
 
+/**
+ * The few permissions held by developers only; super-admin gets every other
+ * one (Backend DevOnlyPermissions).
+ */
+const DEV_ONLY_PERMISSIONS: readonly string[] = ['shipment-services.view-deleted']
+
+function grants(user: AuthUser, permission: string): boolean {
+  if (user.roles.includes('developer')) return true
+  if (DEV_ONLY_PERMISSIONS.includes(permission)) return user.permissions.includes(permission)
+  if (hasSuperRole(user.roles)) return true
+  return user.permissions.includes(permission)
+}
+
 interface AuthState {
   user: AuthUser | null
   isAuthenticated: boolean
@@ -68,22 +81,20 @@ export const useAuthStore = create<AuthState>()(
       hasPermission: (permission) => {
         const { user } = get()
         if (!user) return false
-        if (hasSuperRole(user.roles)) return true
-        return user.permissions.includes(permission)
+        return grants(user, permission)
       },
 
       hasAnyPermission: (permissions) => {
         const { user } = get()
         if (!user) return false
-        if (hasSuperRole(user.roles)) return true
-        return permissions.some((p) => user.permissions.includes(p))
+        if (permissions.length === 0) return hasSuperRole(user.roles)
+        return permissions.some((p) => grants(user, p))
       },
 
       hasAllPermissions: (permissions) => {
         const { user } = get()
         if (!user) return false
-        if (hasSuperRole(user.roles)) return true
-        return permissions.every((p) => user.permissions.includes(p))
+        return permissions.every((p) => grants(user, p))
       },
     }),
     {

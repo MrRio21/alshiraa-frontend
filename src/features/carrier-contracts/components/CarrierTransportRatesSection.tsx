@@ -12,7 +12,6 @@ import { PlacePicker } from '@/features/places/components/PlacePicker'
 import { placeLabel } from '@/features/places/types/place.type'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getValidationErrors } from '@/lib/axios'
-import { useAuthStore } from '@/store/authStore'
 import {
   CARGO_CATEGORIES,
   CARGO_CATEGORY_LABELS,
@@ -28,6 +27,7 @@ import type {
   CarrierTransportRateInput,
 } from '../types/carrierContract.type'
 import { t } from '@/i18n/t'
+import { useCanSeePrices } from '@/hooks/useCanSeePrices'
 
 const DEFAULTS: CarrierTransportRateFormInput = {
   from: { type: 'port', id: 0 },
@@ -48,7 +48,7 @@ function toPayload(form: CarrierTransportRateFormInput): CarrierTransportRateInp
 }
 
 export function CarrierTransportRatesSection({ contractId }: { contractId: number }) {
-  const canSeePrices = useAuthStore((s) => s.hasPermission('carrier-contracts.view-prices'))
+  const canSeePrices = useCanSeePrices()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<CarrierTransportRate | null>(null)
   const { list, create, update, remove } = useCarrierRates<CarrierTransportRate, CarrierTransportRateInput>(
@@ -113,10 +113,12 @@ export function CarrierTransportRatesSection({ contractId }: { contractId: numbe
           <p className="text-sm text-slate-500">{t('من مدينة أو ميناء أو ساحة → إلى أي منها حسب نوع الحمولة')}</p>
         </div>
         <Can permission="carrier-contract-transport-rates.store">
-          <Button type="button" className="btn-primary" onClick={openCreate}>
-            <Plus className="w-4 h-4" />
-            {t('إضافة سعر')}
-          </Button>
+          {canSeePrices ? (
+            <Button type="button" className="btn-primary" onClick={openCreate}>
+              <Plus className="w-4 h-4" />
+              {t('إضافة سعر')}
+            </Button>
+          ) : null}
         </Can>
       </div>
 
@@ -155,9 +157,11 @@ export function CarrierTransportRatesSection({ contractId }: { contractId: numbe
                     <td className="table-cell">
                       <div className="flex gap-1">
                         <Can permission="carrier-contract-transport-rates.update">
-                          <button type="button" className="btn-ghost btn-sm" onClick={() => openEdit(rate)}>
-                            <Pencil className="w-4 h-4" />
-                          </button>
+                          {canSeePrices ? (
+                            <button type="button" className="btn-ghost btn-sm" onClick={() => openEdit(rate)}>
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          ) : null}
                         </Can>
                         <Can permission="carrier-contract-transport-rates.destroy">
                           <button

@@ -37,7 +37,7 @@ export interface CarrierContractListParams extends PaginationParams {
   sort_dir?: 'asc' | 'desc'
 }
 
-/** `price` is absent without carrier-contracts.view-prices. */
+/** `price` is absent without prices.view. */
 export interface CarrierTransportRate extends BaseEntity {
   carrier_contract_id: number
   from_place_id: number

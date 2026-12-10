@@ -26,6 +26,7 @@ import {
   formatMoney,
 } from '../utils/contractLabels'
 import { t } from '@/i18n/t'
+import { useCanSeePrices } from '@/hooks/useCanSeePrices'
 
 interface TransportRatesSectionProps {
   contractId: number
@@ -40,6 +41,8 @@ const DEFAULTS: TransportRateFormInput = {
 }
 
 export function TransportRatesSection({ contractId }: TransportRatesSectionProps) {
+  // Rates are prices: only users who can see prices see or write them.
+  const canSeePrices = useCanSeePrices()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<ContractTransportRate | null>(null)
   const { data, isLoading, error } = useTransportRates(contractId, {
@@ -124,11 +127,13 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
           <p className="text-sm text-slate-500">{t('من مدينة أو ميناء أو ساحة → إلى أي منها حسب نوع الحمولة')}</p>
         </div>
         <Can permission="contract-transport-rates.store">
+          {canSeePrices ? (
           <Button type="button" className="btn-primary" onClick={openCreate}>
             <Plus className="w-4 h-4" />
             
             {t('إضافة سعر')}
           </Button>
+          ) : null}
         </Can>
       </div>
 
@@ -142,7 +147,7 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
                 <th className="table-header-cell">{t('من')}</th>
                 <th className="table-header-cell">{t('إلى')}</th>
                 <th className="table-header-cell">{t('نوع الحمولة')}</th>
-                <th className="table-header-cell">{t('السعر')}</th>
+                {canSeePrices && <th className="table-header-cell">{t('السعر')}</th>}
                 <th className="table-header-cell">{t('الحالة')}</th>
                 <th className="table-header-cell w-28">{t('الإجراءات')}</th>
               </tr>
@@ -160,7 +165,7 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
                     <td className="table-cell">
                       {t(CARGO_CATEGORY_LABELS[rate.cargo_category]) ?? rate.cargo_category}
                     </td>
-                    <td className="table-cell font-mono">{formatMoney(rate.price)}</td>
+                    {canSeePrices && <td className="table-cell font-mono">{formatMoney(rate.price)}</td>}
                     <td className="table-cell">
                       <span
                         className={
@@ -173,6 +178,7 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
                     <td className="table-cell">
                       <div className="flex gap-1">
                         <Can permission="contract-transport-rates.update">
+                          {canSeePrices ? (
                           <button
                             type="button"
                             className="btn-ghost btn-sm"
@@ -180,6 +186,7 @@ export function TransportRatesSection({ contractId }: TransportRatesSectionProps
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
+                          ) : null}
                         </Can>
                         <Can permission="contract-transport-rates.destroy">
                           <button

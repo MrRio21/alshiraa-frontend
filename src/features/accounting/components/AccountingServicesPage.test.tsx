@@ -1,0 +1,146 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
+import { seedAuthUser } from '@/test/authFixtures'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { shipmentServicesService } from '../api/shipmentServicesService'
+import { serviceExpensesService } from '../api/serviceExpensesService'
+import { accountsService } from '../api/accountsService'
+import type { ShipmentServiceItem } from '../types/shipmentService.type'
+import type { ServiceExpense } from '../types/serviceExpense.type'
+import { AccountingServicesPage } from './AccountingServicesPage'
+
+const item: ShipmentServiceItem = {
+  id: 5,
+  shipment_id: 3,
+  transport_trip_id: null,
+  trip: null,
+  service_id: 7,
+  service: { id: 7, code: 'STR', name_ar: 'تخزين', name_en: null },
+  quantity: '3.000',
+  unit_label: 'يوم',
+  contract_price: '100.00',
+  price: '100.00',
+  total: '300.00',
+  expenses_total: '115.00',
+  driver_amount: '60.00',
+  available_amount: '125.00',
+  shipment: { id: 3, transaction_number: 'GST0003', lifecycle_status: 'open', client: { id: 1, name_ar: 'عميل', name_en: null } },
+  notes: null,
+  invoiced_at: null,
+  is_cancelled: false,
+  created_at: '2026-12-10T10:00:00Z',
+  updated_at: '',
+}
+
+const expense: ServiceExpense = {
+  id: 9,
+  number: 'PI-000001',
+  type: 'purchase_invoice',
+  shipment_service_item_id: 5,
+  expense_date: '2026-12-10',
+  payment_method: 'credit',
+  party_type: 'supplier',
+  party_id: 2,
+  party: { id: 2, name_ar: 'مورد عمومي', name_en: null },
+  supplier_invoice_number: 'INV-1',
+  supplier_invoice_date: null,
+  cash_account: null,
+  expense_account: null,
+  taxable: true,
+  tax_rate: '15.00',
+  subtotal: '100.00',
+  tax_amount: '15.00',
+  total: '115.00',
+  description: null,
+  lines: [{ id: 1, description: 'تخزين', quantity: '1.000', unit_price: '100.00', total: '100.00' }],
+  journal_entry: { id: 1, entry_number: 'JE-000001', status: 'posted' },
+  status: 'active',
+  created_at: '',
+  updated_at: '',
+}
+
+const ALL = [
+  'shipment-services.index',
+  'shipment-services.store',
+  'service-expenses.index',
+  'service-expenses.store',
+  'service-expenses.update',
+  'service-expenses.cancel',
+  'prices.view',
+]
+
+function renderPage(permissions: string[] = ALL) {
+  seedAuthUser({ roles: ['accounts'], permissions })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <AccountingServicesPage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+
+describe('AccountingServicesPage', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.spyOn(shipmentServicesService, 'list').mockResolvedValue({
+      data: [item],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+    } as never)
+    vi.spyOn(serviceExpensesService, 'list').mockResolvedValue([expense])
+    vi.spyOn(serviceExpensesService, 'taxSettings').mockResolvedValue({ purchase_tax_rate: 15, vat_registered: true })
+    vi.spyOn(serviceExpensesService, 'parties').mockResolvedValue([{ id: 2, name: 'شركة التوريد' }])
+    vi.spyOn(accountsService, 'options').mockResolvedValue([])
+  })
+
+  it('lists services with what was spent and what is left', async () => {
+    renderPage()
+
+    expect(await screen.findByText('GST0003')).toBeInTheDocument()
+    expect(screen.getByText(formatMoney('60.00'))).toBeInTheDocument()
+    expect(screen.getAllByText(formatMoney('115.00')).length).toBeGreaterThan(0)
+    expect(screen.getByText(formatMoney('125.00'))).toBeInTheDocument()
+    expect(screen.queryByText('عرض الخدمات الملغاة')).not.toBeInTheDocument()
+  })
+
+  it('hides every amount without prices.view', async () => {
+    renderPage(['shipment-services.index'])
+
+    expect(await screen.findByText('GST0003')).toBeInTheDocument()
+    expect(screen.queryByText(formatMoney('125.00'))).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /المصروفات/ })).not.toBeInTheDocument()
+  })
+
+  it('opens the expenses and adds a purchase invoice with VAT computed', async () => {
+    const user = userEvent.setup()
+    const addInvoice = vi.spyOn(serviceExpensesService, 'addInvoice').mockResolvedValue(expense)
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'المصروفات 5' }))
+    expect(await screen.findByText('PI-000001')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'فاتورة مشتريات' }))
+    const form = await screen.findByTestId('purchase-invoice-form')
+    await waitFor(() => expect(within(form).getByRole('option', { name: 'شركة التوريد' })).toBeInTheDocument())
+    await user.selectOptions(within(form).getByLabelText('المورد'), '2')
+    await user.type(within(form).getByLabelText('وصف البند 1'), 'نقل')
+    await user.type(within(form).getByLabelText('سعر الوحدة 1'), '200')
+
+    expect(within(screen.getByTestId('pi-totals')).getByText(formatMoney('230.00'))).toBeInTheDocument()
+
+    await user.click(within(form).getByRole('button', { name: 'حفظ الفاتورة' }))
+    await waitFor(() =>
+      expect(addInvoice).toHaveBeenCalledWith(5, expect.objectContaining({
+        party_type: 'supplier',
+        party_id: 2,
+        payment_method: 'credit',
+        taxable: true,
+        lines: [{ description: 'نقل', quantity: 1, unit_price: 200 }],
+      }))
+    )
+  })
+})

@@ -11,12 +11,12 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { ServiceSelect } from '@/features/services/components/ServiceSelect'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { getValidationErrors } from '@/lib/axios'
-import { useAuthStore } from '@/store/authStore'
 import { useCarrierRates } from '../hooks/useCarrierRates'
 import { serviceRateSchema, type ServiceRateFormInput } from '@/features/contracts/schemas/contract.schema'
 import type { CarrierServiceRate, CarrierServiceRateInput } from '../types/carrierContract.type'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { t } from '@/i18n/t'
+import { useCanSeePrices } from '@/hooks/useCanSeePrices'
 import { localizedName } from '@/i18n/locale'
 
 interface CarrierServiceRatesSectionProps {
@@ -30,7 +30,7 @@ const DEFAULTS: ServiceRateFormInput = {
 }
 
 export function CarrierServiceRatesSection({ contractId }: CarrierServiceRatesSectionProps) {
-  const canSeePrices = useAuthStore((s) => s.hasPermission('carrier-contracts.view-prices'))
+  const canSeePrices = useCanSeePrices()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<CarrierServiceRate | null>(null)
   const { list, create, update, remove } = useCarrierRates<CarrierServiceRate, CarrierServiceRateInput>(
@@ -106,10 +106,12 @@ export function CarrierServiceRatesSection({ contractId }: CarrierServiceRatesSe
           <p className="text-sm text-slate-500">{t('سعر كل خدمة يقدمها الناقل في هذا العقد')}</p>
         </div>
         <Can permission="carrier-contract-service-rates.store">
-          <Button type="button" className="btn-primary" onClick={openCreate}>
-            <Plus className="w-4 h-4" />
-            {t('إضافة سعر')}
-          </Button>
+          {canSeePrices ? (
+            <Button type="button" className="btn-primary" onClick={openCreate}>
+              <Plus className="w-4 h-4" />
+              {t('إضافة سعر')}
+            </Button>
+          ) : null}
         </Can>
       </div>
 
@@ -148,9 +150,11 @@ export function CarrierServiceRatesSection({ contractId }: CarrierServiceRatesSe
                     <td className="table-cell">
                       <div className="flex gap-1">
                         <Can permission="carrier-contract-service-rates.update">
-                          <button type="button" className="btn-ghost btn-sm" onClick={() => openEdit(rate)}>
-                            <Pencil className="w-4 h-4" />
-                          </button>
+                          {canSeePrices ? (
+                            <button type="button" className="btn-ghost btn-sm" onClick={() => openEdit(rate)}>
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          ) : null}
                         </Can>
                         <Can permission="carrier-contract-service-rates.destroy">
                           <button

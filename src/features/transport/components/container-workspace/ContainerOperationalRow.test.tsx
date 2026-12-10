@@ -34,7 +34,7 @@ function renderRow(options?: {
     )
   }
   if (canSetPrice && !canUpdate) {
-    permissions.push('transport-order-containers.price', 'transport-trips.store')
+    permissions.push('prices.view', 'transport-trips.store')
   }
   seedAuthUser({
     roles: ['transport'],

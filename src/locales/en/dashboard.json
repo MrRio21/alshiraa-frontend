@@ -52,5 +52,13 @@
   "hr": {
     "title": "Human Resources",
     "description": "Employees, drivers, residency permits and port permits"
+  },
+  "appSettings": {
+    "title": "Settings",
+    "description": "System settings such as tax rates"
+  },
+  "accounting": {
+    "title": "Accounting",
+    "description": "Shipment services at the client contract price"
   }
 }

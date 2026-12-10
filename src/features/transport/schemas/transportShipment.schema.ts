@@ -65,6 +65,8 @@ export const transportShipmentContainerSchema = z
 export const transportShipmentHeaderSchema = z.object({
   client_id: requiredId('العميل مطلوب'),
   sub_client_id: optionalId,
+  // Empty = the client's single active contract (the server refuses a client without one).
+  client_contract_id: optionalId,
   client_reference_number: optionalText,
   // Not every transport customer has a customs declaration.
   bayan_number: optionalText,

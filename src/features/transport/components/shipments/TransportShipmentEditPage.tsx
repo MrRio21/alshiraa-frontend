@@ -153,7 +153,10 @@ export function TransportShipmentEditPage() {
             control={control as unknown as Control<TransportShipmentHeaderValues>}
             register={register as unknown as UseFormRegister<TransportShipmentHeaderValues>}
             errors={errors as FieldErrors<TransportShipmentHeaderValues>}
-            onClientChange={() => setValue('sub_client_id', null, { shouldDirty: true })}
+            onClientChange={() => {
+              setValue('sub_client_id', null, { shouldDirty: true })
+              setValue('client_contract_id', null, { shouldDirty: true })
+            }}
             onPortPlace={(placeId) => {
               if (placeId) setValue('pickup_place_id', placeId, { shouldDirty: true, shouldValidate: true })
             }}

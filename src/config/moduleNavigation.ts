@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, } from 'lucide-react';
-import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, } from '@/features/management/constants/permissions';
+import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, } from 'lucide-react';
+import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, SETTINGS_SHOW, } from '@/features/management/constants/permissions';
+import { ACCOUNTS_INDEX, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 export interface ModuleNavItem {
     path: string;
     label: string;
@@ -95,6 +96,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 label: 'clients.drivers',
                 icon: Users,
                 permission: 'transport-drivers.index',
+            },
+            {
+                path: '/transport/driver-allowance-rates',
+                label: 'clients.driverAllowance',
+                icon: Route,
+                permission: 'driver-allowance-rates.index',
             },
             {
                 path: '/transport/vehicles',
@@ -253,6 +260,44 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 icon: Building2,
                 permission: 'company-settings.show',
                 hideFromSuperRoles: true,
+            },
+        ],
+    },
+    {
+        id: 'accounting',
+        title: 'accounting.title',
+        homeRoute: '/accounting/shipments',
+        items: [
+            {
+                path: '/accounting/shipments',
+                label: 'accounting.shipmentServices',
+                icon: Receipt,
+                permission: SHIPMENT_SERVICES_INDEX,
+            },
+            {
+                path: '/accounting/expenses',
+                label: 'accounting.serviceExpenses',
+                icon: Wallet,
+                permission: SERVICE_EXPENSES_INDEX,
+            },
+            {
+                path: '/accounting/accounts',
+                label: 'accounting.chartOfAccounts',
+                icon: FolderTree,
+                permission: ACCOUNTS_INDEX,
+            },
+        ],
+    },
+    {
+        id: 'app-settings',
+        title: 'appSettings.title',
+        homeRoute: '/settings/accounting',
+        items: [
+            {
+                path: '/settings/accounting',
+                label: 'appSettings.accounting',
+                icon: Calculator,
+                permission: SETTINGS_SHOW,
             },
         ],
     },
