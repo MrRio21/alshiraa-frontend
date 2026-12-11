@@ -61,6 +61,7 @@
     "title": "الإدارة",
     "overview": "نظرة عامة",
     "users": "المستخدمون",
+    "driverProfiles": "بيانات السائقين",
     "roles": "الأدوار والصلاحيات",
     "permissions": "الصلاحيات",
     "departments": "الأقسام",
@@ -82,6 +83,8 @@
     "title": "الموارد البشرية",
     "employees": "الموظفين",
     "drivers": "السائقين",
+    "advances": "طلبات السلف",
+    "salaryAdjustments": "إضافات وخصومات المرتب",
     "jobTitles": "الصفات الوظيفية"
   },
   "appSettings": {
@@ -92,6 +95,11 @@
     "title": "الحسابات",
     "shipmentServices": "خدمات الشحنات",
     "chartOfAccounts": "دليل الحسابات",
-    "serviceExpenses": "مصروفات الخدمات"
+    "serviceExpenses": "مصروفات الخدمات",
+    "clientDeposits": "أمانات العملاء",
+    "expenses": "المصروفات",
+    "purchaseInvoices": "فواتير المشتريات",
+    "paymentVouchers": "سندات الصرف",
+    "payroll": "مسير المرتبات"
   }
 }

@@ -32,6 +32,7 @@ import { getDepartmentDisplayName } from '@/features/departments/utils/departmen
 import { normalizeUserRoleList, getRoleName } from '../utils/userRoles'
 import { getUserAccountStatusLabel, isUserActive } from '../utils/userStatus'
 import { t } from '@/i18n/t'
+import { USER_PROTECTION_COPY, isLockedDeveloperAccount } from '../utils/privilegedUserProtection'
 import { getDateLocale } from '@/i18n/locale'
 
 
@@ -69,6 +70,7 @@ export function UserDetailPage() {
   const userId = id ? parseInt(id, 10) : 0
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const currentUserId = useAuthStore((s) => s.user?.id)
+  const canManageDevelopers = hasPermission('users.manage-developers')
 
   const { data: user, isLoading } = useUser(userId)
   const { data: access, isLoading: isLoadingAccess } = useUserRolesAndPermissions(
@@ -97,6 +99,7 @@ export function UserDetailPage() {
     if (access?.roles.length) return access.roles.map(getRoleName)
     return normalizeUserRoleList(user?.roles).map(getRoleName)
   }, [access, user])
+  const isLocked = isLockedDeveloperAccount(roleNames, canManageDevelopers)
 
   const rolesTabKey = access
     ? access.roles
@@ -151,7 +154,7 @@ export function UserDetailPage() {
             <div>
               <h1 className="text-xl font-bold text-slate-800 text-right">{user.name}</h1>
               <p className="text-slate-500 text-sm mt-0.5" dir="ltr">
-                {user.email}
+                {user.email ?? t(USER_PROTECTION_COPY.hiddenEmail)}
               </p>
             </div>
           </div>
@@ -165,6 +168,7 @@ export function UserDetailPage() {
               <Button variant="outline">{t('عرض صلاحيات المستخدم')}</Button>
             </Link>
           </Can>
+          {!isLocked && (<>
           <Can permission="users.change-status">
             <Button variant="outline" onClick={handleToggleStatus} disabled={isChangingStatus}>
               {isChangingStatus ? (
@@ -197,6 +201,7 @@ export function UserDetailPage() {
               }
             />
           </Can>
+          </>)}
         </div>
       </div>
 
@@ -229,7 +234,7 @@ export function UserDetailPage() {
             <DetailCard icon={<UserCog className="h-5 w-5" />} title={t('بيانات الحساب')}>
               <div className="space-y-3">
                 <DetailRow label={t('الاسم:')} value={user.name} />
-                <DetailRow label={t('البريد الإلكتروني:')} value={<span dir="ltr">{user.email}</span>} />
+                <DetailRow label={t('البريد الإلكتروني:')} value={<span dir="ltr">{user.email ?? t(USER_PROTECTION_COPY.hiddenEmail)}</span>} />
                 <DetailRow label={t('القسم:')} value={getDepartmentDisplayName(user.department)} />
                 <DetailRow
                   label={t('الحالة:')}

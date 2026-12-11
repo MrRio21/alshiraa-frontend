@@ -6,7 +6,10 @@ import { getValidationErrors } from '@/lib/axios'
 import { Button } from '@/components/ui/button'
 import { FormSectionCard } from '@/features/transport/components/shared/FormSectionCard'
 import { applyServerValidationErrors } from '@/features/transport/utils/applyServerValidationErrors'
-import { useCreateEmployee, useEmployee, useUpdateEmployee } from '../hooks/useHr'
+import { useCreateEmployee, useCreateHrDriver, useEmployee, useJobTitles, useUpdateEmployee } from '../hooks/useHr'
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import { DriverCompensationSection } from './DriverCompensationSection'
+import type { DriverCompensationType } from '../types/hr.types'
 import { EmployeeFieldsSection } from './EmployeeFieldsSection'
 import { EmployeeAccountPanel, NewEmployeeAccountSection } from './EmployeeAccountSection'
 import {
@@ -18,6 +21,10 @@ import {
 import { EMPLOYEE_FORM_DEFAULTS, employeeFormToPayload, employeeToFormValues, type EmployeeFormFields } from '../utils/employeeForm'
 import { t } from '@/i18n/t'
 
+const DRIVER_TITLE_CODE = 'DRIVER'
+
+type EmployeeFormValues = EmployeeFormFields & { compensation_type: DriverCompensationType | '' }
+
 export function EmployeeFormPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -28,14 +35,21 @@ export function EmployeeFormPage() {
   const { mutate: createEmployee, isPending: isCreating } = useCreateEmployee()
   const { mutate: updateEmployee, isPending: isUpdating } = useUpdateEmployee()
 
-  const { register, handleSubmit, reset, control, setError, formState: { errors } } = useForm<EmployeeFormFields>({
-    defaultValues: EMPLOYEE_FORM_DEFAULTS,
+  const { mutate: createDriver, isPending: isCreatingDriver } = useCreateHrDriver()
+
+  const { register, handleSubmit, reset, control, watch, setError, formState: { errors } } = useForm<EmployeeFormValues>({
+    defaultValues: { ...EMPLOYEE_FORM_DEFAULTS, compensation_type: '' },
   })
+  // Same cached query as the job-title select: picking «سائق» turns the new record into a driver.
+  const { data: jobTitles } = useJobTitles({ per_page: 200, is_active: 1 })
+  const driverTitleId = getPaginatedItems(jobTitles).find((title) => title.code === DRIVER_TITLE_CODE)?.id
+  const isDriverTitle = !isEdit && driverTitleId !== undefined && watch('job_title_id') === driverTitleId
+  const compensation = watch('compensation_type')
   const [accountDraft, setAccountDraft] = useState<AccountDraft>(EMPTY_ACCOUNT_DRAFT)
   const [accountErrors, setAccountErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    if (employee) reset(employeeToFormValues(employee))
+    if (employee) reset({ ...employeeToFormValues(employee), compensation_type: '' })
   }, [employee, reset])
 
   if (isEdit && isLoading) {
@@ -55,7 +69,7 @@ export function EmployeeFormPage() {
     return <Navigate to={`/hr/drivers/${employee.id}/edit`} replace />
   }
 
-  const onSubmit = (values: EmployeeFormFields) => {
+  const onSubmit = (values: EmployeeFormValues) => {
     const payload = employeeFormToPayload(values, isEdit)
     const onError = (error: unknown) => {
       const v = getValidationErrors(error)
@@ -66,6 +80,14 @@ export function EmployeeFormPage() {
     setAccountErrors({})
     if (isEdit) {
       updateEmployee({ id: employeeId, data: payload }, { onSuccess: () => navigate('/hr/employees'), onError })
+    } else if (isDriverTitle) {
+      // Saved as a driver: the server sets the driver title and keeps the salary per compensation type.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { job_title_id: _driverTitle, ...driver } = payload
+      createDriver(
+        { ...driver, compensation_type: values.compensation_type || undefined, ...accountDraftToEmployeePayload(accountDraft) },
+        { onSuccess: () => navigate('/hr/drivers'), onError }
+      )
     } else {
       createEmployee(
         { ...payload, ...accountDraftToEmployeePayload(accountDraft) },
@@ -96,8 +118,17 @@ export function EmployeeFormPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <FormSectionCard icon={<UserRound className="h-5 w-5" />} title={t('بيانات الموظف')}>
-          <EmployeeFieldsSection register={register} control={control} errors={errors} isEdit={isEdit} />
+          <EmployeeFieldsSection
+            register={register}
+            control={control}
+            errors={errors}
+            isEdit={isEdit}
+            showSalary={!isDriverTitle}
+            excludeDriverTitle={isEdit}
+          />
         </FormSectionCard>
+
+        {isDriverTitle && <DriverCompensationSection register={register} errors={errors} compensation={compensation} />}
 
         {!isEdit && <NewEmployeeAccountSection draft={accountDraft} onChange={setAccountDraft} errors={accountErrors} />}
 
@@ -107,8 +138,8 @@ export function EmployeeFormPage() {
               {t('إلغاء')}
             </Button>
           </Link>
-          <Button type="submit" disabled={isCreating || isUpdating} className="min-w-[150px]">
-            {(isCreating || isUpdating) && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+          <Button type="submit" disabled={isCreating || isCreatingDriver || isUpdating} className="min-w-[150px]">
+            {(isCreating || isCreatingDriver || isUpdating) && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
             {isEdit ? t('حفظ التعديلات') : t('إنشاء')}
           </Button>
         </div>

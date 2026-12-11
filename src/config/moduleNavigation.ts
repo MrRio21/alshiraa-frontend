@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, } from 'lucide-react';
+import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, PiggyBank, Banknote, IdCard, HandCoins, WalletCards, CalendarCheck } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, SETTINGS_SHOW, } from '@/features/management/constants/permissions';
-import { ACCOUNTS_INDEX, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
+import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 export interface ModuleNavItem {
     path: string;
     label: string;
@@ -18,6 +18,8 @@ export interface ModuleNavItem {
     hideFromPrivilegedRoles?: boolean;
     /** Hide from developer / super-admin. Regular admin still sees the item. */
     hideFromSuperRoles?: boolean;
+    /** A collapsible group: its own `path` is only a key; it shows while one child is visible. */
+    children?: ModuleNavItem[];
 }
 export interface ModuleNavConfig {
     id: string;
@@ -175,6 +177,8 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         items: [
             { path: '/hr/employees', label: 'hr.employees', icon: Users, permission: 'employees.index' },
             { path: '/hr/drivers', label: 'hr.drivers', icon: Truck, permission: 'hr-drivers.index' },
+            { path: '/hr/advances', label: 'hr.advances', icon: HandCoins, permission: 'employee-advances.index' },
+            { path: '/hr/salary-adjustments', label: 'hr.salaryAdjustments', icon: WalletCards, permission: 'salary-adjustments.index' },
             { path: '/hr/job-titles', label: 'hr.jobTitles', icon: Briefcase, permission: 'job-titles.index' },
         ],
     },
@@ -222,6 +226,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         items: [
             { path: '/admin', label: 'admin.overview', icon: Settings },
             { path: '/users', label: 'admin.users', icon: UserCog, permission: 'users.index' },
+            {
+                path: '/driver-profiles',
+                label: 'admin.driverProfiles',
+                icon: IdCard,
+                permission: 'driver-profiles.index',
+            },
             {
                 path: '/roles',
                 label: 'admin.roles',
@@ -281,6 +291,37 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 permission: SERVICE_EXPENSES_INDEX,
             },
             {
+                path: '#accounting-expenses',
+                label: 'accounting.expenses',
+                icon: Banknote,
+                children: [
+                    {
+                        path: '/accounting/purchase-invoices',
+                        label: 'accounting.purchaseInvoices',
+                        icon: FileText,
+                        permission: PURCHASE_INVOICES_INDEX,
+                    },
+                    {
+                        path: '/accounting/payment-vouchers',
+                        label: 'accounting.paymentVouchers',
+                        icon: Wallet,
+                        permission: PAYMENT_VOUCHERS_INDEX,
+                    },
+                    {
+                        path: '/accounting/payroll',
+                        label: 'accounting.payroll',
+                        icon: CalendarCheck,
+                        permission: PAYMENT_VOUCHERS_SALARY,
+                    },
+                ],
+            },
+            {
+                path: '/accounting/client-deposits',
+                label: 'accounting.clientDeposits',
+                icon: PiggyBank,
+                permission: CLIENT_DEPOSITS_INDEX,
+            },
+            {
                 path: '/accounting/accounts',
                 label: 'accounting.chartOfAccounts',
                 icon: FolderTree,
@@ -316,7 +357,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
     },
 ];
 /** Longest-prefix match — e.g. /clients/5/edit → clients module */
-const PATH_PREFIXES = MODULE_NAV_CONFIG.flatMap((module) => module.items.map((item) => ({ prefix: item.path, moduleId: module.id }))).sort((a, b) => b.prefix.length - a.prefix.length);
+const PATH_PREFIXES = MODULE_NAV_CONFIG.flatMap((module) => module.items.flatMap((item) => [item, ...(item.children ?? [])]).filter((item) => !item.path.startsWith('#')).map((item) => ({ prefix: item.path, moduleId: module.id }))).sort((a, b) => b.prefix.length - a.prefix.length);
 export function getModuleIdFromPath(pathname: string): string | null {
     const normalized = pathname.replace(/^\/(ar|en)(?=\/|$)/, '') || '/';
     const match = PATH_PREFIXES.find(({ prefix }) => normalized === prefix || normalized.startsWith(`${prefix}/`));
@@ -334,7 +375,12 @@ export function filterNavItemsByPermission(items: ModuleNavItem[], hasPermission
     hideMyShipmentsForPrivileged?: boolean;
     hideForSuperRoles?: boolean;
 }): ModuleNavItem[] {
-    return items.filter((item) => {
+    return items.flatMap((item) => {
+        if (!item.children)
+            return [item];
+        const children = filterNavItemsByPermission(item.children, hasPermission, hasAnyPermission, options);
+        return children.length > 0 ? [{ ...item, children }] : [];
+    }).filter((item) => {
         if (item.hideFromAccountsDepartment && options?.hideMyShipmentsForAccounts) {
             return false;
         }

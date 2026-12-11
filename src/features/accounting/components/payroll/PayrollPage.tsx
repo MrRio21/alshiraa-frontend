@@ -1,0 +1,193 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CalendarCheck, Loader2, Wallet } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
+import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { t } from '@/i18n/t'
+import { usePayPayroll, usePayrollPreview } from '../../hooks/usePayroll'
+import { AccountSelect } from '../expenses/AccountSelect'
+import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
+
+function thisMonth(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+}
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+const SOURCE_LABELS = { both: 'المرتب والردود', salary: 'المرتب بس', allowance: 'الردود بس' } as const
+
+/** مسير المرتبات: the month's pay of every employee from HR; pay all or some at once, one voucher each. */
+export function PayrollPage() {
+  const [month, setMonth] = useState(thisMonth())
+  const [selected, setSelected] = useState<number[]>([])
+  const [voucherDate, setVoucherDate] = useState(today())
+  const [cashAccountId, setCashAccountId] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const { data, isLoading } = usePayrollPreview(month)
+  const pay = usePayPayroll()
+
+  const lines = useMemo(() => data?.lines ?? [], [data])
+  const payable = useMemo(() => lines.filter((line) => line.payable), [lines])
+  const chosen = payable.filter((line) => selected.includes(line.employee_id))
+  const chosenTotal = chosen.reduce((sum, line) => sum + Number(line.net), 0)
+  const allChosen = payable.length > 0 && chosen.length === payable.length
+
+  const toggle = (employeeId: number) =>
+    setSelected((current) => (current.includes(employeeId) ? current.filter((id) => id !== employeeId) : [...current, employeeId]))
+
+  const submit = () => {
+    if (chosen.length === 0) return setError(t('اختار موظف واحد على الأقل'))
+    if (!cashAccountId) return setError(t('اختر الخزينة أو البنك أو المحفظة'))
+    setError(null)
+    if (!confirm(`${t('صرف مرتبات')} ${chosen.length} ${t('موظف بإجمالي')} ${formatMoney(String(chosenTotal))}؟`)) return
+    pay.mutate(
+      { month, voucher_date: voucherDate, cash_account_id: cashAccountId, employee_ids: chosen.map((line) => line.employee_id) },
+      { onSuccess: () => setSelected([]) },
+    )
+  }
+
+  return (
+    <TransportListPageLayout contentClassName="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">{t('مسير المرتبات')}</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            {t('الأرقام بتتحسب من HR. كل موظف بياخد سند صرف لوحده، وتقدر تصرف للكل أو لموظفين محددين.')}
+          </p>
+          {data ? (
+            <p className="mt-1 text-xs text-slate-500">
+              {t('رد السائق:')} {data.allowance_with_salary ? t('مع المرتب') : t('منفصل')} · {t('خصم السلف من:')} {t(SOURCE_LABELS[data.deduction_source])}
+            </p>
+          ) : null}
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="payroll-month">{t('الشهر')}</Label>
+          <input
+            id="payroll-month"
+            type="month"
+            dir="ltr"
+            className="input w-[170px]"
+            value={month}
+            onChange={(event) => {
+              setMonth(event.target.value)
+              setSelected([])
+            }}
+          />
+        </div>
+      </div>
+
+      <RegisterTable
+        columns={[
+          {
+            key: 'select',
+            label: (
+              <input
+                type="checkbox"
+                aria-label={t('تحديد الكل')}
+                checked={allChosen}
+                disabled={payable.length === 0}
+                onChange={() => setSelected(allChosen ? [] : payable.map((line) => line.employee_id))}
+              />
+            ),
+          },
+          { key: 'employee', label: t('الموظف') },
+          { key: 'basic', label: t('الأساسي') },
+          { key: 'additions', label: t('إضافات') },
+          { key: 'deductions', label: t('خصومات') },
+          { key: 'allowance', label: t('رد السائق') },
+          { key: 'advance', label: t('قسط السلفة') },
+          { key: 'net', label: t('الصافي') },
+          { key: 'status', label: t('الحالة') },
+        ]}
+      >
+        {isLoading ? (
+          <RegisterSkeleton cols={9} />
+        ) : lines.length === 0 ? (
+          <EmptyState title={t('مفيش مرتبات مستحقة عن الشهر ده')} icon={CalendarCheck} colSpan={9} />
+        ) : (
+          lines.map((line) => (
+            <RegisterRow key={line.employee_id}>
+              <RegisterCell>
+                <input
+                  type="checkbox"
+                  aria-label={line.name}
+                  checked={selected.includes(line.employee_id)}
+                  disabled={!line.payable}
+                  onChange={() => toggle(line.employee_id)}
+                />
+              </RegisterCell>
+              <RegisterCell>
+                <p className="text-sm font-medium text-slate-800">{line.name}</p>
+                <p className="font-mono text-xs text-slate-500" dir="ltr">{line.employee_number}</p>
+              </RegisterCell>
+              <RegisterCell><Money value={line.basic} /></RegisterCell>
+              <RegisterCell><Money value={line.additions} tone="text-emerald-700" /></RegisterCell>
+              <RegisterCell><Money value={line.deductions} tone="text-red-600" /></RegisterCell>
+              <RegisterCell><Money value={line.allowance} tone="text-emerald-700" /></RegisterCell>
+              <RegisterCell>
+                <Money value={line.advance_deduction} tone="text-amber-700" />
+                {Number(line.advance_carried) > 0 ? (
+                  <p className="text-xs text-amber-700">{t('يترحّل')} <span dir="ltr" className="font-mono">{formatMoney(line.advance_carried)}</span></p>
+                ) : null}
+              </RegisterCell>
+              <RegisterCell><Money value={line.net} tone="font-bold text-slate-800" /></RegisterCell>
+              <RegisterCell>
+                {line.paid_voucher ? (
+                  <Link to={`/accounting/payment-vouchers/${line.paid_voucher.id}/edit`} className="font-mono text-xs text-sky-700 hover:underline" dir="ltr">
+                    {line.paid_voucher.number}
+                  </Link>
+                ) : line.payable ? (
+                  <span className="text-xs text-slate-500">{t('مستحق')}</span>
+                ) : (
+                  <span className="text-xs text-slate-400">{t('لا يوجد صافي')}</span>
+                )}
+              </RegisterCell>
+            </RegisterRow>
+          ))
+        )}
+      </RegisterTable>
+
+      {payable.length > 0 ? (
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="space-y-1">
+              <Label htmlFor="payroll-date">{t('تاريخ الصرف')}</Label>
+              <input id="payroll-date" type="date" className="input w-full" value={voucherDate} onChange={(event) => setVoucherDate(event.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="payroll-cash">{t('اتدفع من')}</Label>
+              <AccountSelect id="payroll-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-slate-500">{t('المحدد')}: {chosen.length} / {payable.length}</p>
+              <p className="font-mono text-lg font-bold text-slate-800" dir="ltr">{formatMoney(String(chosenTotal))}</p>
+            </div>
+          </div>
+          {error ? <p className="text-sm text-red-500">{error}</p> : null}
+          <div className="flex justify-end">
+            <Button type="button" onClick={submit} disabled={pay.isPending || chosen.length === 0}>
+              {pay.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : <Wallet className="ms-2 h-4 w-4" />}
+              {t('صرف المحدد')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </TransportListPageLayout>
+  )
+}
+
+function Money({ value, tone }: { value: string; tone?: string }) {
+  return (
+    <span dir="ltr" className={cn('font-mono text-sm', Number(value) === 0 ? 'text-slate-400' : tone)}>
+      {formatMoney(value)}
+    </span>
+  )
+}

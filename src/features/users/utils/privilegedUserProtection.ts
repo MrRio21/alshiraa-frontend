@@ -10,15 +10,40 @@ export const SELF_PROMOTION_BLOCKED_ROLES = ['manager', 'admin', 'super-admin'] 
 
 export const SUPER_ADMIN_ROLE = 'super-admin'
 
+export const DEVELOPER_ROLE = 'developer'
+
+/** Roles only a developer may grant or remove (Backend DevOnlyPermissions). */
+export const PRIVILEGED_ACCOUNT_ROLES = [SUPER_ADMIN_ROLE, DEVELOPER_ROLE] as const
+
+export function isPrivilegedAccountRole(roleName: string): boolean {
+  return (PRIVILEGED_ACCOUNT_ROLES as readonly string[]).includes(roleName)
+}
+
+/**
+ * A developer account is changed by developers only (users.manage-developers);
+ * everyone else sees it read-only and without its email.
+ */
+export function isLockedDeveloperAccount(
+  roles: RoleNameInput[] | string[] | undefined,
+  canManageDevelopers: boolean
+): boolean {
+  return !canManageDevelopers && userHasRole(roles, DEVELOPER_ROLE)
+}
+
 export const USER_PROTECTION_COPY = {
   cannotDeleteSelf: 'لا يمكنك حذف حسابك الحالي.',
   cannotDeleteSuperAdmin: 'لا يمكن حذف حساب يحمل دور Super Admin.',
   cannotSelfAssignPrivilegedRole: 'لا يمكنك منح هذا الدور لحسابك الحالي.',
+  developerAccountProtected: 'حساب المطوّر لا يعدّله إلا مطوّر.',
+  privilegedRoleForbidden: 'منح أو سحب دور Super Admin أو المطوّر للمطوّر فقط.',
+  hiddenEmail: 'مخفي',
 } as const
 
 const AUTH_ERROR_KEY_MESSAGES: Record<string, string> = {
   'auth.cannot_delete_self': USER_PROTECTION_COPY.cannotDeleteSelf,
   'auth.cannot_delete_super_admin': USER_PROTECTION_COPY.cannotDeleteSuperAdmin,
+  'auth.developer_account_protected': USER_PROTECTION_COPY.developerAccountProtected,
+  'permission.privileged_role_forbidden': USER_PROTECTION_COPY.privilegedRoleForbidden,
 }
 
 export type RoleNameInput = string | UserRole

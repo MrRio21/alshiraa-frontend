@@ -17,7 +17,8 @@ export interface UserLinkedClient {
 
 export interface User extends BaseEntity {
   name: string
-  email: string
+  /** Null for a developer account the viewer may not see. */
+  email: string | null
   status: 0 | 1
   status_label: string
   /** Present on some V5 payloads; `normalizeUser` maps it onto `status`. */
@@ -44,15 +45,18 @@ export interface UserListParams extends PaginationParams {
 }
 
 /**
- * POST /auth/register — the only backend-supported way to create an internal
- * user. There is no POST /users endpoint.
+ * POST /auth/register — developer-only; creates super-admin / developer
+ * accounts. Staff accounts are created from HR (employees).
  */
+export type PrivilegedAccountRole = 'super-admin' | 'developer'
+
 export interface CreateUserInput {
   name: string
-  email: string
+  /** Null for a developer account the viewer may not see. */
+  email: string | null
   password: string
   password_confirmation: string
-  user_type?: UserTypeFilter
+  roles: PrivilegedAccountRole[]
   /** Optional for employees (e.g. manager / super-admin). Omit for clients. */
   department_id?: number | null
   profile_image?: File

@@ -122,13 +122,15 @@ export function TransportTripExpenseForm({
     }
   }
 
-  if (externalBlocked) {
+  if (external) {
     return (
       <p
         className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600"
         data-testid="trip-expense-form-blocked"
       >
-        {t('الرحلة الخارجية تقبل مصروف تكلفة ناقل واحد. يمكنك إرفاق الفاتورة من سجل المصروف.')}
+        {externalBlocked
+          ? t('الرحلة الخارجية تقبل مصروف تكلفة ناقل واحد. يمكنك إرفاق الفاتورة من سجل المصروف.')
+          : t('تكلفة رحلة الناقل الخارجي تأتي من عقد الناقل، وتُسجَّل في فاتورة مشتريات من الحسابات.')}
       </p>
     )
   }

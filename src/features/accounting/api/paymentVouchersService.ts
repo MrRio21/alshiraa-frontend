@@ -1,0 +1,95 @@
+import { axiosInstance } from '@/lib/axios'
+import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
+import type { PaginatedResponse } from '@/types/api.type'
+import type { PartyType } from '../types/serviceExpense.type'
+import type {
+  DriverStatement,
+  OpenInvoice,
+  PayableAdvance,
+  PaymentVoucher,
+  PaymentVoucherInput,
+  PaymentVoucherListParams,
+  PaymentVoucherType,
+  VoucherPartyOption,
+} from '../types/paymentVoucher.type'
+
+const BASE = '/accounting/payment-vouchers'
+
+/** Multipart body: scalar fields, allocations[i][…], optional attachment. */
+function toForm(data: PaymentVoucherInput): FormData {
+  const form = new FormData()
+  const { allocations, attachment, remove_attachment: removeAttachment, ...fields } = data
+  Object.entries(fields).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') form.append(key, String(value))
+  })
+  ;(allocations ?? []).forEach((allocation, index) => {
+    form.append(`allocations[${index}][purchase_invoice_id]`, String(allocation.purchase_invoice_id))
+    form.append(`allocations[${index}][amount]`, String(allocation.amount))
+  })
+  if (attachment) form.append('attachment', attachment)
+  if (removeAttachment) form.append('remove_attachment', '1')
+  return form
+}
+
+/** Payment vouchers (سند صرف): every cash out, one permission per type. */
+export const paymentVouchersService = {
+  list: async (params?: PaymentVoucherListParams): Promise<PaginatedResponse<PaymentVoucher>> => {
+    const res = await axiosInstance.get<LaravelPaginatedPayload<PaymentVoucher>>(BASE, { params })
+    return normalizePaginatedResponse(res.data)
+  },
+
+  types: async (): Promise<PaymentVoucherType[]> => {
+    const res = await axiosInstance.get<PaymentVoucherType[]>(`${BASE}/types`)
+    return res.data
+  },
+
+  get: async (id: number): Promise<PaymentVoucher> => {
+    const res = await axiosInstance.get<PaymentVoucher>(`${BASE}/${id}`)
+    return res.data
+  },
+
+  openInvoices: async (partyType: PartyType, partyId: number, voucherId?: number | null): Promise<OpenInvoice[]> => {
+    const res = await axiosInstance.get<OpenInvoice[]>(`${BASE}/open-invoices`, {
+      params: { party_type: partyType, party_id: partyId, voucher_id: voucherId ?? undefined },
+    })
+    return res.data
+  },
+
+  driverStatement: async (driverId: number, voucherId?: number | null): Promise<DriverStatement> => {
+    const res = await axiosInstance.get<DriverStatement>(`${BASE}/driver-statement`, {
+      params: { driver_id: driverId, voucher_id: voucherId ?? undefined },
+    })
+    return res.data
+  },
+
+  parties: async (type: 'salary' | 'driver'): Promise<VoucherPartyOption[]> => {
+    const res = await axiosInstance.get<VoucherPartyOption[]>(`${BASE}/parties`, { params: { type } })
+    return res.data
+  },
+
+  /** HR advance requests waiting for payment. */
+  payableAdvances: async (): Promise<PayableAdvance[]> => {
+    const res = await axiosInstance.get<PayableAdvance[]>(`${BASE}/payable-advances`)
+    return res.data
+  },
+
+  add: async (data: PaymentVoucherInput): Promise<PaymentVoucher> => {
+    const res = await axiosInstance.post<PaymentVoucher>(BASE, toForm(data), { timeout: 60_000 })
+    return res.data
+  },
+
+  /** POST (multipart) so a new attachment can travel with the edit. Type and party are fixed. */
+  update: async (id: number, data: PaymentVoucherInput): Promise<PaymentVoucher> => {
+    const fixed = ['type', 'carrier_id', 'supplier_id', 'employee_id', 'driver_id', 'employee_advance_id']
+    const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !fixed.includes(key))) as PaymentVoucherInput
+    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}`, toForm(rest), { timeout: 60_000 })
+    return res.data
+  },
+
+  cancel: async (id: number): Promise<PaymentVoucher> => {
+    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}/cancel`)
+    return res.data
+  },
+
+  attachmentPath: (id: number): string => `${BASE}/${id}/attachment`,
+}

@@ -1,0 +1,201 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Paperclip, Pencil, Plus, Wallet, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
+import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
+import { useAuthStore } from '@/store/authStore'
+import { localizedName } from '@/i18n/locale'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
+import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
+import { TRANSPORT_FILTER_CONTROL, TransportFilterField, TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
+import { t } from '@/i18n/t'
+import { paymentVouchersService } from '../../api/paymentVouchersService'
+import { PAYMENT_VOUCHERS_CANCEL } from '../../constants/permissions'
+import { useCancelPaymentVoucher, usePaymentVouchers } from '../../hooks/usePaymentVouchers'
+import { PAYMENT_VOUCHER_TYPES, voucherTypePermission, type PaymentVoucher, type PaymentVoucherType } from '../../types/paymentVoucher.type'
+import { VOUCHER_TYPE_META } from './voucherTypes'
+
+const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
+
+async function openAttachment(voucher: PaymentVoucher) {
+  try {
+    openBlobInNewTab(await downloadAuthorizedFile(paymentVouchersService.attachmentPath(voucher.id)))
+  } catch {
+    toast.error(t('تعذر فتح المرفق'))
+  }
+}
+
+/** Who or what the voucher paid, for the list. */
+function voucherTarget(voucher: PaymentVoucher): string {
+  if (voucher.party) return localizedName(voucher.party)
+  if (voucher.expense_account) return localizedName(voucher.expense_account)
+  return '—'
+}
+
+/** Payment vouchers (سند صرف): every cash out of the user's types, newest first. */
+export function PaymentVouchersListPage() {
+  const navigate = useNavigate()
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [type, setType] = useState<PaymentVoucherType | ''>('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const { data, isLoading, error } = usePaymentVouchers({
+    page,
+    per_page: 15,
+    search: search || undefined,
+    type: type || undefined,
+    from: from || undefined,
+    to: to || undefined,
+  })
+  const cancel = useCancelPaymentVoucher()
+  const vouchers = getPaginatedItems(data)
+  const allowedTypes = PAYMENT_VOUCHER_TYPES.filter((item) => hasPermission(voucherTypePermission(item)))
+  const cols = 9
+
+  return (
+    <TransportListPageLayout contentClassName="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">{t('سندات الصرف')}</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            {t('كل الفلوس اللي خرجت من الخزن والبنوك والمحافظ')} — {getTotalCount(data)} {t('سند')}
+          </p>
+        </div>
+        {allowedTypes.length > 0 ? (
+          <Button onClick={() => navigate('/accounting/payment-vouchers/new')}>
+            <Plus className="ms-1 h-4 w-4" />
+            {t('سند صرف جديد')}
+          </Button>
+        ) : null}
+      </div>
+
+      <TransportListFilters
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        searchPlaceholder={t('ابحث برقم السند أو اسم الجهة...')}
+        panelId="payment-vouchers-filters"
+      >
+        <TransportFilterField label={t('نوع الصرف')}>
+          <select
+            aria-label={t('نوع الصرف')}
+            className={TRANSPORT_FILTER_CONTROL}
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value as PaymentVoucherType | '')
+              setPage(1)
+            }}
+          >
+            <option value="">{t('الكل')}</option>
+            {allowedTypes.map((item) => (
+              <option key={item} value={item}>{VOUCHER_TYPE_META[item].label}</option>
+            ))}
+          </select>
+        </TransportFilterField>
+        <TransportFilterField label={t('من')}>
+          <input type="date" aria-label={t('من')} className={TRANSPORT_FILTER_CONTROL} value={from} onChange={(event) => { setFrom(event.target.value); setPage(1) }} />
+        </TransportFilterField>
+        <TransportFilterField label={t('إلى')}>
+          <input type="date" aria-label={t('إلى')} className={TRANSPORT_FILTER_CONTROL} value={to} onChange={(event) => { setTo(event.target.value); setPage(1) }} />
+        </TransportFilterField>
+      </TransportListFilters>
+
+      {error ? <p className="text-sm text-red-500">{t('تعذر تحميل سندات الصرف')}</p> : null}
+
+      <RegisterTable
+        columns={[
+          { key: 'number', label: t('الرقم') },
+          { key: 'date', label: t('التاريخ') },
+          { key: 'type', label: t('نوع الصرف') },
+          { key: 'target', label: t('الجهة / الحساب') },
+          { key: 'account', label: t('اتدفع من') },
+          { key: 'amount', label: t('المبلغ') },
+          { key: 'description', label: t('البيان') },
+          { key: 'status', label: t('الحالة') },
+          { key: 'actions', label: t('الإجراءات') },
+        ]}
+        footer={!isLoading && vouchers.length > 0 ? <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} /> : null}
+      >
+        {isLoading ? (
+          <RegisterSkeleton cols={cols} />
+        ) : vouchers.length === 0 ? (
+          <EmptyState title={t('لا توجد سندات صرف')} description={t('سجّل أول سند صرف')} icon={Wallet} colSpan={cols} />
+        ) : (
+          vouchers.map((voucher) => {
+            const cancelled = voucher.status === 'cancelled'
+            const mayEdit = !cancelled && hasPermission(voucherTypePermission(voucher.type))
+            const Icon = VOUCHER_TYPE_META[voucher.type].icon
+            return (
+              <RegisterRow key={voucher.id}>
+                <RegisterCell>
+                  <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{voucher.number}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <span className="text-xs text-slate-600">{voucher.voucher_date}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+                    <Icon className="h-4 w-4 text-slate-500" aria-hidden />
+                    {VOUCHER_TYPE_META[voucher.type].label}
+                  </span>
+                </RegisterCell>
+                <RegisterCell>
+                  {voucherTarget(voucher)}
+                  {voucher.salary_month ? <span className="ms-1 text-xs text-slate-500">({voucher.salary_month})</span> : null}
+                </RegisterCell>
+                <RegisterCell>{voucher.cash_account ? localizedName(voucher.cash_account) : '—'}</RegisterCell>
+                <RegisterCell>
+                  <span dir="ltr" className="font-mono font-semibold">{voucher.amount === null ? '—' : formatMoney(voucher.amount)}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <span className="text-xs text-slate-600">{voucher.description ?? '—'}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <span className={cn('rounded-full px-2 py-0.5 text-[11px]', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>
+                    {cancelled ? t('ملغى') : t('نشط')}
+                  </span>
+                </RegisterCell>
+                <RegisterCell actions>
+                  <div className="flex items-center gap-0.5">
+                    {voucher.has_attachment ? (
+                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} onClick={() => void openAttachment(voucher)} aria-label={`${t('المرفق')} ${voucher.number}`}>
+                        <Paperclip className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    {mayEdit ? (
+                      <Link to={`/accounting/payment-vouchers/${voucher.id}/edit`} className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')} aria-label={`${t('تعديل')} ${voucher.number}`}>
+                        <Pencil className="h-4 w-4" />
+                      </Link>
+                    ) : null}
+                    {mayEdit && hasPermission(PAYMENT_VOUCHERS_CANCEL) ? (
+                      <button
+                        type="button"
+                        className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}
+                        onClick={() => {
+                          if (confirm(`${t('إلغاء السند')} ${voucher.number}؟ ${t('سيُلغى قيده أيضاً.')}`)) cancel.mutate(voucher.id)
+                        }}
+                        aria-label={`${t('إلغاء')} ${voucher.number}`}
+                      >
+                        <XCircle className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                  </div>
+                </RegisterCell>
+              </RegisterRow>
+            )
+          })
+        )}
+      </RegisterTable>
+    </TransportListPageLayout>
+  )
+}

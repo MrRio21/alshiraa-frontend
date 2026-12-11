@@ -18,7 +18,7 @@ import { t } from '@/i18n/t'
 
 export interface RegisterColumn {
   key: string
-  label: string
+  label: ReactNode
   className?: string
 }
 

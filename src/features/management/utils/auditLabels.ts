@@ -27,6 +27,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   USER_ROLE_SYNCED: 'تعديل أدوار المستخدم',
   ROLE_PRIVILEGED_ASSIGNED: 'منح دور إداري حساس',
   ROLE_PRIVILEGED_REMOVED: 'سحب دور إداري حساس',
+  PRIVILEGED_ACCESS_DENIED: 'محاولة مرفوضة على حساب أو دور محمي',
   USER_PERMISSIONS_SYNCED: 'تعديل الصلاحيات المباشرة',
   ROLE_CREATED: 'إنشاء دور',
   ROLE_UPDATED: 'تعديل دور',
@@ -97,6 +98,16 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   SERVICE_EXPENSE_ADDED: 'إضافة مصروف على خدمة',
   SERVICE_EXPENSE_UPDATED: 'تعديل مصروف خدمة',
   SERVICE_EXPENSE_CANCELLED: 'إلغاء مصروف خدمة',
+  CLIENT_DEPOSIT_ADDED: 'تسجيل سند أمانة عميل',
+  CLIENT_DEPOSIT_UPDATED: 'تعديل سند أمانة عميل',
+  CLIENT_DEPOSIT_CANCELLED: 'إلغاء سند أمانة عميل',
+  PURCHASE_INVOICE_ADDED: 'تسجيل فاتورة مشتريات',
+  PURCHASE_INVOICE_UPDATED: 'تعديل فاتورة مشتريات',
+  PURCHASE_INVOICE_CANCELLED: 'إلغاء فاتورة مشتريات',
+  PAYMENT_VOUCHER_ADDED: 'تسجيل سند صرف',
+  PAYMENT_VOUCHER_UPDATED: 'تعديل سند صرف',
+  PAYMENT_VOUCHER_CANCELLED: 'إلغاء سند صرف',
+  DRIVER_PROFILE_UPDATED: 'تعديل بيانات السائق (الرخصة والكارت والتصاريح)',
 }
 
 export const AUDIT_SEVERITY_LABELS: Record<AuditSeverity, string> = {

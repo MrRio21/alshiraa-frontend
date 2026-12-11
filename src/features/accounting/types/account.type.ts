@@ -1,5 +1,8 @@
 export type AccountType = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense'
-export type AccountKind = 'general' | 'cash_box' | 'bank' | 'partner_current' | 'expense'
+export type AccountKind = 'general' | 'cash_box' | 'bank' | 'wallet' | 'partner_current' | 'expense'
+
+/** Accounts money can be paid from or received into (cash box, bank, wallet, partner). */
+export const PAYMENT_SOURCE_KINDS: AccountKind[] = ['cash_box', 'bank', 'wallet', 'partner_current']
 
 /** One node of the chart of accounts (the index returns the whole tree). */
 export interface Account {

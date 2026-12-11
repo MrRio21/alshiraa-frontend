@@ -1,0 +1,49 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { accountingKeys } from '@/lib/query-keys'
+import { getErrorMessage, getValidationErrors } from '@/lib/axios'
+import { t } from '@/i18n/t'
+import { payrollService } from '../api/payrollService'
+import type { PayrollPayInput } from '../types/payroll.type'
+
+const payrollKeys = {
+  all: [...accountingKeys.all, 'payroll'] as const,
+  preview: (month: string) => [...payrollKeys.all, 'preview', month] as const,
+  line: (employeeId: number, month: string) => [...payrollKeys.all, 'line', employeeId, month] as const,
+}
+
+export function usePayrollPreview(month: string) {
+  return useQuery({
+    queryKey: payrollKeys.preview(month),
+    queryFn: () => payrollService.preview(month),
+    enabled: /^\d{4}-\d{2}$/.test(month),
+  })
+}
+
+/** One employee's computed pay for the salary voucher form. */
+export function usePayrollLine(employeeId: number | null, month: string, enabled = true) {
+  return useQuery({
+    queryKey: payrollKeys.line(employeeId ?? 0, month),
+    queryFn: () => payrollService.line(employeeId as number, month),
+    enabled: enabled && (employeeId ?? 0) > 0 && /^\d{4}-\d{2}$/.test(month),
+  })
+}
+
+export function usePayPayroll() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (data: PayrollPayInput) => payrollService.pay(data),
+    onSuccess: (run) => {
+      void queryClient.invalidateQueries({ queryKey: payrollKeys.all })
+      void queryClient.invalidateQueries({ queryKey: [...accountingKeys.all, 'payment-vouchers'] })
+      void queryClient.invalidateQueries({ queryKey: ['salary-adjustments'] })
+      void queryClient.invalidateQueries({ queryKey: ['employee-advances'] })
+      toast.success(`${t('تم صرف المرتبات')} — ${run.number} (${run.vouchers_count} ${t('سند')})`)
+    },
+    onError: (error: unknown) => {
+      const fields = getValidationErrors(error)
+      toast.error(fields ? Object.values(fields)[0]?.[0] ?? t('تعذر صرف المرتبات') : getErrorMessage(error, t('تعذر صرف المرتبات')))
+    },
+  })
+}

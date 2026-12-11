@@ -53,7 +53,12 @@ import { DriverDetailPage } from '@/features/transport/components/drivers/Driver
 import { EmployeesListPage } from '@/features/hr/components/EmployeesListPage';
 import { EmployeeFormPage } from '@/features/hr/components/EmployeeFormPage';
 import { HrDriversListPage } from '@/features/hr/components/HrDriversListPage';
+import { DriverProfilesListPage } from '@/features/driver-profiles/components/DriverProfilesListPage';
+import { DriverProfileFormPage } from '@/features/driver-profiles/components/DriverProfileFormPage';
 import { HrDriverFormPage } from '@/features/hr/components/HrDriverFormPage';
+import { EmployeeAdvanceFormPage } from '@/features/hr/components/advances/EmployeeAdvanceFormPage';
+import { EmployeeAdvancesListPage } from '@/features/hr/components/advances/EmployeeAdvancesListPage';
+import { SalaryAdjustmentsListPage } from '@/features/hr/components/salary/SalaryAdjustmentsListPage';
 import { JobTitlesPage } from '@/features/hr/components/JobTitlesPage';
 import { VehiclesListPage } from '@/features/transport/components/vehicles/VehiclesListPage';
 import { VehicleFormPage } from '@/features/transport/components/vehicles/VehicleFormPage';
@@ -92,7 +97,15 @@ import { AccountingServicesPage } from '@/features/accounting/components/Account
 import { ChartOfAccountsPage } from '@/features/accounting/components/accounts/ChartOfAccountsPage';
 import { ServiceExpensesListPage } from '@/features/accounting/components/expenses/ServiceExpensesListPage';
 import { ShipmentServicesPage } from '@/features/accounting/components/ShipmentServicesPage';
-import { ACCOUNTS_INDEX, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
+import { ClientDepositsListPage } from '@/features/accounting/components/deposits/ClientDepositsListPage';
+import { ClientDepositFormPage } from '@/features/accounting/components/deposits/ClientDepositFormPage';
+import { PurchaseInvoicesListPage } from '@/features/accounting/components/purchases/PurchaseInvoicesListPage';
+import { PurchaseInvoiceFormPage } from '@/features/accounting/components/purchases/PurchaseInvoiceFormPage';
+import { PaymentVouchersListPage } from '@/features/accounting/components/vouchers/PaymentVouchersListPage';
+import { PayrollPage } from '@/features/accounting/components/payroll/PayrollPage';
+import { PaymentVoucherFormPage } from '@/features/accounting/components/vouchers/PaymentVoucherFormPage';
+import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PURCHASE_INVOICES_UPDATE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY } from '@/features/accounting/constants/permissions';
+import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
 import { ExceptionsPage } from '@/features/management/components/ExceptionsPage';
@@ -241,7 +254,13 @@ export function AppRoutes() {
         <Route path="services" element={<ProtectedRoute requiredPermission="services.index">
               <ServicesListPage />
             </ProtectedRoute>}/>
-        <Route path="users/create" element={<ProtectedRoute requiredPermission="auth.register">
+        <Route path="driver-profiles/:id/edit" element={<ProtectedRoute requiredAllPermissions={['driver-profiles.index', 'driver-profiles.update']}>
+              <DriverProfileFormPage />
+            </ProtectedRoute>}/>
+        <Route path="driver-profiles" element={<ProtectedRoute requiredPermission="driver-profiles.index">
+              <DriverProfilesListPage />
+            </ProtectedRoute>}/>
+        <Route path="users/create" element={<ProtectedRoute requiredAnyPermission={['auth.register', 'employees.create-account']}>
               <UserCreatePage />
             </ProtectedRoute>}/>
         <Route path="users/:id/edit" element={<ProtectedRoute requiredPermission="users.update">
@@ -320,6 +339,18 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="hr/drivers" element={<ProtectedRoute requiredPermission="hr-drivers.index">
               <HrDriversListPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/advances/create" element={<ProtectedRoute requiredPermission="employee-advances.store">
+              <EmployeeAdvanceFormPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/advances/:id/edit" element={<ProtectedRoute requiredAllPermissions={['employee-advances.index', 'employee-advances.update']}>
+              <EmployeeAdvanceFormPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/advances" element={<ProtectedRoute requiredPermission="employee-advances.index">
+              <EmployeeAdvancesListPage />
+            </ProtectedRoute>}/>
+        <Route path="hr/salary-adjustments" element={<ProtectedRoute requiredPermission="salary-adjustments.index">
+              <SalaryAdjustmentsListPage />
             </ProtectedRoute>}/>
         <Route path="hr/job-titles" element={<ProtectedRoute requiredPermission="job-titles.index">
               <JobTitlesPage />
@@ -457,6 +488,36 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="accounting/expenses" element={<ProtectedRoute requiredPermission={SERVICE_EXPENSES_INDEX}>
               <ServiceExpensesListPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/purchase-invoices" element={<ProtectedRoute requiredPermission={PURCHASE_INVOICES_INDEX}>
+              <PurchaseInvoicesListPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/purchase-invoices/new" element={<ProtectedRoute requiredPermission={PURCHASE_INVOICES_STORE}>
+              <PurchaseInvoiceFormPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/purchase-invoices/:invoiceId/edit" element={<ProtectedRoute requiredPermission={PURCHASE_INVOICES_UPDATE}>
+              <PurchaseInvoiceFormPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/payroll" element={<ProtectedRoute requiredPermission={PAYMENT_VOUCHERS_SALARY}>
+              <PayrollPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/payment-vouchers" element={<ProtectedRoute requiredPermission={PAYMENT_VOUCHERS_INDEX}>
+              <PaymentVouchersListPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/payment-vouchers/new" element={<ProtectedRoute requiredPermission={PAYMENT_VOUCHERS_INDEX}>
+              <PaymentVoucherFormPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/payment-vouchers/:voucherId/edit" element={<ProtectedRoute requiredPermission={PAYMENT_VOUCHERS_INDEX}>
+              <PaymentVoucherFormPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/client-deposits" element={<ProtectedRoute requiredPermission={CLIENT_DEPOSITS_INDEX}>
+              <ClientDepositsListPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/client-deposits/new" element={<ProtectedRoute requiredPermission={CLIENT_DEPOSITS_STORE}>
+              <ClientDepositFormPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/client-deposits/:depositId/edit" element={<ProtectedRoute requiredPermission={CLIENT_DEPOSITS_UPDATE}>
+              <ClientDepositFormPage />
             </ProtectedRoute>}/>
         <Route path="accounting/accounts" element={<ProtectedRoute requiredPermission={ACCOUNTS_INDEX}>
               <ChartOfAccountsPage />

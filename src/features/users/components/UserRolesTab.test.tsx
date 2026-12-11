@@ -96,12 +96,12 @@ describe('UserRolesTab self-edit', () => {
     expect(admin).toBeEnabled()
   })
 
-  it('keeps an existing super-admin selected and enabled', () => {
+  it('keeps an existing super-admin checked but locked: only a developer grants or removes it', () => {
     seedAuthUser({ id: 10, roles: ['super-admin'], permissions: [] })
     render(<UserRolesTab userId={10} access={accessWith(['super-admin'])} />)
     const superAdmin = checkbox('super-admin')
     expect(superAdmin).toBeChecked()
-    expect(superAdmin).toBeEnabled()
+    expect(superAdmin).toBeDisabled()
   })
 
   it('lets an existing privileged role stay selected while adding a normal role', async () => {
@@ -115,9 +115,9 @@ describe('UserRolesTab self-edit', () => {
     expect(checkbox('super-admin')).toBeDisabled()
   })
 
-  it('does not block newly selecting developer on the current account', () => {
+  it('does not let a non-developer select the developer role', () => {
     render(<UserRolesTab userId={10} access={accessWith(['viewer'])} />)
-    expect(checkbox('developer')).toBeEnabled()
+    expect(checkbox('developer')).toBeDisabled()
   })
 })
 
@@ -130,23 +130,43 @@ describe('UserRolesTab other-user edit', () => {
     })
   })
 
-  it('lets an authorized actor still select manager, admin, and super-admin', async () => {
+  it('lets an authorized actor select manager and admin, but not super-admin / developer', async () => {
     const user = userEvent.setup()
     render(<UserRolesTab userId={99} access={accessWith(['viewer'])} />)
 
     expect(checkbox('manager')).toBeEnabled()
     expect(checkbox('admin')).toBeEnabled()
-    expect(checkbox('super-admin')).toBeEnabled()
+    expect(checkbox('super-admin')).toBeDisabled()
+    expect(checkbox('developer')).toBeDisabled()
+    expect(screen.getAllByText(USER_PROTECTION_COPY.privilegedRoleForbidden)).toHaveLength(2)
 
     await user.click(checkbox('manager'))
     await user.click(checkbox('admin'))
-    await user.click(checkbox('super-admin'))
 
     expect(checkbox('manager')).toBeChecked()
     expect(checkbox('admin')).toBeChecked()
-    expect(checkbox('super-admin')).toBeChecked()
     expect(
       screen.queryByText(USER_PROTECTION_COPY.cannotSelfAssignPrivilegedRole)
     ).not.toBeInTheDocument()
+  })
+
+  it('lets a developer grant super-admin and developer', async () => {
+    const user = userEvent.setup()
+    seedAuthUser({ id: 1, roles: ['developer'], permissions: [] })
+    render(<UserRolesTab userId={99} access={accessWith(['viewer'])} />)
+
+    await user.click(checkbox('super-admin'))
+    await user.click(checkbox('developer'))
+
+    expect(checkbox('super-admin')).toBeChecked()
+    expect(checkbox('developer')).toBeChecked()
+  })
+
+  it("keeps a developer account read-only for a super-admin", () => {
+    seedAuthUser({ id: 1, roles: ['super-admin'], permissions: [] })
+    render(<UserRolesTab userId={99} access={accessWith(['developer'])} />)
+
+    expect(checkbox('viewer')).toBeDisabled()
+    expect(checkbox('developer')).toBeDisabled()
   })
 })

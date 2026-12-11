@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { seedAuthUser } from '@/test/authFixtures'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { clientDepositsService } from '../../api/clientDepositsService'
+import { accountsService } from '../../api/accountsService'
+import type { ClientDeposit } from '../../types/clientDeposit.type'
+import { ClientDepositsListPage } from './ClientDepositsListPage'
+import { ClientDepositFormPage } from './ClientDepositFormPage'
+
+vi.mock('@/features/clients/components/ClientSelect', () => ({
+  ClientSelect: ({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) => (
+    <select data-testid="client-select" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+      <option value="">—</option>
+      <option value="1">عميل</option>
+    </select>
+  ),
+}))
+
+const receipt: ClientDeposit = {
+  id: 9,
+  number: 'RV-000001',
+  type: 'receipt',
+  client_id: 1,
+  client: { id: 1, name_ar: 'عميل', name_en: null },
+  deposit_date: '2026-12-10',
+  amount: '1000.00',
+  cash_account: { id: 11, code: '1001001001001', name_ar: 'الخزينة الرئيسية', name_en: null },
+  description: 'أمانة',
+  has_attachment: false,
+  attachment_name: null,
+  journal_entry: { id: 1, entry_number: 'JE-000001', status: 'posted' },
+  status: 'active',
+  cancelled_at: null,
+  created_at: '',
+}
+
+function renderAt(path: string, permissions: string[]) {
+  seedAuthUser({ roles: ['accounts'], permissions })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/accounting/client-deposits" element={<ClientDepositsListPage />} />
+          <Route path="/accounting/client-deposits/new" element={<ClientDepositFormPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+
+describe('client deposits', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.spyOn(clientDepositsService, 'list').mockResolvedValue({
+      data: [receipt],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+    } as never)
+    vi.spyOn(clientDepositsService, 'balance').mockResolvedValue('1000.00')
+    vi.spyOn(accountsService, 'options').mockResolvedValue([
+      { id: 11, code: '1001001001001', name: '1001001001001 — الخزينة الرئيسية', name_ar: 'الخزينة الرئيسية', name_en: null, kind: 'cash_box' },
+    ])
+  })
+
+  it('lists deposits with edit and cancel actions by permission', async () => {
+    renderAt('/accounting/client-deposits', ['client-deposits.index', 'client-deposits.store', 'client-deposits.update', 'client-deposits.cancel', 'prices.view'])
+
+    expect(await screen.findByText('RV-000001')).toBeInTheDocument()
+    expect(screen.getByLabelText('تعديل RV-000001')).toBeInTheDocument()
+    expect(screen.getByLabelText('إلغاء RV-000001')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /سند قبض أمانة/ })).toBeInTheDocument()
+  })
+
+  it('hides actions without their permissions', async () => {
+    renderAt('/accounting/client-deposits', ['client-deposits.index'])
+
+    expect(await screen.findByText('RV-000001')).toBeInTheDocument()
+    expect(screen.queryByLabelText('تعديل RV-000001')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /سند قبض أمانة/ })).not.toBeInTheDocument()
+  })
+
+  it('creates a receipt and shows the client balance', async () => {
+    const add = vi.spyOn(clientDepositsService, 'add').mockResolvedValue(receipt)
+    const user = userEvent.setup()
+    renderAt('/accounting/client-deposits/new?type=receipt', ['client-deposits.index', 'client-deposits.store', 'prices.view'])
+
+    await user.selectOptions(screen.getByTestId('client-select'), '1')
+    expect(await screen.findByTestId('deposit-balance')).toHaveTextContent(formatMoney('1000.00'))
+    await waitFor(() => expect(screen.getByLabelText(/استُلم في/)).not.toBeDisabled())
+    await user.selectOptions(screen.getByLabelText(/استُلم في/), '11')
+    await user.type(screen.getByLabelText(/المبلغ/), '500')
+    await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
+
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][0]).toBe('receipt')
+    expect(add.mock.calls[0][1]).toMatchObject({ client_id: 1, amount: 500, cash_account_id: 11 })
+  })
+})

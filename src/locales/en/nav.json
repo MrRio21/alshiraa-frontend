@@ -61,6 +61,7 @@
     "title": "Administration",
     "overview": "Overview",
     "users": "Users",
+    "driverProfiles": "Driver profiles",
     "roles": "Roles and permissions",
     "permissions": "Permissions",
     "departments": "Departments",
@@ -82,6 +83,8 @@
     "title": "Human Resources",
     "employees": "Employees",
     "drivers": "Drivers",
+    "advances": "Advance requests",
+    "salaryAdjustments": "Salary additions & deductions",
     "jobTitles": "Job titles"
   },
   "appSettings": {
@@ -92,6 +95,11 @@
     "title": "Accounting",
     "shipmentServices": "Shipment services",
     "chartOfAccounts": "Chart of accounts",
-    "serviceExpenses": "Service expenses"
+    "serviceExpenses": "Service expenses",
+    "clientDeposits": "Client deposits",
+    "expenses": "Expenses",
+    "purchaseInvoices": "Purchase invoices",
+    "paymentVouchers": "Payment vouchers",
+    "payroll": "Payroll"
   }
 }

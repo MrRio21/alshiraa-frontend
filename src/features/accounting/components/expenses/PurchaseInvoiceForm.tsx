@@ -10,6 +10,7 @@ import { useAddPurchaseInvoice, useExpenseParties, useUpdateServiceExpense } fro
 import type { PartyType, PaymentMethod, PurchaseInvoiceInput, ServiceExpense } from '../../types/serviceExpense.type'
 import { AccountSelect } from './AccountSelect'
 import { fieldErrors, fromCents, toCents, today } from './expenseFormUtils'
+import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 
 interface Line {
   description: string
@@ -146,7 +147,7 @@ export function PurchaseInvoiceForm({ itemId, expense, taxRate, onDone }: Purcha
         {method === 'cash' ? (
           <div className="space-y-2">
             <Label htmlFor="pi-cash">{t('دُفعت من')} <span className="text-red-500">*</span></Label>
-            <AccountSelect id="pi-cash" kinds={['cash_box', 'bank', 'partner_current']} value={cashAccountId} onChange={setCashAccountId} />
+            <AccountSelect id="pi-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
             {error('cash_account_id')}
           </div>
         ) : null}

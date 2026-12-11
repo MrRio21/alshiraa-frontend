@@ -36,7 +36,7 @@ function ModeSwitch({ draft, onChange, allowNone }: { draft: AccountDraft; onCha
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const options = [
     ...(allowNone ? [{ value: 'none' as const, label: t('بدون حساب دخول'), icon: Lock }] : []),
-    ...(hasPermission('auth.register') ? [{ value: 'create' as const, label: t('إنشاء حساب جديد'), icon: UserPlus }] : []),
+    ...(hasPermission('employees.create-account') ? [{ value: 'create' as const, label: t('إنشاء حساب جديد'), icon: UserPlus }] : []),
     { value: 'link' as const, label: t('ربط بحساب موجود'), icon: Link2 },
   ]
 
@@ -64,7 +64,8 @@ function ModeSwitch({ draft, onChange, allowNone }: { draft: AccountDraft; onCha
   )
 }
 
-function CreateFields({ draft, onChange, errors, errorPrefix }: FieldsProps) {
+/** Email, password, department and roles of a new login account (HR and the administration). */
+export function CreateFields({ draft, onChange, errors, errorPrefix }: FieldsProps) {
   const canAssignRoles = useAuthStore((s) => s.hasPermission('user-roles.sync-roles'))
   const { data: rolesData } = useRoles({ per_page: 200 })
   const roles = canAssignRoles
@@ -208,7 +209,7 @@ export function EmployeeAccountPanel({ employee }: { employee: Employee }) {
   const setLink = useSetEmployeeAccountLink()
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const user = employee.user ?? null
-  const mode = draft.mode === 'create' && !hasPermission('auth.register') ? 'link' : draft.mode
+  const mode = draft.mode === 'create' && !hasPermission('employees.create-account') ? 'link' : draft.mode
 
   const captureErrors = (error: unknown) => {
     const v = getValidationErrors(error)

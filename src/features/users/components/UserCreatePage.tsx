@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from 'react-router-dom'
-import { Loader2, ChevronLeft, UserCog, Eye, EyeOff } from 'lucide-react'
+import { Loader2, ChevronLeft, UserCog, Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { useCreateUser } from '../hooks/useUsers'
 import { createUserSchema, type CreateUserFormData } from '../schemas/user.schema'
 import type { CreateUserInput } from '../types/user.types'
 import { ProfileImageField } from './ProfileImageField'
+import { EmployeeAccountCreateForm } from './EmployeeAccountCreateForm'
+import { useAuthStore } from '@/store/authStore'
 import { DepartmentSelect } from '@/features/departments/components/DepartmentSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,11 +23,24 @@ const DEFAULTS: CreateUserFormData = {
   password: '',
   password_confirmation: '',
   department_id: null,
+  role: 'super-admin',
 }
+
+const ACCOUNT_ROLES: { value: CreateUserFormData['role']; label: string; hint: string }[] = [
+  { value: 'super-admin', label: 'سوبر أدمن', hint: 'كل الصلاحيات ما عدا صلاحيات المطوّر' },
+  { value: 'developer', label: 'مطوّر', hint: 'كل الصلاحيات، وإدارة حسابات المطوّرين' },
+]
 
 export function UserCreatePage() {
   const navigate = useNavigate()
   const { mutate: createUser, isPending } = useCreateUser()
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const canCreateEmployeeAccount = hasPermission('employees.create-account')
+  const canCreatePrivileged = hasPermission('auth.register')
+  // Staff accounts belong to an HR employee; super-admin / developer accounts are dev-only.
+  const [accountKind, setAccountKind] = useState<'employee' | 'privileged'>(
+    canCreateEmployeeAccount ? 'employee' : 'privileged'
+  )
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imageError, setImageError] = useState<string | undefined>()
   const [showPassword, setShowPassword] = useState(false)
@@ -53,6 +68,10 @@ export function UserCreatePage() {
         setImageError(messages[0])
         continue
       }
+      if (field.startsWith('roles')) {
+        setError('role', { type: 'server', message: messages[0] })
+        continue
+      }
       setError(field as keyof CreateUserFormData, {
         type: 'server',
         message: messages[0],
@@ -67,7 +86,7 @@ export function UserCreatePage() {
       email: data.email,
       password: data.password,
       password_confirmation: data.password_confirmation,
-      user_type: 'employee',
+      roles: [data.role],
     }
     if (data.department_id) payload.department_id = data.department_id
     if (imageFile) payload.profile_image = imageFile
@@ -89,7 +108,9 @@ export function UserCreatePage() {
           <h1 className="text-xl font-bold text-slate-800">{t('إضافة مستخدم جديد')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
             
-            {t('يتم إنشاء المستخدم عبر نقطة تسجيل الحسابات الداخلية')}
+            {accountKind === 'employee'
+              ? t('حساب الدخول يُربط بموظف من الموارد البشرية.')
+              : t('حساب سوبر أدمن أو مطوّر بدون موظف — للمطوّر فقط.')}
           </p>
         </div>
         <Link to="/users">
@@ -97,6 +118,33 @@ export function UserCreatePage() {
         </Link>
       </div>
 
+      {canCreateEmployeeAccount && canCreatePrivileged && (
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('نوع الحساب')}>
+          {([
+            { value: 'employee', label: 'حساب موظف' },
+            { value: 'privileged', label: 'سوبر أدمن / مطوّر' },
+          ] as const).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={accountKind === option.value}
+              onClick={() => setAccountKind(option.value)}
+              className={`rounded-lg border px-4 py-2 text-sm transition-colors ${
+                accountKind === option.value
+                  ? 'border-navy-700 bg-navy-50 font-semibold text-navy-800'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {t(option.label)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {accountKind === 'employee' ? (
+        <EmployeeAccountCreateForm />
+      ) : (
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <div className="card">
           <div className="rounded-t-2xl bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center gap-2">
@@ -119,6 +167,43 @@ export function UserCreatePage() {
               </Label>
               <Input {...register('email')} type="email" placeholder="user@example.com" dir="ltr" />
               {errors.email && <p className="text-sm text-red-500">{t(errors.email.message)}</p>}
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label>
+                {t('نوع الحساب')} <span className="text-red-500">*</span>
+              </Label>
+              <Controller
+                name="role"
+                control={control}
+                render={({ field }) => (
+                  <div role="radiogroup" aria-label={t('نوع الحساب')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {ACCOUNT_ROLES.map((option) => {
+                      const selected = field.value === option.value
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => field.onChange(option.value)}
+                          className={`rounded-xl border px-4 py-3 text-start transition-colors ${
+                            selected
+                              ? 'border-navy-600 bg-navy-50 ring-1 ring-navy-600'
+                              : 'border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 font-semibold text-slate-800">
+                            <ShieldCheck className="h-4 w-4 text-navy-700" />
+                            {t(option.label)}
+                          </span>
+                          <span className="mt-1 block text-xs text-slate-500">{t(option.hint)}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              />
+              {errors.role && <p className="text-sm text-red-500">{t(errors.role.message)}</p>}
             </div>
             <div className="space-y-2 md:col-span-2">
               <Label>{t('القسم')}</Label>
@@ -231,6 +316,7 @@ export function UserCreatePage() {
           </Button>
         </div>
       </form>
+      )}
     </div>
   )
 }

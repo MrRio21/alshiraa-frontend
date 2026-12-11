@@ -20,6 +20,8 @@ interface Props<T extends EmployeeFormFields> {
   errors: FieldErrors<T>
   isEdit: boolean
   showJobTitle?: boolean
+  /** Hide «سائق»: an existing employee can't be turned into a driver from here. */
+  excludeDriverTitle?: boolean
   showSalary?: boolean
   salaryRequired?: boolean
 }
@@ -30,8 +32,10 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
   errors: errorsProp,
   isEdit,
   showJobTitle = true,
+  excludeDriverTitle = false,
   showSalary = true,
-  salaryRequired = false,
+  // Every employee is paid a salary (drivers handle theirs by compensation type).
+  salaryRequired = true,
 }: Props<T>) {
   // The section only touches the shared employee fields, so narrow to the base shape.
   const register = registerProp as unknown as UseFormRegister<EmployeeFormFields>
@@ -73,7 +77,7 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
             name="job_title_id"
             control={control}
             rules={{ required: t('هذا الحقل مطلوب') }}
-            render={({ field }) => <JobTitleSelect value={field.value} onChange={field.onChange} />}
+            render={({ field }) => <JobTitleSelect value={field.value} onChange={field.onChange} excludeDriver={excludeDriverTitle} />}
           />
           <FieldError message={errors.job_title_id?.message} />
         </div>
@@ -108,7 +112,21 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
           <Label>
             {t('الراتب الأساسي (ريال)')} {salaryRequired && <Required />}
           </Label>
-          <Input type="number" step="0.01" min="0" {...register('basic_salary')} dir="ltr" />
+          <Input
+            type="number"
+            step="0.01"
+            min="0"
+            {...register(
+              'basic_salary',
+              salaryRequired
+                ? {
+                    validate: (value) =>
+                      (value !== '' && Number(value) > 0) || t('يجب إدخال الراتب الأساسي للموظف'),
+                  }
+                : undefined
+            )}
+            dir="ltr"
+          />
           <FieldError message={errors.basic_salary?.message} />
         </div>
       )}

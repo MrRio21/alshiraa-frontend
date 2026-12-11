@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { LogOut, Home } from 'lucide-react'
+import { LogOut, Home, ChevronDown } from 'lucide-react'
 import { BrandLogo } from '@/components/brand/BrandLogo'
 import { SUPER_ROLES, useAuthStore } from '@/store/authStore'
 import { useUIStore } from '@/store/uiStore'
@@ -10,6 +10,7 @@ import {
   getModuleIdFromPath,
   getModuleNav,
   filterNavItemsByPermission,
+  type ModuleNavItem,
 } from '@/config/moduleNavigation'
 import { hasPrivilegedRole } from '@/lib/roles'
 import { isAccountsDepartmentOnlyUser } from '@/features/departments/utils/accountsSession'
@@ -108,6 +109,11 @@ export function Sidebar() {
             <p className="section-label px-3 py-2 text-brand-silver/60">{tNav(moduleNav.title)}</p>
             {visibleItems.map((item) => {
               const Icon = item.icon
+              if (item.children) {
+                return (
+                  <NavGroup key={item.path} item={item} label={tNav(item.label)} pathname={location.pathname} onNavigate={handleNavigate} renderLabel={tNav} />
+                )
+              }
               return (
                 <NavLink
                   key={item.path}
@@ -162,5 +168,63 @@ export function Sidebar() {
         </button>
       </div>
     </aside>
+  )
+}
+
+interface NavGroupProps {
+  item: ModuleNavItem
+  label: string
+  pathname: string
+  onNavigate: () => void
+  renderLabel: (key: string) => string
+}
+
+/** A collapsible sidebar group; open while one of its pages is active. */
+function NavGroup({ item, label, pathname, onNavigate, renderLabel }: NavGroupProps) {
+  const children = item.children ?? []
+  const active = children.some((child) => pathname.replace(/^\/(ar|en)(?=\/|$)/, '').startsWith(child.path))
+  const [open, setOpen] = useState(active)
+  const Icon = item.icon
+  const expanded = open || active
+
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setOpen((value) => !value)}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150',
+          active ? 'font-medium text-white' : 'text-brand-silver hover:bg-white/5 hover:text-white',
+        )}
+      >
+        <Icon className="h-4 w-4 flex-shrink-0" />
+        <span className="flex-1 text-start">{label}</span>
+        <ChevronDown className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')} />
+      </button>
+      {expanded ? (
+        <div className="ms-4 border-s border-white/10 ps-2">
+          {children.map((child) => {
+            const ChildIcon = child.icon
+            return (
+              <NavLink
+                key={child.path}
+                to={child.path}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-150',
+                    isActive ? 'bg-white/10 font-medium text-white' : 'text-brand-silver hover:bg-white/5 hover:text-white',
+                  )
+                }
+              >
+                <ChildIcon className="h-4 w-4 flex-shrink-0" />
+                {renderLabel(child.label)}
+              </NavLink>
+            )
+          })}
+        </div>
+      ) : null}
+    </div>
   )
 }

@@ -81,6 +81,14 @@ export const useDeleteHrDriver = hrDriverHooks.useDelete!
 
 // ── Login accounts ───────────────────────────────────────────────────────────
 
+export function useAccountCandidates(enabled = true) {
+  return useQuery({
+    queryKey: [...employeeKeys.all, 'account-candidates'],
+    queryFn: () => employeeAccountService.candidates(),
+    enabled,
+  })
+}
+
 export function useLinkableUsers(enabled = true) {
   return useQuery({
     queryKey: [...employeeKeys.all, 'account-options'],

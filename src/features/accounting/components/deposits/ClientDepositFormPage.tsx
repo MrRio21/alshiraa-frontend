@@ -1,0 +1,164 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowRight, Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NumberInput } from '@/components/ui/number-input'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { localizedName } from '@/i18n/locale'
+import { t } from '@/i18n/t'
+import { useAddClientDeposit, useClientDeposit, useClientDepositBalance, useUpdateClientDeposit } from '../../hooks/useClientDeposits'
+import type { ClientDeposit, ClientDepositInput, ClientDepositType } from '../../types/clientDeposit.type'
+import { AccountSelect } from '../expenses/AccountSelect'
+import { fieldErrors, today } from '../expenses/expenseFormUtils'
+import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
+
+const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
+
+/** New receipt / refund (?type=) or edit (/:id/edit). The client is fixed on edit. */
+export function ClientDepositFormPage() {
+  const params = useParams()
+  const [searchParams] = useSearchParams()
+  const editId = params.depositId ? Number(params.depositId) : null
+  const { data: deposit, isLoading } = useClientDeposit(editId)
+
+  if (editId && (isLoading || !deposit)) {
+    return (
+      <TransportListPageLayout>
+        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
+      </TransportListPageLayout>
+    )
+  }
+
+  return <ClientDepositForm key={deposit?.id ?? `new-${searchParams.get('type') ?? 'receipt'}`} deposit={deposit ?? null} />
+}
+
+function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const type: ClientDepositType = deposit?.type ?? (searchParams.get('type') === 'refund' ? 'refund' : 'receipt')
+  const add = useAddClientDeposit(type)
+  const update = useUpdateClientDeposit()
+  const isPending = add.isPending || update.isPending
+
+  const [clientId, setClientId] = useState<number | null>(deposit?.client_id ?? null)
+  const [date, setDate] = useState(deposit?.deposit_date ?? today())
+  const [amount, setAmount] = useState(deposit?.amount ?? '')
+  const [cashAccountId, setCashAccountId] = useState<number | null>(deposit?.cash_account?.id ?? null)
+  const [description, setDescription] = useState(deposit?.description ?? '')
+  const [file, setFile] = useState<File | null>(null)
+  const [removeAttachment, setRemoveAttachment] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const { data: balance } = useClientDepositBalance(clientId)
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    const missing: Record<string, string> = {}
+    if (!clientId) missing.client_id = t('اختر العميل')
+    if (!cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك')
+    if (!(Number(amount) > 0)) missing.amount = t('أدخل المبلغ')
+    if (Object.keys(missing).length) {
+      setErrors(missing)
+      return
+    }
+    const data: ClientDepositInput = {
+      client_id: deposit ? undefined : (clientId as number),
+      deposit_date: date,
+      amount: Number(amount),
+      cash_account_id: cashAccountId as number,
+      description: description.trim() || null,
+      attachment: file,
+      remove_attachment: removeAttachment && !file,
+    }
+    const options = {
+      onSuccess: () => navigate('/accounting/client-deposits'),
+      onError: (error: unknown) => setErrors(fieldErrors(error)),
+    }
+    if (deposit) update.mutate({ id: deposit.id, data }, options)
+    else add.mutate(data, options)
+  }
+
+  const error = (field: string) => (errors[field] ? <p className="text-sm text-red-500">{errors[field]}</p> : null)
+  const title = type === 'receipt' ? t('سند قبض أمانة') : t('رد أمانة للعميل')
+
+  return (
+    <TransportListPageLayout contentClassName="space-y-6">
+      <div className="space-y-1">
+        <Link to="/accounting/client-deposits" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
+          <ArrowRight className="h-4 w-4" />
+          {t('أمانات العملاء')}
+        </Link>
+        <h1 className="text-xl font-bold text-slate-800">
+          {deposit ? `${t('تعديل')} ${deposit.number}` : title}
+        </h1>
+        <p className="text-sm text-slate-500">
+          {type === 'receipt'
+            ? t('مدين: الخزينة أو البنك — دائن: أمانات العملاء')
+            : t('مدين: أمانات العملاء — دائن: الخزينة أو البنك')}
+        </p>
+      </div>
+
+      <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-xl border border-slate-200 bg-white p-5" data-testid="client-deposit-form">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="space-y-2 md:col-span-2">
+            <Label>{t('العميل')} <span className="text-red-500">*</span></Label>
+            {deposit ? (
+              <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">{deposit.client ? localizedName(deposit.client) : '—'}</p>
+            ) : (
+              <ClientSelect value={clientId} onChange={setClientId} />
+            )}
+            {clientId && balance !== undefined && balance !== null ? (
+              <p className="text-sm text-slate-600" data-testid="deposit-balance">
+                {t('رصيد أمانات العميل')}: <span dir="ltr" className="font-mono font-semibold">{formatMoney(balance)}</span>
+              </p>
+            ) : null}
+            {error('client_id')}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cd-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
+            <Input id="cd-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            {error('deposit_date')}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cd-amount">{t('المبلغ')} <span className="text-red-500">*</span></Label>
+            <NumberInput id="cd-amount" value={amount} onValueChange={setAmount} unit={t('ر.س')} className="pr-12" />
+            {error('amount')}
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <Label htmlFor="cd-cash">
+              {type === 'receipt' ? t('استُلم في') : t('صُرف من')} <span className="text-red-500">*</span>
+            </Label>
+            <AccountSelect id="cd-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
+            {error('cash_account_id')}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="cd-description">{t('البيان')}</Label>
+          <textarea id="cd-description" className="input min-h-[56px] w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+          {error('description')}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="cd-file">{t('المرفق (اختياري)')}</Label>
+          {deposit?.has_attachment && !file ? (
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              <input type="checkbox" checked={removeAttachment} onChange={(event) => setRemoveAttachment(event.target.checked)} />
+              {t('حذف المرفق الحالي')} ({deposit.attachment_name})
+            </label>
+          ) : null}
+          <Input id="cd-file" type="file" accept={ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+          {error('attachment')}
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => navigate('/accounting/client-deposits')}>{t('إلغاء')}</Button>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+            {t('حفظ السند')}
+          </Button>
+        </div>
+      </form>
+    </TransportListPageLayout>
+  )
+}

@@ -6,12 +6,13 @@ interface JobTitleSelectProps {
   value: number | null | undefined
   onChange: (id: number | null) => void
   className?: string
+  excludeDriver?: boolean
 }
 
 /** Active job titles (الصفات الوظيفية). */
-export function JobTitleSelect({ value, onChange, className = 'input w-full' }: JobTitleSelectProps) {
+export function JobTitleSelect({ value, onChange, className = 'input w-full', excludeDriver = false }: JobTitleSelectProps) {
   const { data, isLoading } = useJobTitles({ per_page: 200, is_active: 1 })
-  const titles = getPaginatedItems(data)
+  const titles = getPaginatedItems(data).filter((title) => !excludeDriver || title.code !== 'DRIVER')
 
   return (
     <select

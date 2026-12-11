@@ -56,6 +56,13 @@ export interface EmployeeUser {
 }
 
 /** New login account created for an employee. */
+export interface EmployeeAccountCandidate {
+  id: number
+  name: string
+  employee_number: string
+  phone: string
+}
+
 export interface EmployeeAccountInput {
   email: string
   password: string

@@ -24,6 +24,7 @@ import {
 } from '../utils/userStatus'
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
+import { USER_PROTECTION_COPY, isLockedDeveloperAccount } from '../utils/privilegedUserProtection'
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'جميع الحالات' },
@@ -37,6 +38,7 @@ export function UsersPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const hasPermission = useAuthStore((s) => s.hasPermission)
+  const canManageDevelopers = hasPermission('users.manage-developers')
   const currentUserId = useAuthStore((s) => s.user?.id)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -95,7 +97,7 @@ export function UsersPage() {
           <h1 className="text-xl font-bold text-slate-800">{t('المستخدمون')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">{t('إدارة حسابات الموظفين —')} {total}  {t('مستخدم')}</p>
         </div>
-        <Can permission="auth.register">
+        <Can anyOf={['auth.register', 'employees.create-account']}>
           <Link to="/users/create">
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
@@ -170,7 +172,7 @@ export function UsersPage() {
                   icon={UserCog}
                   colSpan={8}
                   action={
-                    status === 'all' && hasPermission('auth.register')
+                    status === 'all' && (hasPermission('auth.register') || hasPermission('employees.create-account'))
                       ? { label: t('إضافة مستخدم'), onClick: () => navigate('/users/create') }
                       : undefined
                   }
@@ -190,7 +192,7 @@ export function UsersPage() {
                       </div>
                     </td>
                     <td className="table-cell text-slate-600" dir="ltr">
-                      {user.email}
+                      {user.email ?? <span className="text-slate-400">{t(USER_PROTECTION_COPY.hiddenEmail)}</span>}
                     </td>
                     <td className="table-cell">{getDepartmentDisplayName(user.department)}</td>
                     <td className="table-cell">
@@ -218,6 +220,7 @@ export function UsersPage() {
                             </button>
                           </Link>
                         </Can>
+                        {!isLockedDeveloperAccount(user.roles, canManageDevelopers) && (<>
                         <Can permission="users.update">
                           <Link to={`/users/${user.id}/edit`}>
                             <button
@@ -240,6 +243,7 @@ export function UsersPage() {
                             <Power className="h-4 w-4" />
                           </button>
                         </Can>
+                        </>)}
                         <Can permission="user-roles.show">
                           <Link to={`/users/${user.id}?tab=roles`}>
                             <button
@@ -251,7 +255,7 @@ export function UsersPage() {
                             </button>
                           </Link>
                         </Can>
-                        <Can permission="users.destroy">
+                        {!isLockedDeveloperAccount(user.roles, canManageDevelopers) && <Can permission="users.destroy">
                           <UserDeleteControl
                             currentUserId={currentUserId}
                             targetUserId={user.id}
@@ -260,7 +264,7 @@ export function UsersPage() {
                             variant="icon"
                             onConfirmDelete={() => deleteUser(user.id)}
                           />
-                        </Can>
+                        </Can>}
                       </div>
                     </td>
                   </tr>

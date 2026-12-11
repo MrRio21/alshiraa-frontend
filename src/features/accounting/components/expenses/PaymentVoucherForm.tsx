@@ -9,6 +9,7 @@ import { useAddPaymentVoucher, useUpdateServiceExpense } from '../../hooks/useSe
 import type { PaymentVoucherInput, ServiceExpense } from '../../types/serviceExpense.type'
 import { AccountSelect } from './AccountSelect'
 import { fieldErrors, today } from './expenseFormUtils'
+import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 
 interface PaymentVoucherFormProps {
   itemId: number
@@ -69,7 +70,7 @@ export function PaymentVoucherForm({ itemId, expense, onDone }: PaymentVoucherFo
         </div>
         <div className="space-y-2">
           <Label htmlFor="pv-cash">{t('الدائن (صُرف من)')} <span className="text-red-500">*</span></Label>
-          <AccountSelect id="pv-cash" kinds={['cash_box', 'bank', 'partner_current']} value={cashAccountId} onChange={setCashAccountId} />
+          <AccountSelect id="pv-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
           {error('cash_account_id')}
         </div>
         <div className="space-y-2">

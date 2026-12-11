@@ -20,7 +20,7 @@ import { t } from '@/i18n/t'
 function toFormValues(user: User): UpdateUserFormData {
   return {
     name: user.name,
-    email: user.email,
+    email: user.email ?? '',
     password: '',
     password_confirmation: '',
     status: user.status,

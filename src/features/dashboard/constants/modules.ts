@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Users, Truck, Warehouse, Settings, CheckSquare, Building2, Gauge, UserCog, SlidersHorizontal, Calculator, } from 'lucide-react';
 import { MANAGEMENT_ANY_PERMISSION, SETTINGS_SHOW } from '@/features/management/constants/permissions';
-import { ACCOUNTS_INDEX, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
+import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, PAYMENT_VOUCHERS_INDEX, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 export interface DashboardModule {
     id: string;
     title: string;
@@ -115,7 +115,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         icon: Calculator,
         color: '#0f766e',
         route: '/accounting/shipments',
-        requiredAnyPermission: [SHIPMENT_SERVICES_INDEX, SERVICE_EXPENSES_INDEX, ACCOUNTS_INDEX],
+        requiredAnyPermission: [SHIPMENT_SERVICES_INDEX, SERVICE_EXPENSES_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, PAYMENT_VOUCHERS_INDEX, ACCOUNTS_INDEX],
     },
     {
         id: 'app-settings',

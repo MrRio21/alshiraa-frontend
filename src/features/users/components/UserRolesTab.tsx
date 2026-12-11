@@ -12,6 +12,9 @@ import { useAuthStore } from '@/store/authStore'
 import {
   getRoleSelfAssignmentState,
   hasNewlyAssignedSelfPromotionRoles,
+  isLockedDeveloperAccount,
+  isPrivilegedAccountRole,
+  USER_PROTECTION_COPY,
 } from '../utils/privilegedUserProtection'
 import type { UserAccess } from '../types/user.types'
 import { t } from '@/i18n/t'
@@ -25,9 +28,13 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
   const navigate = useNavigate()
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const currentUserId = useAuthStore((s) => s.user?.id)
-  const canSync = hasPermission('user-roles.sync-roles')
   const isEditingSelf = currentUserId === userId
   const existingOwnedRoles = useMemo(() => access.roles.map((role) => role.name), [access.roles])
+  // A developer account is read-only for non-developers; super-admin / developer roles are dev-only.
+  const canSync =
+    hasPermission('user-roles.sync-roles') &&
+    !isLockedDeveloperAccount(existingOwnedRoles, hasPermission('users.manage-developers'))
+  const canAssignPrivileged = hasPermission('user-roles.assign-privileged')
 
   const { data: rolesData, isLoading: isLoadingRoles } = useRoles({ per_page: 200 })
   const { mutate: syncRoles, isPending } = useSyncUserRoles()
@@ -107,7 +114,8 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
               existingOwnedRoles,
               isEditingSelf
             )
-            const blockedNewAssignment = !assignment.canSelect
+            const blockedNewAssignment =
+              !assignment.canSelect || (!canAssignPrivileged && isPrivilegedAccountRole(role.name))
             return (
               <div key={role.id}>
                 <label
@@ -134,7 +142,11 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
                     {role.permissions.length}  {t('صلاحية')}
                   </span>
                 </label>
-                {assignment.blockedMessage ? (
+                {!canAssignPrivileged && isPrivilegedAccountRole(role.name) ? (
+                  <p className="pe-10 pb-1 text-xs text-slate-500 text-start">
+                    {t(USER_PROTECTION_COPY.privilegedRoleForbidden)}
+                  </p>
+                ) : assignment.blockedMessage ? (
                   <p className="pe-10 pb-1 text-xs text-slate-500 text-start">
                     {assignment.blockedMessage}
                   </p>

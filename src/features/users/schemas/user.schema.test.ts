@@ -8,7 +8,12 @@ describe('user form validation', () => {
     password: 'password1',
     password_confirmation: 'password1',
     department_id: 7,
+    role: 'super-admin' as const,
   }
+
+  it('rejects an account type other than super-admin / developer', () => {
+    expect(createUserSchema.safeParse({ ...createBase, role: 'admin' }).success).toBe(false)
+  })
 
   it('accepts a valid employee', () => {
     expect(createUserSchema.safeParse(createBase).success).toBe(true)

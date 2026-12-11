@@ -4,11 +4,14 @@ export const SETTING_GROUP_LABELS: Record<SettingGroup, { title: string; descrip
   accounting: {
     title: 'إعدادات الحسابات',
     description: 'القيم المحاسبية العامة المستخدمة في النظام',
-    section: 'الضريبة',
+    section: 'الضريبة والمرتبات',
   },
 }
 
-export const SETTING_LABELS: Record<string, { label: string; unit?: string; max?: number; hint?: string }> = {
+export const SETTING_LABELS: Record<
+  string,
+  { label: string; unit?: string; max?: number; hint?: string; options?: { value: string; label: string }[] }
+> = {
   'accounting.vat_registered': {
     label: 'الشركة مسجلة في ضريبة القيمة المضافة',
     hint: 'مسجلة: ضريبة المشتريات تُسجل في حسابها وتُخصم من ضريبة المبيعات. غير مسجلة: تُضاف على المصروف',
@@ -24,5 +27,22 @@ export const SETTING_LABELS: Record<string, { label: string; unit?: string; max?
     unit: '%',
     max: 100,
     hint: 'تُحسب على مبيعات الشركة للعملاء',
+  },
+  'accounting.driver_allowance_payout': {
+    label: 'صرف رد السائق',
+    hint: 'مع المرتب: بيدخل في مسير المرتبات. منفصل: بيتصرف بسند «تسوية سائق» في أي وقت',
+    options: [
+      { value: 'with_salary', label: 'مع المرتب' },
+      { value: 'separately', label: 'منفصل (في أي وقت)' },
+    ],
+  },
+  'accounting.advance_deduction_source': {
+    label: 'خصم أقساط السلف من',
+    hint: 'اللي ما يتخصمش في الشهر بيترحّل للشهر اللي بعده',
+    options: [
+      { value: 'both', label: 'المرتب والردود (المرتب الأول)' },
+      { value: 'salary', label: 'المرتب بس' },
+      { value: 'allowance', label: 'الردود بس' },
+    ],
   },
 }

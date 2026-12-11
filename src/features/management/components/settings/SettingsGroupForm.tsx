@@ -101,6 +101,18 @@ export function SettingsGroupForm({ group }: { group: SettingGroup }) {
                       className={!canEdit ? 'bg-slate-50 text-slate-600' : undefined}
                       onValueChange={(value) => setDrafts((current) => ({ ...current, [setting.key]: value }))}
                     />
+                  ) : meta?.options ? (
+                    <select
+                      id={inputId}
+                      className="input w-full"
+                      value={valueOf(setting)}
+                      disabled={!canEdit || isPending}
+                      onChange={(event) => setDrafts((current) => ({ ...current, [setting.key]: event.target.value }))}
+                    >
+                      {meta.options.map((option) => (
+                        <option key={option.value} value={option.value}>{t(option.label)}</option>
+                      ))}
+                    </select>
                   ) : (
                     <input
                       id={inputId}

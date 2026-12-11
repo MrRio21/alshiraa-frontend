@@ -12,6 +12,7 @@ import { Can } from '@/components/shared/Can'
 import { useAuthStore } from '@/store/authStore'
 import type { UserAccess } from '../types/user.types'
 import { t } from '@/i18n/t'
+import { isLockedDeveloperAccount } from '../utils/privilegedUserProtection'
 
 interface UserDirectPermissionsTabProps {
   userId: number
@@ -20,7 +21,10 @@ interface UserDirectPermissionsTabProps {
 
 export function UserDirectPermissionsTab({ userId, access }: UserDirectPermissionsTabProps) {
   const hasPermission = useAuthStore((s) => s.hasPermission)
-  const canSync = hasPermission('user-roles.sync-permissions')
+  // A developer account is read-only for non-developers.
+  const canSync =
+    hasPermission('user-roles.sync-permissions') &&
+    !isLockedDeveloperAccount(access.roles.map((role) => role.name), hasPermission('users.manage-developers'))
 
   const { data: allPermissions, isLoading: isLoadingPermissions } = useAllPermissions()
   const { mutate: syncPermissions, isPending, isSuccess } = useSyncUserPermissions()

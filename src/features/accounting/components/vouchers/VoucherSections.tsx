@@ -1,0 +1,377 @@
+import { useEffect } from 'react'
+import { Label } from '@/components/ui/label'
+import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSelect'
+import { NumberInput } from '@/components/ui/number-input'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
+import { t } from '@/i18n/t'
+import { useExpenseParties } from '../../hooks/useServiceExpenses'
+import { useDriverStatement, useOpenInvoices, usePayableAdvances, useVoucherParties } from '../../hooks/usePaymentVouchers'
+import { usePayrollLine } from '../../hooks/usePayroll'
+import type { PartyType } from '../../types/serviceExpense.type'
+import type { PayableAdvance, PaymentVoucher, VoucherPartyOption } from '../../types/paymentVoucher.type'
+import { AccountSelect } from '../expenses/AccountSelect'
+import { fromCents, toCents } from '../expenses/expenseFormUtils'
+import { LineLinkFields } from '../purchases/LineLinkFields'
+
+type Errors = Record<string, string>
+
+function FieldError({ errors, field }: { errors: Errors; field: string }) {
+  return errors[field] ? <p className="text-sm text-red-500">{errors[field]}</p> : null
+}
+
+function PartySelect({ id, label, options, value, onChange, fixedName }: {
+  id: string
+  label: string
+  options: VoucherPartyOption[]
+  value: number | null
+  onChange: (id: number | null) => void
+  fixedName: string | null
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label} <span className="text-red-500">*</span></Label>
+      {fixedName !== null ? (
+        <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">{fixedName}</p>
+      ) : (
+        <select id={id} className="input w-full" value={value ?? ''} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}>
+          <option value="">{t('— اختر —')}</option>
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>{option.name}</option>
+          ))}
+        </select>
+      )}
+    </div>
+  )
+}
+
+// ── carrier / supplier payment ───────────────────────────────────────
+
+interface PartyPaymentProps {
+  partyType: PartyType
+  partyId: number | null
+  onPartyChange: (id: number | null) => void
+  fixedName: string | null
+  voucherId: number | null
+  amount: string
+  allocations: Record<number, string>
+  onAllocationsChange: (allocations: Record<number, string>) => void
+  errors: Errors
+}
+
+/** The party, then its open invoices: tick one or more and say how much each gets; the rest stays on account. */
+export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedName, voucherId, amount, allocations, onAllocationsChange, errors }: PartyPaymentProps) {
+  const { data: parties = [] } = useExpenseParties(partyType, fixedName === null)
+  const { data: invoices = [], isLoading } = useOpenInvoices(partyType, partyId, voucherId)
+  const allocated = Object.values(allocations).reduce((sum, value) => sum + toCents(value), 0)
+  const onAccount = toCents(amount) - allocated
+
+  const toggle = (invoiceId: number, remaining: string | null) => {
+    const next = { ...allocations }
+    if (invoiceId in next) delete next[invoiceId]
+    else next[invoiceId] = remaining ?? ''
+    onAllocationsChange(next)
+  }
+
+  return (
+    <div className="space-y-4">
+      <PartySelect
+        id="pv-party"
+        label={partyType === 'carrier' ? t('الناقل') : t('المورد العمومي')}
+        options={parties}
+        value={partyId}
+        onChange={(id) => {
+          onPartyChange(id)
+          onAllocationsChange({})
+        }}
+        fixedName={fixedName}
+      />
+      <FieldError errors={errors} field={partyType === 'carrier' ? 'carrier_id' : 'supplier_id'} />
+
+      {partyId ? (
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-slate-700">{t('الفواتير المفتوحة')}</p>
+          {isLoading ? (
+            <p className="text-sm text-slate-400">{t('جاري التحميل...')}</p>
+          ) : invoices.length === 0 ? (
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">{t('لا توجد فواتير مفتوحة؛ المبلغ هيتسجل دفعة تحت الحساب.')}</p>
+          ) : (
+            <table className="w-full text-sm" data-testid="open-invoices">
+              <thead className="text-xs text-slate-500">
+                <tr>
+                  <th className="w-8 py-1" />
+                  <th className="py-1 text-start">{t('الفاتورة')}</th>
+                  <th className="py-1 text-start">{t('التاريخ')}</th>
+                  <th className="py-1 text-start">{t('الإجمالي')}</th>
+                  <th className="py-1 text-start">{t('المتبقي')}</th>
+                  <th className="py-1 text-start">{t('المسدد بالسند')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.map((invoice) => {
+                  const selected = invoice.id in allocations
+                  const position = Object.keys(allocations).indexOf(String(invoice.id))
+                  return (
+                    <tr key={invoice.id} className="border-t border-slate-100">
+                      <td className="py-1.5">
+                        <input type="checkbox" aria-label={`${t('سداد')} ${invoice.number}`} checked={selected} onChange={() => toggle(invoice.id, invoice.remaining_amount)} />
+                      </td>
+                      <td className="py-1.5 font-mono">
+                        {invoice.number}
+                        {invoice.supplier_invoice_number ? <span className="ms-1 text-xs text-slate-500">({invoice.supplier_invoice_number})</span> : null}
+                      </td>
+                      <td className="py-1.5 text-xs text-slate-600">{invoice.invoice_date}</td>
+                      <td className="py-1.5 font-mono" dir="ltr">{invoice.total === null ? '—' : formatMoney(invoice.total)}</td>
+                      <td className="py-1.5 font-mono font-semibold" dir="ltr">{invoice.remaining_amount === null ? '—' : formatMoney(invoice.remaining_amount)}</td>
+                      <td className="py-1.5">
+                        {selected ? (
+                          <NumberInput
+                            aria-label={`${t('مبلغ')} ${invoice.number}`}
+                            value={allocations[invoice.id]}
+                            onValueChange={(value) => onAllocationsChange({ ...allocations, [invoice.id]: value })}
+                            className="h-8 w-32"
+                          />
+                        ) : null}
+                        {position >= 0 ? <FieldError errors={errors} field={`allocations.${position}.amount`} /> : null}
+                        {position >= 0 ? <FieldError errors={errors} field={`allocations.${position}.purchase_invoice_id`} /> : null}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+          <div className="flex flex-wrap gap-4 rounded-lg bg-slate-50 px-3 py-2 text-sm" data-testid="allocation-summary">
+            <span>{t('على الفواتير')}: <b dir="ltr" className="font-mono">{formatMoney(fromCents(allocated))}</b></span>
+            <span className={onAccount < 0 ? 'text-red-600' : ''}>
+              {t('تحت الحساب')}: <b dir="ltr" className="font-mono">{formatMoney(fromCents(onAccount))}</b>
+            </span>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+// ── salary ────────────────────────────────────────────────────────────
+
+export function SalarySection({ employeeId, onEmployeeChange, fixedName, month, onMonthChange, voucher, onNetChange, errors }: {
+  employeeId: number | null
+  onEmployeeChange: (id: number | null) => void
+  fixedName: string | null
+  month: string
+  onMonthChange: (month: string) => void
+  voucher: PaymentVoucher | null
+  onNetChange: (net: string) => void
+  errors: Errors
+}) {
+  const { data: employees = [] } = useVoucherParties('salary', fixedName === null)
+  // a saved salary keeps its computed breakdown; a new one is computed by the server from HR
+  const { data: line, isFetching } = usePayrollLine(employeeId, month, voucher === null)
+  const breakdown = voucher
+    ? { salary: voucher.salary_amount, allowance: voucher.allowance_amount, deduction: voucher.advance_deduction, net: voucher.amount, carried: null, paid: null }
+    : line
+      ? { salary: line.salary, allowance: line.allowance, deduction: line.advance_deduction, net: line.net, carried: line.advance_carried, paid: line.paid_voucher }
+      : null
+  const net = breakdown?.net ?? ''
+
+  useEffect(() => {
+    if (voucher === null) onNetChange(line && line.payable ? line.net : '')
+  }, [voucher, line, onNetChange])
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="space-y-2">
+          <PartySelect id="pv-employee" label={t('الموظف')} options={employees} value={employeeId} onChange={onEmployeeChange} fixedName={fixedName} />
+          <FieldError errors={errors} field="employee_id" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="pv-month">{t('عن شهر')} <span className="text-red-500">*</span></Label>
+          <input id="pv-month" type="month" className="input w-full" value={month} disabled={voucher !== null} onChange={(event) => onMonthChange(event.target.value)} />
+          <FieldError errors={errors} field="salary_month" />
+        </div>
+      </div>
+      {employeeId && breakdown ? (
+        <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 p-3 text-sm md:grid-cols-4" data-testid="salary-breakdown">
+          <div>
+            <p className="text-xs text-slate-500">{t('المرتب (بعد إضافات وخصومات HR)')}</p>
+            <p dir="ltr" className="font-mono font-semibold">{formatMoney(breakdown.salary ?? '0')}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">{t('رد السائق')}</p>
+            <p dir="ltr" className="font-mono font-semibold text-emerald-700">{formatMoney(breakdown.allowance ?? '0')}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">{t('خصم أقساط السلف')}</p>
+            <p dir="ltr" className="font-mono font-semibold text-amber-700">{formatMoney(breakdown.deduction ?? '0')}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">{t('الصافي')}</p>
+            <p dir="ltr" className="font-mono font-bold text-slate-800">{formatMoney(net || '0')}</p>
+          </div>
+          {breakdown.carried && Number(breakdown.carried) > 0 ? (
+            <p className="col-span-full text-xs text-amber-700">
+              {t('متبقي من الأقساط هيترحّل للشهر الجاي:')} <span dir="ltr" className="font-mono">{formatMoney(breakdown.carried)}</span>
+            </p>
+          ) : null}
+          {breakdown.paid ? (
+            <p className="col-span-full text-xs text-red-600">{t('مرتب الشهر ده اتصرف بسند')} <span dir="ltr" className="font-mono">{breakdown.paid.number}</span></p>
+          ) : null}
+        </div>
+      ) : employeeId && !isFetching && voucher === null ? (
+        <p className="text-sm text-slate-500">{t('مفيش مستحق للموظف عن الشهر ده.')}</p>
+      ) : null}
+    </div>
+  )
+}
+
+// ── driver advance / settlement ──────────────────────────────────────
+
+export function DriverSection({ settlement, driverId, onDriverChange, fixedName, voucherId, onPayBalance, errors }: {
+  settlement: boolean
+  driverId: number | null
+  onDriverChange: (id: number | null) => void
+  fixedName: string | null
+  voucherId: number | null
+  onPayBalance: (balance: string) => void
+  errors: Errors
+}) {
+  const { data: drivers = [] } = useVoucherParties('driver', fixedName === null)
+  const { data: statement } = useDriverStatement(driverId, voucherId)
+  const balance = statement ? Number(statement.balance) : 0
+
+  return (
+    <div className="space-y-3">
+      <PartySelect id="pv-driver" label={t('السائق')} options={drivers} value={driverId} onChange={onDriverChange} fixedName={fixedName} />
+      <FieldError errors={errors} field="driver_id" />
+      {statement ? (
+        <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 p-3 text-sm" data-testid="driver-statement">
+          <div>
+            <p className="text-xs text-slate-500">{t('ليه (رد السائق)')}</p>
+            <p dir="ltr" className="font-mono font-semibold text-emerald-700">{formatMoney(statement.owed)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">{t('عليه (سلف ومصروف له)')}</p>
+            <p dir="ltr" className="font-mono font-semibold text-amber-700">{formatMoney(statement.taken)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">{t('الصافي')}</p>
+            <p dir="ltr" className={`font-mono font-bold ${balance < 0 ? 'text-red-600' : 'text-slate-800'}`}>{formatMoney(statement.balance)}</p>
+          </div>
+          {settlement && balance > 0 ? (
+            <button type="button" className="col-span-3 justify-self-start text-sm text-sky-700 hover:underline" onClick={() => onPayBalance(statement.balance)}>
+              {t('صرف الصافي بالكامل')}
+            </button>
+          ) : null}
+          {settlement && balance <= 0 ? (
+            <p className="col-span-3 text-xs text-slate-500">{t('مفيش مستحقات للسائق حالياً. رد السائق بيتسجل لما فاتورة العميل تتصدر.')}</p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+// ── advance (HR request) ─────────────────────────────────────────────
+
+/** Pick an HR advance request; the voucher pays exactly its amount. Edit: the request is fixed. */
+export function EmployeeAdvanceSection({ advanceId, onAdvanceChange, voucher, errors }: {
+  advanceId: number | null
+  onAdvanceChange: (advance: PayableAdvance | null) => void
+  voucher: PaymentVoucher | null
+  errors: Errors
+}) {
+  const { data: advances = [], isLoading } = usePayableAdvances(voucher === null)
+  const selected = advances.find((advance) => advance.id === advanceId) ?? null
+  const fixed = voucher?.employee_advance ?? null
+  const options = advances.map((advance) => ({
+    id: advance.id,
+    name: [advance.number, advance.employee?.name, advance.amount ? formatMoney(advance.amount) : null].filter(Boolean).join(' — '),
+  }))
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <Label htmlFor="pv-advance">{t('طلب السلفة')} <span className="text-red-500">*</span></Label>
+        {fixed ? (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">
+            {[fixed.number, voucher?.party?.name_ar].filter(Boolean).join(' — ')}
+          </p>
+        ) : (
+          <SearchableOptionSelect
+            id="pv-advance"
+            options={options}
+            isLoading={isLoading}
+            value={advanceId}
+            onChange={(id) => onAdvanceChange(advances.find((advance) => advance.id === id) ?? null)}
+            placeholder={t('— اختر طلب سلفة من الموارد البشرية —')}
+            searchPlaceholder={t('ابحث برقم الطلب أو الموظف...')}
+          />
+        )}
+        <FieldError errors={errors} field="employee_advance_id" />
+        {!fixed && !isLoading && advances.length === 0 ? (
+          <p className="text-xs text-slate-500">{t('لا توجد طلبات سلف مستنية الصرف. الطلب بيتعمل من الموارد البشرية.')}</p>
+        ) : null}
+      </div>
+      {selected ? (
+        <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 p-3 text-sm md:grid-cols-4" data-testid="advance-details">
+          <div>
+            <p className="text-xs text-slate-500">{t('الموظف')}</p>
+            <p className="font-medium text-slate-800">{selected.employee?.name}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">{t('المبلغ')}</p>
+            <p dir="ltr" className="font-mono font-semibold">{formatMoney(selected.amount ?? '0')}</p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">{t('الأقساط')}</p>
+            <p>{selected.installments_count} {t('من')} <span dir="ltr">{selected.start_month}</span></p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">{t('السبب')}</p>
+            <p className="text-slate-700">{selected.reason ?? '—'}</p>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+// ── general expense ──────────────────────────────────────────────────
+
+export interface ExpenseLink {
+  shipmentId: number | null
+  shipmentLabel: string | null
+  tripId: number | null
+}
+
+export function GeneralExpenseSection({ accountId, onAccountChange, link, onLinkChange, vehicleId, onVehicleChange, errors }: {
+  accountId: number | null
+  onAccountChange: (id: number | null) => void
+  link: ExpenseLink
+  onLinkChange: (link: ExpenseLink) => void
+  vehicleId: number | null
+  onVehicleChange: (id: number | null) => void
+  errors: Errors
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="space-y-2 md:col-span-2">
+        <Label htmlFor="pv-expense-account">{t('حساب الصرف')} <span className="text-red-500">*</span></Label>
+        <AccountSelect id="pv-expense-account" kinds={['expense']} value={accountId} onChange={onAccountChange} />
+        <FieldError errors={errors} field="expense_account_id" />
+      </div>
+      <div className="space-y-2 md:col-span-2">
+        <Label>{t('ربط بشحنة / رحلة (اختياري)')}</Label>
+        <LineLinkFields shipmentId={link.shipmentId} shipmentLabel={link.shipmentLabel} tripId={link.tripId} onChange={onLinkChange} />
+        <FieldError errors={errors} field="transport_trip_id" />
+      </div>
+      <div className="space-y-2 md:col-span-2">
+        <Label>{t('العربية (اختياري)')}</Label>
+        <TransportVehicleSelect value={vehicleId} onChange={(id) => onVehicleChange(id)} placeholder={t('— بدون عربية (أو عربية الرحلة) —')} />
+        <FieldError errors={errors} field="vehicle_id" />
+      </div>
+    </div>
+  )
+}

@@ -12,6 +12,8 @@ export const createUserSchema = z
     password: passwordField,
     password_confirmation: z.string().min(1, 'تأكيد كلمة المرور مطلوب'),
     department_id: z.number().int().positive().nullable(),
+    /** The Users screen creates super-admin / developer accounts only (staff come from HR). */
+    role: z.enum(['super-admin', 'developer']),
   })
   .refine((d) => d.password === d.password_confirmation, {
     message: 'كلمتا المرور غير متطابقتين',

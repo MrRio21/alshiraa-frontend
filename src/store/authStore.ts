@@ -23,7 +23,12 @@ function hasSuperRole(roles: string[]): boolean {
  * The few permissions held by developers only; super-admin gets every other
  * one (Backend DevOnlyPermissions).
  */
-const DEV_ONLY_PERMISSIONS: readonly string[] = ['shipment-services.view-deleted']
+const DEV_ONLY_PERMISSIONS: readonly string[] = [
+  'shipment-services.view-deleted',
+  'auth.register',
+  'user-roles.assign-privileged',
+  'users.manage-developers',
+]
 
 function grants(user: AuthUser, permission: string): boolean {
   if (user.roles.includes('developer')) return true

@@ -2,6 +2,7 @@ import { axiosInstance } from '@/lib/axios'
 import { createTransportService } from '@/features/transport/api/createTransportService'
 import type {
   Employee,
+  EmployeeAccountCandidate,
   EmployeeAccountInput,
   EmployeeUser,
   EmployeeInput,
@@ -26,6 +27,11 @@ export const employeeService = createTransportService<Employee, EmployeeInput, E
 export const employeeAccountService = {
   create: async (employeeId: number, data: EmployeeAccountInput): Promise<Employee> => {
     const res = await axiosInstance.post<Employee>(`/employees/${employeeId}/account`, data)
+    return res.data
+  },
+  /** Active employees without a login account (administration "create user"). */
+  candidates: async (): Promise<EmployeeAccountCandidate[]> => {
+    const res = await axiosInstance.get<EmployeeAccountCandidate[]>('/employees/account-candidates')
     return res.data
   },
   linkableUsers: async (): Promise<EmployeeUser[]> => {
