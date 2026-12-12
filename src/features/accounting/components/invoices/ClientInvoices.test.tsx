@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -17,6 +17,8 @@ vi.mock('@/features/clients/components/ClientSelect', () => ({
 
 const items: BillableClientItems = {
   shipment: { id: 40, transaction_number: 'GST40', client: { id: 7, name_ar: 'عميل', name_en: null } },
+  payment_terms: { days: 30, source: 'contract' },
+  deposit_balance: '0.00',
   trips: [
     {
       id: 1, trip_number: 'TRP-1', leg_type: 'delivery', completed_at: '2026-12-10T10:00:00Z', from: 'جدة', to: 'الرياض',
@@ -29,7 +31,7 @@ const items: BillableClientItems = {
 }
 
 const invoice: ClientInvoice = {
-  id: 5, number: 'CI-000005', status: 'issued', invoice_date: '2026-12-12',
+  id: 5, number: 'CI-000005', status: 'issued', invoice_date: '2026-12-12', due_date: '2027-01-11', is_cash: false,
   client: { id: 7, code: 'C7', name_ar: 'عميل', name_en: null }, shipment: { id: 40, transaction_number: 'GST40' },
   tax_rate: '15.00', subtotal: '1100.00', tax_amount: '165.00', total: '1265.00', balance_total: '1265.00', balance_subtotal: '1100.00',
   collected_amount: '0.00', remaining_amount: '1265.00', payment_status: 'unpaid', receipts: [], notes: null, lines: [], invoice_notes: [], created_by: 'أحمد', cancelled_at: null, created_at: null,
@@ -71,6 +73,8 @@ describe('client invoices', () => {
     await user.selectOptions(screen.getByLabelText(/الشحنة/), '40')
 
     expect(await screen.findByTestId('price-changed-1')).toBeInTheDocument()
+    // The due date follows the contract's payment terms; the accountant may change it.
+    expect(screen.getByTestId('ci-terms')).toHaveTextContent('مدة السداد من العقد: 30 يوم')
     await user.click(screen.getByRole('radio', { name: /سعر العقد الحالي/ }))
 
     const servicePrice = screen.getByLabelText('سعر تخزين')
@@ -85,6 +89,8 @@ describe('client invoices', () => {
     await user.click(screen.getByRole('button', { name: /إصدار الفاتورة/ }))
 
     await waitFor(() => expect(issue).toHaveBeenCalled())
+    const sent = issue.mock.calls[0][0]
+    expect(sent.due_date > sent.invoice_date).toBe(true)
     expect(issue.mock.calls[0][0]).toMatchObject({
       client_id: 7,
       shipment_id: 40,
@@ -93,6 +99,24 @@ describe('client invoices', () => {
         { type: 'service', shipment_service_item_id: 9, unit_price: 60 },
       ],
     })
+  })
+
+  it('when the client has deposits the invoice is collected from them on issue, unless the accountant unticks it', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(clientInvoicesService, 'billable').mockResolvedValue({ ...items, deposit_balance: '500.00' })
+    const issue = vi.spyOn(clientInvoicesService, 'issue').mockResolvedValue(invoice)
+    renderAt('/accounting/client-invoices/new', [...ALL, 'client-receipts.store'])
+
+    await user.click(screen.getByText('pick-client'))
+    await waitFor(() => expect(screen.getByRole('option', { name: /GST40/ })).toBeInTheDocument())
+    await user.selectOptions(screen.getByLabelText(/الشحنة/), '40')
+
+    const option = within(await screen.findByTestId('ci-apply-deposits')).getByRole('checkbox')
+    expect(option).toBeChecked()
+    await user.click(screen.getByRole('button', { name: /إصدار الفاتورة/ }))
+    await waitFor(() => expect(issue).toHaveBeenCalledTimes(1))
+    expect(issue.mock.calls[0][0]).toMatchObject({ apply_deposits: true })
   })
 
   it('an issued invoice offers reduction / addition notes with their formal names, and cancelling', async () => {

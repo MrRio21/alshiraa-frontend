@@ -114,6 +114,7 @@ export function ClientInvoiceDetailPage() {
         <Info label={t('العميل')}>{invoice.client ? localizedName(invoice.client) : '—'}</Info>
         <Info label={t('الشحنة')}><span className="font-mono">{invoice.shipment?.transaction_number ?? '—'}</span></Info>
         <Info label={t('تاريخ الفاتورة')}>{invoice.invoice_date}</Info>
+        <Info label={t('تاريخ الاستحقاق')}>{invoice.due_date ?? '—'} <span className="text-xs text-slate-500">({invoice.is_cash ? t('نقدي') : t('آجل')})</span></Info>
         <Info label={t('أصدرها')}>{invoice.created_by ?? '—'}</Info>
         {invoice.notes ? <div className="col-span-2 md:col-span-4"><Info label={t('ملاحظات')}>{invoice.notes}</Info></div> : null}
       </div>

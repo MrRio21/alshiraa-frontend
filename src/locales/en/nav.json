@@ -102,6 +102,7 @@
     "expenses": "Expenses",
     "clientInvoices": "Client invoices",
     "clientReceipts": "Client receipts",
+    "financialReports": "Financial reports",
     "purchaseInvoices": "Purchase invoices",
     "paymentVouchers": "Payment vouchers",
     "payroll": "Payroll"

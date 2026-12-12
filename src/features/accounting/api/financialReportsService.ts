@@ -1,0 +1,26 @@
+import { axiosInstance } from '@/lib/axios'
+import type { FinancialReportKey, FinancialReportOption, FinancialReportParams, FinancialReportResult } from '../types/financialReport.type'
+
+const BASE = '/accounting/financial-reports'
+
+/** Drops empty values so the query string carries only what the report needs. */
+export function reportQuery(params: FinancialReportParams): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== '').map(([key, value]) => [key, String(value)]),
+  )
+}
+
+/** The financial reports page: available reports, a report's result and its PDF. */
+export const financialReportsService = {
+  available: async (): Promise<FinancialReportOption[]> => {
+    const res = await axiosInstance.get<FinancialReportOption[]>(BASE)
+    return res.data
+  },
+
+  run: async (report: FinancialReportKey, params: FinancialReportParams): Promise<FinancialReportResult> => {
+    const res = await axiosInstance.get<FinancialReportResult>(`${BASE}/${report}`, { params: reportQuery(params) })
+    return res.data
+  },
+
+  pdfPath: (report: FinancialReportKey): string => `${BASE}/${report}/pdf`,
+}

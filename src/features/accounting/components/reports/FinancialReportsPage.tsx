@@ -1,0 +1,356 @@
+import { useMemo, useState } from 'react'
+import { BarChart3, Loader2, Printer } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSelect'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
+import { t } from '@/i18n/t'
+import { useExpenseParties } from '../../hooks/useServiceExpenses'
+import { useAvailableFinancialReports, useFinancialReport } from '../../hooks/useFinancialReports'
+import type {
+  AgingBucket,
+  AgingReport,
+  FinancialReportKey,
+  FinancialReportOption,
+  FinancialReportParams,
+  StatementReport,
+  VehicleReport,
+} from '../../types/financialReport.type'
+import { today } from '../expenses/expenseFormUtils'
+import { printFinancialReport } from '../vouchers/printPdf'
+
+const BUCKET_LABELS: Record<AgingBucket, string> = {
+  days_90: 'حتى 90 يوم',
+  days_180: '91 – 180 يوم',
+  days_360: '181 – 360 يوم',
+  over_360: 'أكثر من 360 يوم',
+}
+
+const PARTY_LABELS: Record<FinancialReportOption['party'], string> = {
+  client: 'العميل',
+  supplier: 'المورد',
+  carrier: 'الناقل',
+  vehicle: 'السيارة',
+}
+
+function monthStart(): string {
+  return `${today().slice(0, 8)}01`
+}
+
+/** One page for every financial report: pick the report, its party and period, then view or print. */
+export function FinancialReportsPage() {
+  const { data: reports = [], isLoading } = useAvailableFinancialReports()
+  const [reportKey, setReportKey] = useState<FinancialReportKey | null>(null)
+  const report = reports.find((option) => option.key === reportKey) ?? reports[0] ?? null
+  const [partyId, setPartyId] = useState<number | null>(null)
+  const [from, setFrom] = useState(monthStart())
+  const [to, setTo] = useState(today())
+  const [asOf, setAsOf] = useState(today())
+  const [submitted, setSubmitted] = useState<{ key: FinancialReportKey; params: FinancialReportParams } | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const result = useFinancialReport(submitted?.key ?? null, submitted?.params ?? null)
+
+  const params = (): FinancialReportParams | null => {
+    if (!report) return null
+    if (!partyId && !report.party_optional) {
+      setFormError(t('اختر') + ' ' + t(PARTY_LABELS[report.party]))
+      return null
+    }
+    if (report.period === 'range' && (!from || !to || to < from)) {
+      setFormError(t('اختر فترة صحيحة (من / إلى)'))
+      return null
+    }
+    setFormError(null)
+    return report.period === 'as_of' ? { party_id: partyId, as_of: asOf } : { party_id: partyId, from, to }
+  }
+
+  const onShow = () => {
+    const query = params()
+    if (report && query) setSubmitted({ key: report.key, params: query })
+  }
+
+  const onPrint = () => {
+    const query = params()
+    if (report && query) void printFinancialReport(report.key, query)
+  }
+
+  return (
+    <TransportListPageLayout>
+      <div className="flex items-center gap-2">
+        <BarChart3 className="h-6 w-6 text-slate-500" />
+        <h1 className="text-xl font-bold text-slate-800">{t('التقارير المالية')}</h1>
+      </div>
+
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5" data-testid="financial-report-filters">
+        {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : null}
+        {!isLoading && reports.length === 0 ? <p className="text-sm text-slate-500">{t('لا توجد تقارير متاحة لصلاحياتك')}</p> : null}
+        {report ? (
+          <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-4">
+            <div className="space-y-2">
+              <Label htmlFor="fr-report">{t('التقرير')}</Label>
+              <select
+                id="fr-report"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                value={report.key}
+                onChange={(event) => {
+                  const next = reports.find((option) => option.key === event.target.value)
+                  setReportKey(next?.key ?? null)
+                  if (next?.party !== report.party) setPartyId(null)
+                  setSubmitted(null)
+                  setFormError(null)
+                }}
+              >
+                {reports.map((option) => (
+                  <option key={option.key} value={option.key}>{option.label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label>
+                {t(PARTY_LABELS[report.party])}
+                {report.party_optional ? <span className="ms-1 text-xs text-slate-400">({t('اختياري')})</span> : <span className="text-red-500"> *</span>}
+              </Label>
+              <PartyPicker report={report} value={partyId} onChange={setPartyId} />
+            </div>
+            {report.period === 'as_of' ? (
+              <div className="space-y-2">
+                <Label htmlFor="fr-as-of">{t('حتى تاريخ')}</Label>
+                <Input id="fr-as-of" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-2">
+                  <Label htmlFor="fr-from">{t('من')}</Label>
+                  <Input id="fr-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="fr-to">{t('إلى')}</Label>
+                  <Input id="fr-to" type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} />
+                </div>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <Button type="button" onClick={onShow} disabled={result.isFetching}>
+                {result.isFetching ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : null}
+                {t('عرض')}
+              </Button>
+              <Button type="button" variant="outline" onClick={onPrint}>
+                <Printer className="ms-1 h-4 w-4" />
+                {t('طباعة PDF')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        {formError ? <p className="text-sm text-red-500">{formError}</p> : null}
+      </div>
+
+      {result.isError ? <p className="text-sm text-red-500">{t('تعذر تحميل التقرير')}</p> : null}
+      {result.data && submitted ? <ReportResult data={result.data} /> : null}
+    </TransportListPageLayout>
+  )
+}
+
+function PartyPicker({ report, value, onChange }: { report: FinancialReportOption; value: number | null; onChange: (id: number | null) => void }) {
+  const partyType = report.party === 'supplier' || report.party === 'carrier' ? report.party : null
+  const { data: parties = [], isLoading } = useExpenseParties(partyType ?? 'supplier', partyType !== null)
+
+  if (report.party === 'client') {
+    return <ClientSelect value={value} onChange={onChange} allowEmpty={report.party_optional} emptyLabel={t('كل العملاء')} />
+  }
+  if (report.party === 'vehicle') {
+    return <TransportVehicleSelect value={value} onChange={(id) => onChange(id)} activeOnly={false} placeholder={t('— اختر السيارة —')} />
+  }
+  return (
+    <SearchableOptionSelect
+      id="fr-party"
+      options={parties.map((party) => ({ id: party.id, name: party.name }))}
+      isLoading={isLoading}
+      value={value}
+      onChange={onChange}
+      placeholder={t('— اختر —')}
+      searchPlaceholder={t('ابحث بالاسم...')}
+    />
+  )
+}
+
+function ReportResult({ data }: { data: StatementReport | AgingReport | VehicleReport }) {
+  if (data.report === 'client-aging') return <AgingTable data={data} />
+  if (data.report === 'vehicle-report') return <VehicleResult data={data} />
+  return <StatementTable data={data} />
+}
+
+const money = (value: string | number | null | undefined) => (
+  <span dir="ltr" className="font-mono">{formatMoney(String(value ?? '0'))}</span>
+)
+
+function StatementTable({ data }: { data: StatementReport }) {
+  return (
+    <div className="space-y-2" data-testid="statement-result">
+      <p className="text-sm text-slate-600">
+        <span className="font-semibold text-slate-800">{data.party.name}</span>
+        {data.party.code ? <span className="ms-1 text-slate-400">· {data.party.code}</span> : null}
+        <span className="ms-3">{t('من')} {data.from} {t('إلى')} {data.to}</span>
+      </p>
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-slate-600">
+            <tr>
+              <th className="p-2 text-start">{t('التاريخ')}</th>
+              <th className="p-2 text-start">{t('المستند')}</th>
+              <th className="p-2 text-start">{t('الرقم')}</th>
+              <th className="p-2 text-start">{t('الشحنة')}</th>
+              <th className="p-2 text-start">{t('البيان')}</th>
+              <th className="p-2 text-start">{t('مدين')}</th>
+              <th className="p-2 text-start">{t('دائن')}</th>
+              <th className="p-2 text-start">{t('الرصيد')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-t border-slate-100 bg-slate-50/50">
+              <td className="p-2 font-semibold" colSpan={7}>{t('رصيد أول المدة')}</td>
+              <td className="p-2 font-semibold">{money(data.opening)}</td>
+            </tr>
+            {data.lines.length === 0 ? (
+              <tr><td colSpan={8} className="p-4 text-center text-slate-400">{t('لا توجد حركات في الفترة')}</td></tr>
+            ) : data.lines.map((line, index) => (
+              <tr key={`${line.number}-${index}`} className="border-t border-slate-100">
+                <td className="p-2" dir="ltr">{line.date}</td>
+                <td className="p-2">{line.document}</td>
+                <td className="p-2 font-mono">{line.number}</td>
+                <td className="p-2 font-mono">{line.shipment ?? '—'}</td>
+                <td className="p-2 text-slate-600">{line.description ?? '—'}</td>
+                <td className="p-2">{Number(line.debit) ? money(line.debit) : ''}</td>
+                <td className="p-2">{Number(line.credit) ? money(line.credit) : ''}</td>
+                <td className="p-2">{money(line.balance)}</td>
+              </tr>
+            ))}
+            <tr className="border-t border-slate-200 bg-slate-800 font-bold text-white">
+              <td className="p-2" colSpan={5}>{t('الإجمالي / رصيد آخر المدة')}</td>
+              <td className="p-2">{money(data.total_debit)}</td>
+              <td className="p-2">{money(data.total_credit)}</td>
+              <td className="p-2" data-testid="statement-closing">{money(data.closing)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-slate-500">
+        {data.normal === 'debit' ? t('الرصيد = المستحق على العميل.') : t('الرصيد = المستحق علينا.')}
+        {data.deposits_balance !== null ? <> · {t('رصيد أمانات العميل')}: {money(data.deposits_balance)}</> : null}
+      </p>
+    </div>
+  )
+}
+
+function AgingTable({ data }: { data: AgingReport }) {
+  const columns = useMemo(() => ['balance', 'not_due', ...data.buckets] as const, [data.buckets])
+  const label = (key: (typeof columns)[number]) => (key === 'balance' ? t('الرصيد') : key === 'not_due' ? t('غير مستحقة') : t(BUCKET_LABELS[key]))
+
+  return (
+    <div className="space-y-2" data-testid="aging-result">
+      <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{data.as_of}</span> · {t('عمر الدين بيتحسب من تاريخ استحقاق الفاتورة.')}</p>
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-slate-600">
+            <tr>
+              <th className="p-2 text-start">#</th>
+              <th className="p-2 text-start">{t('العميل')}</th>
+              {columns.map((key) => <th key={key} className="p-2 text-start">{label(key)}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.length === 0 ? (
+              <tr><td colSpan={columns.length + 2} className="p-4 text-center text-slate-400">{t('لا توجد ديون مفتوحة')}</td></tr>
+            ) : data.rows.map((row, index) => (
+              <tr key={row.client_id} className="border-t border-slate-100">
+                <td className="p-2 text-slate-400">{index + 1}</td>
+                <td className="p-2">{row.name}{row.code ? <span className="ms-1 text-xs text-slate-400">· {row.code}</span> : null}</td>
+                {columns.map((key) => (
+                  <td key={key} className={key === 'balance' ? 'p-2 font-semibold' : 'p-2'}>{money(row[key])}</td>
+                ))}
+              </tr>
+            ))}
+            <tr className="border-t border-slate-200 bg-slate-800 font-bold text-white">
+              <td className="p-2" colSpan={2}>{t('الإجمالي')}</td>
+              {columns.map((key) => <td key={key} className="p-2">{money(data.totals[key])}</td>)}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function VehicleResult({ data }: { data: VehicleReport }) {
+  return (
+    <div className="space-y-4" data-testid="vehicle-result">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label={t('الرحلات المنتهية')} value={String(data.completed_trips)} />
+        <Stat label={t('الإيرادات')} value={money(data.total_revenue)} />
+        <Stat label={t('المصروفات')} value={money(data.total_expenses)} />
+        <Stat label={t('الصافي')} value={money(data.net)} strong />
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <AccountList title={t('الإيرادات حسب الحساب')} rows={data.revenue} empty={t('لا توجد إيرادات')} />
+        <AccountList title={t('المصروفات حسب الحساب')} rows={data.expenses} empty={t('لا توجد مصروفات')} />
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-slate-600">
+            <tr>
+              <th className="p-2 text-start">{t('رقم الرحلة')}</th>
+              <th className="p-2 text-start">{t('تاريخ الانتهاء')}</th>
+              <th className="p-2 text-start">{t('الإيراد')}</th>
+              <th className="p-2 text-start">{t('المصروفات')}</th>
+              <th className="p-2 text-start">{t('الصافي')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.trips.length === 0 ? (
+              <tr><td colSpan={5} className="p-4 text-center text-slate-400">{t('لا توجد رحلات عليها حركة في الفترة')}</td></tr>
+            ) : data.trips.map((trip) => (
+              <tr key={trip.trip_number} className="border-t border-slate-100">
+                <td className="p-2 font-mono">{trip.trip_number}</td>
+                <td className="p-2" dir="ltr">{trip.completed_at ?? '—'}</td>
+                <td className="p-2">{money(trip.revenue)}</td>
+                <td className="p-2">{money(trip.expenses)}</td>
+                <td className="p-2 font-semibold">{money(trip.net)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function Stat({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className={strong ? 'mt-1 text-lg font-bold text-slate-900' : 'mt-1 text-lg text-slate-800'}>{value}</p>
+    </div>
+  )
+}
+
+function AccountList({ title, rows, empty }: { title: string; rows: { code: string; name: string; amount: string }[]; empty: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white">
+      <p className="border-b border-slate-100 px-4 py-2 text-sm font-semibold text-slate-700">{title}</p>
+      {rows.length === 0 ? <p className="p-4 text-center text-sm text-slate-400">{empty}</p> : (
+        <ul className="divide-y divide-slate-100 text-sm">
+          {rows.map((row) => (
+            <li key={row.code} className="flex justify-between px-4 py-2">
+              <span>{row.name} <span className="text-xs text-slate-400">· {row.code}</span></span>
+              {money(row.amount)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

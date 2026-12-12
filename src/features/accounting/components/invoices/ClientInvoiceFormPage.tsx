@@ -10,11 +10,13 @@ import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { openBlobInNewTab } from '@/lib/authorizedDownload'
+import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useBillableClientItems, useIssueClientInvoice, usePreviewClientInvoice, useShipmentsToInvoice } from '../../hooks/useClientInvoices'
 import type { BillableClientItems, BillableClientTrip, ClientInvoiceInput, ClientInvoiceLineInput } from '../../types/clientInvoice.type'
 import { fieldErrors, fromCents, toCents, today } from '../expenses/expenseFormUtils'
+import { CLIENT_RECEIPTS_STORE } from '../../constants/permissions'
 
 const LIST = '/accounting/client-invoices'
 
@@ -102,12 +104,27 @@ export function ClientInvoiceFormPage() {
   )
 }
 
+/** yyyy-mm-dd + days (local calendar). */
+function addDays(day: string, days: number): string {
+  const [y, m, d] = day.split('-').map(Number)
+  const date = new Date(y, m - 1, d + days)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
 function InvoiceLinesForm({ clientId, items }: { clientId: number; items: BillableClientItems }) {
   const navigate = useNavigate()
   const preview = usePreviewClientInvoice()
   const issue = useIssueClientInvoice()
   const [lines, setLines] = useState<Lines>(() => initialLines(items))
   const [date, setDate] = useState(today())
+  const termsDays = items.payment_terms?.days ?? 0
+  // The due date follows the invoice date by the payment terms until the accountant changes it.
+  const [dueDate, setDueDate] = useState(() => addDays(today(), termsDays))
+  const [dueTouched, setDueTouched] = useState(false)
+  const depositBalance = Number(items.deposit_balance ?? 0)
+  const canCollect = useAuthStore((state) => state.hasPermission(CLIENT_RECEIPTS_STORE))
+  // On by default when the client has deposits: the invoice is collected from them as it is issued.
+  const [applyDeposits, setApplyDeposits] = useState(depositBalance > 0 && canCollect)
   const [notes, setNotes] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -144,9 +161,10 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
       payload.push({ type: 'service', shipment_service_item_id: service.id, unit_price: Number(line.price) })
     })
     if (payload.length === 0) missing.lines = t('اختر بندًا واحدًا على الأقل')
+    if (dueDate < date) missing.due_date = t('تاريخ الاستحقاق لازم يكون في يوم الفاتورة أو بعده')
     setErrors(missing)
     if (Object.keys(missing).length) return null
-    return { client_id: clientId, shipment_id: items.shipment.id, invoice_date: date, notes: notes.trim() || null, lines: payload }
+    return { client_id: clientId, shipment_id: items.shipment.id, invoice_date: date, due_date: dueDate, notes: notes.trim() || null, apply_deposits: applyDeposits, lines: payload }
   }
 
   const onPreview = () => {
@@ -289,17 +307,62 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
       )}
       {errors.lines ? <p className="text-sm text-red-500">{errors.lines}</p> : null}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
         <div className="space-y-2">
           <Label htmlFor="ci-date">{t('تاريخ الفاتورة')} <span className="text-red-500">*</span></Label>
-          <Input id="ci-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <Input
+            id="ci-date"
+            type="date"
+            value={date}
+            onChange={(event) => {
+              setDate(event.target.value)
+              if (!dueTouched && event.target.value) setDueDate(addDays(event.target.value, termsDays))
+            }}
+          />
           {errors.invoice_date ? <p className="text-sm text-red-500">{errors.invoice_date}</p> : null}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ci-due">{t('تاريخ الاستحقاق')} <span className="text-red-500">*</span></Label>
+          <Input
+            id="ci-due"
+            type="date"
+            min={date}
+            value={dueDate}
+            onChange={(event) => {
+              setDueDate(event.target.value)
+              setDueTouched(true)
+            }}
+          />
+          <p className="text-xs text-slate-500" data-testid="ci-terms">
+            {dueDate === date ? t('نقدي') : t('آجل')}
+            {' · '}
+            {items.payment_terms?.source === 'contract'
+              ? `${t('مدة السداد من العقد')}: ${termsDays} ${t('يوم')}`
+              : items.payment_terms?.source === 'client'
+                ? `${t('أيام الائتمان من ملف العميل')}: ${termsDays} ${t('يوم')}`
+                : t('لا توجد مدة سداد في العقد أو ملف العميل')}
+          </p>
+          {errors.due_date ? <p className="text-sm text-red-500">{errors.due_date}</p> : null}
         </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="ci-notes">{t('ملاحظات (تظهر على الفاتورة)')}</Label>
           <Input id="ci-notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
         </div>
       </div>
+
+      {depositBalance > 0 && canCollect ? (
+        <label className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm" data-testid="ci-apply-deposits">
+          <input type="checkbox" className="mt-0.5" checked={applyDeposits} onChange={(event) => setApplyDeposits(event.target.checked)} />
+          <span>
+            <span className="font-medium text-emerald-900">{t('تحصيل الفاتورة من رصيد أمانات العميل عند الإصدار')}</span>
+            <span className="block text-xs text-emerald-800">
+              {t('رصيد الأمانات')}: <span dir="ltr" className="font-mono">{formatMoney(items.deposit_balance)}</span>
+              {' · '}
+              {t('بيتخصم منه قد قيمة الفاتورة، والباقي يفضل على العميل')}
+            </span>
+          </span>
+        </label>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
         <p className="text-sm text-slate-600">

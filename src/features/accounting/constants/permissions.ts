@@ -25,6 +25,13 @@ export const CLIENT_RECEIPTS_INDEX = 'client-receipts.index'
 export const CLIENT_RECEIPTS_STORE = 'client-receipts.store'
 export const CLIENT_RECEIPTS_UPDATE = 'client-receipts.update'
 export const CLIENT_RECEIPTS_CANCEL = 'client-receipts.cancel'
+export const FINANCIAL_REPORTS = [
+  'financial-reports.client-statement',
+  'financial-reports.supplier-statement',
+  'financial-reports.carrier-statement',
+  'financial-reports.client-aging',
+  'financial-reports.vehicle-report',
+]
 export const PURCHASE_INVOICES_INDEX = 'purchase-invoices.index'
 export const PURCHASE_INVOICES_STORE = 'purchase-invoices.store'
 export const PURCHASE_INVOICES_UPDATE = 'purchase-invoices.update'

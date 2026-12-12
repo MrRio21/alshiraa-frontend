@@ -47,6 +47,9 @@ export interface ClientInvoice {
   number: string
   status: ClientInvoiceStatus
   invoice_date: string
+  due_date: string | null
+  /** Due on the invoice date. */
+  is_cash: boolean
   client: (NamedRef & { code: string | null }) | null
   shipment: { id: number; transaction_number: string } | null
   tax_rate: string
@@ -111,6 +114,10 @@ export interface BillableClientService {
 
 export interface BillableClientItems {
   shipment: { id: number; transaction_number: string; client: NamedRef | null }
+  /** Default terms: the contract's days, else the client's credit days; none = cash. */
+  payment_terms: { days: number | null; source: 'contract' | 'client' | 'cash' }
+  /** The client's deposit balance; the form offers to collect the invoice from it. */
+  deposit_balance: string
   trips: BillableClientTrip[]
   services: BillableClientService[]
 }
@@ -127,7 +134,10 @@ export interface ClientInvoiceInput {
   client_id: number
   shipment_id: number
   invoice_date: string
+  due_date: string
   notes: string | null
+  /** Collect the invoice from the deposit balance on issue (as much as it covers). */
+  apply_deposits?: boolean
   lines: ClientInvoiceLineInput[]
 }
 

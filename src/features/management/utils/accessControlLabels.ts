@@ -96,6 +96,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'client-deposits': 'أمانات العملاء',
   'client-invoices': 'فواتير العملاء',
   'client-receipts': 'سندات القبض',
+  'financial-reports': 'التقارير المالية',
   'purchase-invoices': 'فواتير المشتريات',
   'payment-vouchers': 'سندات الصرف',
   'driver-profiles': 'بيانات السائقين (الإدارة)',
@@ -145,6 +146,11 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   'employee-advance': 'صرف سلفة',
   'driver-settlement': 'تسوية رد السائق',
   notes: 'إشعارات تخفيض / إضافة',
+  'client-statement': 'كشف حساب عميل',
+  'supplier-statement': 'كشف حساب مورد',
+  'carrier-statement': 'كشف حساب ناقل',
+  'client-aging': 'أعمار ديون العملاء',
+  'vehicle-report': 'تقرير سيارة',
   'general-expense': 'مصروف عام',
 }
 
