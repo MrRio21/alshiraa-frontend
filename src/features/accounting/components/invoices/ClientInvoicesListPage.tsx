@@ -27,6 +27,9 @@ import { useClientInvoices } from '../../hooks/useClientInvoices'
 import type { ClientInvoiceStatus } from '../../types/clientInvoice.type'
 import { printClientInvoice } from '../vouchers/printPdf'
 
+const PAYMENT_LABELS = { unpaid: t('غير محصّلة'), partial: t('محصّلة جزئياً'), paid: t('محصّلة') } as const
+const PAYMENT_STYLES = { unpaid: 'bg-amber-50 text-amber-700', partial: 'bg-sky-50 text-sky-700', paid: 'bg-emerald-50 text-emerald-700' } as const
+
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
 /** Client invoices, newest first. */
@@ -38,7 +41,7 @@ export function ClientInvoicesListPage() {
   const [status, setStatus] = useState<ClientInvoiceStatus | ''>('')
   const { data, isLoading, error } = useClientInvoices({ page, per_page: 15, search: search || undefined, status: status || undefined })
   const invoices = getPaginatedItems(data)
-  const cols = 8
+  const cols = 9
 
   return (
     <TransportListPageLayout contentClassName="space-y-6">
@@ -93,6 +96,7 @@ export function ClientInvoicesListPage() {
           { key: 'shipment', label: t('الشحنة') },
           { key: 'total', label: t('الإجمالي') },
           { key: 'balance', label: t('بعد الإشعارات') },
+          { key: 'payment', label: t('التحصيل') },
           { key: 'status', label: t('الحالة') },
           { key: 'actions', label: t('الإجراءات') },
         ]}
@@ -129,6 +133,18 @@ export function ClientInvoicesListPage() {
                   <span dir="ltr" className={cn('font-mono', invoice.balance_total !== invoice.total ? 'text-amber-700' : 'text-slate-500')}>
                     {formatMoney(invoice.balance_total)}
                   </span>
+                </RegisterCell>
+                <RegisterCell>
+                  {!cancelled && invoice.payment_status ? (
+                    <>
+                      <span className={cn('rounded-full px-2 py-0.5 text-[11px]', PAYMENT_STYLES[invoice.payment_status])}>{PAYMENT_LABELS[invoice.payment_status]}</span>
+                      {invoice.payment_status === 'partial' && invoice.remaining_amount !== null ? (
+                        <span dir="ltr" className="ms-1 font-mono text-xs text-slate-500">{formatMoney(invoice.remaining_amount)}</span>
+                      ) : null}
+                    </>
+                  ) : (
+                    '—'
+                  )}
                 </RegisterCell>
                 <RegisterCell>
                   <span className={cn('rounded-full px-2 py-0.5 text-[11px]', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>

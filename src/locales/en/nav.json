@@ -101,6 +101,7 @@
     "clientDeposits": "Client deposits",
     "expenses": "Expenses",
     "clientInvoices": "Client invoices",
+    "clientReceipts": "Client receipts",
     "purchaseInvoices": "Purchase invoices",
     "paymentVouchers": "Payment vouchers",
     "payroll": "Payroll"

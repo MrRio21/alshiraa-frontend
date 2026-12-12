@@ -56,7 +56,11 @@ export interface ClientInvoice {
   /** The total after the notes (with VAT). */
   balance_total: string
   balance_subtotal: string | null
-  collected_amount?: string
+  /** Null without the collections (never on these endpoints). */
+  collected_amount: string | null
+  remaining_amount: string | null
+  payment_status: 'unpaid' | 'partial' | 'paid' | null
+  receipts?: { id: number; number: string; receipt_date: string; source: 'cash' | 'deposits'; cash_account: string | null; amount: string }[]
   notes: string | null
   lines?: ClientInvoiceLine[]
   invoice_notes?: ClientInvoiceNote[]

@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
 import { t } from '@/i18n/t'
 import { clientInvoicesService } from '../../api/clientInvoicesService'
+import { clientReceiptsService } from '../../api/clientReceiptsService'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
 import { payrollService } from '../../api/payrollService'
 import type { PayrollRunPrintMode } from '../../types/paySlip.type'
@@ -32,4 +33,9 @@ export function printClientInvoice(invoiceId: number) {
 /** A reduction / addition note as PDF. */
 export function printClientInvoiceNote(noteId: number) {
   return openPdf(clientInvoicesService.notePdfPath(noteId))
+}
+
+/** A client receipt (سند قبض) as PDF. */
+export function printClientReceipt(receiptId: number) {
+  return openPdf(clientReceiptsService.pdfPath(receiptId))
 }

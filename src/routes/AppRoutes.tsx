@@ -100,6 +100,8 @@ import { ServiceExpensesListPage } from '@/features/accounting/components/expens
 import { ShipmentServicesPage } from '@/features/accounting/components/ShipmentServicesPage';
 import { ClientDepositsListPage } from '@/features/accounting/components/deposits/ClientDepositsListPage';
 import { ClientDepositFormPage } from '@/features/accounting/components/deposits/ClientDepositFormPage';
+import { ClientReceiptsListPage } from '@/features/accounting/components/receipts/ClientReceiptsListPage';
+import { ClientReceiptFormPage } from '@/features/accounting/components/receipts/ClientReceiptFormPage';
 import { ClientInvoicesListPage } from '@/features/accounting/components/invoices/ClientInvoicesListPage';
 import { ClientInvoiceFormPage } from '@/features/accounting/components/invoices/ClientInvoiceFormPage';
 import { ClientInvoiceDetailPage } from '@/features/accounting/components/invoices/ClientInvoiceDetailPage';
@@ -109,7 +111,7 @@ import { PaymentVouchersListPage } from '@/features/accounting/components/vouche
 import { PayrollPage } from '@/features/accounting/components/payroll/PayrollPage';
 import { PaymentVoucherFormPage } from '@/features/accounting/components/vouchers/PaymentVoucherFormPage';
 import { PaymentVoucherDetailPage } from '@/features/accounting/components/vouchers/PaymentVoucherDetailPage';
-import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PURCHASE_INVOICES_UPDATE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE } from '@/features/accounting/constants/permissions';
+import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PURCHASE_INVOICES_UPDATE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE } from '@/features/accounting/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
@@ -505,6 +507,15 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="accounting/client-invoices/:invoiceId" element={<ProtectedRoute requiredPermission={CLIENT_INVOICES_INDEX}>
               <ClientInvoiceDetailPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/client-receipts" element={<ProtectedRoute requiredPermission={CLIENT_RECEIPTS_INDEX}>
+              <ClientReceiptsListPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/client-receipts/new" element={<ProtectedRoute requiredPermission={CLIENT_RECEIPTS_STORE}>
+              <ClientReceiptFormPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/client-receipts/:receiptId/edit" element={<ProtectedRoute requiredPermission={CLIENT_RECEIPTS_UPDATE}>
+              <ClientReceiptFormPage />
             </ProtectedRoute>}/>
         <Route path="accounting/purchase-invoices" element={<ProtectedRoute requiredPermission={PURCHASE_INVOICES_INDEX}>
               <PurchaseInvoicesListPage />

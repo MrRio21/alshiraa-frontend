@@ -32,7 +32,7 @@ const invoice: ClientInvoice = {
   id: 5, number: 'CI-000005', status: 'issued', invoice_date: '2026-12-12',
   client: { id: 7, code: 'C7', name_ar: 'عميل', name_en: null }, shipment: { id: 40, transaction_number: 'GST40' },
   tax_rate: '15.00', subtotal: '1100.00', tax_amount: '165.00', total: '1265.00', balance_total: '1265.00', balance_subtotal: '1100.00',
-  collected_amount: '0.00', notes: null, lines: [], invoice_notes: [], created_by: 'أحمد', cancelled_at: null, created_at: null,
+  collected_amount: '0.00', remaining_amount: '1265.00', payment_status: 'unpaid', receipts: [], notes: null, lines: [], invoice_notes: [], created_by: 'أحمد', cancelled_at: null, created_at: null,
 }
 
 function renderAt(path: string, permissions: string[]) {

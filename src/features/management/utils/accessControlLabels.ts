@@ -95,6 +95,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'service-expenses': 'مصروفات الخدمات',
   'client-deposits': 'أمانات العملاء',
   'client-invoices': 'فواتير العملاء',
+  'client-receipts': 'سندات القبض',
   'purchase-invoices': 'فواتير المشتريات',
   'payment-vouchers': 'سندات الصرف',
   'driver-profiles': 'بيانات السائقين (الإدارة)',

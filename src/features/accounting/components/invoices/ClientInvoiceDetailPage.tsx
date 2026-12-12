@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowRight, FileMinus, FilePlus, Loader2, Printer, XCircle } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowRight, FileMinus, FilePlus, HandCoins, Loader2, Printer, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,11 +12,11 @@ import { useAuthStore } from '@/store/authStore'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
-import { CLIENT_INVOICES_CANCEL, CLIENT_INVOICES_NOTES } from '../../constants/permissions'
+import { CLIENT_INVOICES_CANCEL, CLIENT_INVOICES_NOTES, CLIENT_RECEIPTS_STORE } from '../../constants/permissions'
 import { useAddClientInvoiceNote, useCancelClientInvoice, useClientInvoice } from '../../hooks/useClientInvoices'
 import type { ClientInvoice, ClientInvoiceNoteType } from '../../types/clientInvoice.type'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
-import { printClientInvoice, printClientInvoiceNote } from '../vouchers/printPdf'
+import { printClientInvoice, printClientInvoiceNote, printClientReceipt } from '../vouchers/printPdf'
 
 const LIST = '/accounting/client-invoices'
 
@@ -39,6 +39,7 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
 export function ClientInvoiceDetailPage() {
   const params = useParams()
   const id = Number(params.invoiceId)
+  const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const { data: invoice, isLoading } = useClientInvoice(id)
   const [noteType, setNoteType] = useState<ClientInvoiceNoteType | null>(null)
@@ -72,6 +73,12 @@ export function ClientInvoiceDetailPage() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          {!cancelled && Number(invoice.remaining_amount ?? 0) > 0 && hasPermission(CLIENT_RECEIPTS_STORE) ? (
+            <Button onClick={() => navigate(`/accounting/client-receipts/new?client_id=${invoice.client?.id ?? ''}&invoice_id=${invoice.id}`)}>
+              <HandCoins className="ms-1 h-4 w-4" />
+              {t('تحصيل')}
+            </Button>
+          ) : null}
           <Button variant="outline" onClick={() => void printClientInvoice(invoice.id)}>
             <Printer className="ms-1 h-4 w-4" />
             {t('طباعة الفاتورة')}
@@ -144,6 +151,52 @@ export function ClientInvoiceDetailPage() {
           </tbody>
         </table>
         <Totals invoice={invoice} />
+      </div>
+
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5" data-testid="invoice-receipts">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold text-slate-800">{t('التحصيلات')}</h2>
+          <p className="text-sm text-slate-600">
+            {t('المحصّل')}: <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.collected_amount)}</span>
+            {' · '}
+            {t('المتبقي')}: <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.remaining_amount)}</span>
+          </p>
+        </div>
+        {(invoice.receipts ?? []).length === 0 ? (
+          <p className="text-sm text-slate-500">{t('لا توجد تحصيلات على الفاتورة.')}</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="text-slate-500">
+              <tr>
+                <th className="p-2 text-start">{t('رقم السند')}</th>
+                <th className="p-2 text-start">{t('التاريخ')}</th>
+                <th className="p-2 text-start">{t('استُلم في')}</th>
+                <th className="p-2 text-start">{t('المبلغ')}</th>
+                <th className="p-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {(invoice.receipts ?? []).map((receipt) => (
+                <tr key={receipt.id} className="border-t border-slate-100">
+                  <td className="p-2 font-mono">{receipt.number}</td>
+                  <td className="p-2 text-xs">{receipt.receipt_date}</td>
+                  <td className="p-2">{receipt.source === 'deposits' ? t('من الأمانات') : (receipt.cash_account ?? '—')}</td>
+                  <td className="p-2 font-mono" dir="ltr">{formatMoney(receipt.amount)}</td>
+                  <td className="p-2">
+                    <button
+                      type="button"
+                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                      onClick={() => void printClientReceipt(receipt.id)}
+                      aria-label={`${t('طباعة')} ${receipt.number}`}
+                    >
+                      <Printer className="h-4 w-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
