@@ -68,7 +68,6 @@ export interface ContainerWorkspaceRow {
   container_number: string | null
   container_size: string | null
   container_type: string | null
-  customer_price: string | number | null
   progressStatus: string
   progress: TransportContainerProgressRow | null
   trip: TransportContainerProgressTrip | null
@@ -118,7 +117,6 @@ export function buildContainerWorkspaceRows(
         container.shipment_container?.container_size ?? progressRow?.container_size ?? null,
       container_type:
         container.shipment_container?.container_type ?? progressRow?.container_type ?? null,
-      customer_price: container.customer_price ?? null,
       progressStatus:
         container.operational_status?.trim() || progressRow?.status || 'unplanned',
       progress: progressRow,

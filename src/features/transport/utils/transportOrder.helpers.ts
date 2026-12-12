@@ -92,11 +92,6 @@ export function canEditTransportOrderDefaults(status: TransportOrderStatus | str
   return status !== 'completed' && status !== 'cancelled'
 }
 
-/** Customer price may be set/updated while the order is still editable. Finance-only. */
-export function canEditTransportOrderCustomerPrice(status: TransportOrderStatus | string): boolean {
-  return isTransportOrderEditable(status)
-}
-
 export function isTransportOrderCancellable(status: TransportOrderStatus | string): boolean {
   return status !== 'completed' && status !== 'cancelled'
 }
@@ -109,17 +104,6 @@ export function canDeleteTransportOrder(
   order: Pick<TransportOrder, 'status' | 'trips_count' | 'has_active_trip'>
 ): boolean {
   return order.status === 'draft' && !order.has_active_trip && !(order.trips_count && order.trips_count > 0)
-}
-
-export function isBelowContractMinimum(
-  customerPrice: string | number | null | undefined,
-  contractMinimum: string | number | null | undefined
-): boolean {
-  if (customerPrice == null || contractMinimum == null) return false
-  const price = Number(customerPrice)
-  const min = Number(contractMinimum)
-  if (Number.isNaN(price) || Number.isNaN(min)) return false
-  return price < min
 }
 
 export interface TransportOrderActionPermissions {

@@ -35,7 +35,6 @@ export const LEGACY_RENTED_LABEL = 'نقل مستأجر — سجل سابق'
 export const CARRIER_SUPPLIER_REQUIRED_MESSAGE =
   'شركة النقل غير مكتملة الإعداد. يرجى ربطها بمورد قبل استخدامها.'
 export const CARRIER_EDIT_ACTION_LABEL = 'تعديل شركة النقل'
-export const CONTAINER_DISPATCH_PRICE_ACTION = 'تحديد السعر'
 export const CONTAINER_DISPATCH_PLANNING_ACTION = 'استكمال البيانات'
 export const CONTAINER_DISPATCH_ACTION = 'تجهيز النقل'
 export const CONTAINER_NEXT_MOVEMENT_ACTION = 'متابعة النقل'

@@ -9,6 +9,7 @@ import type { CreateContractInput, UpdateContractInput } from '../types/contract
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { CONTRACT_STATUSES, CONTRACT_STATUS_LABELS } from '../utils/contractLabels'
@@ -20,6 +21,7 @@ const CREATE_DEFAULTS: ContractFormInput = {
   end_date: '',
   status: 'draft',
   payment_terms_days: 0,
+  reverse_route_same_price: false,
   notes: '',
 }
 
@@ -53,6 +55,7 @@ export function ContractFormPage() {
         end_date: contract.end_date,
         status: contract.status,
         payment_terms_days: contract.payment_terms_days ?? 0,
+        reverse_route_same_price: Boolean(contract.reverse_route_same_price),
         notes: contract.notes ?? '',
       })
     }
@@ -64,6 +67,7 @@ export function ContractFormPage() {
     end_date: data.end_date,
     status: data.status,
     payment_terms_days: data.payment_terms_days,
+    reverse_route_same_price: data.reverse_route_same_price,
     notes: data.notes?.trim() ? data.notes.trim() : null,
   })
 
@@ -202,6 +206,18 @@ export function ContractFormPage() {
             {errors.payment_terms_days && (
               <p className="text-sm text-red-500">{errors.payment_terms_days.message}</p>
             )}
+          </div>
+
+          <div className="md:col-span-2">
+            <label className="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
+              <Checkbox className="mt-0.5" {...register('reverse_route_same_price')} />
+              <span>
+                {t('المسار العكسي بنفس السعر')}
+                <span className="block text-[12px] text-slate-500">
+                  {t('رحلة من ب إلى أ تأخذ سعر أ إلى ب إن لم يكن لها سعر خاص في العقد.')}
+                </span>
+              </span>
+            </label>
           </div>
 
           <div className="space-y-2 md:col-span-2">

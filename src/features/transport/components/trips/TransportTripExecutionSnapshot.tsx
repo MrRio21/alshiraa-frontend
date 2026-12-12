@@ -22,7 +22,6 @@ import {
   isLegacyRentedMovement,
   isYardDestination,
 } from '../../utils/transportMovement.helpers'
-import { EmptyLegChargeToggle } from './EmptyLegChargeToggle'
 import type { TransportOrder } from '../../types/transportOrder.type'
 import type { TransportTrip } from '../../types/transportTrip.type'
 import { t } from '@/i18n/t'
@@ -221,6 +220,12 @@ export function TransportTripExecutionSnapshot({
           hint={<MapLink href={deliveryUrl} />}
         />
         <Row label={t('نوع الوجهة')} value={getMovementDestinationLabel(trip.destination_type)} />
+        {canSeePrices ? (
+          <Row
+            label={t('سعر العميل (من العقد)')}
+            value={formatSupplierCost(trip.client_price, trip.currency_code ?? order?.currency_code)}
+          />
+        ) : null}
         {isEmptyLeg(trip) ? (
           <>
             <Row label={t('نوع الرحلة')} value={t('رحلة فارغ — بعد التسليم للعميل')} />
@@ -230,7 +235,6 @@ export function TransportTripExecutionSnapshot({
                 value={<span className="whitespace-pre-line">{trip.empty_yard_reason}</span>}
               />
             ) : null}
-            <Row label={t('المحاسبة')} value={<EmptyLegChargeToggle trip={trip} />} />
           </>
         ) : null}
       </InfoCard>

@@ -1,14 +1,16 @@
 import {
   Controller,
+  useController,
   useWatch,
   type Control,
   type FieldErrors,
   type UseFormRegister,
   type UseFormRegisterReturn,
 } from 'react-hook-form'
-import type { ReactNode } from 'react'
-import { AlertTriangle, ArrowLeft, MapPin, Navigation } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
+import { ArrowLeft, Lock, MapPin, Navigation } from 'lucide-react'
 import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
+import { useResourceOptions } from '@/lib/resourceOptions'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { t } from '@/i18n/t'
@@ -112,14 +114,32 @@ export function TransportShipmentHeaderFields({
   afterRoute,
 }: Props) {
   const cargoStep = afterRoute ? 4 : 3
-  const [portId, pickupPlaceId, notes, deliveryNotes, clientId] = useWatch({
+  const [portId, notes, deliveryNotes, clientId] = useWatch({
     control,
-    name: ['port_of_entry_id', 'pickup_place_id', 'notes', 'delivery_notes', 'client_id'],
+    name: ['port_of_entry_id', 'notes', 'delivery_notes', 'client_id'],
   })
   const { data: places } = usePlaceOptions()
   const portPlaceId = placeOfPort(places, portId)
-  // The pickup starts as the port; a different choice is allowed but flagged.
-  const pickupDiffersFromPort = portPlaceId !== null && !!pickupPlaceId && pickupPlaceId !== portPlaceId
+
+  // With a port chosen the pickup is the port and cannot be changed. Synced
+  // here (not only on port change) so it also holds once places finish loading.
+  const { field: pickupField } = useController({ control, name: 'pickup_place_id' })
+  useEffect(() => {
+    if (portPlaceId !== null && pickupField.value !== portPlaceId) pickupField.onChange(portPlaceId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portPlaceId])
+
+  // The contract is not shown: a client with exactly one active contract gets
+  // it set in the background (otherwise the server picks the single active one).
+  const { data: contracts } = useResourceOptions('transport/shipments/contracts', { client_id: clientId ?? undefined }, {
+    enabled: !!clientId,
+    skipGlobalErrorHandler: true,
+  })
+  const { field: contractField } = useController({ control, name: 'client_contract_id' })
+  useEffect(() => {
+    if (clientId && contractField.value == null && contracts?.length === 1) contractField.onChange(contracts[0].id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId, contracts])
 
   return (
     <>
@@ -146,27 +166,6 @@ export function TransportShipmentHeaderFields({
               )}
             />
             <FieldError message={errors.client_id?.message} />
-          </div>
-
-          <div className="space-y-1.5 md:col-span-3">
-            <Label>{t('عقد العميل')}</Label>
-            <Controller
-              name="client_contract_id"
-              control={control}
-              render={({ field }) => (
-                <ResourceOptionSelect
-                  resourcePath="transport/shipments/contracts"
-                  params={{ client_id: clientId ?? undefined }}
-                  enabled={!!clientId}
-                  value={field.value ?? null}
-                  onChange={field.onChange}
-                  emptyLabel={t('— العقد الساري الوحيد للعميل —')}
-                  skipGlobalErrorHandler
-                />
-              )}
-            />
-            <p className="text-xs text-slate-500">{t('لا يمكن فتح شحنة لعميل بدون عقد ساري. اختر العقد لو للعميل أكثر من عقد.')}</p>
-            <FieldError message={errors.client_contract_id?.message} />
           </div>
 
           {transactionNumberField ? (
@@ -292,15 +291,15 @@ export function TransportShipmentHeaderFields({
                 {t('مكان الاستلام')}
                 <Required />
               </Label>
-              <Controller
-                name="pickup_place_id"
-                control={control}
-                render={({ field }) => <PlaceSelect value={field.value ?? null} onChange={field.onChange} />}
+              <PlaceSelect
+                value={pickupField.value ?? null}
+                onChange={pickupField.onChange}
+                disabled={portPlaceId !== null}
               />
-              {pickupDiffersFromPort ? (
-                <p className="flex items-center gap-1 text-xs text-amber-700">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  {t('مكان الاستلام مختلف عن ميناء الشحنة')}
+              {portPlaceId !== null ? (
+                <p className="flex items-center gap-1 text-xs text-slate-500">
+                  <Lock className="h-3.5 w-3.5" />
+                  {t('مكان الاستلام هو ميناء الشحنة')}
                 </p>
               ) : null}
               <FieldError message={errors.pickup_place_id?.message} />

@@ -141,8 +141,16 @@ export function EmptyReturnRow({ row }: { row: TransportEmptyReturnRow }) {
             <span className="line-clamp-2">{emptyTrip.yard_reason}</span>
           </p>
         ) : null}
-        {emptyTrip?.charge_to_client ? (
+        {emptyTrip ? (
           <p className="mt-1 text-[11px] font-semibold text-amber-800">{t('تُحتسب على العميل')}</p>
+        ) : null}
+        {confirmation?.direct && (confirmation.movement?.driver || confirmation.movement?.carrier) ? (
+          <p className="mt-1 text-[11px] text-slate-500">
+            {t('نُقل بدون رحلة (ليس على حساب العميل):')}{' '}
+            {confirmation.movement?.driver
+              ? [confirmation.movement.driver.name, confirmation.movement.vehicle?.plate_number].filter(Boolean).join(' / ')
+              : confirmation.movement?.carrier?.name}
+          </p>
         ) : null}
         {returned ? (
           <p className="mt-1 max-w-[200px] truncate text-[11.5px] text-slate-500" title={confirmation?.proof_name ?? ''}>

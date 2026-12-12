@@ -76,7 +76,6 @@ export function EmptyReturnTripDialog({ row, open, onOpenChange, onChooseConfirm
   const [driverId, setDriverId] = useState<number | null>(null)
   const [vehicleId, setVehicleId] = useState<number | null>(null)
   const [carrierId, setCarrierId] = useState<number | null>(null)
-  const [chargeToClient, setChargeToClient] = useState(false)
   const [startNow, setStartNow] = useState(canReuseFleet)
   const [notes, setNotes] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
@@ -160,7 +159,6 @@ export function EmptyReturnTripDialog({ row, open, onOpenChange, onChooseConfirm
           driver_id: !sameFleet && execution === 'internal' ? driverId : null,
           vehicle_id: !sameFleet && execution === 'internal' ? vehicleId : null,
           carrier_id: !sameFleet && execution === 'external' ? carrierId : null,
-          charge_to_client: chargeToClient,
           start_now: startNow,
           notes: notes.trim() || null,
         },
@@ -307,10 +305,9 @@ export function EmptyReturnTripDialog({ row, open, onOpenChange, onChooseConfirm
               </div>
 
               <div className="space-y-2">
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-slate-700">
-                  <Checkbox checked={chargeToClient} onChange={(event) => setChargeToClient(event.target.checked)} />
-                  {t('تُحتسب على العميل كرسوم إضافية')}
-                </label>
+                <p className="rounded-lg bg-slate-50 px-3 py-2 text-[12px] text-slate-600">
+                  {t('رحلة الفارغ على حساب العميل وتُسعَّر من عقده. إن لم تكن على حسابه فأكّد الإرجاع بدون رحلة.')}
+                </p>
                 <label className="flex cursor-pointer items-center gap-2 text-[13px] text-slate-700">
                   <Checkbox checked={startNow} onChange={(event) => setStartNow(event.target.checked)} />
                   {destination === 'empty_return'

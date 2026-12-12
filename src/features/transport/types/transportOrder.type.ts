@@ -110,8 +110,8 @@ export interface TransportOrderContainerPlanningPoint {
 
 export interface TransportOrderCostSummary {
   order_id?: number
-  customer_price: string | number | null
-  contract_minimum_price: string | number | null
+  /** Sum of the trips' client contract prices. */
+  client_price_total: string | number | null
   carrier_cost?: string | number | null
   approved_expenses_total: string | number | null
   pending_expenses_total?: string | number | null
@@ -196,8 +196,8 @@ export interface TransportOrder extends BaseEntity {
   instructions?: string | null
   client_contract_id?: number | null
   contract?: TransportOrderContractSummary | null
-  contract_minimum_price?: number | string | null
-  customer_price?: number | string | null
+  /** Sum of the trips' client contract prices (needs prices.view). */
+  client_price_total?: number | string | null
   currency_code?: string | null
   status: TransportOrderStatus
   status_label?: string
@@ -273,17 +273,12 @@ export type UpdateTransportOrderPlanningPayload = {
   receiver_phone?: string | null
 }
 
-/**
- * Transport UI sends planning fields only.
- * `customer_price` remains optional for Finance type compatibility; the current
- * backend update request ignores order-level selling price.
- */
+/** Transport UI sends planning fields only; prices come from the client contract per trip. */
 export type UpdateTransportOrderPayload = Partial<
   UpdateTransportOrderPlanningPayload & {
     notes: string | null
     /** 0 normal · 1 high · 2 urgent — the backend only applies it while draft / ready. */
     priority: number
-    customer_price: number | null
     currency_code: string | null
   }
 >
@@ -314,11 +309,6 @@ export interface TransportOrderContainer extends BaseEntity {
     /** Port (Fasah) appointment for collecting the container (ISO). */
     fasah_appointment_at?: string | null
   } | null
-  customer_price?: string | number | null
-  /** Backend: caller has price/update permission and the movement has not started. */
-  can_edit_price?: boolean
-  /** Present only when the caller may see contract rates. Never display in Transport UI. */
-  contract_minimum_price?: string | number | null
   pickup?: TransportOrderContainerPlanningPoint | null
   delivery?: TransportOrderContainerPlanningPoint | null
   receiver_name?: string | null
@@ -343,7 +333,3 @@ export interface UpdateTransportOrderContainerPlanningPayload {
   receiver_phone?: string | null
 }
 
-/** PATCH /transport-orders/{order}/containers/{container}/price */
-export interface UpdateTransportOrderContainerPricePayload {
-  customer_price: number
-}

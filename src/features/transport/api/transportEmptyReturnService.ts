@@ -60,7 +60,18 @@ export const transportEmptyReturnService = {
   ): Promise<TransportEmptyReturnRow> => {
     const res = await axiosInstance.post<TransportEmptyReturnRow>(
       `${ENDPOINT}/${containerId}/confirm`,
-      proofFormData({ returned_on: payload.returned_on, notes: payload.notes }, payload.proof_file)
+      proofFormData(
+        {
+          returned_on: payload.returned_on,
+          notes: payload.notes,
+          from_place_id: payload.from_place_id?.toString(),
+          to_place_id: payload.to_place_id?.toString(),
+          vehicle_id: payload.vehicle_id?.toString(),
+          driver_id: payload.driver_id?.toString(),
+          carrier_id: payload.carrier_id?.toString(),
+        },
+        payload.proof_file
+      )
     )
     return res.data
   },

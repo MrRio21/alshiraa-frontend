@@ -9,7 +9,6 @@ import {
   canOpenContainerDispatch,
   carrierHasLinkedSupplier,
   carrierSupplierDisplayName,
-  containerCustomerPriceNeedsSave,
   formatCurrentMovementSummary,
   formatMovementHistoryLine,
   formatMovementRoute,
@@ -24,7 +23,6 @@ import {
   resolveNextMovementOrigin,
   selectableMovementExecutionValues,
   tripHasRequiredAssignment,
-  validateContainerDispatchPrice,
   validateContainerMovementDraft,
 } from './transportMovement.helpers'
 
@@ -37,7 +35,6 @@ function makeContainer(
     shipment_container_id: 11,
     created_at: '',
     updated_at: '',
-    customer_price: 1200,
     pickup: { city_id: 1, uses_order_defaults: true },
     delivery: { city_id: 2, uses_order_defaults: true },
     ...overrides,
@@ -63,8 +60,8 @@ describe('container dispatch readiness', () => {
   })
 
   it('lets a container without customer price open preparation', () => {
-    expect(getContainerDispatchBlockReason(makeContainer({ customer_price: null }))).toBeNull()
-    expect(canOpenContainerDispatch(makeContainer({ customer_price: null }))).toBe(true)
+    expect(getContainerDispatchBlockReason(makeContainer({}))).toBeNull()
+    expect(canOpenContainerDispatch(makeContainer({}))).toBe(true)
   })
 
   it('blocks dispatch when destination planning is incomplete', () => {
@@ -557,19 +554,3 @@ describe('transition gate', () => {
   })
 })
 
-describe('container dispatch price helpers', () => {
-  it('does not compare customer price against a contract floor', () => {
-    expect(validateContainerDispatchPrice(1)).toBeNull()
-    expect(validateContainerDispatchPrice(900)).toBeNull()
-    expect(validateContainerDispatchPrice(1300)).toBeNull()
-    expect(validateContainerDispatchPrice(null)).toBe('أدخل سعر النقل')
-    expect(validateContainerDispatchPrice(0)).toBe('أدخل سعر النقل')
-  })
-
-  it('saves only when the entered customer price is new or changed', () => {
-    expect(containerCustomerPriceNeedsSave(null, 1300)).toBe(true)
-    expect(containerCustomerPriceNeedsSave(1600, 1600)).toBe(false)
-    expect(containerCustomerPriceNeedsSave('1600.00', 1600)).toBe(false)
-    expect(containerCustomerPriceNeedsSave(1600, 1300)).toBe(true)
-  })
-})

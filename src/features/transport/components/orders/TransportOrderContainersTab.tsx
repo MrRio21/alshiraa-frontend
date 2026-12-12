@@ -11,7 +11,6 @@ import {
   useTransportOrderContainers,
 } from '../../hooks/useTransportOrders'
 import { TRANSPORT_ORDER_CONTAINER_PERMISSIONS } from '../../constants/transportOrder.constants'
-import { useCanSeePrices } from '@/hooks/useCanSeePrices'
 import {
   containerNumberLabel,
   getContainerOperationalStatusLabel,
@@ -19,7 +18,6 @@ import {
 } from '../../utils/containerWorkspace.helpers'
 import {
   containerPlanningSourceLabel,
-  formatContainerCustomerPrice,
   formatContainerDestination,
   formatContainerReceiver,
   isContainerPlanningLocked,
@@ -31,7 +29,6 @@ interface Props {
   shipmentId?: number | null
   enabled?: boolean
   showWorkspaceLink?: boolean
-  currencyCode?: string | null
 }
 
 export function TransportOrderContainersTab({
@@ -39,9 +36,7 @@ export function TransportOrderContainersTab({
   shipmentId,
   enabled = true,
   showWorkspaceLink = false,
-  currencyCode,
 }: Props) {
-  const canSeePrices = useCanSeePrices()
   const { data: containers = [], isLoading } = useTransportOrderContainers(orderId, enabled)
   const { mutate: attach, isPending: isAttaching } = useAttachTransportOrderContainer()
   const { mutate: detach, isPending: isDetaching } = useDetachTransportOrderContainer()
@@ -107,7 +102,6 @@ export function TransportOrderContainersTab({
             <tr className="border-b border-slate-100 bg-slate-50/80 text-xs text-slate-500">
               <th className="px-4 py-2.5 text-start font-medium">{t('رقم الحاوية')}</th>
               <th className="px-4 py-2.5 text-start font-medium">{t('الحالة')}</th>
-              {canSeePrices ? <th className="px-4 py-2.5 text-start font-medium">{t('سعر النقل')}</th> : null}
               <th className="px-4 py-2.5 text-start font-medium">{t('الوجهة')}</th>
               <th className="px-4 py-2.5 text-start font-medium">{t('المستلم')}</th>
               <th className="w-24 px-4 py-2.5 text-start font-medium">{t('إجراء')}</th>
@@ -116,13 +110,13 @@ export function TransportOrderContainersTab({
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={canSeePrices ? 6 : 5} className="px-4 py-8 text-center">
+                <td colSpan={5} className="px-4 py-8 text-center">
                   <Loader2 className="inline h-5 w-5 animate-spin text-navy-700" />
                 </td>
               </tr>
             ) : containers.length === 0 ? (
               <tr>
-                <td colSpan={canSeePrices ? 6 : 5} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
                   {t('لا توجد حاويات مربوطة')}
                 </td>
               </tr>
@@ -141,11 +135,6 @@ export function TransportOrderContainersTab({
                     <td className="px-4 py-2.5 text-slate-700">
                       {getContainerOperationalStatusLabel(container.operational_status || 'unplanned')}
                     </td>
-                    {canSeePrices ? (
-                      <td className="px-4 py-2.5 text-slate-800">
-                        {formatContainerCustomerPrice(container.customer_price, currencyCode)}
-                      </td>
-                    ) : null}
                     <td className="px-4 py-2.5 text-slate-700">
                       <p>{formatContainerDestination(container)}</p>
                       <p className="text-[11px] text-slate-400">{containerPlanningSourceLabel(container)}</p>

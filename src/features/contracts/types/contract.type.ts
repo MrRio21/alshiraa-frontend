@@ -29,6 +29,8 @@ export interface ClientContract extends BaseEntity {
   end_date: string
   status: ContractStatus
   payment_terms_days: number
+  /** A route priced A → B also prices B → A when B → A has no price. */
+  reverse_route_same_price?: boolean
   approved_at: string | null
   notes: string | null
   transport_rates_count?: number
@@ -47,6 +49,7 @@ export interface CreateContractInput {
   end_date: string
   status?: ContractStatus
   payment_terms_days?: number
+  reverse_route_same_price?: boolean
   approved_at?: string | null
   notes?: string | null
 }

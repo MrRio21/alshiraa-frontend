@@ -15,14 +15,6 @@ describe('transportOrderContainerService', () => {
     })
   })
 
-  it('updates customer price on the dedicated price endpoint', async () => {
-    vi.spyOn(axiosInstance, 'patch').mockResolvedValue({ data: { id: 1 } } as never)
-    await transportOrderContainerService.updatePrice(10, 4, { customer_price: 1200 })
-    expect(axiosInstance.patch).toHaveBeenCalledWith('/transport-orders/10/containers/4/price', {
-      customer_price: 1200,
-    })
-  })
-
   it('lists and creates container movements on the dedicated endpoints', async () => {
     vi.spyOn(axiosInstance, 'get').mockResolvedValue({ data: [] } as never)
     vi.spyOn(axiosInstance, 'post').mockResolvedValue({ data: { id: 9 } } as never)

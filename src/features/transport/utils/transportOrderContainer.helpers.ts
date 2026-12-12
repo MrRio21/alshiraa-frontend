@@ -1,19 +1,9 @@
 import { t } from '@/i18n/t'
-import { formatPlanningPointLabel, formatTransportMoney } from './transportOrder.helpers'
+import { formatPlanningPointLabel } from './transportOrder.helpers'
 import type { TransportOrderContainer } from '../types/transportOrder.type'
 
-/**
- * Phase 2 assignment decision:
- * The current fleet-only "تعيين النقل" flow is kept only when the container
- * already has a customer_price. Creating or advancing a trip without a
- * per-container price would bypass the new backend rule
- * (`container_customer_price_required`). Until Phase 3 dispatch, the old
- * action is blocked with CONTAINER_ASSIGNMENT_BLOCKED_MESSAGE.
- */
 export const CONTAINER_ASSIGNMENT_BLOCKED_MESSAGE =
   'سيتم تجهيز النقل بعد استكمال بيانات الحاوية'
-
-export const CONTAINER_PRICE_MISSING_LABEL = 'السعر غير محدد'
 
 export const CONTAINER_ORDER_DEFAULTS_LABEL = 'بيانات أمر النقل'
 
@@ -31,29 +21,6 @@ const CONTAINER_LOCKED_STATUSES = new Set([
   'delivered',
   'completed',
 ])
-
-export function containerCustomerPriceValue(
-  price: string | number | null | undefined
-): number | null {
-  if (price == null || price === '') return null
-  const numeric = typeof price === 'number' ? price : Number.parseFloat(String(price))
-  if (!Number.isFinite(numeric) || numeric <= 0) return null
-  return numeric
-}
-
-export function hasContainerCustomerPrice(
-  container: Pick<TransportOrderContainer, 'customer_price'> | null | undefined
-): boolean {
-  return containerCustomerPriceValue(container?.customer_price) != null
-}
-
-export function formatContainerCustomerPrice(
-  price: string | number | null | undefined,
-  currencyCode?: string | null
-): string {
-  if (containerCustomerPriceValue(price) == null) return t(CONTAINER_PRICE_MISSING_LABEL)
-  return formatTransportMoney(price, currencyCode)
-}
 
 export function containerUsesOrderDefaults(
   container: Pick<
@@ -95,23 +62,6 @@ export function canEditContainerPlanning(
   status: string | null | undefined
 ): boolean {
   return canUpdate && !isContainerPlanningLocked(status)
-}
-
-export function canEditContainerPrice(
-  canSetPrice: boolean,
-  status: string | null | undefined,
-  apiFlag?: boolean | null
-): boolean {
-  if (!canSetPrice) return false
-  if (apiFlag === false) return false
-  if (apiFlag === true) return true
-  return !isContainerPlanningLocked(status)
-}
-
-export function containerNeedsPriceBeforeDispatch(
-  container: Pick<TransportOrderContainer, 'customer_price'> | null | undefined
-): boolean {
-  return !hasContainerCustomerPrice(container)
 }
 
 export function containerNeedsPlanningBeforeDispatch(

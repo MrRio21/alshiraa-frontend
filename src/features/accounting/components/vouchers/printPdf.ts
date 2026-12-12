@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
 import { t } from '@/i18n/t'
+import { clientInvoicesService } from '../../api/clientInvoicesService'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
 import { payrollService } from '../../api/payrollService'
 import type { PayrollRunPrintMode } from '../../types/paySlip.type'
@@ -21,4 +22,14 @@ export function printSlip(voucherId: number) {
 /** A payroll run: one summary sheet, or the sheet followed by every slip. */
 export function printRun(runId: number, mode: PayrollRunPrintMode) {
   return openPdf(payrollService.runPdfPath(runId), { mode })
+}
+
+/** A client invoice as PDF (tax invoice with the ZATCA QR). */
+export function printClientInvoice(invoiceId: number) {
+  return openPdf(clientInvoicesService.pdfPath(invoiceId))
+}
+
+/** A reduction / addition note as PDF. */
+export function printClientInvoiceNote(noteId: number) {
+  return openPdf(clientInvoicesService.notePdfPath(noteId))
 }

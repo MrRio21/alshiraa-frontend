@@ -197,7 +197,6 @@ export function TransportOrderDetailsPage() {
                 shipmentId={order.shipment_id}
                 enabled
                 showWorkspaceLink={false}
-                currencyCode={order.currency_code}
               />
             </Can>
             {order.trips_count ? (

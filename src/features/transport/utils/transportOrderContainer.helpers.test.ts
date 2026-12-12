@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { getBillingRequirementDisplay } from '../constants/billingReadiness.constants'
 import { transportOrderContainerPlanningFormToPayload } from '../schemas/transportOrder.schema'
 import {
   buildContainerWorkspaceRows,
@@ -12,13 +11,9 @@ import {
 } from './containerWorkspace.helpers'
 import {
   canEditContainerPlanning,
-  canEditContainerPrice,
   CONTAINER_ASSIGNMENT_BLOCKED_MESSAGE,
-  containerNeedsPriceBeforeDispatch,
   containerPlanningSourceLabel,
-  formatContainerCustomerPrice,
   formatContainerDestination,
-  hasContainerCustomerPrice,
 } from './transportOrderContainer.helpers'
 import type { TransportOrderContainer } from '../types/transportOrder.type'
 import type { TransportContainerProgress } from '../types/transportTripContainer.type'
@@ -37,28 +32,6 @@ function makeContainer(
     ...overrides,
   }
 }
-
-describe('per-container customer price', () => {
-  it('treats missing or zero price as unset', () => {
-    expect(hasContainerCustomerPrice({ customer_price: null })).toBe(false)
-    expect(hasContainerCustomerPrice({ customer_price: '' })).toBe(false)
-    expect(hasContainerCustomerPrice({ customer_price: 0 })).toBe(false)
-    expect(hasContainerCustomerPrice({ customer_price: '0.00' })).toBe(false)
-    expect(formatContainerCustomerPrice(null)).toBe('السعر غير محدد')
-    expect(containerNeedsPriceBeforeDispatch({ customer_price: null })).toBe(true)
-  })
-
-  it('formats each container price independently', () => {
-    const a = formatContainerCustomerPrice(1200, 'SAR')
-    const b = formatContainerCustomerPrice('1600.5', 'SAR')
-    expect(a).not.toBe(b)
-    expect(a).toContain('SAR')
-    expect(b).toContain('SAR')
-    expect(a).not.toBe('السعر غير محدد')
-    expect(hasContainerCustomerPrice({ customer_price: 1200 })).toBe(true)
-    expect(hasContainerCustomerPrice({ customer_price: '1600.50' })).toBe(true)
-  })
-})
 
 describe('container planning source labels', () => {
   it('shows order-default wording when all default flags remain true', () => {
@@ -130,26 +103,18 @@ describe('AT_YARD display mapping', () => {
 })
 
 describe('container edit permissions and lock state', () => {
-  it('hides edit capability without a price or update permission', () => {
+  it('hides edit capability without the update permission', () => {
     expect(canEditContainerPlanning(false, 'unplanned')).toBe(false)
-    expect(canEditContainerPrice(false, 'unplanned')).toBe(false)
   })
 
   it('allows edits only before movement has started', () => {
     expect(canEditContainerPlanning(true, 'unplanned')).toBe(true)
     expect(canEditContainerPlanning(true, 'planned')).toBe(true)
     expect(canEditContainerPlanning(true, 'assigned')).toBe(true)
-    expect(canEditContainerPrice(true, 'assigned')).toBe(true)
     expect(canEditContainerPlanning(true, 'moving')).toBe(false)
     expect(canEditContainerPlanning(true, 'at_yard')).toBe(false)
-    expect(canEditContainerPrice(true, 'delivered')).toBe(false)
-    expect(canEditContainerPrice(true, 'completed')).toBe(false)
   })
 
-  it('honors the backend can_edit_price flag when present', () => {
-    expect(canEditContainerPrice(true, 'moving', true)).toBe(true)
-    expect(canEditContainerPrice(true, 'unplanned', false)).toBe(false)
-  })
 })
 
 describe('workspace rows belong to the container', () => {
@@ -175,7 +140,6 @@ describe('workspace rows belong to the container', () => {
           id: 1,
           shipment_container_id: 11,
           container_number: 'ABCU1111111',
-          customer_price: 1200,
           delivery: {
             city_id: 2,
             city: { id: 2, name_ar: 'جدة' },
@@ -186,7 +150,6 @@ describe('workspace rows belong to the container', () => {
           id: 2,
           shipment_container_id: 12,
           container_number: 'ABCU2222222',
-          customer_price: 1600,
           delivery: {
             city_id: 9,
             city: { id: 9, name_ar: 'مكة' },
@@ -200,10 +163,6 @@ describe('workspace rows belong to the container', () => {
 
     expect(rows[0].id).toBe(1)
     expect(rows[1].id).toBe(2)
-    expect(formatContainerCustomerPrice(rows[0].customer_price)).not.toBe(
-      formatContainerCustomerPrice(rows[1].customer_price)
-    )
-    expect(formatContainerCustomerPrice(rows[0].customer_price)).not.toBe('السعر غير محدد')
     expect(formatContainerDestination(rows[0].container)).toContain('جدة')
     expect(formatContainerDestination(rows[1].container)).toContain('مكة')
     expect(containerPlanningSourceLabel(rows[0].container)).toBe('بيانات أمر النقل')
@@ -236,18 +195,8 @@ describe('container planning payload', () => {
   })
 })
 
-describe('billing readiness wording', () => {
-  it('describes missing per-container prices, not an order-level price', () => {
-    expect(getBillingRequirementDisplay('customer_price_missing').label).toBe(
-      'يوجد حاويات لم يتم تحديد سعر النقل لها بعد'
-    )
-    expect(getBillingRequirementDisplay('customer_price_missing').label).not.toContain('سعر العميل غير محدد')
-  })
-})
-
 describe('old assignment safety', () => {
-  it('blocks dispatch until the container selling price is set', () => {
-    expect(containerNeedsPriceBeforeDispatch({ customer_price: null })).toBe(true)
+  it('keeps the assignment blocked message', () => {
     expect(CONTAINER_ASSIGNMENT_BLOCKED_MESSAGE).toBe('سيتم تجهيز النقل بعد استكمال بيانات الحاوية')
   })
 })

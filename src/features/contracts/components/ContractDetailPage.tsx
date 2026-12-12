@@ -148,6 +148,10 @@ export function ContractDetailPage() {
           />
           <DetailRow label={t('شروط الدفع (أيام)')} value={contract.payment_terms_days} />
           <DetailRow
+            label={t('المسار العكسي بنفس السعر')}
+            value={contract.reverse_route_same_price ? t('نعم') : t('لا')}
+          />
+          <DetailRow
             label={t('تاريخ الاعتماد')}
             value={
               contract.approved_at

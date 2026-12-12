@@ -32,28 +32,6 @@ export const attachOrderContainerSchema = z.object({
 
 export type AttachOrderContainerFormInput = z.infer<typeof attachOrderContainerSchema>
 
-const customerPriceSchema = z
-  .number({ error: 'سعر العميل مطلوب' })
-  .refine((value) => !Number.isNaN(value), 'سعر العميل مطلوب')
-  .positive('سعر العميل يجب أن يكون أكبر من صفر')
-
-/** Kept for Finance order-price dialog type compatibility. Not used by Transport UI. */
-export const updateTransportOrderCustomerPriceSchema = z.object({
-  customer_price: customerPriceSchema,
-})
-
-export type UpdateTransportOrderCustomerPriceFormInput = z.infer<
-  typeof updateTransportOrderCustomerPriceSchema
->
-
-export const updateTransportOrderContainerPriceSchema = z.object({
-  customer_price: customerPriceSchema,
-})
-
-export type UpdateTransportOrderContainerPriceFormInput = z.infer<
-  typeof updateTransportOrderContainerPriceSchema
->
-
 export const transportOrderPlanningSchema = z.object({
   pickup_place_id: z.number({ error: 'مكان الاستلام مطلوب' }).min(1, 'مكان الاستلام مطلوب'),
   delivery_place_id: z.number({ error: 'مكان التسليم مطلوب' }).min(1, 'مكان التسليم مطلوب'),

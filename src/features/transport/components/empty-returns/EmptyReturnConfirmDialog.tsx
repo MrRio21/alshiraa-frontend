@@ -12,6 +12,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
+import { cn } from '@/lib/utils'
+import { PlaceSelect } from '@/features/places/components/PlaceSelect'
+import { CarrierSelect } from '../shared/CarrierSelect'
+import { TransportTripFleetAssignment } from '../trips/TransportTripFleetAssignment'
 import {
   useConfirmEmptyReturn,
   useUndoEmptyReturn,
@@ -36,6 +40,14 @@ function firstError(error: unknown): string | null {
   return Array.isArray(first) ? (first[0] ?? null) : null
 }
 
+/** Who moved the empty when the client does not pay for it (logged only). */
+type MovedBy = 'other' | 'company' | 'carrier'
+
+const SEGMENT =
+  'flex-1 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors ring-1 ring-inset'
+const SEGMENT_ON = 'bg-navy-700 text-white ring-navy-700'
+const SEGMENT_OFF = 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'
+
 interface EmptyReturnConfirmDialogProps {
   row: TransportEmptyReturnRow
   /** `confirm` — handed back without a trip of ours; `edit` — correct a recorded return. */
@@ -51,6 +63,12 @@ export function EmptyReturnConfirmDialog({ row, mode, open, onOpenChange }: Empt
   )
   const [notes, setNotes] = useState(mode === 'edit' ? (row.confirmation?.notes ?? '') : '')
   const [file, setFile] = useState<File | null>(null)
+  const [movedBy, setMovedBy] = useState<MovedBy>('other')
+  const [fromPlaceId, setFromPlaceId] = useState<number | null>(null)
+  const [toPlaceId, setToPlaceId] = useState<number | null>(null)
+  const [driverId, setDriverId] = useState<number | null>(null)
+  const [vehicleId, setVehicleId] = useState<number | null>(null)
+  const [carrierId, setCarrierId] = useState<number | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const confirm = useConfirmEmptyReturn()
   const update = useUpdateEmptyReturn()
@@ -74,7 +92,19 @@ export function EmptyReturnConfirmDialog({ row, mode, open, onOpenChange }: Empt
     }
 
     confirm.mutate(
-      { id: row.id, data: { returned_on: returnedOn, notes: notes.trim() || null, proof_file: file } },
+      {
+        id: row.id,
+        data: {
+          returned_on: returnedOn,
+          notes: notes.trim() || null,
+          proof_file: file,
+          from_place_id: fromPlaceId,
+          to_place_id: toPlaceId,
+          driver_id: movedBy === 'company' ? driverId : null,
+          vehicle_id: movedBy === 'company' ? vehicleId : null,
+          carrier_id: movedBy === 'carrier' ? carrierId : null,
+        },
+      },
       options
     )
   }
@@ -89,7 +119,9 @@ export function EmptyReturnConfirmDialog({ row, mode, open, onOpenChange }: Empt
             <span dir="ltr" className="font-mono font-semibold text-slate-700">
               {row.container_number}
             </span>
-            {mode === 'confirm' ? ` — ${t('عندما يُرجع الفارغ العميلُ أو جهة أخرى، وليس سائقاً من طرفنا.')}` : null}
+            {mode === 'confirm'
+              ? ` — ${t('عندما لا يكون نقل الفارغ على حساب العميل: لا تُنشأ رحلة ولا يُحتسب سعر، ويُسجَّل النقل للمعلومة فقط.')}`
+              : null}
           </DialogDescription>
         </DialogHeader>
 
@@ -105,6 +137,51 @@ export function EmptyReturnConfirmDialog({ row, mode, open, onOpenChange }: Empt
               onChange={(event) => setReturnedOn(event.target.value)}
             />
           </div>
+
+          {mode === 'confirm' ? (
+            <div className="space-y-3 rounded-xl border border-slate-200 p-3">
+              <p className="text-[12.5px] font-semibold text-slate-700">{t('من نقل الفارغ؟ (للتسجيل فقط)')}</p>
+              <div className="flex gap-2">
+                {(
+                  [
+                    ['other', t('العميل / جهة أخرى')],
+                    ['company', t('سائق الشركة')],
+                    ['carrier', t('ناقل خارجي')],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={cn(SEGMENT, movedBy === value ? SEGMENT_ON : SEGMENT_OFF)}
+                    onClick={() => setMovedBy(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {movedBy === 'company' ? (
+                <TransportTripFleetAssignment
+                  driverId={driverId}
+                  vehicleId={vehicleId}
+                  onDriverChange={setDriverId}
+                  onVehicleChange={setVehicleId}
+                  standalone
+                  dense
+                />
+              ) : null}
+              {movedBy === 'carrier' ? <CarrierSelect value={carrierId} onChange={setCarrierId} /> : null}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>{t('من (اختياري)')}</Label>
+                  <PlaceSelect value={fromPlaceId} onChange={setFromPlaceId} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>{t('إلى (اختياري)')}</Label>
+                  <PlaceSelect value={toPlaceId} onChange={setToPlaceId} />
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           {mode === 'confirm' ? (
             <div className="space-y-1.5">

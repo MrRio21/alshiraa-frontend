@@ -1,0 +1,122 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { seedAuthUser } from '@/test/authFixtures'
+import { clientInvoicesService } from '../../api/clientInvoicesService'
+import type { BillableClientItems, ClientInvoice } from '../../types/clientInvoice.type'
+import { ClientInvoiceFormPage } from './ClientInvoiceFormPage'
+import { ClientInvoiceDetailPage } from './ClientInvoiceDetailPage'
+
+vi.mock('@/features/clients/components/ClientSelect', () => ({
+  ClientSelect: ({ onChange }: { onChange: (id: number | null) => void }) => (
+    <button type="button" onClick={() => onChange(7)}>pick-client</button>
+  ),
+}))
+
+const items: BillableClientItems = {
+  shipment: { id: 40, transaction_number: 'GST40', client: { id: 7, name_ar: 'عميل', name_en: null } },
+  trips: [
+    {
+      id: 1, trip_number: 'TRP-1', leg_type: 'delivery', completed_at: '2026-12-10T10:00:00Z', from: 'جدة', to: 'الرياض',
+      containers: ['MSCU1'], driver: null, client_price: '1000.00', current_contract_price: '1200.00', price_changed: true,
+    },
+  ],
+  services: [
+    { id: 9, service: { id: 3, code: 'S1', name_ar: 'تخزين', name_en: null }, quantity: '2.000', unit_label: null, price: '50.00', total: '100.00', notes: null, transport_trip_id: null },
+  ],
+}
+
+const invoice: ClientInvoice = {
+  id: 5, number: 'CI-000005', status: 'issued', invoice_date: '2026-12-12',
+  client: { id: 7, code: 'C7', name_ar: 'عميل', name_en: null }, shipment: { id: 40, transaction_number: 'GST40' },
+  tax_rate: '15.00', subtotal: '1100.00', tax_amount: '165.00', total: '1265.00', balance_total: '1265.00', balance_subtotal: '1100.00',
+  collected_amount: '0.00', notes: null, lines: [], invoice_notes: [], created_by: 'أحمد', cancelled_at: null, created_at: null,
+}
+
+function renderAt(path: string, permissions: string[]) {
+  seedAuthUser({ roles: ['accounts'], permissions })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/accounting/client-invoices/new" element={<ClientInvoiceFormPage />} />
+          <Route path="/accounting/client-invoices/:invoiceId" element={<ClientInvoiceDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+
+const ALL = ['client-invoices.index', 'client-invoices.store', 'client-invoices.cancel', 'client-invoices.notes']
+
+describe('client invoices', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.spyOn(clientInvoicesService, 'shipments').mockResolvedValue([{ id: 40, transaction_number: 'GST40', billable_trips: 1, billable_services: 1 }])
+    vi.spyOn(clientInvoicesService, 'billable').mockResolvedValue(items)
+    vi.spyOn(clientInvoicesService, 'get').mockResolvedValue(invoice)
+  })
+
+  it('issues one shipment: the accountant takes the new contract price, may raise but not lower a price', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const issue = vi.spyOn(clientInvoicesService, 'issue').mockResolvedValue(invoice)
+    renderAt('/accounting/client-invoices/new', ALL)
+
+    await user.click(screen.getByText('pick-client'))
+    await waitFor(() => expect(screen.getByRole('option', { name: /GST40/ })).toBeInTheDocument())
+    await user.selectOptions(screen.getByLabelText(/الشحنة/), '40')
+
+    expect(await screen.findByTestId('price-changed-1')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /سعر العقد الحالي/ }))
+
+    const servicePrice = screen.getByLabelText('سعر تخزين')
+    await user.clear(servicePrice)
+    await user.type(servicePrice, '40')
+    await user.click(screen.getByRole('button', { name: /إصدار الفاتورة/ }))
+    expect(await screen.findByText(/السعر لا يقل عن/)).toBeInTheDocument()
+    expect(issue).not.toHaveBeenCalled()
+
+    await user.clear(servicePrice)
+    await user.type(servicePrice, '60')
+    await user.click(screen.getByRole('button', { name: /إصدار الفاتورة/ }))
+
+    await waitFor(() => expect(issue).toHaveBeenCalled())
+    expect(issue.mock.calls[0][0]).toMatchObject({
+      client_id: 7,
+      shipment_id: 40,
+      lines: [
+        { type: 'trip', transport_trip_id: 1, use_current_price: true, unit_price: 1200 },
+        { type: 'service', shipment_service_item_id: 9, unit_price: 60 },
+      ],
+    })
+  })
+
+  it('an issued invoice offers reduction / addition notes with their formal names, and cancelling', async () => {
+    const user = userEvent.setup()
+    const addNote = vi.spyOn(clientInvoicesService, 'addNote').mockResolvedValue({
+      id: 1, number: 'CN-000001', type: 'reduction', type_label: 'إشعار تخفيض', formal_label: 'إشعار دائن', note_date: '2026-12-12',
+      reason: 'خصم', tax_rate: '15.00', subtotal: '100.00', tax_amount: '15.00', total: '115.00', automatic: false, created_by: null, created_at: null,
+    })
+    renderAt('/accounting/client-invoices/5', ALL)
+
+    await user.click(await screen.findByRole('button', { name: /إشعار تخفيض/ }))
+    expect(screen.getByText('(إشعار دائن)')).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/المبلغ قبل الضريبة/), '100')
+    await user.type(screen.getByLabelText(/السبب/), 'خصم')
+    await user.click(screen.getByRole('button', { name: 'إصدار الإشعار' }))
+    await waitFor(() => expect(addNote).toHaveBeenCalledWith(5, expect.objectContaining({ type: 'reduction', amount: 100, reason: 'خصم' })))
+
+    expect(screen.getByRole('button', { name: /إلغاء الفاتورة/ })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /تعديل/ })).not.toBeInTheDocument()
+  })
+
+  it('an invoice with collections cannot be cancelled', async () => {
+    vi.spyOn(clientInvoicesService, 'get').mockResolvedValue({ ...invoice, collected_amount: '500.00' })
+    renderAt('/accounting/client-invoices/5', ALL)
+    expect(await screen.findByRole('button', { name: /إلغاء الفاتورة/ })).toBeDisabled()
+  })
+})

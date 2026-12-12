@@ -128,7 +128,6 @@ const container: TransportOrderContainer = {
   transport_order_id: 10,
   shipment_container_id: 11,
   container_number: 'ABCU1111111',
-  customer_price: 1600,
   pickup: {
     place_id: 101,
     city_id: 1,
@@ -600,7 +599,7 @@ describe('ContainerDispatchForm', () => {
   it('has no price field and submits a container with no price', async () => {
     const user = userEvent.setup()
     const onSubmit = renderForm(vi.fn(), {
-      container: { ...container, customer_price: null },
+      container: { ...container},
     })
     expect(screen.queryByTestId('dispatch-price-section')).not.toBeInTheDocument()
     expect(screen.queryByTestId('customer-price-input')).not.toBeInTheDocument()

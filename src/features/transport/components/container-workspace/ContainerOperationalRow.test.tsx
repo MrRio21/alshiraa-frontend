@@ -46,7 +46,6 @@ function renderRow(options?: {
     transport_order_id: 10,
     shipment_container_id: 11,
     container_number: 'ABCU1111111',
-    customer_price: null,
     pickup: { city_id: 1, uses_order_defaults: true },
     delivery: {
       city_id: 2,
@@ -69,7 +68,6 @@ function renderRow(options?: {
     container_number: 'ABCU1111111',
     container_size: '40HC',
     container_type: 'dry',
-    customer_price: container.customer_price ?? null,
     progressStatus: options?.progressStatus ?? 'unplanned',
     progress: options?.emptyState
       ? ({ empty_return: { state: options.emptyState } } as ContainerWorkspaceRow['progress'])
@@ -130,14 +128,14 @@ describe('ContainerOperationalRow edit controls', () => {
     renderRow({
       canUpdate: false,
       canSetPrice: true,
-      container: { customer_price: 1200 },
+      container: {},
     })
     expect(screen.queryByTestId('container-edit-price')).not.toBeInTheDocument()
     expect(screen.queryByText('تعديل السعر')).not.toBeInTheDocument()
   })
 
   it('lets a container with no price open the preparation page', () => {
-    renderRow({ canUpdate: true, container: { customer_price: null } })
+    renderRow({ canUpdate: true, container: {} })
     expect(screen.getByTestId('container-dispatch-action')).toHaveTextContent('تجهيز النقل')
     expect(screen.getByTestId('container-dispatch-action')).toHaveAttribute(
       'href',
@@ -146,14 +144,14 @@ describe('ContainerOperationalRow edit controls', () => {
   })
 
   it('lets a ready container open movement dispatch', () => {
-    renderRow({ canUpdate: true, container: { customer_price: 1200 } })
+    renderRow({ canUpdate: true, container: {} })
     expect(screen.getByTestId('container-dispatch-action')).toHaveTextContent('تجهيز النقل')
   })
 
   it('keeps AT_YARD containers in the workspace and offers the next movement', () => {
     renderRow({
       canUpdate: true,
-      container: { customer_price: 1200 },
+      container: {},
       progressStatus: 'at_yard',
       listTrip: {
         id: 50,
@@ -179,7 +177,7 @@ describe('ContainerOperationalRow edit controls', () => {
   it('summarizes an external movement by carrier, not missing fleet', () => {
     renderRow({
       canUpdate: true,
-      container: { customer_price: 1600 },
+      container: {},
       progressStatus: 'planned',
       listTrip: {
         id: 51,
@@ -210,7 +208,6 @@ describe('ContainerOperationalRow primary next action', () => {
     renderRow({
       canUpdate: true,
       container: {
-        customer_price: 1200,
         delivery: { city_id: null, uses_order_defaults: true },
       },
     })
@@ -221,7 +218,7 @@ describe('ContainerOperationalRow primary next action', () => {
   it('keeps AT_YARD without a final customer POD action', () => {
     renderRow({
       canUpdate: true,
-      container: { customer_price: 1200 },
+      container: {},
       progressStatus: 'at_yard',
       listTrip: {
         id: 50,
@@ -242,7 +239,7 @@ describe('ContainerOperationalRow primary next action', () => {
   it('uses customer arrival wording while in transit to the customer', () => {
     renderRow({
       canUpdate: true,
-      container: { customer_price: 1200 },
+      container: {},
       progressStatus: 'moving',
       listTrip: {
         id: 60,
@@ -264,7 +261,7 @@ describe('ContainerOperationalRow primary next action', () => {
   it('uses yard arrival wording while in transit to a yard', () => {
     renderRow({
       canUpdate: true,
-      container: { customer_price: 1200 },
+      container: {},
       progressStatus: 'moving',
       listTrip: {
         id: 61,
@@ -286,7 +283,7 @@ describe('ContainerOperationalRow primary next action', () => {
   it('offers customer POD after delivery and hides it after a completed yard leg', () => {
     renderRow({
       canUpdate: true,
-      container: { customer_price: 1200 },
+      container: {},
       progressStatus: 'delivered',
       listTrip: {
         id: 70,
@@ -331,7 +328,7 @@ describe('ContainerOperationalRow primary next action', () => {
     renderRow({
       canUpdate: true,
       orderStatus: 'completed',
-      container: { customer_price: 1200 },
+      container: {},
       progressStatus: 'completed',
       podFinalized: true,
       listTrip: {
@@ -354,7 +351,7 @@ describe('ContainerOperationalRow primary next action', () => {
     renderRow({
       canUpdate: true,
       orderStatus: 'in_progress',
-      container: { customer_price: 1200 },
+      container: {},
       progressStatus: 'at_yard',
       listTrip: {
         id: 81,

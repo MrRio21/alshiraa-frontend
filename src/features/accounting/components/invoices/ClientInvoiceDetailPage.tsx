@@ -1,0 +1,318 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowRight, FileMinus, FilePlus, Loader2, Printer, XCircle } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NumberInput } from '@/components/ui/number-input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { localizedName } from '@/i18n/locale'
+import { useAuthStore } from '@/store/authStore'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { t } from '@/i18n/t'
+import { CLIENT_INVOICES_CANCEL, CLIENT_INVOICES_NOTES } from '../../constants/permissions'
+import { useAddClientInvoiceNote, useCancelClientInvoice, useClientInvoice } from '../../hooks/useClientInvoices'
+import type { ClientInvoice, ClientInvoiceNoteType } from '../../types/clientInvoice.type'
+import { fieldErrors, today } from '../expenses/expenseFormUtils'
+import { printClientInvoice, printClientInvoiceNote } from '../vouchers/printPdf'
+
+const LIST = '/accounting/client-invoices'
+
+/** Plain names anyone understands; the formal name underneath. */
+const NOTE_TYPE_META: Record<ClientInvoiceNoteType, { label: string; formal: string; hint: string }> = {
+  reduction: { label: t('إشعار تخفيض'), formal: t('إشعار دائن'), hint: t('يقلل قيمة الفاتورة: خصم، مرتجع، أو خطأ في السعر') },
+  addition: { label: t('إشعار إضافة'), formal: t('إشعار مدين'), hint: t('يزود قيمة الفاتورة: فرق سعر أو بند منسي') },
+}
+
+function Info({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-xs text-slate-500">{label}</p>
+      <div className="mt-0.5 text-sm font-medium text-slate-800">{children}</div>
+    </div>
+  )
+}
+
+/** One client invoice: its lines, notes, printing, a reduction / addition note and cancelling. */
+export function ClientInvoiceDetailPage() {
+  const params = useParams()
+  const id = Number(params.invoiceId)
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const { data: invoice, isLoading } = useClientInvoice(id)
+  const [noteType, setNoteType] = useState<ClientInvoiceNoteType | null>(null)
+  const [cancelOpen, setCancelOpen] = useState(false)
+
+  if (isLoading || !invoice) {
+    return (
+      <TransportListPageLayout>
+        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
+      </TransportListPageLayout>
+    )
+  }
+
+  const cancelled = invoice.status === 'cancelled'
+  const notes = invoice.invoice_notes ?? []
+  const collected = Number(invoice.collected_amount ?? 0) > 0
+
+  return (
+    <TransportListPageLayout contentClassName="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
+            <ArrowRight className="h-4 w-4" />
+            {t('فواتير العملاء')}
+          </Link>
+          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-800">
+            {t('فاتورة')} <span className="font-mono">{invoice.number}</span>
+            <span className={cn('rounded-full px-2 py-0.5 text-xs font-normal', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>
+              {cancelled ? t('ملغاة') : t('مصدرة')}
+            </span>
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => void printClientInvoice(invoice.id)}>
+            <Printer className="ms-1 h-4 w-4" />
+            {t('طباعة الفاتورة')}
+          </Button>
+          {!cancelled && hasPermission(CLIENT_INVOICES_NOTES) ? (
+            <>
+              <Button variant="outline" onClick={() => setNoteType('reduction')}>
+                <FileMinus className="ms-1 h-4 w-4" />
+                {NOTE_TYPE_META.reduction.label}
+              </Button>
+              <Button variant="outline" onClick={() => setNoteType('addition')}>
+                <FilePlus className="ms-1 h-4 w-4" />
+                {NOTE_TYPE_META.addition.label}
+              </Button>
+            </>
+          ) : null}
+          {!cancelled && hasPermission(CLIENT_INVOICES_CANCEL) ? (
+            <Button
+              variant="outline"
+              className="text-red-600 hover:bg-red-50"
+              onClick={() => setCancelOpen(true)}
+              disabled={collected}
+              title={collected ? t('الفاتورة عليها تحصيل؛ اعمل إشعار تخفيض بدل الإلغاء') : undefined}
+            >
+              <XCircle className="ms-1 h-4 w-4" />
+              {t('إلغاء الفاتورة')}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white p-5 md:grid-cols-4">
+        <Info label={t('العميل')}>{invoice.client ? localizedName(invoice.client) : '—'}</Info>
+        <Info label={t('الشحنة')}><span className="font-mono">{invoice.shipment?.transaction_number ?? '—'}</span></Info>
+        <Info label={t('تاريخ الفاتورة')}>{invoice.invoice_date}</Info>
+        <Info label={t('أصدرها')}>{invoice.created_by ?? '—'}</Info>
+        {invoice.notes ? <div className="col-span-2 md:col-span-4"><Info label={t('ملاحظات')}>{invoice.notes}</Info></div> : null}
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-slate-600">
+            <tr>
+              <th className="p-2 text-start">#</th>
+              <th className="p-2 text-start">{t('البيان')}</th>
+              <th className="p-2 text-start">{t('الكمية')}</th>
+              <th className="p-2 text-start">{t('سعر الوحدة')}</th>
+              <th className="p-2 text-start">{t('الإجمالي')}</th>
+              <th className="p-2 text-start">{t('رد السائق')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(invoice.lines ?? []).map((line, index) => (
+              <tr key={line.id} className="border-t border-slate-100">
+                <td className="p-2">{index + 1}</td>
+                <td className="p-2">
+                  {line.description}
+                  {line.unit_price !== line.base_price ? (
+                    <span className="ms-1 text-xs text-sky-700">({t('زيادة على')} {formatMoney(line.base_price)})</span>
+                  ) : null}
+                </td>
+                <td className="p-2 font-mono">{Number(line.quantity)}</td>
+                <td className="p-2 font-mono" dir="ltr">{formatMoney(line.unit_price)}</td>
+                <td className="p-2 font-mono" dir="ltr">{formatMoney(line.total)}</td>
+                <td className="p-2 text-xs text-slate-500">
+                  {line.driver && Number(line.driver_allowance) > 0 ? `${localizedName(line.driver)} · ${formatMoney(line.driver_allowance)}` : '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <Totals invoice={invoice} />
+      </div>
+
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+        <h2 className="font-semibold text-slate-800">{t('الإشعارات على الفاتورة')}</h2>
+        {notes.length === 0 ? (
+          <p className="text-sm text-slate-500">{t('لا توجد إشعارات. أي تغيير على الفاتورة يكون بإشعار تخفيض أو إضافة.')}</p>
+        ) : (
+          <table className="w-full text-sm" data-testid="invoice-notes">
+            <thead className="text-slate-500">
+              <tr>
+                <th className="p-2 text-start">{t('الإشعار')}</th>
+                <th className="p-2 text-start">{t('الرقم')}</th>
+                <th className="p-2 text-start">{t('التاريخ')}</th>
+                <th className="p-2 text-start">{t('السبب')}</th>
+                <th className="p-2 text-start">{t('الإجمالي')}</th>
+                <th className="p-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {notes.map((note) => (
+                <tr key={note.id} className="border-t border-slate-100">
+                  <td className="p-2">
+                    <p className={cn('font-medium', note.type === 'reduction' ? 'text-amber-700' : 'text-sky-700')}>{note.type_label}</p>
+                    <p className="text-xs text-slate-400">{note.formal_label}{note.automatic ? ` · ${t('تلقائي عند الإلغاء')}` : ''}</p>
+                  </td>
+                  <td className="p-2 font-mono">{note.number}</td>
+                  <td className="p-2 text-xs">{note.note_date}</td>
+                  <td className="p-2">{note.reason}</td>
+                  <td className="p-2 font-mono" dir="ltr">{note.type === 'reduction' ? '−' : '+'}{formatMoney(note.total)}</td>
+                  <td className="p-2">
+                    <button
+                      type="button"
+                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                      onClick={() => void printClientInvoiceNote(note.id)}
+                      aria-label={`${t('طباعة')} ${note.number}`}
+                    >
+                      <Printer className="h-4 w-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {noteType ? <NoteDialog invoice={invoice} type={noteType} onClose={() => setNoteType(null)} /> : null}
+      {cancelOpen ? <CancelDialog invoice={invoice} onClose={() => setCancelOpen(false)} /> : null}
+    </TransportListPageLayout>
+  )
+}
+
+function Totals({ invoice }: { invoice: ClientInvoice }) {
+  const row = (label: string, value: string, strong = false) => (
+    <div className={cn('flex justify-between gap-6 px-4 py-1.5 text-sm', strong && 'bg-navy-900 font-bold text-white')}>
+      <span>{label}</span>
+      <span dir="ltr" className="font-mono">{formatMoney(value)}</span>
+    </div>
+  )
+  const changed = invoice.balance_total !== invoice.total
+
+  return (
+    <div className="ms-auto w-full max-w-sm border-t border-slate-200">
+      {row(t('الإجمالي قبل الضريبة'), invoice.subtotal)}
+      {row(`${t('ضريبة القيمة المضافة')} (${Number(invoice.tax_rate)}%)`, invoice.tax_amount)}
+      {row(t('الإجمالي شامل الضريبة'), invoice.total, !changed)}
+      {changed ? row(t('صافي الفاتورة بعد الإشعارات'), invoice.balance_total, true) : null}
+    </div>
+  )
+}
+
+function NoteDialog({ invoice, type, onClose }: { invoice: ClientInvoice; type: ClientInvoiceNoteType; onClose: () => void }) {
+  const add = useAddClientInvoiceNote()
+  const [amount, setAmount] = useState('')
+  const [date, setDate] = useState(today())
+  const [reason, setReason] = useState('')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const meta = NOTE_TYPE_META[type]
+  const rate = Number(invoice.tax_rate)
+  const vat = Number(amount) > 0 ? Math.round(Number(amount) * rate) / 100 : 0
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    const missing: Record<string, string> = {}
+    if (!(Number(amount) > 0)) missing.amount = t('أدخل المبلغ')
+    if (!reason.trim()) missing.reason = t('اكتب السبب')
+    if (Object.keys(missing).length) return setErrors(missing)
+    add.mutate(
+      { id: invoice.id, data: { type, amount: Number(amount), note_date: date, reason: reason.trim() } },
+      { onSuccess: onClose, onError: (error: unknown) => setErrors(fieldErrors(error)) },
+    )
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <DialogContent>
+        <form onSubmit={submit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{meta.label} <span className="text-sm font-normal text-slate-500">({meta.formal})</span></DialogTitle>
+            <DialogDescription>{meta.hint} — {t('على الفاتورة')} {invoice.number}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="note-amount">{t('المبلغ قبل الضريبة')} <span className="text-red-500">*</span></Label>
+            <NumberInput id="note-amount" value={amount} onValueChange={setAmount} unit={t('ر.س')} className="pr-12" />
+            {type === 'reduction' && invoice.balance_subtotal ? (
+              <p className="text-xs text-slate-500">{t('المتبقي من الفاتورة قبل الضريبة')}: <span dir="ltr" className="font-mono">{formatMoney(invoice.balance_subtotal)}</span></p>
+            ) : null}
+            {rate > 0 && vat > 0 ? (
+              <p className="text-xs text-slate-500">
+                + {t('ضريبة')} {rate}% = <span dir="ltr" className="font-mono">{formatMoney(vat.toFixed(2))}</span> · {t('الإجمالي')}{' '}
+                <span dir="ltr" className="font-mono font-semibold">{formatMoney((Number(amount) + vat).toFixed(2))}</span>
+              </p>
+            ) : null}
+            {errors.amount ? <p className="text-sm text-red-500">{errors.amount}</p> : null}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="note-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
+            <Input id="note-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            {errors.note_date ? <p className="text-sm text-red-500">{errors.note_date}</p> : null}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="note-reason">{t('السبب')} <span className="text-red-500">*</span></Label>
+            <textarea id="note-reason" className="input min-h-[56px] w-full" value={reason} onChange={(event) => setReason(event.target.value)} />
+            {errors.reason ? <p className="text-sm text-red-500">{errors.reason}</p> : null}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>{t('إلغاء')}</Button>
+            <Button type="submit" disabled={add.isPending}>
+              {add.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+              {t('إصدار الإشعار')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function CancelDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: () => void }) {
+  const cancel = useCancelClientInvoice()
+  const [reason, setReason] = useState('')
+
+  return (
+    <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('إلغاء الفاتورة')} {invoice.number}</DialogTitle>
+          <DialogDescription>
+            {t('هيتعمل إشعار تخفيض تلقائي بالمتبقي من الفاتورة، والبنود ترجع متاحة للفوترة، ورد السائق يتعكس.')}{' '}
+            <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.balance_total)}</span>
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+          <Label htmlFor="cancel-reason">{t('سبب الإلغاء')}</Label>
+          <textarea id="cancel-reason" className="input min-h-[56px] w-full" value={reason} onChange={(event) => setReason(event.target.value)} />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>{t('رجوع')}</Button>
+          <Button
+            type="button"
+            className="bg-red-600 hover:bg-red-700"
+            disabled={cancel.isPending}
+            onClick={() => cancel.mutate({ id: invoice.id, reason: reason.trim() || null }, { onSuccess: onClose })}
+          >
+            {cancel.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+            {t('تأكيد الإلغاء')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

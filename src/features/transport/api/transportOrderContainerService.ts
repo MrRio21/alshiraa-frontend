@@ -9,7 +9,6 @@ import type {
   AttachTransportOrderContainerPayload,
   TransportOrderContainer,
   UpdateTransportOrderContainerPlanningPayload,
-  UpdateTransportOrderContainerPricePayload,
 } from '../types/transportOrder.type'
 import type {
   CreateTransportContainerMovementPayload,
@@ -53,18 +52,6 @@ export const transportOrderContainerService = {
   ): Promise<TransportOrderContainer> => {
     const res = await axiosInstance.patch<TransportOrderContainer>(
       containerEndpoint(orderId, containerId),
-      payload
-    )
-    return res.data
-  },
-
-  updatePrice: async (
-    orderId: number,
-    containerId: number,
-    payload: UpdateTransportOrderContainerPricePayload
-  ): Promise<TransportOrderContainer> => {
-    const res = await axiosInstance.patch<TransportOrderContainer>(
-      `${containerEndpoint(orderId, containerId)}/price`,
       payload
     )
     return res.data

@@ -1,0 +1,135 @@
+import type { PaginationParams } from '@/types/api.type'
+
+interface NamedRef {
+  id: number
+  name_ar: string | null
+  name_en: string | null
+}
+
+export type ClientInvoiceStatus = 'issued' | 'cancelled'
+/** reduction = «إشعار تخفيض» (credit note), addition = «إشعار إضافة» (debit note). */
+export type ClientInvoiceNoteType = 'reduction' | 'addition'
+
+export interface ClientInvoiceNote {
+  id: number
+  number: string
+  type: ClientInvoiceNoteType
+  type_label: string
+  formal_label: string
+  note_date: string
+  reason: string
+  tax_rate: string
+  subtotal: string
+  tax_amount: string
+  total: string
+  automatic: boolean
+  created_by: string | null
+  created_at: string | null
+}
+
+export interface ClientInvoiceLine {
+  id: number
+  type: 'trip' | 'service'
+  description: string
+  quantity: string
+  base_price: string
+  unit_price: string
+  total: string
+  trip: { id: number; trip_number: string; completed_at: string | null } | null
+  shipment_service_item_id: number | null
+  driver: NamedRef | null
+  driver_allowance: string
+}
+
+/** One shipment's invoice. Never edited after issue: notes change it. */
+export interface ClientInvoice {
+  id: number
+  number: string
+  status: ClientInvoiceStatus
+  invoice_date: string
+  client: (NamedRef & { code: string | null }) | null
+  shipment: { id: number; transaction_number: string } | null
+  tax_rate: string
+  subtotal: string
+  tax_amount: string
+  total: string
+  /** The total after the notes (with VAT). */
+  balance_total: string
+  balance_subtotal: string | null
+  collected_amount?: string
+  notes: string | null
+  lines?: ClientInvoiceLine[]
+  invoice_notes?: ClientInvoiceNote[]
+  created_by?: string | null
+  cancelled_at: string | null
+  created_at: string | null
+}
+
+export interface ClientInvoiceListParams extends PaginationParams {
+  search?: string
+  client_id?: number
+  status?: ClientInvoiceStatus
+}
+
+export interface ShipmentToInvoice {
+  id: number
+  transaction_number: string
+  billable_trips: number
+  billable_services: number
+}
+
+export interface BillableClientTrip {
+  id: number
+  trip_number: string
+  leg_type: string | null
+  completed_at: string | null
+  from: string | null
+  to: string | null
+  containers: string[]
+  driver: { id: number; name_ar: string | null } | null
+  /** The price stored on the trip when it was planned. */
+  client_price: string
+  /** Today's client-contract price of the route (null when no longer priced). */
+  current_contract_price: string | null
+  price_changed: boolean
+}
+
+export interface BillableClientService {
+  id: number
+  service: (NamedRef & { code: string | null }) | null
+  quantity: string
+  unit_label: string | null
+  price: string
+  total: string
+  notes: string | null
+  transport_trip_id: number | null
+}
+
+export interface BillableClientItems {
+  shipment: { id: number; transaction_number: string; client: NamedRef | null }
+  trips: BillableClientTrip[]
+  services: BillableClientService[]
+}
+
+export interface ClientInvoiceLineInput {
+  type: 'trip' | 'service'
+  transport_trip_id?: number
+  shipment_service_item_id?: number
+  use_current_price?: boolean
+  unit_price?: number | null
+}
+
+export interface ClientInvoiceInput {
+  client_id: number
+  shipment_id: number
+  invoice_date: string
+  notes: string | null
+  lines: ClientInvoiceLineInput[]
+}
+
+export interface ClientInvoiceNoteInput {
+  type: ClientInvoiceNoteType
+  note_date: string
+  amount: number
+  reason: string
+}

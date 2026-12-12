@@ -39,11 +39,20 @@ export interface TransportEmptyReturnListParams {
   overdue?: boolean
 }
 
-/** POST /transport/empty-returns/{container}/confirm — handed back without a trip of ours. */
+/**
+ * POST /transport/empty-returns/{container}/confirm — handed back without a
+ * trip of ours (the client does not pay for the move). Who moved it and where
+ * is logged for the record only.
+ */
 export interface ConfirmTransportEmptyReturnPayload {
   returned_on: string
   notes?: string | null
   proof_file?: File | null
+  from_place_id?: number | null
+  to_place_id?: number | null
+  vehicle_id?: number | null
+  driver_id?: number | null
+  carrier_id?: number | null
 }
 
 export interface UpdateTransportEmptyReturnPayload {
@@ -67,7 +76,6 @@ export interface CreateTransportEmptyReturnTripPayload {
   driver_id?: number | null
   vehicle_id?: number | null
   carrier_id?: number | null
-  charge_to_client?: boolean
   start_now?: boolean
   notes?: string | null
 }

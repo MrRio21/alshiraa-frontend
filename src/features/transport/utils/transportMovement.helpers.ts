@@ -11,7 +11,6 @@ import type {
 import {
   CARRIER_SUPPLIER_REQUIRED_MESSAGE,
   CONTAINER_DISPATCH_PLANNING_ACTION,
-  CONTAINER_DISPATCH_PRICE_ACTION,
   getMovementDestinationLabel,
   getMovementExecutionLabel,
   LEGACY_RENTED_LABEL,
@@ -23,7 +22,6 @@ import {
   formatTransportMoney,
   planningPointLocationId,
 } from './transportOrder.helpers'
-import { containerCustomerPriceValue } from './transportOrderContainer.helpers'
 import { t } from '@/i18n/t'
 
 export type MovementYardKind = Exclude<TransportMovementDestinationType, 'customer' | 'empty_return'>
@@ -67,7 +65,7 @@ export interface ContainerMovementDispatchDraft {
   planned_start_at?: string | null
 }
 
-export type ContainerDispatchBlockReason = 'price' | 'planning' | null
+export type ContainerDispatchBlockReason = 'planning' | null
 
 export function resolveTripExecutionMode(
   trip?: Pick<TransportTrip, 'execution_mode' | 'execution_type'> | null
@@ -229,38 +227,19 @@ export function containerHasRequiredDestinationPlanning(
 }
 
 export function getContainerDispatchBlockReason(
-  container?: Pick<TransportOrderContainer, 'customer_price' | 'delivery' | 'pickup'> | null
+  container?: Pick<TransportOrderContainer, 'delivery' | 'pickup'> | null
 ): ContainerDispatchBlockReason {
   if (!containerHasRequiredDestinationPlanning(container)) return 'planning'
   return null
 }
 
-export function validateContainerDispatchPrice(
-  price: string | number | null | undefined
-): string | null {
-  if (containerCustomerPriceValue(price) == null) return t('أدخل سعر النقل')
-  return null
-}
-
-export function containerCustomerPriceNeedsSave(
-  current: string | number | null | undefined,
-  next: string | number | null | undefined
-): boolean {
-  const nextValue = containerCustomerPriceValue(next)
-  if (nextValue == null) return false
-  const currentValue = containerCustomerPriceValue(current)
-  if (currentValue == null) return true
-  return currentValue !== nextValue
-}
-
 export function getContainerDispatchBlockAction(reason: ContainerDispatchBlockReason): string | null {
-  if (reason === 'price') return t(CONTAINER_DISPATCH_PRICE_ACTION)
   if (reason === 'planning') return t(CONTAINER_DISPATCH_PLANNING_ACTION)
   return null
 }
 
 export function canOpenContainerDispatch(
-  container?: Pick<TransportOrderContainer, 'customer_price' | 'delivery' | 'pickup'> | null
+  container?: Pick<TransportOrderContainer, 'delivery' | 'pickup'> | null
 ): boolean {
   return getContainerDispatchBlockReason(container) == null
 }

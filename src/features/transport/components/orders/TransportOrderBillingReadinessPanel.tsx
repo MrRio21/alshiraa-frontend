@@ -15,7 +15,6 @@ import { t } from '@/i18n/t'
 export type TransportOrderBillingAction = 'trips' | 'containers' | 'costs' | 'workspace'
 
 const REQUIREMENT_ACTIONS: Record<string, TransportOrderBillingAction> = {
-  customer_price_missing: 'containers',
   open_trips_exist: 'trips',
   no_completed_trip: 'trips',
   containers_incomplete: 'containers',

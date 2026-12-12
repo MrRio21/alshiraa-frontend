@@ -94,6 +94,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   accounts: 'دليل الحسابات',
   'service-expenses': 'مصروفات الخدمات',
   'client-deposits': 'أمانات العملاء',
+  'client-invoices': 'فواتير العملاء',
   'purchase-invoices': 'فواتير المشتريات',
   'payment-vouchers': 'سندات الصرف',
   'driver-profiles': 'بيانات السائقين (الإدارة)',
@@ -142,6 +143,7 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   salary: 'مرتب',
   'employee-advance': 'صرف سلفة',
   'driver-settlement': 'تسوية رد السائق',
+  notes: 'إشعارات تخفيض / إضافة',
   'general-expense': 'مصروف عام',
 }
 

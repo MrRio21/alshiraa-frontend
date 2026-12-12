@@ -10,14 +10,12 @@ import type { TransportOrder, TransportOrderContainer } from '../../types/transp
 import type { TransportTrip } from '../../types/transportTrip.type'
 
 const {
-  savePrice,
   createMovement,
   navigateMock,
   containerState,
   previousMovementState,
   progressStatusState,
 } = vi.hoisted(() => ({
-  savePrice: vi.fn(),
   createMovement: vi.fn(),
   navigateMock: vi.fn(),
   containerState: {
@@ -164,7 +162,6 @@ vi.mock('../../hooks/useTransportOrders', () => ({
   useTransportOrderContainerMovements: () => ({
     data: previousMovementState.current ? [previousMovementState.current] : [],
   }),
-  useUpdateTransportOrderContainerPrice: () => ({ mutateAsync: savePrice }),
   useCreateTransportContainerMovement: () => ({ mutateAsync: createMovement }),
 }))
 
@@ -176,7 +173,6 @@ function makeContainer(
     transport_order_id: 10,
     shipment_container_id: 11,
     container_number: 'ABCU1111111',
-    customer_price: null,
     pickup: {
       place_id: 101,
       city_id: 1,
@@ -261,7 +257,6 @@ describe('ContainerDispatchPage', () => {
     }
     progressStatusState.current = 'at_yard'
     containerState.current = makeContainer({
-      customer_price: 1300,
       operational_status: 'at_yard',
     })
     renderPage()
@@ -280,7 +275,6 @@ describe('ContainerDispatchPage', () => {
     await user.click(screen.getByText('mock-vehicle'))
     await user.click(screen.getByTestId('dispatch-submit'))
     await waitFor(() => expect(createMovement).toHaveBeenCalledTimes(1))
-    expect(savePrice).not.toHaveBeenCalled()
     expect(navigateMock).toHaveBeenCalledWith('/transport/orders/10/workspace', { replace: true })
   })
 

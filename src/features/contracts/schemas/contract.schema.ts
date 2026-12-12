@@ -13,6 +13,7 @@ export const contractSchema = z
       'cancelled',
     ]),
     payment_terms_days: z.number().int().min(0, 'يجب أن يكون 0 أو أكثر'),
+    reverse_route_same_price: z.boolean(),
     notes: z.string().optional().nullable(),
   })
   .refine((data) => !data.end_date || !data.start_date || data.end_date >= data.start_date, {

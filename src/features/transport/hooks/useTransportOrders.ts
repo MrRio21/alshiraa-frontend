@@ -20,7 +20,6 @@ import type {
   TransportOrder,
   TransportOrderListParams,
   UpdateTransportOrderContainerPlanningPayload,
-  UpdateTransportOrderContainerPricePayload,
   UpdateTransportOrderPayload,
 } from '../types/transportOrder.type'
 import type { CreateTransportContainerMovementPayload } from '../types/transportTrip.type'
@@ -305,29 +304,6 @@ export function useUpdateTransportOrderContainerPlanning() {
     onError: (error: unknown) => {
       if (shouldSkipMutationToast(error)) return
       toast.error(getErrorMessage(error, t('فشل تحديث بيانات الحاوية')))
-    },
-  })
-}
-
-export function useUpdateTransportOrderContainerPrice() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({
-      orderId,
-      containerId,
-      data,
-    }: {
-      orderId: number
-      containerId: number
-      data: UpdateTransportOrderContainerPricePayload
-    }) => transportOrderContainerService.updatePrice(orderId, containerId, data),
-    onSuccess: (_updated, { orderId }) => {
-      invalidateContainerWorkQueries(queryClient, orderId, { includeAggregates: true })
-      toast.success(t('تم تحديث سعر نقل الحاوية'))
-    },
-    onError: (error: unknown) => {
-      if (shouldSkipMutationToast(error)) return
-      toast.error(getErrorMessage(error, t('فشل تحديث سعر نقل الحاوية')))
     },
   })
 }

@@ -84,9 +84,9 @@ export function parseBillingReadinessDetails(
   return {
     orderStatus: asString(source.order_status),
     customerPrice:
-      source.customer_price == null
+      source.client_price_total == null
         ? null
-        : (asString(source.customer_price) ?? asNumber(source.customer_price)),
+        : (asString(source.client_price_total) ?? asNumber(source.client_price_total)),
     currencyCode: asString(source.currency_code),
     tripCount: asNumber(source.trip_count),
     openTripCount: asNumber(source.open_trip_count),

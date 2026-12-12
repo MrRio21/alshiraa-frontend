@@ -63,7 +63,6 @@ export interface TransportContainerProgressTrip {
   destination_type?: string | null
   /** delivery | empty (after the customer delivery) */
   leg_type?: string | null
-  charge_to_client?: boolean
   /** "City — Location" of this trip's pickup (order fallback). */
   pickup_label?: string | null
   /** Delivery point, or the yard name when the trip goes to a yard. */
@@ -108,7 +107,6 @@ export interface TransportEmptyReturnTripSummary {
   status_label?: string | null
   destination_type?: string | null
   destination_label?: string | null
-  charge_to_client?: boolean
   /** To a yard: why the empty was not handed back straight away. */
   yard_reason?: string | null
   driver?: { id: number; name?: string | null } | null
@@ -123,9 +121,19 @@ export interface TransportEmptyReturnConfirmation {
   direct: boolean
   confirmed_by?: { id: number; name?: string | null } | null
   notes?: string | null
+  /** Direct returns: who moved the empty and where — for the record, nothing billed. */
+  movement?: TransportEmptyReturnMovement | null
   has_proof: boolean
   proof_name?: string | null
   proof_uploaded_at?: string | null
+}
+
+export interface TransportEmptyReturnMovement {
+  from_place?: { id: number; name_ar?: string | null; name_en?: string | null } | null
+  to_place?: { id: number; name_ar?: string | null; name_en?: string | null } | null
+  vehicle?: { id: number; plate_number?: string | null } | null
+  driver?: { id: number; name?: string | null } | null
+  carrier?: { id: number; name?: string | null } | null
 }
 
 export interface TransportEmptyReturnState {

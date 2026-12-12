@@ -162,12 +162,12 @@ export interface TransportTrip extends BaseEntity {
   destination_type?: TransportMovementDestinationType | string | null
   leg_type?: TransportTripLegType | string | null
   leg_type_label?: string | null
-  /** Empty legs only: billed to the client as an extra charge. */
-  charge_to_client?: boolean
   /** Empty legs to a yard: why the empty was not handed back straight away. */
   empty_yard_reason?: string | null
   sequence?: number | null
   supplier_cost?: number | string | null
+  /** The client contract price of the trip's route, per container (needs prices.view). */
+  client_price?: number | string | null
   company_yard_id?: number | null
   company_yard?: TransportTripCompanyYardSummary | null
   external_yard?: TransportTripExternalYard | null
@@ -245,8 +245,6 @@ export interface CreateTransportTripPayload {
 export interface CreateTransportContainerMovementPayload {
   execution_type: TransportMovementExecutionInput
   destination_type?: TransportMovementDestinationType
-  /** Empty legs only: billed to the client as an extra charge. */
-  charge_to_client?: boolean
   /** Required when a delivered container's empty goes to a yard. */
   empty_yard_reason?: string | null
   supplier_cost?: number | null
@@ -273,8 +271,6 @@ export interface CreateTransportContainerMovementPayload {
 export interface UpdateTransportTripPayload {
   planned_start_at?: string | null
   notes?: string | null
-  /** Empty legs only — may still change after the trip ends. */
-  charge_to_client?: boolean
   /** Empty legs to a yard — can be corrected, never cleared. */
   empty_yard_reason?: string
 }
