@@ -39,7 +39,7 @@ const voucher: PaymentVoucher = {
 function renderAt(path: string, permissions: string[]) {
   seedAuthUser({ roles: ['accounts'], permissions })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
@@ -58,6 +58,7 @@ describe('payment vouchers', () => {
       data: [voucher],
       meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
     } as never)
+    vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['carrier_payment', 'supplier_payment', 'salary', 'employee_advance', 'driver_settlement', 'general_expense'])
     vi.spyOn(serviceExpensesService, 'parties').mockResolvedValue([{ id: 5, name: 'ناقل الشمال' }])
     vi.spyOn(accountsService, 'options').mockResolvedValue([
       { id: 11, code: '1001001001001', name: '1001001001001 — الخزينة الرئيسية', name_ar: 'الخزينة الرئيسية', name_en: null, kind: 'cash_box' },
@@ -70,11 +71,11 @@ describe('payment vouchers', () => {
 
     await user.click(await screen.findByLabelText(/نوع الصرف/))
     expect(screen.getByRole('option', { name: 'سداد ناقل' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'مرتب' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'مرتب ورد سائق' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'مصروف عام' })).not.toBeInTheDocument()
 
     await user.type(screen.getByRole('combobox'), 'ناقل')
-    expect(screen.queryByRole('option', { name: 'مرتب' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'مرتب ورد سائق' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: 'سداد ناقل' }))
     expect(await screen.findByLabelText(/الناقل/)).toBeInTheDocument()
     expect(screen.getByLabelText(/نوع الصرف/)).toHaveTextContent('سداد ناقل')
@@ -164,5 +165,30 @@ describe('payment vouchers', () => {
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][0]).toMatchObject({ type: 'salary', employee_id: 9, cash_account_id: 11 })
+  })
+
+  it('salary and driver allowance are one entry; the switch shows only when allowances are paid on their own', async () => {
+    const permissions = ['payment-vouchers.index', 'payment-vouchers.salary', 'payment-vouchers.driver-settlement', 'prices.view']
+    vi.spyOn(paymentVouchersService, 'parties').mockResolvedValue([])
+    const user = userEvent.setup()
+    const { unmount } = renderAt('/accounting/payment-vouchers/new?type=salary', permissions)
+
+    // allowances paid on their own: both offered, one entry, a switch between them
+    await user.click(await screen.findByLabelText(/نوع الصرف/))
+    expect(screen.queryByRole('option', { name: 'مرتب' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'تسوية رد السائق' })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'مرتب ورد سائق' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'مرتب الشهر' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'رد السائق' }))
+    expect(await screen.findByLabelText(/السائق/)).toBeInTheDocument()
+    unmount()
+
+    // allowances paid with the salary: the server drops the settlement, no switch, no settlement form
+    vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['salary'])
+    renderAt('/accounting/payment-vouchers/new?type=driver_settlement', permissions)
+    expect(await screen.findByLabelText(/نوع الصرف/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'رد السائق' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/^السائق/)).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, PiggyBank, Banknote, IdCard, HandCoins, WalletCards, CalendarCheck } from 'lucide-react';
+import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, PiggyBank, Banknote, IdCard, HandCoins, WalletCards, CalendarCheck, FileClock } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, SETTINGS_SHOW, } from '@/features/management/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 export interface ModuleNavItem {
@@ -20,6 +20,8 @@ export interface ModuleNavItem {
     hideFromSuperRoles?: boolean;
     /** A collapsible group: its own `path` is only a key; it shows while one child is visible. */
     children?: ModuleNavItem[];
+    /** A small «جديد» marker shown while the keyed condition holds (see NavItemBadge). */
+    badge?: 'expiring-contracts';
 }
 export interface ModuleNavConfig {
     id: string;
@@ -179,6 +181,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
             { path: '/hr/drivers', label: 'hr.drivers', icon: Truck, permission: 'hr-drivers.index' },
             { path: '/hr/advances', label: 'hr.advances', icon: HandCoins, permission: 'employee-advances.index' },
             { path: '/hr/salary-adjustments', label: 'hr.salaryAdjustments', icon: WalletCards, permission: 'salary-adjustments.index' },
+            { path: '/hr/contracts/expiring', label: 'hr.expiringContracts', icon: FileClock, permission: 'employee-contracts.index', badge: 'expiring-contracts' },
             { path: '/hr/job-titles', label: 'hr.jobTitles', icon: Briefcase, permission: 'job-titles.index' },
         ],
     },
@@ -254,21 +257,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 path: '/settings',
                 label: 'admin.settings',
                 icon: Settings,
-                permission: 'company-settings.show',
-                hideFromSuperRoles: true,
-            },
-        ],
-    },
-    {
-        id: 'settings',
-        title: 'settings.title',
-        homeRoute: '/settings/company',
-        items: [
-            {
-                path: '/settings/company',
-                label: 'settings.company',
-                icon: Building2,
-                permission: 'company-settings.show',
+                permission: SETTINGS_SHOW,
                 hideFromSuperRoles: true,
             },
         ],
@@ -332,8 +321,14 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
     {
         id: 'app-settings',
         title: 'appSettings.title',
-        homeRoute: '/settings/accounting',
+        homeRoute: '/settings/company',
         items: [
+            {
+                path: '/settings/company',
+                label: 'appSettings.company',
+                icon: Building2,
+                permission: SETTINGS_SHOW,
+            },
             {
                 path: '/settings/accounting',
                 label: 'appSettings.accounting',

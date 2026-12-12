@@ -25,6 +25,53 @@ export interface JobTitleInput {
   is_active?: boolean
 }
 
+export type ContractState = 'active' | 'upcoming' | 'ended'
+
+/** An employment contract; the one in force during a month gives that month's salary. */
+export interface EmployeeContract {
+  id: number
+  employee_id: number
+  contract_number: string | null
+  start_date: string
+  /** null = open-ended */
+  end_date: string | null
+  basic_salary: string
+  notes: string | null
+  has_file: boolean
+  file_name: string | null
+  state: ContractState
+  days_left: number | null
+  employee?: { id: number; employee_number: string | null; name: string; job_title: string | null; is_driver: boolean | null }
+}
+
+export interface EmployeeContractInput {
+  contract_number: string | null
+  start_date: string
+  end_date: string | null
+  basic_salary: string
+  notes: string | null
+  file?: File | null
+}
+
+export type TerminationReason = 'resignation' | 'dismissal' | 'contract_end'
+
+export interface TerminateEmployeeInput {
+  termination_date: string
+  termination_reason: TerminationReason
+  termination_notes: string | null
+}
+
+/** A file kept on the employee's record, under the name the uploader gave it. */
+export interface EmployeeDocument {
+  id: number
+  name: string
+  original_name: string
+  mime_type: string
+  size: number
+  uploaded_by?: string | null
+  created_at: string
+}
+
 export interface Employee extends BaseEntity {
   employee_number: string
   name_ar: string
@@ -37,9 +84,14 @@ export interface Employee extends BaseEntity {
   hire_date: string
   iqama_number: string
   iqama_expiry_date: string
+  /** Salary of the contract in force today (null without one). */
   basic_salary: string | null
+  current_contract?: { id: number; start_date: string; end_date: string | null } | null
   currency_code: string
   status: EmployeeStatus
+  termination_date?: string | null
+  termination_reason?: TerminationReason | null
+  termination_notes?: string | null
   user_id: number | null
   /** Linked login account. */
   user?: EmployeeUser | null
@@ -84,7 +136,6 @@ export interface EmployeeInput {
   hire_date?: string
   iqama_number?: string
   iqama_expiry_date?: string
-  basic_salary?: number | string | null
   status?: EmployeeStatus
   notes?: string | null
 }

@@ -12,6 +12,9 @@ import { DriverCompensationSection } from './DriverCompensationSection'
 import type { DriverCompensationType } from '../types/hr.types'
 import { EmployeeFieldsSection } from './EmployeeFieldsSection'
 import { EmployeeAccountPanel, NewEmployeeAccountSection } from './EmployeeAccountSection'
+import { EmployeeContractsPanel } from './EmployeeContractsPanel'
+import { EmployeeDocumentsPanel } from './EmployeeDocumentsPanel'
+import { EmployeeServicePanel } from './EmployeeServicePanel'
 import {
   EMPTY_ACCOUNT_DRAFT,
   accountDraftToEmployeePayload,
@@ -123,7 +126,6 @@ export function EmployeeFormPage() {
             control={control}
             errors={errors}
             isEdit={isEdit}
-            showSalary={!isDriverTitle}
             excludeDriverTitle={isEdit}
           />
         </FormSectionCard>
@@ -147,8 +149,11 @@ export function EmployeeFormPage() {
 
       {/* Outside the form: it saves on its own (Enter here must not submit the employee form). */}
       {isEdit && employee && (
-        <div className="pb-8">
+        <div className="space-y-5 pb-8">
+          <EmployeeServicePanel employee={employee} />
+          <EmployeeContractsPanel employee={employee} />
           <EmployeeAccountPanel employee={employee} />
+          <EmployeeDocumentsPanel employeeId={employee.id} />
         </div>
       )}
     </div>

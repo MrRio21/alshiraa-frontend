@@ -364,7 +364,7 @@ export function GeneralExpenseSection({ accountId, onAccountChange, link, onLink
       </div>
       <div className="space-y-2 md:col-span-2">
         <Label>{t('ربط بشحنة / رحلة (اختياري)')}</Label>
-        <LineLinkFields shipmentId={link.shipmentId} shipmentLabel={link.shipmentLabel} tripId={link.tripId} onChange={onLinkChange} />
+        <LineLinkFields shipmentId={link.shipmentId} shipmentLabel={link.shipmentLabel} tripId={link.tripId} onChange={onLinkChange} size="md" />
         <FieldError errors={errors} field="transport_trip_id" />
       </div>
       <div className="space-y-2 md:col-span-2">

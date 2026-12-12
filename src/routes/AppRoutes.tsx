@@ -60,6 +60,7 @@ import { EmployeeAdvanceFormPage } from '@/features/hr/components/advances/Emplo
 import { EmployeeAdvancesListPage } from '@/features/hr/components/advances/EmployeeAdvancesListPage';
 import { SalaryAdjustmentsListPage } from '@/features/hr/components/salary/SalaryAdjustmentsListPage';
 import { JobTitlesPage } from '@/features/hr/components/JobTitlesPage';
+import { ExpiringContractsPage } from '@/features/hr/components/ExpiringContractsPage';
 import { VehiclesListPage } from '@/features/transport/components/vehicles/VehiclesListPage';
 import { VehicleFormPage } from '@/features/transport/components/vehicles/VehicleFormPage';
 import { VehicleDetailPage } from '@/features/transport/components/vehicles/VehicleDetailPage';
@@ -90,7 +91,7 @@ import { YardServicesPage } from '@/features/yard-services/components/YardServic
 import AdminPage from '@/features/admin/components/AdminPage';
 import TasksPage from '@/features/tasks/components/TasksPage';
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage';
-import { CompanySettingsPage } from '@/features/company-settings/components/CompanySettingsPage';
+import { CompanySettingsPage } from '@/features/management/components/settings/CompanySettingsPage';
 import { AccountingSettingsPage } from '@/features/management/components/settings/AccountingSettingsPage';
 import { AccountingShipmentsPage } from '@/features/accounting/components/AccountingShipmentsPage';
 import { AccountingServicesPage } from '@/features/accounting/components/AccountingServicesPage';
@@ -104,6 +105,7 @@ import { PurchaseInvoiceFormPage } from '@/features/accounting/components/purcha
 import { PaymentVouchersListPage } from '@/features/accounting/components/vouchers/PaymentVouchersListPage';
 import { PayrollPage } from '@/features/accounting/components/payroll/PayrollPage';
 import { PaymentVoucherFormPage } from '@/features/accounting/components/vouchers/PaymentVoucherFormPage';
+import { PaymentVoucherDetailPage } from '@/features/accounting/components/vouchers/PaymentVoucherDetailPage';
 import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PURCHASE_INVOICES_UPDATE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY } from '@/features/accounting/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
@@ -352,6 +354,9 @@ export function AppRoutes() {
         <Route path="hr/salary-adjustments" element={<ProtectedRoute requiredPermission="salary-adjustments.index">
               <SalaryAdjustmentsListPage />
             </ProtectedRoute>}/>
+        <Route path="hr/contracts/expiring" element={<ProtectedRoute requiredPermission="employee-contracts.index">
+              <ExpiringContractsPage />
+            </ProtectedRoute>}/>
         <Route path="hr/job-titles" element={<ProtectedRoute requiredPermission="job-titles.index">
               <JobTitlesPage />
             </ProtectedRoute>}/>
@@ -507,6 +512,9 @@ export function AppRoutes() {
         <Route path="accounting/payment-vouchers/new" element={<ProtectedRoute requiredPermission={PAYMENT_VOUCHERS_INDEX}>
               <PaymentVoucherFormPage />
             </ProtectedRoute>}/>
+        <Route path="accounting/payment-vouchers/:voucherId" element={<ProtectedRoute requiredPermission={PAYMENT_VOUCHERS_INDEX}>
+              <PaymentVoucherDetailPage />
+            </ProtectedRoute>}/>
         <Route path="accounting/payment-vouchers/:voucherId/edit" element={<ProtectedRoute requiredPermission={PAYMENT_VOUCHERS_INDEX}>
               <PaymentVoucherFormPage />
             </ProtectedRoute>}/>
@@ -528,10 +536,10 @@ export function AppRoutes() {
         <Route path="settings/accounting" element={<ProtectedRoute requiredPermission={SETTINGS_SHOW}>
               <AccountingSettingsPage />
             </ProtectedRoute>}/>
-        <Route path="settings/company" element={<ProtectedRoute requiredPermission="company-settings.show">
+        <Route path="settings/company" element={<ProtectedRoute requiredPermission={SETTINGS_SHOW}>
               <CompanySettingsPage />
             </ProtectedRoute>}/>
-        <Route path="settings" element={<ProtectedRoute requiredPermission="company-settings.show">
+        <Route path="settings" element={<ProtectedRoute requiredPermission={SETTINGS_SHOW}>
               <Navigate to="/settings/company" replace/>
             </ProtectedRoute>}/>
         <Route path="reports" element={<Navigate to="/clearance/reports" replace/>}/>

@@ -1,15 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
+import { ImagePlus, Landmark, Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
-import { useCreateAccount, useUpdateAccount } from '../../hooks/useAccounts'
-import { accountSchema, type AccountFormInput } from '../../schemas/account.schema'
+import { useBankLogo, useCreateAccount, useSaveBankDetails, useUpdateAccount } from '../../hooks/useAccounts'
+import { accountSchema, normalizeIban, type AccountFormInput } from '../../schemas/account.schema'
 import type { Account } from '../../types/account.type'
 
 /** Add a sub-account under `parent`, or edit `account`. */
@@ -25,7 +25,22 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
   const update = useUpdateAccount()
   const editing = state?.mode === 'edit' ? state.account : null
   const parent = state?.mode === 'create' ? state.parent : null
-  const isPending = create.isPending || update.isPending
+  const saveBank = useSaveBankDetails()
+  const isPending = create.isPending || update.isPending || saveBank.isPending
+  // a bank account that holds money (no sub-accounts) carries IBAN and logo
+  const isBank = editing ? editing.kind === 'bank' && !editing.children?.length : parent?.kind === 'bank'
+  const [logo, setLogo] = useState<File | 'remove' | null>(null)
+  const logoInput = useRef<HTMLInputElement>(null)
+  const { data: savedLogo } = useBankLogo(editing?.id ?? null, Boolean(editing?.bank?.has_logo))
+  const pickedPreview = useMemo(() => (logo instanceof File ? URL.createObjectURL(logo) : null), [logo])
+  useEffect(() => () => {
+    if (pickedPreview) URL.revokeObjectURL(pickedPreview)
+  }, [pickedPreview])
+  const logoPreview = pickedPreview ?? (logo === 'remove' ? null : savedLogo ?? null)
+  const close = () => {
+    setLogo(null)
+    onClose()
+  }
 
   const {
     register,
@@ -35,38 +50,67 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
     formState: { errors },
   } = useForm<AccountFormInput>({
     resolver: zodResolver(accountSchema),
-    defaultValues: { name_ar: '', name_en: '', is_active: true },
+    defaultValues: { name_ar: '', name_en: '', is_active: true, iban: '', account_number: '', swift_code: '', is_public: true },
   })
 
   useEffect(() => {
     if (!state) return
     reset(
       editing
-        ? { name_ar: editing.name_ar, name_en: editing.name_en ?? '', is_active: editing.is_active }
-        : { name_ar: '', name_en: '', is_active: true }
+        ? {
+            name_ar: editing.name_ar,
+            name_en: editing.name_en ?? '',
+            is_active: editing.is_active,
+            iban: editing.bank?.iban ?? '',
+            account_number: editing.bank?.account_number ?? '',
+            swift_code: editing.bank?.swift_code ?? '',
+            is_public: editing.bank?.is_public ?? true,
+          }
+        : { name_ar: '', name_en: '', is_active: true, iban: '', account_number: '', swift_code: '', is_public: true }
     )
   }, [state, editing, reset])
 
   const onServerError = (error: unknown) => {
     for (const [field, messages] of Object.entries(getValidationErrors(error) ?? {})) {
-      if (field === 'name_ar' || field === 'name_en') setError(field, { type: 'server', message: messages[0] })
+      if (field === 'name_ar' || field === 'name_en' || field === 'iban' || field === 'account_number' || field === 'swift_code') {
+        setError(field, { type: 'server', message: messages[0] })
+      }
     }
   }
 
-  const onSubmit = (form: AccountFormInput) => {
+  const onSubmit = async (form: AccountFormInput) => {
     const names = { name_ar: form.name_ar.trim(), name_en: form.name_en?.trim() || null }
-    if (editing) {
-      const data = editing.is_system || editing.children?.length ? names : { ...names, is_active: form.is_active }
-      update.mutate({ id: editing.id, data }, { onSuccess: onClose, onError: onServerError })
-    } else if (parent) {
-      create.mutate({ parent_id: parent.id, ...names }, { onSuccess: onClose, onError: onServerError })
+    const iban = form.iban?.trim() ? normalizeIban(form.iban) : ''
+    if (isBank && logo instanceof File && !iban) {
+      setError('iban', { type: 'manual', message: t('سجّل الآيبان الأول عشان ترفع اللوجو') })
+      return
+    }
+    try {
+      let id: number
+      if (editing) {
+        const data = editing.is_system || editing.children?.length ? names : { ...names, is_active: form.is_active }
+        id = (await update.mutateAsync({ id: editing.id, data })).id
+      } else if (parent) {
+        id = (await create.mutateAsync({ parent_id: parent.id, ...names })).id
+      } else {
+        return
+      }
+      if (isBank && (iban || logo)) {
+        const bank = iban
+          ? { iban, account_number: form.account_number?.trim() || null, swift_code: form.swift_code?.trim().toUpperCase() || null, is_public: form.is_public }
+          : null
+        await saveBank.mutateAsync({ id, data: bank, logo })
+      }
+      close()
+    } catch (error) {
+      onServerError(error)
     }
   }
 
   const canToggleActive = editing !== null && !editing.is_system && !editing.children?.length
 
   return (
-    <Dialog open={state !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={state !== null} onOpenChange={(open) => !open && close()}>
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <DialogHeader>
@@ -100,6 +144,62 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
             {errors.name_en ? <p className="text-sm text-red-500">{errors.name_en.message}</p> : null}
           </div>
 
+          {isBank ? (
+            <div className="space-y-3 rounded-lg border border-slate-200 p-3" data-testid="bank-details">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-navy-700">
+                <Landmark className="h-4 w-4" />
+                {t('بيانات البنك')}
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="account-iban">{t('رقم الآيبان (IBAN)')}</Label>
+                <Input id="account-iban" dir="ltr" placeholder="SA00 0000 0000 0000 0000 0000" className="font-mono" {...register('iban')} />
+                {errors.iban ? <p className="text-sm text-red-500">{errors.iban.message}</p> : null}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="account-number">{t('رقم الحساب (اختياري)')}</Label>
+                  <Input id="account-number" dir="ltr" className="font-mono" {...register('account_number')} />
+                  {errors.account_number ? <p className="text-sm text-red-500">{errors.account_number.message}</p> : null}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="account-swift">{t('السويفت (اختياري)')}</Label>
+                  <Input id="account-swift" dir="ltr" className="font-mono uppercase" {...register('swift_code')} />
+                  {errors.swift_code ? <p className="text-sm text-red-500">{errors.swift_code.message}</p> : null}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
+                  {logoPreview ? <img src={logoPreview} alt={t('لوجو البنك')} className="h-full w-full object-contain" /> : <Landmark className="h-5 w-5 text-slate-300" />}
+                </div>
+                <input
+                  ref={logoInput}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  className="hidden"
+                  aria-label={t('لوجو البنك')}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) setLogo(file)
+                    event.target.value = ''
+                  }}
+                />
+                <Button type="button" size="sm" variant="outline" onClick={() => logoInput.current?.click()}>
+                  <ImagePlus className="ms-1 h-4 w-4" />
+                  {t('لوجو البنك (اختياري)')}
+                </Button>
+                {logoPreview ? (
+                  <Button type="button" size="sm" variant="outline" className="text-red-600" onClick={() => setLogo(editing?.bank?.has_logo ? 'remove' : null)} aria-label={t('حذف لوجو البنك')}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                ) : null}
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" {...register('is_public')} />
+                {t('يظهر للعملاء في صفحة الحسابات البنكية')}
+              </label>
+            </div>
+          ) : null}
+
           {canToggleActive ? (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" {...register('is_active')} />
@@ -108,7 +208,7 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
           ) : null}
 
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={close}>
               {t('إلغاء')}
             </Button>
             <Button type="submit" disabled={isPending}>

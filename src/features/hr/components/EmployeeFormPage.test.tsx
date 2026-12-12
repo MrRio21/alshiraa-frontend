@@ -36,17 +36,17 @@ function renderPage() {
 }
 
 describe('EmployeeFormPage', () => {
-  it('shows compensation and salary only after picking the driver job title', async () => {
+  it('shows the compensation section only after picking the driver job title', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    expect(screen.queryByText('طريقة الحساب والراتب')).not.toBeInTheDocument()
+    expect(screen.queryAllByText('طريقة الحساب')).toHaveLength(0)
     const titleSelect = screen.getByRole('option', { name: 'سائق' }).closest('select') as HTMLSelectElement
 
     await user.selectOptions(titleSelect, '2')
-    expect(screen.getByText('طريقة الحساب والراتب')).toBeInTheDocument()
+    expect(screen.getAllByText('طريقة الحساب').length).toBeGreaterThan(0)
 
     await user.selectOptions(titleSelect, '1')
-    expect(screen.queryByText('طريقة الحساب والراتب')).not.toBeInTheDocument()
+    expect(screen.queryAllByText('طريقة الحساب')).toHaveLength(0)
   })
 })

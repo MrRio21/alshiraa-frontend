@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { accountsService } from '../api/accountsService'
 import { ACCOUNTS_INDEX } from '../constants/permissions'
-import type { AccountCreateInput, AccountKind, AccountUpdateInput } from '../types/account.type'
+import type { AccountCreateInput, AccountKind, AccountUpdateInput, BankDetailsInput } from '../types/account.type'
 
 export function useAccountsTree() {
   const canView = useAuthStore((state) => state.hasPermission(ACCOUNTS_INDEX))
@@ -75,5 +75,36 @@ export function useDeleteAccount() {
       toast.success(t('تم حذف الحساب'))
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error, t('تعذر حذف الحساب'))),
+  })
+}
+
+/**
+ * Bank details after the account is saved: IBAN and the rest, then the logo
+ * (a file to upload, or 'remove'). Field errors are left to the form.
+ */
+export function useSaveBankDetails() {
+  const invalidate = useInvalidateAccounts()
+
+  return useMutation({
+    mutationFn: async ({ id, data, logo }: { id: number; data: BankDetailsInput | null; logo: File | 'remove' | null }) => {
+      if (data) await accountsService.saveBank(id, data)
+      if (logo === 'remove') await accountsService.removeBankLogo(id)
+      else if (logo) await accountsService.uploadBankLogo(id, logo)
+    },
+    onSuccess: () => invalidate(),
+    onError: (error: unknown) => {
+      invalidate()
+      toastUnlessFieldErrors(error, t('تعذر حفظ بيانات البنك'))
+    },
+  })
+}
+
+/** Object URL of a bank account's saved logo. */
+export function useBankLogo(id: number | null, hasLogo: boolean) {
+  return useQuery({
+    queryKey: [...accountingKeys.accounts(), 'bank-logo', id],
+    queryFn: async () => URL.createObjectURL(await accountsService.bankLogoBlob(id as number)),
+    enabled: id !== null && hasLogo,
+    staleTime: Infinity,
   })
 }

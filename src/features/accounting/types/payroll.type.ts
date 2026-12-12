@@ -15,6 +15,8 @@ export interface PayrollLine {
   advance_carried: string
   net: string
   paid_voucher: { id: number; number: string; amount: string | null } | null
+  /** Paid a salary but no HR contract is in force during the month: cannot be paid. */
+  missing_contract?: boolean
   payable: boolean
 }
 

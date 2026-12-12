@@ -1,7 +1,7 @@
 /** Backend management.settings groups: one sidebar page each. */
-export type SettingGroup = 'accounting'
+export type SettingGroup = 'accounting' | 'company'
 
-export type SettingType = 'decimal' | 'integer' | 'boolean' | 'string'
+export type SettingType = 'decimal' | 'integer' | 'boolean' | 'string' | 'file'
 
 export interface AppSetting {
   key: string

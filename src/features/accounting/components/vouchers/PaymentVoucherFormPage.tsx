@@ -10,7 +10,7 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
-import { usePaymentVoucher, useSavePaymentVoucher } from '../../hooks/usePaymentVouchers'
+import { usePaymentVoucher, usePaymentVoucherTypes, useSavePaymentVoucher } from '../../hooks/usePaymentVouchers'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import {
   PAYMENT_VOUCHER_TYPES,
@@ -23,7 +23,7 @@ import {
 import { AccountSelect } from '../expenses/AccountSelect'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
 import { DriverSection, EmployeeAdvanceSection, GeneralExpenseSection, PartyPaymentSection, SalarySection, type ExpenseLink } from './VoucherSections'
-import { VOUCHER_TYPE_META } from './voucherTypes'
+import { PAYROLL_ENTRY, PAYROLL_TYPES, VOUCHER_TYPE_META, isPayrollType } from './voucherTypes'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 const LIST = '/accounting/payment-vouchers'
@@ -33,13 +33,24 @@ function isVoucherType(value: string | null): value is PaymentVoucherType {
 }
 
 /**
+ * The types the user may add now: the ones he holds that the server offers
+ * (it drops the driver settlement while allowances are paid with the salary).
+ */
+function useCreatableTypes(): { types: PaymentVoucherType[]; isLoading: boolean } {
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const { data: offered, isLoading } = usePaymentVoucherTypes()
+  const types = PAYMENT_VOUCHER_TYPES.filter((type) => hasPermission(voucherTypePermission(type)) && (offered ?? []).includes(type))
+  return { types, isLoading }
+}
+
+/**
  * New voucher: the accountant first picks what he is paying (only the types
- * he holds), then the form for that type renders. Edit: type and party fixed.
+ * he may add), then the form for that type renders. Edit: type and party fixed.
  */
 export function PaymentVoucherFormPage() {
   const params = useParams()
   const [searchParams] = useSearchParams()
-  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const { types: creatable, isLoading: typesLoading } = useCreatableTypes()
   const editId = params.voucherId ? Number(params.voucherId) : null
   const { data: voucher, isLoading } = usePaymentVoucher(editId)
   const requested = searchParams.get('type')
@@ -55,26 +66,47 @@ export function PaymentVoucherFormPage() {
     return <PaymentVoucherForm key={voucher.id} type={voucher.type} voucher={voucher} />
   }
 
-  if (isVoucherType(requested) && hasPermission(voucherTypePermission(requested))) {
-    return <PaymentVoucherForm key={requested} type={requested} voucher={null} />
+  if (typesLoading) {
+    return (
+      <TransportListPageLayout>
+        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
+      </TransportListPageLayout>
+    )
   }
 
-  return <VoucherTypePicker />
+  if (isVoucherType(requested) && creatable.includes(requested)) {
+    return <PaymentVoucherForm key={requested} type={requested} voucher={null} creatable={creatable} />
+  }
+
+  return <VoucherTypePicker creatable={creatable} />
 }
 
-/** Which type is being paid: a select of the types the user holds (new vouchers only). */
-function VoucherTypeSelect({ value }: { value: PaymentVoucherType | null }) {
+/**
+ * Which type is being paid (new vouchers only). Salary and driver settlement
+ * are one entry, «مرتب ورد سائق»: the form shows a switch between them only
+ * when allowances are paid on their own.
+ */
+function VoucherTypeSelect({ value, creatable }: { value: PaymentVoucherType | null; creatable: PaymentVoucherType[] }) {
   const navigate = useNavigate()
-  const hasPermission = useAuthStore((state) => state.hasPermission)
-  const types = PAYMENT_VOUCHER_TYPES.filter((type) => hasPermission(voucherTypePermission(type)))
 
-  if (types.length === 0) {
+  if (creatable.length === 0) {
     return <p className="text-sm text-slate-500">{t('ليس لديك صلاحية على أي نوع صرف.')}</p>
   }
 
-  // The searchable select works on numeric ids: a type is its position in the list.
-  const options = types.map((type, index) => ({ id: index + 1, name: VOUCHER_TYPE_META[type].label }))
-  const selectedId = value === null ? null : types.indexOf(value) + 1 || null
+  const payrollTarget = PAYROLL_TYPES.find((type) => creatable.includes(type)) ?? null
+  const entries: { target: PaymentVoucherType; label: string; description: string }[] = []
+  for (const type of creatable) {
+    if (isPayrollType(type)) {
+      if (type === payrollTarget) entries.push({ target: type, label: PAYROLL_ENTRY.label, description: PAYROLL_ENTRY.description })
+    } else {
+      entries.push({ target: type, label: VOUCHER_TYPE_META[type].label, description: VOUCHER_TYPE_META[type].description })
+    }
+  }
+
+  // The searchable select works on numeric ids: an entry is its position in the list.
+  const options = entries.map((entry, index) => ({ id: index + 1, name: entry.label }))
+  const selectedIndex = value === null ? -1 : entries.findIndex((entry) => entry.target === value || (isPayrollType(value) && isPayrollType(entry.target)))
+  const selected = selectedIndex >= 0 ? entries[selectedIndex] : null
 
   return (
     <div className="max-w-md space-y-2">
@@ -82,22 +114,50 @@ function VoucherTypeSelect({ value }: { value: PaymentVoucherType | null }) {
       <SearchableOptionSelect
         id="pv-type"
         options={options}
-        value={selectedId}
+        value={selected ? selectedIndex + 1 : null}
         allowEmpty={false}
         placeholder={t('— اختار هتصرف إيه —')}
         searchPlaceholder={t('ابحث بنوع الصرف...')}
         onChange={(id) => {
-          const next = id === null ? null : types[id - 1]
-          if (next && next !== value) navigate(`${LIST}/new?type=${next}`, { replace: value !== null })
+          const next = id === null ? null : entries[id - 1]
+          if (next && next !== selected) navigate(`${LIST}/new?type=${next.target}`, { replace: value !== null })
         }}
       />
-      {value ? <p className="text-xs text-slate-500">{VOUCHER_TYPE_META[value].description}</p> : null}
+      {selected ? <p className="text-xs text-slate-500">{selected.description}</p> : null}
+    </div>
+  )
+}
+
+/** Salary or driver allowance, when the setting pays allowances on their own. */
+function PayrollSwitch({ value, creatable }: { value: PaymentVoucherType; creatable: PaymentVoucherType[] }) {
+  const navigate = useNavigate()
+  if (!PAYROLL_TYPES.every((type) => creatable.includes(type))) return null
+
+  return (
+    <div className="space-y-2" role="group" aria-label={t('هتصرف إيه')}>
+      <Label>{t('هتصرف إيه')}</Label>
+      <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+        {PAYROLL_TYPES.map((type) => (
+          <button
+            key={type}
+            type="button"
+            aria-pressed={value === type}
+            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${value === type ? 'bg-white text-navy-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+            onClick={() => {
+              if (value !== type) navigate(`${LIST}/new?type=${type}`, { replace: true })
+            }}
+          >
+            {PAYROLL_ENTRY.switchLabels[type]}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-slate-500">{VOUCHER_TYPE_META[value].description}</p>
     </div>
   )
 }
 
 /** Step one: nothing chosen yet. */
-function VoucherTypePicker() {
+function VoucherTypePicker({ creatable }: { creatable: PaymentVoucherType[] }) {
   return (
     <TransportListPageLayout contentClassName="space-y-6">
       <div className="space-y-1">
@@ -107,8 +167,8 @@ function VoucherTypePicker() {
         </Link>
         <h1 className="text-xl font-bold text-slate-800">{t('سند صرف جديد')}</h1>
       </div>
-      <div className="max-w-4xl rounded-xl border border-slate-200 bg-white p-5">
-        <VoucherTypeSelect value={null} />
+      <div className="rounded-xl border border-slate-200 bg-white p-5">
+        <VoucherTypeSelect value={null} creatable={creatable} />
       </div>
     </TransportListPageLayout>
   )
@@ -119,7 +179,7 @@ function initialAllocations(voucher: PaymentVoucher | null): Record<number, stri
 }
 
 /** Step two: the form for one type. */
-function PaymentVoucherForm({ type, voucher }: { type: PaymentVoucherType; voucher: PaymentVoucher | null }) {
+function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVoucherType; voucher: PaymentVoucher | null; creatable?: PaymentVoucherType[] }) {
   const navigate = useNavigate()
   const save = useSavePaymentVoucher()
   const meta = VOUCHER_TYPE_META[type]
@@ -207,8 +267,13 @@ function PaymentVoucherForm({ type, voucher }: { type: PaymentVoucherType; vouch
         <p className="text-sm text-slate-500">{meta.journal}</p>
       </div>
 
-      <form onSubmit={submit} className="max-w-4xl space-y-5 rounded-xl border border-slate-200 bg-white p-5" data-testid="payment-voucher-form">
-        {voucher ? null : <div className="border-b border-slate-100 pb-4"><VoucherTypeSelect value={type} /></div>}
+      <form onSubmit={submit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5" data-testid="payment-voucher-form">
+        {voucher ? null : (
+          <div className="space-y-4 border-b border-slate-100 pb-4">
+            <VoucherTypeSelect value={type} creatable={creatable} />
+            {isPayrollType(type) ? <PayrollSwitch value={type} creatable={creatable} /> : null}
+          </div>
+        )}
         {partyType ? (
           <PartyPaymentSection
             partyType={partyType}

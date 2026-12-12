@@ -220,13 +220,6 @@ export const transportExpenseKeys = {
     ['transport-expenses', 'detail', tripId, expenseId] as const,
 }
 
-// ── Company Settings ──────────────────────────────────────────────────────────
-export const companySettingsKeys = {
-  all: ['company-settings'] as const,
-  company: () => [...companySettingsKeys.all, 'company'] as const,
-  logo: () => [...companySettingsKeys.all, 'logo'] as const,
-}
-
 // ── Management ────────────────────────────────────────────────────────────────
 /** Accounting: shipments and the services billed on them. */
 export const accountingKeys = {

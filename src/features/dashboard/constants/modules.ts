@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Users, Truck, Warehouse, Settings, CheckSquare, Building2, Gauge, UserCog, SlidersHorizontal, Calculator, } from 'lucide-react';
+import { Users, Truck, Warehouse, Settings, CheckSquare, Gauge, UserCog, SlidersHorizontal, Calculator, } from 'lucide-react';
 import { MANAGEMENT_ANY_PERMISSION, SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, PAYMENT_VOUCHERS_INDEX, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 export interface DashboardModule {
@@ -99,16 +99,6 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         requiredAnyPermission: ['users.index', 'roles.index', 'permissions.index', 'departments.index'],
     },
     {
-        id: 'settings',
-        title: 'settings.title',
-        description: 'settings.description',
-        icon: Building2,
-        color: '#475569',
-        route: '/settings/company',
-        requiredAnyPermission: ['company-settings.show'],
-        hideFromSuperRoles: true,
-    },
-    {
         id: 'accounting',
         title: 'accounting.title',
         description: 'accounting.description',
@@ -123,7 +113,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         description: 'appSettings.description',
         icon: SlidersHorizontal,
         color: '#334155',
-        route: '/settings/accounting',
+        route: '/settings/company',
         requiredAnyPermission: [SETTINGS_SHOW],
     },
     {

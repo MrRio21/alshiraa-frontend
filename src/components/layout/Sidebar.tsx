@@ -12,6 +12,7 @@ import {
   filterNavItemsByPermission,
   type ModuleNavItem,
 } from '@/config/moduleNavigation'
+import { NavItemBadge } from './NavItemBadge'
 import { hasPrivilegedRole } from '@/lib/roles'
 import { isAccountsDepartmentOnlyUser } from '@/features/departments/utils/accountsSession'
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
@@ -130,7 +131,8 @@ export function Sidebar() {
                   }
                 >
                   <Icon className="h-4 w-4 flex-shrink-0" />
-                  {tNav(item.label)}
+                  <span className="flex-1">{tNav(item.label)}</span>
+                  {item.badge && <NavItemBadge badge={item.badge} />}
                 </NavLink>
               )
             })}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, Loader2, Wallet } from 'lucide-react'
+import { CalendarCheck, Loader2, Printer, Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -9,7 +9,8 @@ import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
-import { usePayPayroll, usePayrollPreview } from '../../hooks/usePayroll'
+import { usePayPayroll, usePayrollPreview, usePayrollRuns } from '../../hooks/usePayroll'
+import { printRun, printSlip } from '../vouchers/printPdf'
 import { AccountSelect } from '../expenses/AccountSelect'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 
@@ -84,6 +85,8 @@ export function PayrollPage() {
         </div>
       </div>
 
+      <PayrollRuns month={month} />
+
       <RegisterTable
         columns={[
           {
@@ -141,9 +144,21 @@ export function PayrollPage() {
               <RegisterCell><Money value={line.net} tone="font-bold text-slate-800" /></RegisterCell>
               <RegisterCell>
                 {line.paid_voucher ? (
-                  <Link to={`/accounting/payment-vouchers/${line.paid_voucher.id}/edit`} className="font-mono text-xs text-sky-700 hover:underline" dir="ltr">
-                    {line.paid_voucher.number}
-                  </Link>
+                  <span className="inline-flex items-center gap-1">
+                    <Link to={`/accounting/payment-vouchers/${line.paid_voucher.id}`} className="font-mono text-xs text-sky-700 hover:underline" dir="ltr">
+                      {line.paid_voucher.number}
+                    </Link>
+                    <button
+                      type="button"
+                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      onClick={() => void printSlip((line.paid_voucher as { id: number }).id)}
+                      aria-label={`${t('طباعة القسيمة')} ${line.paid_voucher.number}`}
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                ) : line.missing_contract ? (
+                  <span className="text-xs font-medium text-red-600" data-testid={`no-contract-${line.employee_id}`}>{t('لا يوجد عقد ساري')}</span>
                 ) : line.payable ? (
                   <span className="text-xs text-slate-500">{t('مستحق')}</span>
                 ) : (
@@ -189,5 +204,39 @@ function Money({ value, tone }: { value: string; tone?: string }) {
     <span dir="ltr" className={cn('font-mono text-sm', Number(value) === 0 ? 'text-slate-400' : tone)}>
       {formatMoney(value)}
     </span>
+  )
+}
+
+/** The month's runs (paid together): print one summary sheet, or every slip. */
+function PayrollRuns({ month }: { month: string }) {
+  const { data: runs = [] } = usePayrollRuns(month)
+  if (runs.length === 0) return null
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4" data-testid="payroll-runs">
+      <h2 className="mb-2 text-sm font-bold text-slate-700">{t('دفعات الشهر')}</h2>
+      <ul className="divide-y divide-slate-100">
+        {runs.map((run) => (
+          <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <span className="flex items-center gap-3">
+              <span className="font-mono font-semibold text-slate-800">{run.number}</span>
+              <span dir="ltr" className="font-mono text-xs text-slate-500">{run.voucher_date}</span>
+              <span className="text-xs text-slate-500">{run.vouchers_count} {t('موظف')}</span>
+              <span dir="ltr" className="font-mono font-semibold">{formatMoney(run.total)}</span>
+            </span>
+            <span className="flex gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => void printRun(run.id, 'summary')}>
+                <Printer className="ms-1 h-4 w-4" />
+                {t('طباعة مجمعة')}
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => void printRun(run.id, 'detailed')}>
+                <Printer className="ms-1 h-4 w-4" />
+                {t('طباعة تفصيلي')}
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

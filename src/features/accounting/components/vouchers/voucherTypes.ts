@@ -48,3 +48,16 @@ export const VOUCHER_TYPE_META: Record<PaymentVoucherType, VoucherTypeMeta> = {
     icon: Receipt,
   },
 }
+
+/** Salary and driver settlement share one entry in the type picker. */
+export const PAYROLL_TYPES: PaymentVoucherType[] = ['salary', 'driver_settlement']
+
+export function isPayrollType(type: PaymentVoucherType): boolean {
+  return PAYROLL_TYPES.includes(type)
+}
+
+export const PAYROLL_ENTRY = {
+  label: t('مرتب ورد سائق'),
+  description: t('مرتب الشهر، ورد السائق معاه أو لوحده حسب إعدادات الحسابات'),
+  switchLabels: { salary: t('مرتب الشهر'), driver_settlement: t('رد السائق') } as Partial<Record<PaymentVoucherType, string>>,
+}

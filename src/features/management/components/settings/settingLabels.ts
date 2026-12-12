@@ -1,6 +1,11 @@
 import type { SettingGroup } from '../../types/settings.type'
 
 export const SETTING_GROUP_LABELS: Record<SettingGroup, { title: string; description: string; section: string }> = {
+  company: {
+    title: 'بيانات الشركة',
+    description: 'تظهر في ترويسة كل المستندات وفي فوتر الفاتورة',
+    section: 'بيانات الشركة',
+  },
   accounting: {
     title: 'إعدادات الحسابات',
     description: 'القيم المحاسبية العامة المستخدمة في النظام',

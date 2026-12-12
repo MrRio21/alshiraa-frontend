@@ -10,6 +10,9 @@ import { useCreateHrDriver, useHrDriver, useUpdateHrDriver } from '../hooks/useH
 import { EmployeeFieldsSection } from './EmployeeFieldsSection'
 import { DriverCompensationSection } from './DriverCompensationSection'
 import { EmployeeAccountPanel, NewEmployeeAccountSection } from './EmployeeAccountSection'
+import { EmployeeContractsPanel } from './EmployeeContractsPanel'
+import { EmployeeDocumentsPanel } from './EmployeeDocumentsPanel'
+import { EmployeeServicePanel } from './EmployeeServicePanel'
 import {
   EMPTY_ACCOUNT_DRAFT,
   accountDraftToEmployeePayload,
@@ -128,7 +131,6 @@ export function HrDriverFormPage() {
             errors={errors}
             isEdit={isEdit}
             showJobTitle={false}
-            showSalary={false}
           />
         </FormSectionCard>
 
@@ -151,8 +153,11 @@ export function HrDriverFormPage() {
 
       {/* Outside the form: it saves on its own (Enter here must not submit the driver form). */}
       {isEdit && record && (
-        <div className="pb-8">
+        <div className="space-y-5 pb-8">
+          <EmployeeServicePanel employee={record} />
+          <EmployeeContractsPanel employee={record} />
           <EmployeeAccountPanel employee={record} />
+          <EmployeeDocumentsPanel employeeId={record.id} />
         </div>
       )}
     </div>

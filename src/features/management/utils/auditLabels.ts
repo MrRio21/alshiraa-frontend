@@ -107,6 +107,13 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   PAYMENT_VOUCHER_ADDED: 'تسجيل سند صرف',
   PAYMENT_VOUCHER_UPDATED: 'تعديل سند صرف',
   PAYMENT_VOUCHER_CANCELLED: 'إلغاء سند صرف',
+  EMPLOYEE_TERMINATED: 'إنهاء خدمة موظف',
+  EMPLOYEE_REINSTATED: 'إعادة موظف للخدمة',
+  EMPLOYEE_DOCUMENT_UPLOADED: 'رفع مستند موظف',
+  EMPLOYEE_DOCUMENT_DELETED: 'حذف مستند موظف',
+  EMPLOYEE_CONTRACT_ADDED: 'إضافة عقد موظف',
+  EMPLOYEE_CONTRACT_UPDATED: 'تعديل عقد موظف',
+  EMPLOYEE_CONTRACT_DELETED: 'حذف عقد موظف',
   DRIVER_PROFILE_UPDATED: 'تعديل بيانات السائق (الرخصة والكارت والتصاريح)',
 }
 

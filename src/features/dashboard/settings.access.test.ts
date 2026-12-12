@@ -29,41 +29,18 @@ describe('Dashboard module order', () => {
 })
 
 describe('Settings module visibility', () => {
-  it('hides the Settings module card from Super Admin', () => {
-    seedAuthUser({ roles: ['super-admin'], permissions: [] })
+  it('shows company profile and accounting settings under one Settings module with settings.show', () => {
+    seedAuthUser({ roles: ['admin'], permissions: ['users.index', 'settings.show'] })
+    expect(visibleDashboardModuleIds()).toContain('app-settings')
     expect(visibleDashboardModuleIds()).not.toContain('settings')
-    expect(visibleDashboardModuleIds()).toContain('admin')
-  })
-
-  it('hides the Settings module card from Developer', () => {
-    seedAuthUser({ roles: ['developer'], permissions: [] })
-    expect(visibleDashboardModuleIds()).not.toContain('settings')
-    expect(visibleDashboardModuleIds()).toContain('admin')
-  })
-
-  it('hides Settings nav entries from Super Admin and Developer', () => {
-    seedAuthUser({ roles: ['super-admin'], permissions: [] })
-    expect(visibleNavPaths('admin')).not.toContain('/settings')
-    expect(visibleNavPaths('settings')).toEqual([])
-
-    seedAuthUser({ roles: ['developer'], permissions: [] })
-    expect(visibleNavPaths('admin')).not.toContain('/settings')
-    expect(visibleNavPaths('settings')).toEqual([])
-  })
-
-  it('keeps Settings visible to a regular admin with company-settings.show', () => {
-    seedAuthUser({
-      roles: ['admin'],
-      permissions: [
-        'users.index',
-        'roles.index',
-        'permissions.index',
-        'departments.index',
-        'company-settings.show',
-      ],
-    })
-    expect(visibleDashboardModuleIds()).toContain('settings')
+    expect(visibleNavPaths('app-settings')).toEqual(['/settings/company', '/settings/accounting'])
     expect(visibleNavPaths('admin')).toContain('/settings')
-    expect(visibleNavPaths('settings')).toEqual(['/settings/company'])
+  })
+
+  it('hides the Settings module without settings.show', () => {
+    seedAuthUser({ roles: ['admin'], permissions: ['users.index'] })
+    expect(visibleDashboardModuleIds()).not.toContain('app-settings')
+    expect(visibleNavPaths('app-settings')).toEqual([])
+    expect(visibleNavPaths('admin')).not.toContain('/settings')
   })
 })

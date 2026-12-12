@@ -2,7 +2,6 @@ import { Controller, type Control, type FieldErrors, type UseFormRegister } from
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { JobTitleSelect } from './JobTitleSelect'
-import { EMPLOYEE_STATUS_OPTIONS } from '../utils/hrEnums'
 import { t } from '@/i18n/t'
 import type { EmployeeFormFields } from '../utils/employeeForm'
 
@@ -22,8 +21,6 @@ interface Props<T extends EmployeeFormFields> {
   showJobTitle?: boolean
   /** Hide «سائق»: an existing employee can't be turned into a driver from here. */
   excludeDriverTitle?: boolean
-  showSalary?: boolean
-  salaryRequired?: boolean
 }
 
 export function EmployeeFieldsSection<T extends EmployeeFormFields>({
@@ -33,9 +30,6 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
   isEdit,
   showJobTitle = true,
   excludeDriverTitle = false,
-  showSalary = true,
-  // Every employee is paid a salary (drivers handle theirs by compensation type).
-  salaryRequired = true,
 }: Props<T>) {
   // The section only touches the shared employee fields, so narrow to the base shape.
   const register = registerProp as unknown as UseFormRegister<EmployeeFormFields>
@@ -107,41 +101,6 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
         <Input type="date" {...register('iqama_expiry_date', required)} />
         <FieldError message={errors.iqama_expiry_date?.message} />
       </div>
-      {showSalary && (
-        <div className="space-y-2">
-          <Label>
-            {t('الراتب الأساسي (ريال)')} {salaryRequired && <Required />}
-          </Label>
-          <Input
-            type="number"
-            step="0.01"
-            min="0"
-            {...register(
-              'basic_salary',
-              salaryRequired
-                ? {
-                    validate: (value) =>
-                      (value !== '' && Number(value) > 0) || t('يجب إدخال الراتب الأساسي للموظف'),
-                  }
-                : undefined
-            )}
-            dir="ltr"
-          />
-          <FieldError message={errors.basic_salary?.message} />
-        </div>
-      )}
-      {isEdit && (
-        <div className="space-y-2">
-          <Label>{t('الحالة')}</Label>
-          <select {...register('status')} className="input w-full">
-            {EMPLOYEE_STATUS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {t(o.label)}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
       <div className="space-y-2 md:col-span-2">
         <Label>{t('ملاحظات')}</Label>
         <textarea {...register('notes')} className="input w-full min-h-[72px]" />

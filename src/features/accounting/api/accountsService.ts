@@ -5,6 +5,7 @@ import type {
   AccountKind,
   AccountOption,
   AccountUpdateInput,
+  BankDetailsInput,
 } from '../types/account.type'
 
 const BASE = '/accounting/accounts'
@@ -29,6 +30,29 @@ export const accountsService = {
 
   update: async (id: number, data: AccountUpdateInput): Promise<Account> => {
     const res = await axiosInstance.put<Account>(`${BASE}/${id}`, data)
+    return res.data
+  },
+
+  /** IBAN, number, SWIFT and visibility of a bank account. */
+  saveBank: async (id: number, data: BankDetailsInput): Promise<Account> => {
+    const res = await axiosInstance.put<Account>(`${BASE}/${id}/bank`, data)
+    return res.data
+  },
+
+  uploadBankLogo: async (id: number, logo: File): Promise<Account> => {
+    const form = new FormData()
+    form.append('logo', logo)
+    const res = await axiosInstance.post<Account>(`${BASE}/${id}/bank/logo`, form, { timeout: 60_000 })
+    return res.data
+  },
+
+  removeBankLogo: async (id: number): Promise<Account> => {
+    const res = await axiosInstance.delete<Account>(`${BASE}/${id}/bank/logo`)
+    return res.data
+  },
+
+  bankLogoBlob: async (id: number): Promise<Blob> => {
+    const res = await axiosInstance.get<Blob>(`${BASE}/${id}/bank/logo`, { responseType: 'blob', params: { _: Date.now() }, skipGlobalErrorHandler: true })
     return res.data
   },
 

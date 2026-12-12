@@ -20,7 +20,24 @@ export interface Account {
   is_postable: boolean
   can_add_child: boolean
   can_delete: boolean
+  /** Bank accounts: IBAN and the rest (null until saved). */
+  bank?: BankDetails | null
   children?: Account[]
+}
+
+export interface BankDetails {
+  iban: string
+  account_number: string | null
+  swift_code: string | null
+  is_public: boolean
+  has_logo: boolean
+}
+
+export interface BankDetailsInput {
+  iban: string
+  account_number?: string | null
+  swift_code?: string | null
+  is_public: boolean
 }
 
 export interface AccountOption {

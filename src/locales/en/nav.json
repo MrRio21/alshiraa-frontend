@@ -85,10 +85,12 @@
     "drivers": "Drivers",
     "advances": "Advance requests",
     "salaryAdjustments": "Salary additions & deductions",
-    "jobTitles": "Job titles"
+    "jobTitles": "Job titles",
+    "expiringContracts": "Expiring contracts"
   },
   "appSettings": {
     "title": "Settings",
+    "company": "Company profile",
     "accounting": "Accounting settings"
   },
   "accounting": {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Paperclip, Pencil, Plus, Wallet, XCircle } from 'lucide-react'
+import { Paperclip, Pencil, Plus, Printer, Wallet, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -16,10 +16,11 @@ import { TransportTablePaginationFooter } from '@/features/transport/components/
 import { TRANSPORT_FILTER_CONTROL, TransportFilterField, TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
-import { PAYMENT_VOUCHERS_CANCEL } from '../../constants/permissions'
+import { PAYMENT_VOUCHERS_CANCEL, PRICES_VIEW } from '../../constants/permissions'
 import { useCancelPaymentVoucher, usePaymentVouchers } from '../../hooks/usePaymentVouchers'
 import { PAYMENT_VOUCHER_TYPES, voucherTypePermission, type PaymentVoucher, type PaymentVoucherType } from '../../types/paymentVoucher.type'
-import { VOUCHER_TYPE_META } from './voucherTypes'
+import { printSlip } from './printPdf'
+import { VOUCHER_TYPE_META, isPayrollType } from './voucherTypes'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
@@ -138,7 +139,12 @@ export function PaymentVouchersListPage() {
             return (
               <RegisterRow key={voucher.id}>
                 <RegisterCell>
-                  <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{voucher.number}</span>
+                  <Link
+                    to={`/accounting/payment-vouchers/${voucher.id}`}
+                    className={cn('font-mono font-semibold hover:underline', cancelled ? 'text-slate-400 line-through' : 'text-slate-800 hover:text-sky-700')}
+                  >
+                    {voucher.number}
+                  </Link>
                 </RegisterCell>
                 <RegisterCell>
                   <span className="text-xs text-slate-600">{voucher.voucher_date}</span>
@@ -170,6 +176,11 @@ export function PaymentVouchersListPage() {
                     {voucher.has_attachment ? (
                       <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} onClick={() => void openAttachment(voucher)} aria-label={`${t('المرفق')} ${voucher.number}`}>
                         <Paperclip className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    {isPayrollType(voucher.type) && hasPermission(PRICES_VIEW) && hasPermission(voucherTypePermission(voucher.type)) ? (
+                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} onClick={() => void printSlip(voucher.id)} aria-label={`${t('طباعة القسيمة')} ${voucher.number}`}>
+                        <Printer className="h-4 w-4" />
                       </button>
                     ) : null}
                     {mayEdit ? (

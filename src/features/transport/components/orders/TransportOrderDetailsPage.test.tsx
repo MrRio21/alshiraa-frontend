@@ -173,5 +173,6 @@ describe('TransportOrderDetailsPage', () => {
     renderPage()
     await user.click(screen.getByRole('tab', { name: 'التكاليف والفوترة' }))
     expect(screen.queryByText('ملخص تكلفة النقل')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('order-finance-expenses')).not.toBeInTheDocument()
   })
 })

@@ -85,10 +85,12 @@
     "drivers": "السائقين",
     "advances": "طلبات السلف",
     "salaryAdjustments": "إضافات وخصومات المرتب",
-    "jobTitles": "الصفات الوظيفية"
+    "jobTitles": "الصفات الوظيفية",
+    "expiringContracts": "عقود قاربت على الانتهاء"
   },
   "appSettings": {
     "title": "الإعدادات",
+    "company": "بيانات الشركة",
     "accounting": "إعدادات الحسابات"
   },
   "accounting": {

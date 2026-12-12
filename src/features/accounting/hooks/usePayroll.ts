@@ -29,6 +29,15 @@ export function usePayrollLine(employeeId: number | null, month: string, enabled
   })
 }
 
+/** The month's payroll runs, to print them. */
+export function usePayrollRuns(month: string, enabled = true) {
+  return useQuery({
+    queryKey: [...payrollKeys.all, 'runs', month],
+    queryFn: () => payrollService.runs(month),
+    enabled: enabled && /^\d{4}-\d{2}$/.test(month),
+  })
+}
+
 export function usePayPayroll() {
   const queryClient = useQueryClient()
 

@@ -12,7 +12,6 @@ export interface EmployeeFormFields {
   hire_date: string
   iqama_number: string
   iqama_expiry_date: string
-  basic_salary: string
   status: 'active' | 'terminated'
   notes: string
 }
@@ -27,7 +26,6 @@ export const EMPLOYEE_FORM_DEFAULTS: EmployeeFormFields = {
   hire_date: '',
   iqama_number: '',
   iqama_expiry_date: '',
-  basic_salary: '',
   status: 'active',
   notes: '',
 }
@@ -43,7 +41,6 @@ export function employeeToFormValues(employee: Employee): EmployeeFormFields {
     hire_date: employee.hire_date ?? '',
     iqama_number: employee.iqama_number ?? '',
     iqama_expiry_date: employee.iqama_expiry_date ?? '',
-    basic_salary: employee.basic_salary ?? '',
     status: employee.status,
     notes: employee.notes ?? '',
   }
@@ -60,8 +57,6 @@ export function employeeFormToPayload(values: EmployeeFormFields, isEdit: boolea
     hire_date: values.hire_date,
     iqama_number: values.iqama_number,
     iqama_expiry_date: values.iqama_expiry_date,
-    basic_salary: values.basic_salary === '' ? null : values.basic_salary,
-    ...(isEdit ? { status: values.status } : {}),
     notes: nullIfEmpty(values.notes),
   }
 }

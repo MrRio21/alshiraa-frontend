@@ -81,4 +81,35 @@ describe('ChartOfAccountsPage', () => {
 
     await waitFor(() => expect(create).toHaveBeenCalledWith({ parent_id: 3, name_ar: 'خزينة الفرع', name_en: null }))
   })
+
+  it('a new bank takes its IBAN (spaces ignored), SWIFT and logo after it is saved', async () => {
+    const banks = node({ id: 5, parent_id: 2, code: '1001001002', name_ar: 'البنوك', kind: 'bank', level: 4 })
+    vi.spyOn(accountsService, 'tree').mockResolvedValue([node({ children: [node({ ...cash, children: [boxes, banks] })] })])
+    const created = node({ id: 12, code: '1001001002001', kind: 'bank' })
+    const create = vi.spyOn(accountsService, 'create').mockResolvedValue(created)
+    const saveBank = vi.spyOn(accountsService, 'saveBank').mockResolvedValue(created)
+    const uploadLogo = vi.spyOn(accountsService, 'uploadBankLogo').mockResolvedValue(created)
+    const user = userEvent.setup()
+    renderPage(['accounts.index', 'accounts.store', 'accounts.update'])
+
+    await user.click(await screen.findByRole('button', { name: 'توسيع الكل' }))
+    await user.click(screen.getByRole('button', { name: 'إضافة حساب تحت البنوك' }))
+    await user.type(screen.getByLabelText(/اسم الحساب/), 'مصرف الراجحي')
+
+    await user.type(screen.getByLabelText(/الآيبان/), 'SA12')
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+    expect(await screen.findByText('الآيبان السعودي: SA و 22 رقم')).toBeInTheDocument()
+    expect(create).not.toHaveBeenCalled()
+
+    await user.clear(screen.getByLabelText(/الآيبان/))
+    await user.type(screen.getByLabelText(/الآيبان/), 'sa03 8000 0000 6080 1016 7519')
+    await user.type(screen.getByLabelText(/السويفت/), 'rjhisari')
+    const logo = new File(['png'], 'rajhi.png', { type: 'image/png' })
+    await user.upload(screen.getByLabelText('لوجو البنك'), logo)
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+
+    await waitFor(() => expect(uploadLogo).toHaveBeenCalledWith(12, logo))
+    expect(create).toHaveBeenCalledWith({ parent_id: 5, name_ar: 'مصرف الراجحي', name_en: null })
+    expect(saveBank).toHaveBeenCalledWith(12, { iban: 'SA0380000000608010167519', account_number: null, swift_code: 'RJHISARI', is_public: true })
+  })
 })

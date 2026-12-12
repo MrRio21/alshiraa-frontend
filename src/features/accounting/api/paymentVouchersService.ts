@@ -12,6 +12,7 @@ import type {
   PaymentVoucherType,
   VoucherPartyOption,
 } from '../types/paymentVoucher.type'
+import type { PaySlip } from '../types/paySlip.type'
 
 const BASE = '/accounting/payment-vouchers'
 
@@ -92,4 +93,12 @@ export const paymentVouchersService = {
   },
 
   attachmentPath: (id: number): string => `${BASE}/${id}/attachment`,
+
+  /** The pay slip of a salary or driver settlement voucher. */
+  slip: async (id: number): Promise<PaySlip> => {
+    const res = await axiosInstance.get<PaySlip>(`${BASE}/${id}/slip`)
+    return res.data
+  },
+
+  slipPdfPath: (id: number): string => `${BASE}/${id}/slip/pdf`,
 }

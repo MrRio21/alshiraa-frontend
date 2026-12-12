@@ -36,6 +36,8 @@ import {
   type TransportOrderBillingAction,
 } from './TransportOrderBillingReadinessCard'
 import { TransportOrderCostBillingCards } from './TransportOrderCostBillingCards'
+import { TransportOrderFinanceExpensesPanel } from './TransportOrderFinanceExpensesPanel'
+import { useCanSeePrices } from '@/hooks/useCanSeePrices'
 import { TransportOrderContainersTab } from './TransportOrderContainersTab'
 
 /** Three tabs: the operational list, the order's data, and money. */
@@ -80,6 +82,7 @@ export function TransportOrderDetailsPage() {
   const orderId = id ? parseInt(id, 10) : 0
   const [tab, setTab] = useState<TabId>('work')
   const hasPermission = useAuthStore((s) => s.hasPermission)
+  const canSeePrices = useCanSeePrices()
   const { data: order, isLoading, isError } = useTransportOrder(orderId)
   const canShowLegacyShipment = hasPermission('shipments.show')
   const { data: shipment } = useShipment(canShowLegacyShipment ? order?.shipment_id ?? undefined : undefined)
@@ -232,6 +235,10 @@ export function TransportOrderDetailsPage() {
           >
             <TransportOrderCostBillingCards orderId={order.id} enabled currencyCode={order.currency_code} />
           </Can>
+          {/* Trip expenses are amounts too: shown only with prices.view. */}
+          {canSeePrices ? (
+            <TransportOrderFinanceExpensesPanel orderId={order.id} currencyCode={order.currency_code} />
+          ) : null}
         </div>
       ) : null}
     </div>

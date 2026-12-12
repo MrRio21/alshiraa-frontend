@@ -33,6 +33,7 @@ describe('PayrollPage', () => {
         line(1, 'أحمد', '3000.00'),
         line(2, 'سعيد', '2000.00', { advance_deduction: '500.00', advance_carried: '200.00' }),
         line(3, 'خالد', '1000.00', { paid_voucher: { id: 40, number: 'PV-000040', amount: '1000.00' }, payable: false }),
+        line(4, 'منى', '0.00', { missing_contract: true, payable: false }),
       ],
     })
   })
@@ -52,6 +53,9 @@ describe('PayrollPage', () => {
     expect(await screen.findByText('PV-000040')).toBeInTheDocument()
     expect(screen.getByLabelText('خالد')).toBeDisabled()
     expect(screen.getByText(/يترحّل/)).toBeInTheDocument()
+    // Paid a salary without a contract in force: flagged and cannot be chosen.
+    expect(screen.getByTestId('no-contract-4')).toHaveTextContent('لا يوجد عقد ساري')
+    expect(screen.getByLabelText('منى')).toBeDisabled()
 
     await user.click(screen.getByLabelText('تحديد الكل'))
     await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())

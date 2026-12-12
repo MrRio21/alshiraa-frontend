@@ -45,6 +45,15 @@ export function usePaymentVoucher(id: number | null) {
   })
 }
 
+/** The pay slip of a salary / driver settlement voucher (needs prices.view). */
+export function usePaySlip(id: number | null, enabled = true) {
+  return useQuery({
+    queryKey: [...voucherKeys.detail(id ?? 0), 'slip'],
+    queryFn: () => paymentVouchersService.slip(id ?? 0),
+    enabled: enabled && (id ?? 0) > 0,
+  })
+}
+
 export function useOpenInvoices(partyType: PartyType | null, partyId: number | null, voucherId: number | null) {
   return useQuery({
     queryKey: voucherKeys.openInvoices(partyType ?? 'carrier', partyId ?? 0, voucherId),

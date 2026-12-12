@@ -1,10 +1,21 @@
 import { t } from '@/i18n/t'
-import type { DriverCompensationType, EmployeeStatus } from '../types/hr.types'
+import type { DriverCompensationType, EmployeeStatus, TerminationReason } from '../types/hr.types'
 
 export const EMPLOYEE_STATUS_OPTIONS: Array<{ value: EmployeeStatus; label: string }> = [
   { value: 'active', label: 'على رأس العمل' },
   { value: 'terminated', label: 'منتهي الخدمة' },
 ]
+
+export const TERMINATION_REASON_OPTIONS: Array<{ value: TerminationReason; label: string }> = [
+  { value: 'resignation', label: 'استقالة' },
+  { value: 'dismissal', label: 'إقالة' },
+  { value: 'contract_end', label: 'انتهاء العقد' },
+]
+
+export function getTerminationReasonLabel(reason: TerminationReason | null | undefined): string {
+  if (!reason) return '—'
+  return t(TERMINATION_REASON_OPTIONS.find((o) => o.value === reason)?.label ?? reason)
+}
 
 export const DRIVER_COMPENSATION_OPTIONS: Array<{ value: DriverCompensationType; label: string }> = [
   { value: 'salary', label: 'راتب فقط' },
