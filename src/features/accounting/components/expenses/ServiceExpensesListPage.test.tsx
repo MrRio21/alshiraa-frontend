@@ -99,4 +99,28 @@ describe('ServiceExpensesListPage', () => {
     await waitFor(() => expect(cancel).toHaveBeenCalledWith(4))
     expect(screen.queryByRole('button', { name: 'تعديل PV-000001' })).not.toBeInTheDocument()
   })
+
+  it('shows a service purchase invoice with a link to its page and no edit', async () => {
+    const invoice: ServiceExpense = {
+      ...voucher,
+      id: 9,
+      number: 'PI-000003',
+      type: 'purchase_invoice',
+      payment_method: 'credit',
+      party_type: 'supplier',
+      party_id: 2,
+      party: { id: 2, name_ar: 'ورشة', name_en: null },
+      cash_account: null,
+      purchase_invoice: { id: 3, number: 'PI-000003', due_date: '2026-12-20', status: 'active' },
+    }
+    vi.spyOn(serviceExpensesService, 'all').mockResolvedValue({
+      data: [invoice],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+    } as never)
+    renderPage(['service-expenses.index', 'service-expenses.update', 'service-expenses.cancel'])
+
+    const link = await screen.findByRole('link', { name: 'عرض الفاتورة PI-000003' })
+    expect(link).toHaveAttribute('href', '/accounting/purchase-invoices/3')
+    expect(screen.queryByRole('button', { name: 'تعديل PI-000003' })).not.toBeInTheDocument()
+  })
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { FileText, Pencil, Plus, Receipt, XCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Eye, FileText, Pencil, Plus, Receipt, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -13,6 +14,7 @@ import type { ServiceExpense } from '../../types/serviceExpense.type'
 import type { ShipmentServiceItem } from '../../types/shipmentService.type'
 import { PaymentVoucherForm } from './PaymentVoucherForm'
 import { PurchaseInvoiceForm } from './PurchaseInvoiceForm'
+import { cancelHint } from './expenseFormUtils'
 
 type Mode = { form: 'invoice' | 'voucher'; expense?: ServiceExpense } | null
 
@@ -62,7 +64,7 @@ export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogPr
 
         {mode ? (
           mode.form === 'invoice' ? (
-            <PurchaseInvoiceForm itemId={itemId} expense={mode.expense} taxRate={taxSettings?.purchase_tax_rate ?? 0} onDone={() => setMode(null)} />
+            <PurchaseInvoiceForm itemId={itemId} taxRate={taxSettings?.purchase_tax_rate ?? 0} onDone={() => setMode(null)} />
           ) : (
             <PaymentVoucherForm itemId={itemId} expense={mode.expense} onDone={() => setMode(null)} />
           )
@@ -104,11 +106,20 @@ export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogPr
                   <span className="text-xs text-slate-500">{expense.expense_date}</span>
                   {expense.journal_entry ? <span className="font-mono text-xs text-slate-400">{expense.journal_entry.entry_number}</span> : null}
                   <span className="ms-auto font-mono font-semibold" dir="ltr">{formatMoney(expense.total ?? '0')}</span>
-                  {hasPermission(SERVICE_EXPENSES_UPDATE) ? (
+                  {expense.purchase_invoice ? (
+                    <Link
+                      to={`/accounting/purchase-invoices/${expense.purchase_invoice.id}`}
+                      className="rounded-lg p-1.5 text-slate-500 hover:bg-sky-50 hover:text-sky-700"
+                      aria-label={`${t('عرض الفاتورة')} ${expense.number}`}
+                      title={t('الفاتورة لا تُعدَّل؛ من صفحتها تعمل إشعار تخفيض أو إضافة')}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Link>
+                  ) : hasPermission(SERVICE_EXPENSES_UPDATE) ? (
                     <button
                       type="button"
                       className="rounded-lg p-1.5 text-slate-500 hover:bg-sky-50 hover:text-sky-700"
-                      onClick={() => setMode({ form: expense.type === 'purchase_invoice' ? 'invoice' : 'voucher', expense })}
+                      onClick={() => setMode({ form: 'voucher', expense })}
                       aria-label={`${t('تعديل')} ${expense.number}`}
                     >
                       <Pencil className="h-4 w-4" />
@@ -119,7 +130,7 @@ export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogPr
                       type="button"
                       className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
                       onClick={() => {
-                        if (confirm(`${t('إلغاء المصروف')} ${expense.number}؟ ${t('سيُلغى قيده أيضاً.')}`)) cancel.mutate(expense.id)
+                        if (confirm(`${t('إلغاء المصروف')} ${expense.number}؟ ${cancelHint(expense)}`)) cancel.mutate(expense.id)
                       }}
                       aria-label={`${t('إلغاء')} ${expense.number}`}
                     >

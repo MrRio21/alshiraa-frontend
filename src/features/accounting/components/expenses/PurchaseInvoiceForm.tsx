@@ -6,10 +6,12 @@ import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { t } from '@/i18n/t'
-import { useAddPurchaseInvoice, useExpenseParties, useUpdateServiceExpense } from '../../hooks/useServiceExpenses'
-import type { PartyType, PaymentMethod, PurchaseInvoiceInput, ServiceExpense } from '../../types/serviceExpense.type'
+import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
+import { useAddPurchaseInvoice, useExpenseParties } from '../../hooks/useServiceExpenses'
+import { usePurchasePaymentTerms } from '../../hooks/usePurchaseInvoices'
+import type { PartyType, PaymentMethod, PurchaseInvoiceInput } from '../../types/serviceExpense.type'
 import { AccountSelect } from './AccountSelect'
-import { fieldErrors, fromCents, toCents, today } from './expenseFormUtils'
+import { addDays, fieldErrors, fromCents, paymentTermsLabel, toCents, today } from './expenseFormUtils'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 
 interface Line {
@@ -20,8 +22,6 @@ interface Line {
 
 interface PurchaseInvoiceFormProps {
   itemId: number
-  /** Edit this invoice; omit to add one. */
-  expense?: ServiceExpense
   /** purchase_tax_rate from the settings (shown before saving). */
   taxRate: number
   onDone: () => void
@@ -29,31 +29,34 @@ interface PurchaseInvoiceFormProps {
 
 const EMPTY_LINE: Line = { description: '', quantity: '1', unit_price: '' }
 
-/** A purchase invoice: general supplier or carrier, cash or credit, items; VAT computed. */
-export function PurchaseInvoiceForm({ itemId, expense, taxRate, onDone }: PurchaseInvoiceFormProps) {
+/**
+ * A new purchase invoice on the service (a real purchase invoice: never edited, changed later by notes):
+ * general supplier or carrier, on credit or paid at once, items; VAT computed.
+ */
+export function PurchaseInvoiceForm({ itemId, taxRate, onDone }: PurchaseInvoiceFormProps) {
   const add = useAddPurchaseInvoice(itemId)
-  const update = useUpdateServiceExpense(itemId)
-  const isPending = add.isPending || update.isPending
+  const isPending = add.isPending
 
-  const [date, setDate] = useState(expense?.expense_date ?? today())
-  const [partyType, setPartyType] = useState<PartyType>(expense?.party_type ?? 'supplier')
-  const [partyId, setPartyId] = useState<number | null>(expense?.party_id ?? null)
-  const [invoiceNumber, setInvoiceNumber] = useState(expense?.supplier_invoice_number ?? '')
-  const [invoiceDate, setInvoiceDate] = useState(expense?.supplier_invoice_date ?? '')
-  const [method, setMethod] = useState<PaymentMethod>(expense?.payment_method ?? 'credit')
-  const [cashAccountId, setCashAccountId] = useState<number | null>(expense?.cash_account?.id ?? null)
-  const [taxable, setTaxable] = useState(expense?.taxable ?? true)
-  const [description, setDescription] = useState(expense?.description ?? '')
-  const [lines, setLines] = useState<Line[]>(
-    expense?.lines?.length
-      ? expense.lines.map((line) => ({ description: line.description, quantity: String(Number(line.quantity)), unit_price: line.unit_price ?? '' }))
-      : [EMPTY_LINE]
-  )
+  const [date, setDate] = useState(today())
+  const [partyType, setPartyType] = useState<PartyType>('supplier')
+  const [partyId, setPartyId] = useState<number | null>(null)
+  const [invoiceNumber, setInvoiceNumber] = useState('')
+  const [invoiceDate, setInvoiceDate] = useState('')
+  const [method, setMethod] = useState<PaymentMethod>('credit')
+  const [cashAccountId, setCashAccountId] = useState<number | null>(null)
+  const [taxable, setTaxable] = useState(true)
+  const [description, setDescription] = useState('')
+  const [vehicleId, setVehicleId] = useState<number | null>(null)
+  const [dueDate, setDueDate] = useState('')
+  const [dueTouched, setDueTouched] = useState(false)
+  const [lines, setLines] = useState<Line[]>([EMPTY_LINE])
+  const { data: terms } = usePurchasePaymentTerms(partyType, partyId, date, method === 'credit')
+  const shownDue = dueTouched ? dueDate : terms ? addDays(date, terms.days) : ''
   const [errors, setErrors] = useState<Record<string, string>>({})
   const { data: parties = [], isLoading: partiesLoading } = useExpenseParties(partyType)
 
   const subtotal = lines.reduce((sum, line) => sum + Math.round((Number(line.quantity) || 0) * toCents(line.unit_price)), 0)
-  const rate = taxable ? (expense ? Number(expense.tax_rate) : taxRate) : 0
+  const rate = taxable ? taxRate : 0
   const tax = Math.round((subtotal * rate) / 100)
 
   const setLine = (index: number, patch: Partial<Line>) =>
@@ -73,13 +76,14 @@ export function PurchaseInvoiceForm({ itemId, expense, taxRate, onDone }: Purcha
       supplier_invoice_date: invoiceDate || null,
       payment_method: method,
       cash_account_id: method === 'cash' ? cashAccountId : null,
+      due_date: method === 'credit' ? shownDue || null : null,
+      vehicle_id: vehicleId,
       taxable,
       description: description.trim() || null,
       lines: lines.map((line) => ({ description: line.description.trim(), quantity: Number(line.quantity), unit_price: Number(line.unit_price) })),
     }
     const options = { onSuccess: onDone, onError: (error: unknown) => setErrors(fieldErrors(error)) }
-    if (expense) update.mutate({ id: expense.id, data }, options)
-    else add.mutate(data, options)
+    add.mutate(data, options)
   }
 
   const error = (field: string) => (errors[field] ? <p className="text-sm text-red-500">{errors[field]}</p> : null)
@@ -140,17 +144,38 @@ export function PurchaseInvoiceForm({ itemId, expense, taxRate, onDone }: Purcha
             </label>
             <label className="flex items-center gap-1.5">
               <input type="radio" name="pi-method" checked={method === 'cash'} onChange={() => setMethod('cash')} />
-              {t('نقداً')}
+              {t('مدفوعة فوراً')}
             </label>
           </div>
         </div>
         {method === 'cash' ? (
           <div className="space-y-2">
-            <Label htmlFor="pi-cash">{t('دُفعت من')} <span className="text-red-500">*</span></Label>
+            <Label htmlFor="pi-cash">{t('دُفعت من (خزينة / بنك / محفظة / جاري شريك)')} <span className="text-red-500">*</span></Label>
             <AccountSelect id="pi-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
             {error('cash_account_id')}
           </div>
-        ) : null}
+        ) : (
+          <div className="space-y-2">
+            <Label htmlFor="pi-due">{t('تاريخ الاستحقاق')}</Label>
+            <Input
+              id="pi-due"
+              type="date"
+              min={date}
+              value={shownDue}
+              onChange={(event) => {
+                setDueTouched(true)
+                setDueDate(event.target.value)
+              }}
+            />
+            {terms ? <p className="text-xs text-slate-500" data-testid="pi-due-source">{paymentTermsLabel(terms.source, terms.days)}</p> : null}
+            {error('due_date')}
+          </div>
+        )}
+        <div className="space-y-2">
+          <Label>{t('السيارة (اختياري)')}</Label>
+          <TransportVehicleSelect value={vehicleId} onChange={(id) => setVehicleId(id)} activeOnly={false} placeholder={t('— بدون سيارة (أو سيارة الرحلة) —')} />
+          {error('vehicle_id')}
+        </div>
       </div>
 
       <div className="space-y-2">

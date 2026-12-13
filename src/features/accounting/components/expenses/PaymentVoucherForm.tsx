@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { t } from '@/i18n/t'
+import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { useAddPaymentVoucher, useUpdateServiceExpense } from '../../hooks/useServiceExpenses'
 import type { PaymentVoucherInput, ServiceExpense } from '../../types/serviceExpense.type'
 import { AccountSelect } from './AccountSelect'
@@ -17,7 +18,7 @@ interface PaymentVoucherFormProps {
   onDone: () => void
 }
 
-/** A payment voucher: from a cash box, bank or partner account to an expense account. */
+/** A payment voucher on the service: from a cash box, bank, wallet or partner account to an expense account (no supplier). */
 export function PaymentVoucherForm({ itemId, expense, onDone }: PaymentVoucherFormProps) {
   const add = useAddPaymentVoucher(itemId)
   const update = useUpdateServiceExpense(itemId)
@@ -28,6 +29,7 @@ export function PaymentVoucherForm({ itemId, expense, onDone }: PaymentVoucherFo
   const [expenseAccountId, setExpenseAccountId] = useState<number | null>(expense?.expense_account?.id ?? null)
   const [amount, setAmount] = useState(expense?.total ?? '')
   const [description, setDescription] = useState(expense?.description ?? '')
+  const [vehicleId, setVehicleId] = useState<number | null>(expense?.vehicle?.id ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const submit = (event: React.FormEvent) => {
@@ -45,6 +47,7 @@ export function PaymentVoucherForm({ itemId, expense, onDone }: PaymentVoucherFo
       cash_account_id: cashAccountId as number,
       expense_account_id: expenseAccountId as number,
       amount: Number(amount),
+      vehicle_id: vehicleId,
       description: description.trim() || null,
     }
     const options = { onSuccess: onDone, onError: (error: unknown) => setErrors(fieldErrors(error)) }
@@ -77,6 +80,11 @@ export function PaymentVoucherForm({ itemId, expense, onDone }: PaymentVoucherFo
           <Label htmlFor="pv-expense">{t('حساب الصرف (المدين)')} <span className="text-red-500">*</span></Label>
           <AccountSelect id="pv-expense" kinds={['expense']} value={expenseAccountId} onChange={setExpenseAccountId} />
           {error('expense_account_id')}
+        </div>
+        <div className="space-y-2">
+          <Label>{t('السيارة (اختياري)')}</Label>
+          <TransportVehicleSelect value={vehicleId} onChange={(id) => setVehicleId(id)} activeOnly={false} placeholder={t('— بدون سيارة (أو سيارة الرحلة) —')} />
+          {error('vehicle_id')}
         </div>
       </div>
       <div className="space-y-2">

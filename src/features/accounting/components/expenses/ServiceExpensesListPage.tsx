@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { FileText, Pencil, Receipt, XCircle } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Eye, FileText, Pencil, Receipt, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -23,10 +23,10 @@ import {
 } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
 import { SERVICE_EXPENSES_CANCEL, SERVICE_EXPENSES_UPDATE } from '../../constants/permissions'
-import { useAllServiceExpenses, useCancelServiceExpense, useExpenseTaxSettings } from '../../hooks/useServiceExpenses'
+import { useAllServiceExpenses, useCancelServiceExpense } from '../../hooks/useServiceExpenses'
 import type { ServiceExpense, ServiceExpenseType } from '../../types/serviceExpense.type'
 import { PaymentVoucherForm } from './PaymentVoucherForm'
-import { PurchaseInvoiceForm } from './PurchaseInvoiceForm'
+import { cancelHint } from './expenseFormUtils'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
@@ -39,7 +39,7 @@ function CancelExpenseButton({ expense }: { expense: ServiceExpense }) {
       type="button"
       className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}
       onClick={() => {
-        if (confirm(`${t('إلغاء المصروف')} ${expense.number}؟ ${t('سيُلغى قيده أيضاً.')}`)) cancel.mutate(expense.id)
+        if (confirm(`${t('إلغاء المصروف')} ${expense.number}؟ ${cancelHint(expense)}`)) cancel.mutate(expense.id)
       }}
       aria-label={`${t('إلغاء')} ${expense.number}`}
     >
@@ -57,7 +57,6 @@ export function ServiceExpensesListPage() {
   const [type, setType] = useState<ServiceExpenseType | ''>('')
   const [editing, setEditing] = useState<ServiceExpense | null>(null)
   const { data, isLoading, error } = useAllServiceExpenses({ page, per_page: 15, search: search || undefined, type: type || undefined })
-  const { data: taxSettings } = useExpenseTaxSettings(hasPermission(SERVICE_EXPENSES_UPDATE))
   const expenses = getPaginatedItems(data)
   const cols = 8
 
@@ -157,7 +156,15 @@ export function ServiceExpensesListPage() {
               </RegisterCell>
               <RegisterCell actions>
                 <div className="flex items-center gap-0.5">
-                  {hasPermission(SERVICE_EXPENSES_UPDATE) ? (
+                  {expense.purchase_invoice ? (
+                    <Link
+                      to={`/accounting/purchase-invoices/${expense.purchase_invoice.id}`}
+                      className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
+                      aria-label={`${t('عرض الفاتورة')} ${expense.number}`}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Link>
+                  ) : hasPermission(SERVICE_EXPENSES_UPDATE) ? (
                     <button
                       type="button"
                       className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
@@ -182,18 +189,7 @@ export function ServiceExpensesListPage() {
               {t('تعديل')} {editing?.number}
             </DialogTitle>
           </DialogHeader>
-          {editing ? (
-            editing.type === 'purchase_invoice' ? (
-              <PurchaseInvoiceForm
-                itemId={editing.shipment_service_item_id}
-                expense={editing}
-                taxRate={taxSettings?.purchase_tax_rate ?? 0}
-                onDone={() => setEditing(null)}
-              />
-            ) : (
-              <PaymentVoucherForm itemId={editing.shipment_service_item_id} expense={editing} onDone={() => setEditing(null)} />
-            )
-          ) : null}
+          {editing ? <PaymentVoucherForm itemId={editing.shipment_service_item_id} expense={editing} onDone={() => setEditing(null)} /> : null}
         </DialogContent>
       </Dialog>
     </TransportListPageLayout>

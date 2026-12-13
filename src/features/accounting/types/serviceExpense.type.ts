@@ -29,6 +29,9 @@ export interface ServiceExpense {
   tax_amount: string | null
   total: string | null
   description: string | null
+  vehicle?: { id: number; plate_number: string } | null
+  /** A supplier / carrier invoice is a real purchase invoice (changed by notes, never edited). */
+  purchase_invoice?: { id: number; number: string; due_date: string | null; status: 'active' | 'cancelled' } | null
   lines?: { id: number; description: string; quantity: string; unit_price: string | null; total: string | null }[]
   journal_entry?: { id: number; entry_number: string; status: string } | null
   /** The service it is on (in the all-expenses list). */
@@ -52,6 +55,8 @@ export interface PurchaseInvoiceInput {
   supplier_invoice_date?: string | null
   payment_method: PaymentMethod
   cash_account_id?: number | null
+  due_date?: string | null
+  vehicle_id?: number | null
   taxable: boolean
   description?: string | null
   lines: { description: string; quantity: number; unit_price: number }[]
@@ -62,6 +67,7 @@ export interface PaymentVoucherInput {
   cash_account_id: number
   expense_account_id: number
   amount: number
+  vehicle_id?: number | null
   description?: string | null
 }
 

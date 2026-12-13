@@ -17,7 +17,7 @@ import { useExpenseParties, useExpenseTaxSettings } from '../../hooks/useService
 import type { BillableTrip, PurchaseInvoiceInput } from '../../types/purchaseInvoice.type'
 import type { PartyType, PaymentMethod } from '../../types/serviceExpense.type'
 import { AccountSelect } from '../expenses/AccountSelect'
-import { fieldErrors, fromCents, toCents, today } from '../expenses/expenseFormUtils'
+import { addDays, fieldErrors, fromCents, paymentTermsLabel, toCents, today } from '../expenses/expenseFormUtils'
 import { LineLinkFields } from './LineLinkFields'
 import { TripPickerDialog } from './TripPickerDialog'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
@@ -43,19 +43,6 @@ interface FreeLine {
   shipmentLabel: string | null
   tripId: number | null
   vehicleId: number | null
-}
-
-const TERMS_SOURCE: Record<'contract' | 'supplier' | 'cash', (days: number) => string> = {
-  contract: (days) => `${t('مدة السداد من عقد الناقل')}: ${days} ${t('يوم')}`,
-  supplier: (days) => `${t('أيام الائتمان في ملف المورد')}: ${days} ${t('يوم')}`,
-  cash: () => t('لا توجد مدة سداد: مستحقة في نفس يوم الفاتورة'),
-}
-
-function addDays(date: string, days: number): string {
-  const value = new Date(`${date}T00:00:00Z`)
-  if (Number.isNaN(value.getTime())) return ''
-  value.setUTCDate(value.getUTCDate() + days)
-  return value.toISOString().slice(0, 10)
 }
 
 const EMPTY_FREE: FreeLine = { description: '', quantity: '1', unitPrice: '', expenseAccountId: null, shipmentId: null, shipmentLabel: null, tripId: null, vehicleId: null }
@@ -217,12 +204,12 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
             <Label htmlFor="pi-method">{t('طريقة الدفع')}</Label>
             <select id="pi-method" className="input w-full" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>
               <option value="credit">{t('آجل (ذمم)')}</option>
-              <option value="cash">{t('نقداً')}</option>
+              <option value="cash">{t('مدفوعة فوراً')}</option>
             </select>
           </div>
           {method === 'cash' ? (
             <div className="space-y-2">
-              <Label htmlFor="pi-cash">{t('صُرف من')} <span className="text-red-500">*</span></Label>
+              <Label htmlFor="pi-cash">{t('دُفعت من (خزينة / بنك / محفظة / جاري شريك)')} <span className="text-red-500">*</span></Label>
               <AccountSelect id="pi-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
               {error('cash_account_id')}
             </div>
@@ -240,7 +227,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                   setDueDate(event.target.value)
                 }}
               />
-              {terms ? <p className="text-xs text-slate-500" data-testid="pi-due-source">{TERMS_SOURCE[terms.source](terms.days)}</p> : null}
+              {terms ? <p className="text-xs text-slate-500" data-testid="pi-due-source">{paymentTermsLabel(terms.source, terms.days)}</p> : null}
               {error('due_date')}
             </div>
           ) : null}
