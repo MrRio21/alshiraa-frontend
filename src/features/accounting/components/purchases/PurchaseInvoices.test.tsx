@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
 import { purchaseInvoicesService } from '../../api/purchaseInvoicesService'
 import { serviceExpensesService } from '../../api/serviceExpensesService'
+import { fixedAssetsService } from '../../api/fixedAssetsService'
 import type { BillableTrip, PurchaseInvoice } from '../../types/purchaseInvoice.type'
 import { PurchaseInvoicesListPage } from './PurchaseInvoicesListPage'
 import { PurchaseInvoiceFormPage } from './PurchaseInvoiceFormPage'
@@ -150,6 +151,30 @@ describe('purchase invoices', () => {
 
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][0]).toMatchObject({ payment_method: 'credit', due_date: '2027-01-09' })
+  })
+
+  it('a supplier line can buy a fixed asset: no expense account, the asset category and life go with it', async () => {
+    vi.spyOn(fixedAssetsService, 'categories').mockResolvedValue([
+      { id: 1, name_ar: 'السيارات', name_en: 'Vehicles', useful_life_months: 60, is_active: true, asset_account: null, accumulated_account: null },
+    ])
+    const add = vi.spyOn(purchaseInvoicesService, 'add').mockResolvedValue(invoice)
+    const user = userEvent.setup()
+    renderAt('/accounting/purchase-invoices/new?party=supplier', [...ALL, 'fixed-assets.index'])
+
+    await waitFor(() => expect(screen.getByLabelText(/المورد العمومي/)).not.toBeDisabled())
+    await user.selectOptions(screen.getByLabelText(/المورد العمومي/), '5')
+    await user.type(screen.getByLabelText('الوصف'), 'شاحنة')
+    fireEvent.change(screen.getByLabelText('سعر الوحدة'), { target: { value: '120000' } })
+    await user.click(await screen.findByLabelText(/البند ده أصل ثابت/))
+    await user.type(screen.getByLabelText('العمر الإنتاجي (شهور) 1'), '48')
+    await user.click(screen.getByRole('button', { name: 'حفظ الفاتورة' }))
+
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][0].lines[0]).toMatchObject({
+      description: 'شاحنة',
+      expense_account_id: null,
+      asset: { fixed_asset_category_id: 1, name: 'شاحنة', useful_life_months: 48 },
+    })
   })
 
   it('issues a reduction note on a chosen line from the invoice page', async () => {

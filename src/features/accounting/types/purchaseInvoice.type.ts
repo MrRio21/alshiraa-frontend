@@ -1,3 +1,4 @@
+import type { PurchaseLineAssetInput } from './fixedAsset.type'
 import type { PaginationParams } from '@/types/api.type'
 import type { PartyType, PaymentMethod } from './serviceExpense.type'
 
@@ -19,6 +20,7 @@ export interface PurchaseInvoiceLine {
   transport_trip_id: number | null
   trip_number: string | null
   vehicle: { id: number; plate_number: string } | null
+  fixed_asset?: { id: number; number: string; name: string } | null
 }
 
 export type PurchaseInvoiceNoteType = 'reduction' | 'addition'
@@ -127,11 +129,13 @@ export interface SupplierLineInput {
   description: string
   quantity: number
   unit_price: number
-  expense_account_id: number
+  /** Empty when the line buys a fixed asset (its category's cost account). */
+  expense_account_id: number | null
   shipment_id?: number | null
   transport_trip_id?: number | null
   /** Charge the line to a vehicle (empty + a trip = the trip's vehicle). */
   vehicle_id?: number | null
+  asset?: PurchaseLineAssetInput | null
 }
 
 export interface PurchaseInvoiceInput {

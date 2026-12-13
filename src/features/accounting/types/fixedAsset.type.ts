@@ -1,0 +1,102 @@
+export interface FixedAssetCategory {
+  id: number
+  name_ar: string
+  name_en: string | null
+  useful_life_months: number
+  is_active: boolean
+  asset_account: { id: number; code: string; name_ar: string; name_en: string | null } | null
+  accumulated_account: { id: number; code: string; name_ar: string; name_en: string | null } | null
+}
+
+export interface FixedAsset {
+  id: number
+  number: string
+  name: string
+  category: { id: number; name_ar: string; name_en: string | null } | null
+  vehicle: { id: number; plate_number: string } | null
+  source: 'purchase' | 'opening'
+  purchase_invoice: { id: number; number: string } | null
+  acquisition_date: string | null
+  in_service_date: string | null
+  useful_life_months: number
+  salvage_value: string
+  cost: string
+  accumulated_depreciation: string
+  book_value: string
+  monthly_depreciation: string
+  status: 'active' | 'cancelled'
+  notes: string | null
+  has_depreciation?: boolean
+  depreciation_history?: { month: string; amount: string }[]
+  cancelled_at: string | null
+}
+
+export interface FixedAssetListParams {
+  search?: string
+  category_id?: number
+  status?: string
+  page?: number
+  per_page?: number
+}
+
+export interface OpeningAssetInput {
+  fixed_asset_category_id: number
+  name: string
+  vehicle_id: number | null
+  acquisition_date: string
+  in_service_date: string | null
+  opening_date: string
+  cost: number
+  accumulated_depreciation: number
+  useful_life_months: number | null
+  salvage_value: number
+  notes: string | null
+}
+
+export interface FixedAssetUpdateInput {
+  name?: string
+  vehicle_id?: number | null
+  in_service_date?: string | null
+  useful_life_months?: number
+  salvage_value?: number
+  notes?: string | null
+}
+
+/** The asset a supplier purchase line buys (the line then debits the category's cost account). */
+export interface PurchaseLineAssetInput {
+  fixed_asset_category_id: number
+  name?: string | null
+  in_service_date?: string | null
+  useful_life_months?: number | null
+  salvage_value?: number | null
+}
+
+export interface DepreciationRun {
+  id: number
+  number: string
+  month: string
+  total: string
+  status: 'posted' | 'cancelled'
+  created_by: string | null
+  created_at: string | null
+  cancel_reason: string | null
+  cancelled_at: string | null
+  lines: { fixed_asset_id: number; number: string | null; name: string | null; vehicle: string | null; amount: string }[]
+}
+
+export interface DepreciationPreview {
+  month: string | null
+  month_end: string | null
+  can_run: boolean
+  total: string
+  lines: {
+    fixed_asset_id: number
+    number: string
+    name: string
+    vehicle_id: number | null
+    cost: string
+    accumulated_before: string
+    amount: string
+    book_value_after: string
+  }[]
+}

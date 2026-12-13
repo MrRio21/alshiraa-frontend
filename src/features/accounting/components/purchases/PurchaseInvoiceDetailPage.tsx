@@ -138,6 +138,7 @@ export function PurchaseInvoiceDetailPage() {
                   {line.description}
                   {line.shipment ? <span className="block font-mono text-xs text-slate-500">{line.shipment.transaction_number}</span> : null}
                   {line.vehicle ? <span className="block text-xs text-slate-500">{t('السيارة')}: <span dir="ltr">{line.vehicle.plate_number}</span></span> : null}
+                  {line.fixed_asset ? <span className="block text-xs text-slate-500">{t('أصل ثابت')}: <span dir="ltr" className="font-mono">{line.fixed_asset.number}</span></span> : null}
                 </td>
                 <td className="p-2 text-xs">{line.expense_account ? `${line.expense_account.code} ${localizedName(line.expense_account)}` : '—'}</td>
                 <td className="p-2 font-mono">{Number(line.quantity)}</td>

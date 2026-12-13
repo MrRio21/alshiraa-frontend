@@ -80,6 +80,8 @@ export interface VehicleReport {
   total_expenses: string
   net: string
   trips: { trip_number: string; completed_at: string | null; revenue: string; expenses: string; net: string }[]
+  /** The vehicle's fixed asset at the end of the range (its depreciation is in the expenses). */
+  asset?: { number: string; name: string; cost: string; accumulated_depreciation: string; book_value: string } | null
 }
 
 export type FinancialReportResult = StatementReport | AgingReport | VehicleReport

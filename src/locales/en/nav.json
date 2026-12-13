@@ -104,6 +104,8 @@
     "clientReceipts": "Client receipts",
     "financialReports": "Financial reports",
     "vatReturn": "VAT return",
+    "fixedAssets": "Fixed assets",
+    "depreciation": "Depreciation",
     "purchaseInvoices": "Purchase invoices",
     "paymentVouchers": "Payment vouchers",
     "payroll": "Payroll"

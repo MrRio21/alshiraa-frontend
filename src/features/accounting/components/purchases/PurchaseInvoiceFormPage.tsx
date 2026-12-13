@@ -11,7 +11,8 @@ import { TransportVehicleSelect } from '@/features/transport/components/shared/T
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
-import { PURCHASE_INVOICES_EDIT_TRIP_PRICE } from '../../constants/permissions'
+import { FIXED_ASSETS_INDEX, PURCHASE_INVOICES_EDIT_TRIP_PRICE } from '../../constants/permissions'
+import { useFixedAssetCategories } from '../../hooks/useFixedAssets'
 import { usePurchasePaymentTerms, useSavePurchaseInvoice } from '../../hooks/usePurchaseInvoices'
 import { useExpenseParties, useExpenseTaxSettings } from '../../hooks/useServiceExpenses'
 import type { BillableTrip, PurchaseInvoiceInput } from '../../types/purchaseInvoice.type'
@@ -43,9 +44,17 @@ interface FreeLine {
   shipmentLabel: string | null
   tripId: number | null
   vehicleId: number | null
+  /** The line buys a fixed asset of this category (debits its cost account, not an expense). */
+  assetCategoryId: number | null
+  assetLife: string
+  assetSalvage: string
+  assetInService: string
 }
 
-const EMPTY_FREE: FreeLine = { description: '', quantity: '1', unitPrice: '', expenseAccountId: null, shipmentId: null, shipmentLabel: null, tripId: null, vehicleId: null }
+const EMPTY_FREE: FreeLine = {
+  description: '', quantity: '1', unitPrice: '', expenseAccountId: null, shipmentId: null, shipmentLabel: null, tripId: null, vehicleId: null,
+  assetCategoryId: null, assetLife: '', assetSalvage: '', assetInService: '',
+}
 
 /** New carrier / supplier purchase invoice (?party=). Issued invoices are never edited: changes go through notes. */
 export function PurchaseInvoiceFormPage() {
@@ -57,6 +66,8 @@ export function PurchaseInvoiceFormPage() {
 function PurchaseInvoiceForm({ party }: { party: PartyType }) {
   const navigate = useNavigate()
   const canEditTripPrice = useAuthStore((state) => state.hasPermission(PURCHASE_INVOICES_EDIT_TRIP_PRICE))
+  const canBuyAssets = useAuthStore((state) => state.hasPermission(FIXED_ASSETS_INDEX)) && party === 'supplier'
+  const { data: categories } = useFixedAssetCategories(canBuyAssets)
   const save = useSavePurchaseInvoice()
   const { data: parties = [], isLoading: partiesLoading } = useExpenseParties(party, true)
   const { data: taxSettings } = useExpenseTaxSettings()
@@ -113,7 +124,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
     if (!partyId) missing.party_id = party === 'carrier' ? t('اختر الناقل') : t('اختر المورد')
     if (method === 'cash' && !cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك')
     if (party === 'carrier' && tripLines.length === 0) missing.lines = t('اختر رحلة واحدة على الأقل')
-    if (party === 'supplier' && freeLines.some((line) => !line.description.trim() || !line.expenseAccountId || !(Number(line.quantity) > 0))) {
+    if (party === 'supplier' && freeLines.some((line) => !line.description.trim() || (!line.expenseAccountId && !line.assetCategoryId) || !(Number(line.quantity) > 0))) {
       missing.lines = t('أكمل بيانات البنود (الوصف والكمية وحساب الصرف)')
     }
     if (Object.keys(missing).length) {
@@ -147,10 +158,19 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
               description: line.description.trim(),
               quantity: Number(line.quantity),
               unit_price: Number(line.unitPrice || 0),
-              expense_account_id: line.expenseAccountId as number,
+              expense_account_id: line.assetCategoryId ? null : (line.expenseAccountId as number),
               shipment_id: line.shipmentId,
               transport_trip_id: line.tripId,
               vehicle_id: line.vehicleId,
+              asset: line.assetCategoryId
+                ? {
+                    fixed_asset_category_id: line.assetCategoryId,
+                    name: line.description.trim(),
+                    in_service_date: line.assetInService || null,
+                    useful_life_months: line.assetLife ? Number(line.assetLife) : null,
+                    salvage_value: line.assetSalvage ? Number(line.assetSalvage) : null,
+                  }
+                : null,
             })),
     }
     save.mutate(data, {
@@ -343,7 +363,20 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                   <NumberInput className="md:col-span-2" aria-label={t('الكمية')} value={line.quantity} onValueChange={(value) => setFreeLine(index, { quantity: value })} />
                   <NumberInput className="md:col-span-2" aria-label={t('سعر الوحدة')} value={line.unitPrice} onValueChange={(value) => setFreeLine(index, { unitPrice: value })} />
                   <div className="md:col-span-3">
-                    <AccountSelect id={`pi-line-account-${index}`} kinds={['expense']} value={line.expenseAccountId} onChange={(id) => setFreeLine(index, { expenseAccountId: id })} placeholder={t('— حساب الصرف —')} />
+                    {line.assetCategoryId ? (
+                      <select
+                        className="input w-full"
+                        aria-label={`${t('فئة الأصل')} ${index + 1}`}
+                        value={line.assetCategoryId}
+                        onChange={(event) => setFreeLine(index, { assetCategoryId: Number(event.target.value) })}
+                      >
+                        {(categories ?? []).filter((category) => category.is_active).map((category) => (
+                          <option key={category.id} value={category.id}>{localizedName(category)}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <AccountSelect id={`pi-line-account-${index}`} kinds={['expense']} value={line.expenseAccountId} onChange={(id) => setFreeLine(index, { expenseAccountId: id })} placeholder={t('— حساب الصرف —')} />
+                    )}
                   </div>
                   <button
                     type="button"
@@ -361,6 +394,42 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                   tripId={line.tripId}
                   onChange={(link) => setFreeLine(index, link)}
                 />
+                {canBuyAssets ? (
+                  <div className="space-y-2 rounded-md bg-slate-50 p-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={line.assetCategoryId !== null}
+                        onChange={(event) => {
+                          const first = (categories ?? []).find((category) => category.is_active)
+                          setFreeLine(index, { assetCategoryId: event.target.checked ? (first?.id ?? null) : null })
+                        }}
+                      />
+                      {t('البند ده أصل ثابت (سيارة / أثاث / أجهزة) — بيتسجل على حساب الأصل ويتهلك شهرياً')}
+                    </label>
+                    {line.assetCategoryId ? (
+                      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                        <div className="space-y-1">
+                          <Label className="text-xs text-slate-500">{t('بداية الاستخدام')}</Label>
+                          <Input type="date" aria-label={`${t('بداية الاستخدام')} ${index + 1}`} value={line.assetInService} placeholder={date} onChange={(event) => setFreeLine(index, { assetInService: event.target.value })} />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-slate-500">{t('العمر الإنتاجي (شهور)')}</Label>
+                          <NumberInput
+                            aria-label={`${t('العمر الإنتاجي (شهور)')} ${index + 1}`}
+                            value={line.assetLife}
+                            placeholder={String(categories?.find((category) => category.id === line.assetCategoryId)?.useful_life_months ?? '')}
+                            onValueChange={(value) => setFreeLine(index, { assetLife: value })}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-slate-500">{t('القيمة المتبقية في الآخر (اختياري)')}</Label>
+                          <NumberInput aria-label={`${t('القيمة المتبقية')} ${index + 1}`} value={line.assetSalvage} placeholder="0" onValueChange={(value) => setFreeLine(index, { assetSalvage: value })} />
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="max-w-sm space-y-1">
                   <Label className="text-xs text-slate-500">{t('السيارة (اختياري)')}</Label>
                   <TransportVehicleSelect

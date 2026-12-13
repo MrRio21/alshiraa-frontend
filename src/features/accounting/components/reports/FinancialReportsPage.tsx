@@ -306,6 +306,13 @@ function VehicleResult({ data }: { data: VehicleReport }) {
         <Stat label={t('المصروفات')} value={money(data.total_expenses)} />
         <Stat label={t('الصافي')} value={money(data.net)} strong />
       </div>
+      {data.asset ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="vehicle-asset">
+          <Stat label={`${t('الأصل')} ${data.asset.number}`} value={money(data.asset.cost)} />
+          <Stat label={`${t('مجمع الإهلاك حتى')} ${data.to}`} value={money(data.asset.accumulated_depreciation)} />
+          <Stat label={t('القيمة الدفترية')} value={money(data.asset.book_value)} strong />
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <AccountList title={t('الإيرادات حسب الحساب')} rows={data.revenue} empty={t('لا توجد إيرادات')} />
         <AccountList title={t('المصروفات حسب الحساب')} rows={data.expenses} empty={t('لا توجد مصروفات')} />

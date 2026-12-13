@@ -44,6 +44,12 @@ export const PURCHASE_INVOICES_EDIT_TRIP_PRICE = 'purchase-invoices.edit-trip-pr
 export const VAT_SETTLEMENTS_INDEX = 'vat-settlements.index'
 export const VAT_SETTLEMENTS_SETTLE = 'vat-settlements.settle'
 export const VAT_SETTLEMENTS_CANCEL = 'vat-settlements.cancel'
+export const FIXED_ASSETS_INDEX = 'fixed-assets.index'
+export const FIXED_ASSETS_STORE = 'fixed-assets.store'
+export const FIXED_ASSETS_UPDATE = 'fixed-assets.update'
+export const FIXED_ASSETS_CANCEL = 'fixed-assets.cancel'
+export const FIXED_ASSETS_DEPRECIATE = 'fixed-assets.depreciate'
+export const FIXED_ASSETS_CANCEL_DEPRECIATION = 'fixed-assets.cancel-depreciation'
 export const PAYMENT_VOUCHERS_INDEX = 'payment-vouchers.index'
 export const PAYMENT_VOUCHERS_CANCEL = 'payment-vouchers.cancel'
 /** Salaries: the single salary voucher and the payroll (مسير المرتبات). */
