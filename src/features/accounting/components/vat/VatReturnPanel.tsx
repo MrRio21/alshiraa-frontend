@@ -6,7 +6,6 @@ import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useAuthStore } from '@/store/authStore'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
-import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { VAT_SETTLEMENTS_CANCEL, VAT_SETTLEMENTS_SETTLE } from '../../constants/permissions'
 import { useCancelVatSettlement, useSettleVatPeriod, useVatPeriods, useVatReturn } from '../../hooks/useVatSettlements'
@@ -37,7 +36,7 @@ function periodLabel(row: { start: string; end: string }) {
 }
 
 /** الإقرار الضريبي: every VAT period with its VAT, the return of one period, settling in order and reopening the latest. */
-export function VatReturnPage() {
+export function VatReturnPanel() {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const { data, isLoading } = useVatPeriods()
   const [selected, setSelected] = useState<{ start: string; end: string } | null>(null)
@@ -45,9 +44,9 @@ export function VatReturnPage() {
   const [cancelling, setCancelling] = useState<VatPeriodRow | null>(null)
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-xl font-bold text-slate-800">{t('الإقرار الضريبي')}</h1>
+        <h2 className="text-lg font-semibold text-slate-800">{t('الإقرار الضريبي')}</h2>
         <p className="text-sm text-slate-500">
           {t('الفترة الضريبية')}: {data?.mode === 'monthly' ? t('شهري') : t('ربع سنوي')} · {t('الفترات بتتسوّى بالترتيب، وبعد التسوية مفيش تغيير في ضريبة الفترة إلا بإشعار بتاريخ الفترة الجديدة.')}
         </p>
@@ -115,7 +114,7 @@ export function VatReturnPage() {
       {selected ? <PeriodReturn period={selected} /> : null}
       {settling ? <SettleDialog row={settling} onClose={() => setSettling(null)} /> : null}
       {cancelling ? <CancelDialog row={cancelling} onClose={() => setCancelling(null)} /> : null}
-    </TransportListPageLayout>
+    </div>
   )
 }
 

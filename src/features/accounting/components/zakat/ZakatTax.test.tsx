@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
 import { zakatTaxService } from '../../api/zakatTaxService'
 import type { ZakatTaxAssessment } from '../../types/zakatTax.type'
-import { ZakatTaxPage } from './ZakatTaxPage'
+import { ZakatTaxPanel } from './ZakatTaxPanel'
 
 const posted: ZakatTaxAssessment = {
   id: 4, number: 'ZT-000001', year: 2025, zakat_amount: '46400.00', tax_amount: '80000.00', total: '126400.00',
@@ -18,7 +18,7 @@ function renderPage(permissions: string[]) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter><ZakatTaxPage /></MemoryRouter>
+      <MemoryRouter><ZakatTaxPanel /></MemoryRouter>
     </QueryClientProvider>,
   )
 }

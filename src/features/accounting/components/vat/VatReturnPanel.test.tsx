@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
 import { vatSettlementsService } from '../../api/vatSettlementsService'
 import type { VatPeriodsResult } from '../../types/vatSettlement.type'
-import { VatReturnPage } from './VatReturnPage'
+import { VatReturnPanel } from './VatReturnPanel'
 
 const periods: VatPeriodsResult = {
   mode: 'monthly',
@@ -23,7 +23,7 @@ function renderPage(permissions: string[]) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <VatReturnPage />
+        <VatReturnPanel />
       </MemoryRouter>
     </QueryClientProvider>,
   )

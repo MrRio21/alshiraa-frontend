@@ -118,6 +118,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   DEPRECIATION_CANCELLED: 'إلغاء إهلاك شهري',
   ZAKAT_TAX_POSTED: 'تسجيل الزكاة وضريبة الدخل',
   ZAKAT_TAX_CANCELLED: 'إلغاء تسجيل الزكاة وضريبة الدخل',
+  YEAR_CLOSED: 'قفل سنة مالية',
+  YEAR_REOPENED: 'إعادة فتح سنة مالية',
   CLIENT_RECEIPT_ADDED: 'تسجيل سند قبض',
   CLIENT_RECEIPT_UPDATED: 'تعديل سند قبض',
   CLIENT_RECEIPT_CANCELLED: 'إلغاء سند قبض',

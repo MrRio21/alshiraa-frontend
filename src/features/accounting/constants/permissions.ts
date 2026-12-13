@@ -53,6 +53,9 @@ export const FIXED_ASSETS_CANCEL_DEPRECIATION = 'fixed-assets.cancel-depreciatio
 export const ZAKAT_TAX_INDEX = 'zakat-tax.index'
 export const ZAKAT_TAX_POST = 'zakat-tax.post'
 export const ZAKAT_TAX_CANCEL = 'zakat-tax.cancel'
+export const YEAR_CLOSE_INDEX = 'year-close.index'
+export const YEAR_CLOSE_CLOSE = 'year-close.close'
+export const YEAR_CLOSE_REOPEN = 'year-close.reopen'
 export const PAYMENT_VOUCHERS_INDEX = 'payment-vouchers.index'
 export const PAYMENT_VOUCHERS_CANCEL = 'payment-vouchers.cancel'
 /** Salaries: the single salary voucher and the payroll (مسير المرتبات). */

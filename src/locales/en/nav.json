@@ -103,10 +103,10 @@
     "clientInvoices": "Client invoices",
     "clientReceipts": "Client receipts",
     "financialReports": "Financial reports",
-    "vatReturn": "VAT return",
+    "taxes": "VAT & zakat",
     "fixedAssets": "Fixed assets",
     "depreciation": "Depreciation",
-    "zakatTax": "Zakat & income tax",
+    "yearClose": "Yearly close",
     "purchaseInvoices": "Purchase invoices",
     "paymentVouchers": "Payment vouchers",
     "payroll": "Payroll"

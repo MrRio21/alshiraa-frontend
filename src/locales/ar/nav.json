@@ -103,10 +103,10 @@
     "clientInvoices": "فواتير العملاء",
     "clientReceipts": "سندات القبض",
     "financialReports": "التقارير المالية",
-    "vatReturn": "الإقرار الضريبي",
+    "taxes": "الضريبة والزكاة",
     "fixedAssets": "الأصول الثابتة",
     "depreciation": "الإهلاك الشهري",
-    "zakatTax": "الزكاة وضريبة الدخل",
+    "yearClose": "القفل السنوي",
     "purchaseInvoices": "فواتير المشتريات",
     "paymentVouchers": "سندات الصرف",
     "payroll": "مسير المرتبات"

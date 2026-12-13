@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, PiggyBank, Banknote, IdCard, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Scale } from 'lucide-react';
+import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, PiggyBank, Banknote, IdCard, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Lock } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, SETTINGS_SHOW, } from '@/features/management/constants/permissions';
-import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX, CLIENT_INVOICES_INDEX, CLIENT_RECEIPTS_INDEX, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX } from '@/features/accounting/constants/permissions';
+import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX, CLIENT_INVOICES_INDEX, CLIENT_RECEIPTS_INDEX, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX } from '@/features/accounting/constants/permissions';
 export interface ModuleNavItem {
     path: string;
     label: string;
@@ -335,10 +335,10 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 anyPermissions: FINANCIAL_REPORTS,
             },
             {
-                path: '/accounting/vat-return',
-                label: 'accounting.vatReturn',
+                path: '/accounting/taxes',
+                label: 'accounting.taxes',
                 icon: Landmark,
-                permission: VAT_SETTLEMENTS_INDEX,
+                anyPermissions: [VAT_SETTLEMENTS_INDEX, ZAKAT_TAX_INDEX],
             },
             {
                 path: '/accounting/fixed-assets',
@@ -353,10 +353,10 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 permission: FIXED_ASSETS_INDEX,
             },
             {
-                path: '/accounting/zakat-tax',
-                label: 'accounting.zakatTax',
-                icon: Scale,
-                permission: ZAKAT_TAX_INDEX,
+                path: '/accounting/year-close',
+                label: 'accounting.yearClose',
+                icon: Lock,
+                permission: YEAR_CLOSE_INDEX,
             },
         ],
     },

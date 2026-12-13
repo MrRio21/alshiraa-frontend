@@ -6,7 +6,6 @@ import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
-import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
 import { ZAKAT_TAX_CANCEL, ZAKAT_TAX_POST } from '../../constants/permissions'
@@ -26,13 +25,13 @@ function Money({ value, bold }: { value: string; bold?: boolean }) {
  * and / or income tax amounts (computed by the chartered accountant) with
  * notes for the details. Posted on Dec 31 once the year is over.
  */
-export function ZakatTaxPage() {
+export function ZakatTaxPanel() {
   const { data, isLoading } = useZakatYears()
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-xl font-bold text-slate-800">{t('الزكاة وضريبة الدخل')}</h1>
+        <h2 className="text-lg font-semibold text-slate-800">{t('الزكاة وضريبة الدخل')}</h2>
         <p className="text-sm text-slate-500">
           {t('اكتب مبلغ الزكاة أو ضريبة الدخل أو الاتنين للسنة، واكتب تفاصيل الحساب في الملاحظات. القيد بيتعمل بتاريخ 31 ديسمبر بعد ما السنة تخلص، مرة واحدة في السنة: مدين مصروف الزكاة / الضريبة، دائن الزكاة / الضريبة المستحقة. والسداد بسند صرف.')}
         </p>
@@ -43,7 +42,7 @@ export function ZakatTaxPage() {
       ) : (
         (data?.years ?? []).map((row) => <YearCard key={row.year} row={row} />)
       )}
-    </TransportListPageLayout>
+    </div>
   )
 }
 
@@ -74,7 +73,8 @@ function PostForm({ year }: { year: number }) {
   const [notes, setNotes] = useState('')
   const [confirming, setConfirming] = useState(false)
   const total = (Number(zakat || 0) + Number(tax || 0)).toFixed(2)
-  const canPost = Number(zakat || 0) > 0 || Number(tax || 0) > 0
+  // a year with nothing due is recorded with zero amounts and a note saying why (the yearly close needs it)
+  const canPost = Number(zakat || 0) > 0 || Number(tax || 0) > 0 || notes.trim() !== ''
 
   if (!hasPermission(ZAKAT_TAX_POST)) {
     return <p className="text-sm text-slate-400">{t('لسه متسجلش')}</p>
@@ -105,7 +105,7 @@ function PostForm({ year }: { year: number }) {
           className="input min-h-[96px] w-full"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          placeholder={t('مثلاً: الوعاء الزكوي، نسب الملاك، رقم الإقرار…')}
+          placeholder={t('مثلاً: الوعاء الزكوي، نسب الملاك، رقم الإقرار… ولو مفيش زكاة أو ضريبة السنة دي سيب المبلغين صفر واكتب السبب هنا.')}
         />
       </div>
       <div className="flex justify-end">
