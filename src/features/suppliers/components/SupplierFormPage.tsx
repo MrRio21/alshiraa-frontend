@@ -28,6 +28,7 @@ const CREATE_DEFAULTS: SupplierFormInput = {
   email: '',
   country_id: 0,
   is_active: true,
+  credit_days: 0,
 }
 
 export function SupplierFormPage() {
@@ -62,6 +63,7 @@ export function SupplierFormPage() {
         email: record.email ?? '',
         country_id: record.country_id ?? 0,
         is_active: isEntityActive(record),
+        credit_days: record.credit_days ?? 0,
       })
     }
   }, [record, reset])
@@ -74,6 +76,7 @@ export function SupplierFormPage() {
     email: data.email || null,
     country_id: data.country_id,
     is_active: data.is_active,
+    credit_days: data.credit_days,
   })
 
   const applyServerErrors = (error: unknown) => {
@@ -171,6 +174,12 @@ export function SupplierFormPage() {
             <Label>{t('البريد')}</Label>
             <Input {...register('email')} dir="ltr" type="email" />
             {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="supplier-credit-days">{t('أيام الائتمان')}</Label>
+            <Input id="supplier-credit-days" type="number" min={0} dir="ltr" {...register('credit_days', { valueAsNumber: true })} />
+            <p className="text-xs text-slate-500">{t('فاتورة المشتريات الآجلة تستحق بعد هذا العدد من الأيام (0 = نفس اليوم)')}</p>
+            {errors.credit_days && <p className="text-sm text-red-500">{errors.credit_days.message}</p>}
           </div>
           <div className="space-y-2 md:col-span-2">
             <Label>

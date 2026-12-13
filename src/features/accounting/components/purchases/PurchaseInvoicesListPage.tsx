@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FileText, Pencil, Plus, Truck, XCircle } from 'lucide-react'
+import { Eye, FileText, Plus, Truck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -22,8 +22,8 @@ import {
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
-import { PURCHASE_INVOICES_CANCEL, PURCHASE_INVOICES_STORE, PURCHASE_INVOICES_UPDATE } from '../../constants/permissions'
-import { useCancelPurchaseInvoice, usePurchaseInvoices } from '../../hooks/usePurchaseInvoices'
+import { PURCHASE_INVOICES_STORE } from '../../constants/permissions'
+import { usePurchaseInvoices } from '../../hooks/usePurchaseInvoices'
 import type { PartyType } from '../../types/serviceExpense.type'
 
 const PAYMENT_STATUS_LABELS = { unpaid: t('غير مدفوعة'), partial: t('مدفوعة جزئياً'), paid: t('مدفوعة') } as const
@@ -39,7 +39,6 @@ export function PurchaseInvoicesListPage() {
   const [search, setSearch] = useState('')
   const [partyType, setPartyType] = useState<PartyType | ''>('')
   const { data, isLoading, error } = usePurchaseInvoices({ page, per_page: 15, search: search || undefined, party_type: partyType || undefined })
-  const cancel = useCancelPurchaseInvoice()
   const invoices = getPaginatedItems(data)
   const cols = 9
 
@@ -120,7 +119,7 @@ export function PurchaseInvoicesListPage() {
                 <RegisterCell>
                   <span className={cn('inline-flex items-center gap-1.5 font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>
                     {invoice.party_type === 'carrier' ? <Truck className="h-4 w-4 text-sky-600" aria-hidden /> : <FileText className="h-4 w-4 text-amber-600" aria-hidden />}
-                    {invoice.number}
+                    <Link to={`/accounting/purchase-invoices/${invoice.id}`} className="hover:underline">{invoice.number}</Link>
                   </span>
                   {invoice.supplier_invoice_number ? <span className="block text-xs text-slate-500">{invoice.supplier_invoice_number}</span> : null}
                 </RegisterCell>
@@ -138,7 +137,7 @@ export function PurchaseInvoicesListPage() {
                   </span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span dir="ltr" className="font-mono font-semibold">{invoice.total === null ? '—' : formatMoney(invoice.total)}</span>
+                  <span dir="ltr" className="font-mono font-semibold">{invoice.balance_total === null ? '—' : formatMoney(invoice.balance_total)}</span>
                 </RegisterCell>
                 <RegisterCell>
                   <span className={cn('rounded-full px-2 py-0.5 text-[11px]', PAYMENT_STATUS_STYLES[invoice.payment_status])}>
@@ -155,27 +154,13 @@ export function PurchaseInvoicesListPage() {
                 </RegisterCell>
                 <RegisterCell actions>
                   <div className="flex items-center gap-0.5">
-                    {!cancelled && hasPermission(PURCHASE_INVOICES_UPDATE) ? (
-                      <Link
-                        to={`/accounting/purchase-invoices/${invoice.id}/edit`}
-                        className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
-                        aria-label={`${t('تعديل')} ${invoice.number}`}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Link>
-                    ) : null}
-                    {!cancelled && hasPermission(PURCHASE_INVOICES_CANCEL) ? (
-                      <button
-                        type="button"
-                        className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}
-                        onClick={() => {
-                          if (confirm(`${t('إلغاء الفاتورة')} ${invoice.number}؟ ${t('سيُلغى قيدها وتعود رحلاتها متاحة للفوترة.')}`)) cancel.mutate(invoice.id)
-                        }}
-                        aria-label={`${t('إلغاء')} ${invoice.number}`}
-                      >
-                        <XCircle className="h-4 w-4" />
-                      </button>
-                    ) : null}
+                    <Link
+                      to={`/accounting/purchase-invoices/${invoice.id}`}
+                      className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
+                      aria-label={`${t('عرض')} ${invoice.number}`}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Link>
                   </div>
                 </RegisterCell>
               </RegisterRow>

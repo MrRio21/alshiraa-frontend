@@ -8,6 +8,8 @@ export const supplierSchema = z.object({
   email: z.string().email('بريد غير صالح').max(255).optional().or(z.literal('')),
   country_id: z.number().int().positive('الدولة مطلوبة'),
   is_active: z.boolean(),
+  /** Days after the invoice date a credit purchase invoice falls due. */
+  credit_days: z.number({ message: 'أدخل عدد صحيح' }).int('أدخل عدد صحيح').min(0, 'لا يقل عن صفر').max(3650),
 })
 
 export type SupplierFormInput = z.infer<typeof supplierSchema>

@@ -11,6 +11,7 @@ export interface Supplier extends BaseEntity {
   country_id: number | null
   country?: Country | null
   is_active: boolean
+  credit_days?: number
 }
 
 export type SupplierListParams = PaginationParams
@@ -23,6 +24,7 @@ export interface CreateSupplierInput {
   email?: string | null
   country_id?: number | null
   is_active?: boolean
+  credit_days?: number
 }
 
 export type UpdateSupplierInput = Partial<CreateSupplierInput>

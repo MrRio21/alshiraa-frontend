@@ -103,6 +103,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   CLIENT_DEPOSIT_CANCELLED: 'إلغاء سند أمانة عميل',
   PURCHASE_INVOICE_ADDED: 'تسجيل فاتورة مشتريات',
   PURCHASE_INVOICE_UPDATED: 'تعديل فاتورة مشتريات',
+  PURCHASE_INVOICE_NOTE_ADDED: 'إشعار على فاتورة مشتريات',
   PURCHASE_INVOICE_CANCELLED: 'إلغاء فاتورة مشتريات',
   CLIENT_INVOICE_ISSUED: 'إصدار فاتورة عميل',
   CLIENT_INVOICE_CANCELLED: 'إلغاء فاتورة عميل',

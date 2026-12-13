@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Loader2, Plus, Trash2, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,13 +7,14 @@ import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
 import { PURCHASE_INVOICES_EDIT_TRIP_PRICE } from '../../constants/permissions'
-import { usePurchaseInvoice, useSavePurchaseInvoice } from '../../hooks/usePurchaseInvoices'
+import { usePurchasePaymentTerms, useSavePurchaseInvoice } from '../../hooks/usePurchaseInvoices'
 import { useExpenseParties, useExpenseTaxSettings } from '../../hooks/useServiceExpenses'
-import type { BillableTrip, PurchaseInvoice, PurchaseInvoiceInput } from '../../types/purchaseInvoice.type'
+import type { BillableTrip, PurchaseInvoiceInput } from '../../types/purchaseInvoice.type'
 import type { PartyType, PaymentMethod } from '../../types/serviceExpense.type'
 import { AccountSelect } from '../expenses/AccountSelect'
 import { fieldErrors, fromCents, toCents, today } from '../expenses/expenseFormUtils'
@@ -31,8 +32,6 @@ interface TripLine {
   currentCost: string | null
   useCurrent: boolean
   price: string
-  /** The price the line had when the invoice was opened (edit). */
-  originalPrice: string | null
 }
 
 interface FreeLine {
@@ -43,76 +42,53 @@ interface FreeLine {
   shipmentId: number | null
   shipmentLabel: string | null
   tripId: number | null
+  vehicleId: number | null
 }
 
-const EMPTY_FREE: FreeLine = { description: '', quantity: '1', unitPrice: '', expenseAccountId: null, shipmentId: null, shipmentLabel: null, tripId: null }
+const TERMS_SOURCE: Record<'contract' | 'supplier' | 'cash', (days: number) => string> = {
+  contract: (days) => `${t('مدة السداد من عقد الناقل')}: ${days} ${t('يوم')}`,
+  supplier: (days) => `${t('أيام الائتمان في ملف المورد')}: ${days} ${t('يوم')}`,
+  cash: () => t('لا توجد مدة سداد: مستحقة في نفس يوم الفاتورة'),
+}
 
-/** New carrier / supplier purchase invoice (?party=) or edit (/:invoiceId/edit). */
+function addDays(date: string, days: number): string {
+  const value = new Date(`${date}T00:00:00Z`)
+  if (Number.isNaN(value.getTime())) return ''
+  value.setUTCDate(value.getUTCDate() + days)
+  return value.toISOString().slice(0, 10)
+}
+
+const EMPTY_FREE: FreeLine = { description: '', quantity: '1', unitPrice: '', expenseAccountId: null, shipmentId: null, shipmentLabel: null, tripId: null, vehicleId: null }
+
+/** New carrier / supplier purchase invoice (?party=). Issued invoices are never edited: changes go through notes. */
 export function PurchaseInvoiceFormPage() {
-  const params = useParams()
   const [searchParams] = useSearchParams()
-  const editId = params.invoiceId ? Number(params.invoiceId) : null
-  const { data: invoice, isLoading } = usePurchaseInvoice(editId)
-
-  if (editId && (isLoading || !invoice)) {
-    return (
-      <TransportListPageLayout>
-        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
-      </TransportListPageLayout>
-    )
-  }
-
-  const party: PartyType = invoice?.party_type ?? (searchParams.get('party') === 'supplier' ? 'supplier' : 'carrier')
-  return <PurchaseInvoiceForm key={invoice?.id ?? `new-${party}`} invoice={invoice ?? null} party={party} />
+  const party: PartyType = searchParams.get('party') === 'supplier' ? 'supplier' : 'carrier'
+  return <PurchaseInvoiceForm key={`new-${party}`} party={party} />
 }
 
-function tripLinesOf(invoice: PurchaseInvoice | null): TripLine[] {
-  return (invoice?.lines ?? [])
-    .filter((line) => line.transport_trip_id !== null)
-    .map((line) => ({
-      tripId: line.transport_trip_id as number,
-      tripNumber: line.trip_number ?? `#${line.transport_trip_id}`,
-      shipment: line.shipment?.transaction_number ?? null,
-      client: null,
-      route: null,
-      storedCost: line.contract_cost,
-      currentCost: null,
-      useCurrent: false,
-      price: line.unit_price ?? '',
-      originalPrice: line.unit_price,
-    }))
-}
-
-function freeLinesOf(invoice: PurchaseInvoice | null): FreeLine[] {
-  if (!invoice?.lines?.length) return [EMPTY_FREE]
-  return invoice.lines.map((line) => ({
-    description: line.description,
-    quantity: String(Number(line.quantity)),
-    unitPrice: line.unit_price ?? '',
-    expenseAccountId: line.expense_account?.id ?? null,
-    shipmentId: line.shipment?.id ?? null,
-    shipmentLabel: line.shipment?.transaction_number ?? null,
-    tripId: line.transport_trip_id,
-  }))
-}
-
-function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | null; party: PartyType }) {
+function PurchaseInvoiceForm({ party }: { party: PartyType }) {
   const navigate = useNavigate()
   const canEditTripPrice = useAuthStore((state) => state.hasPermission(PURCHASE_INVOICES_EDIT_TRIP_PRICE))
-  const save = useSavePurchaseInvoice(invoice?.id ?? null)
-  const { data: parties = [], isLoading: partiesLoading } = useExpenseParties(party, !invoice)
+  const save = useSavePurchaseInvoice()
+  const { data: parties = [], isLoading: partiesLoading } = useExpenseParties(party, true)
   const { data: taxSettings } = useExpenseTaxSettings()
 
-  const [partyId, setPartyId] = useState<number | null>(invoice?.party_id ?? null)
-  const [date, setDate] = useState(invoice?.invoice_date ?? today())
-  const [method, setMethod] = useState<PaymentMethod>(invoice?.payment_method ?? 'credit')
-  const [cashAccountId, setCashAccountId] = useState<number | null>(invoice?.cash_account?.id ?? null)
-  const [supplierNumber, setSupplierNumber] = useState(invoice?.supplier_invoice_number ?? '')
-  const [supplierDate, setSupplierDate] = useState(invoice?.supplier_invoice_date ?? '')
-  const [taxable, setTaxable] = useState(invoice?.taxable ?? true)
-  const [description, setDescription] = useState(invoice?.description ?? '')
-  const [tripLines, setTripLines] = useState<TripLine[]>(() => (party === 'carrier' ? tripLinesOf(invoice) : []))
-  const [freeLines, setFreeLines] = useState<FreeLine[]>(() => (party === 'supplier' ? freeLinesOf(invoice) : []))
+  const [partyId, setPartyId] = useState<number | null>(null)
+  const [date, setDate] = useState(today())
+  const [method, setMethod] = useState<PaymentMethod>('credit')
+  const [cashAccountId, setCashAccountId] = useState<number | null>(null)
+  const [supplierNumber, setSupplierNumber] = useState('')
+  const [supplierDate, setSupplierDate] = useState('')
+  const [taxable, setTaxable] = useState(true)
+  const [description, setDescription] = useState('')
+  const [dueDate, setDueDate] = useState('')
+  const [dueTouched, setDueTouched] = useState(false)
+  const { data: terms } = usePurchasePaymentTerms(party, partyId, date, method === 'credit')
+  const suggestedDue = terms ? addDays(date, terms.days) : ''
+  const shownDue = dueTouched ? dueDate : suggestedDue
+  const [tripLines, setTripLines] = useState<TripLine[]>([])
+  const [freeLines, setFreeLines] = useState<FreeLine[]>(() => (party === 'supplier' ? [EMPTY_FREE] : []))
   const [picking, setPicking] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -120,7 +96,7 @@ function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | nu
     party === 'carrier'
       ? tripLines.reduce((sum, line) => sum + toCents(line.price), 0)
       : freeLines.reduce((sum, line) => sum + Math.round((Number(line.quantity) || 0) * toCents(line.unitPrice)), 0)
-  const rate = taxable ? (invoice ? Number(invoice.tax_rate) : taxSettings?.purchase_tax_rate ?? 0) : 0
+  const rate = taxable ? taxSettings?.purchase_tax_rate ?? 0 : 0
   const tax = Math.round((subtotal * rate) / 100)
 
   const addTrips = (trips: BillableTrip[]) =>
@@ -136,7 +112,6 @@ function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | nu
         currentCost: trip.cost_changed ? trip.current_cost : null,
         useCurrent: false,
         price: trip.stored_cost ?? '',
-        originalPrice: null,
       })),
     ])
 
@@ -160,9 +135,11 @@ function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | nu
     }
 
     const data: PurchaseInvoiceInput = {
-      ...(invoice ? {} : { party_type: party, party_id: partyId as number }),
+      party_type: party,
+      party_id: partyId as number,
       invoice_date: date,
       payment_method: method,
+      due_date: method === 'credit' ? shownDue || null : null,
       cash_account_id: method === 'cash' ? cashAccountId : null,
       supplier_invoice_number: supplierNumber.trim() || null,
       supplier_invoice_date: supplierDate || null,
@@ -186,6 +163,7 @@ function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | nu
               expense_account_id: line.expenseAccountId as number,
               shipment_id: line.shipmentId,
               transport_trip_id: line.tripId,
+              vehicle_id: line.vehicleId,
             })),
     }
     save.mutate(data, {
@@ -205,7 +183,7 @@ function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | nu
           {t('فواتير المشتريات')}
         </Link>
         <h1 className="text-xl font-bold text-slate-800">
-          {invoice ? `${t('تعديل')} ${invoice.number}` : party === 'carrier' ? t('فاتورة مشتريات ناقل') : t('فاتورة مشتريات مورد عمومي')}
+          {party === 'carrier' ? t('فاتورة مشتريات ناقل') : t('فاتورة مشتريات مورد عمومي')}
         </h1>
       </div>
 
@@ -213,25 +191,21 @@ function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | nu
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="pi-party">{party === 'carrier' ? t('الناقل') : t('المورد العمومي')} <span className="text-red-500">*</span></Label>
-            {invoice ? (
-              <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium">{invoice.party ? localizedName(invoice.party) : '—'}</p>
-            ) : (
-              <select
-                id="pi-party"
-                className="input w-full"
-                value={partyId ?? ''}
-                disabled={partiesLoading}
-                onChange={(event) => {
-                  setPartyId(event.target.value ? Number(event.target.value) : null)
-                  setTripLines([])
-                }}
-              >
-                <option value="">{t('— اختر —')}</option>
-                {parties.map((option) => (
-                  <option key={option.id} value={option.id}>{option.name}</option>
-                ))}
-              </select>
-            )}
+            <select
+              id="pi-party"
+              className="input w-full"
+              value={partyId ?? ''}
+              disabled={partiesLoading}
+              onChange={(event) => {
+                setPartyId(event.target.value ? Number(event.target.value) : null)
+                setTripLines([])
+              }}
+            >
+              <option value="">{t('— اختر —')}</option>
+              {parties.map((option) => (
+                <option key={option.id} value={option.id}>{option.name}</option>
+              ))}
+            </select>
             {error('party_id')}
           </div>
           <div className="space-y-2">
@@ -251,6 +225,23 @@ function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | nu
               <Label htmlFor="pi-cash">{t('صُرف من')} <span className="text-red-500">*</span></Label>
               <AccountSelect id="pi-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
               {error('cash_account_id')}
+            </div>
+          ) : null}
+          {method === 'credit' ? (
+            <div className="space-y-2">
+              <Label htmlFor="pi-due">{t('تاريخ الاستحقاق')}</Label>
+              <Input
+                id="pi-due"
+                type="date"
+                min={date}
+                value={shownDue}
+                onChange={(event) => {
+                  setDueTouched(true)
+                  setDueDate(event.target.value)
+                }}
+              />
+              {terms ? <p className="text-xs text-slate-500" data-testid="pi-due-source">{TERMS_SOURCE[terms.source](terms.days)}</p> : null}
+              {error('due_date')}
             </div>
           ) : null}
           <div className="space-y-2">
@@ -383,6 +374,15 @@ function PurchaseInvoiceForm({ invoice, party }: { invoice: PurchaseInvoice | nu
                   tripId={line.tripId}
                   onChange={(link) => setFreeLine(index, link)}
                 />
+                <div className="max-w-sm space-y-1">
+                  <Label className="text-xs text-slate-500">{t('السيارة (اختياري)')}</Label>
+                  <TransportVehicleSelect
+                    value={line.vehicleId}
+                    onChange={(id) => setFreeLine(index, { vehicleId: id })}
+                    activeOnly={false}
+                    placeholder={t('— بدون سيارة (أو سيارة الرحلة) —')}
+                  />
+                </div>
               </div>
             ))}
           </div>

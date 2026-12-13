@@ -30,11 +30,13 @@ export const FINANCIAL_REPORTS = [
   'financial-reports.supplier-statement',
   'financial-reports.carrier-statement',
   'financial-reports.client-aging',
+  'financial-reports.supplier-aging',
+  'financial-reports.carrier-aging',
   'financial-reports.vehicle-report',
 ]
 export const PURCHASE_INVOICES_INDEX = 'purchase-invoices.index'
 export const PURCHASE_INVOICES_STORE = 'purchase-invoices.store'
-export const PURCHASE_INVOICES_UPDATE = 'purchase-invoices.update'
+export const PURCHASE_INVOICES_NOTES = 'purchase-invoices.notes'
 export const PURCHASE_INVOICES_CANCEL = 'purchase-invoices.cancel'
 export const PURCHASE_INVOICES_EDIT_TRIP_PRICE = 'purchase-invoices.edit-trip-price'
 export const PAYMENT_VOUCHERS_INDEX = 'payment-vouchers.index'

@@ -17,10 +17,6 @@ export const SETTING_LABELS: Record<
   string,
   { label: string; unit?: string; max?: number; hint?: string; options?: { value: string; label: string }[] }
 > = {
-  'accounting.vat_registered': {
-    label: 'الشركة مسجلة في ضريبة القيمة المضافة',
-    hint: 'مسجلة: ضريبة المشتريات تُسجل في حسابها وتُخصم من ضريبة المبيعات. غير مسجلة: تُضاف على المصروف',
-  },
   'accounting.purchase_tax_rate': {
     label: 'نسبة ضريبة المشتريات',
     unit: '%',

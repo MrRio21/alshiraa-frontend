@@ -1,4 +1,11 @@
-export type FinancialReportKey = 'client-statement' | 'supplier-statement' | 'carrier-statement' | 'client-aging' | 'vehicle-report'
+export type FinancialReportKey =
+  | 'client-statement'
+  | 'supplier-statement'
+  | 'carrier-statement'
+  | 'client-aging'
+  | 'supplier-aging'
+  | 'carrier-aging'
+  | 'vehicle-report'
 
 /** A report the user may run, with the party and period it needs. */
 export interface FinancialReportOption {
@@ -53,11 +60,11 @@ export type AgingBucket = 'days_90' | 'days_180' | 'days_360' | 'over_360'
 export type AgingAmounts = { balance: string; not_due: string } & Record<AgingBucket, string>
 
 export interface AgingReport {
-  report: 'client-aging'
+  report: 'client-aging' | 'supplier-aging' | 'carrier-aging'
   party: ReportParty | null
   as_of: string
   buckets: AgingBucket[]
-  rows: (AgingAmounts & { client_id: number; code: string | null; name: string })[]
+  rows: (AgingAmounts & { party_id: number; code: string | null; name: string })[]
   totals: AgingAmounts
 }
 

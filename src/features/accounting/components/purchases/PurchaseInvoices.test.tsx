@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -9,6 +9,7 @@ import { serviceExpensesService } from '../../api/serviceExpensesService'
 import type { BillableTrip, PurchaseInvoice } from '../../types/purchaseInvoice.type'
 import { PurchaseInvoicesListPage } from './PurchaseInvoicesListPage'
 import { PurchaseInvoiceFormPage } from './PurchaseInvoiceFormPage'
+import { PurchaseInvoiceDetailPage } from './PurchaseInvoiceDetailPage'
 
 const invoice: PurchaseInvoice = {
   id: 3,
@@ -17,6 +18,7 @@ const invoice: PurchaseInvoice = {
   party_id: 5,
   party: { id: 5, name_ar: 'ناقل الشمال', name_en: null },
   invoice_date: '2026-12-10',
+  due_date: '2026-12-10',
   payment_method: 'credit',
   cash_account: null,
   supplier_invoice_number: 'INV-9',
@@ -26,6 +28,8 @@ const invoice: PurchaseInvoice = {
   subtotal: '1500.00',
   tax_amount: '0.00',
   total: '1500.00',
+  balance_subtotal: '1500.00',
+  balance_total: '1500.00',
   paid_amount: '0.00',
   remaining_amount: '1500.00',
   payment_status: 'unpaid',
@@ -65,13 +69,14 @@ function renderAt(path: string, permissions: string[]) {
         <Routes>
           <Route path="/accounting/purchase-invoices" element={<PurchaseInvoicesListPage />} />
           <Route path="/accounting/purchase-invoices/new" element={<PurchaseInvoiceFormPage />} />
+          <Route path="/accounting/purchase-invoices/:invoiceId" element={<PurchaseInvoiceDetailPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
   )
 }
 
-const ALL = ['purchase-invoices.index', 'purchase-invoices.store', 'purchase-invoices.update', 'purchase-invoices.cancel', 'prices.view']
+const ALL = ['purchase-invoices.index', 'purchase-invoices.store', 'purchase-invoices.notes', 'purchase-invoices.cancel', 'prices.view']
 
 describe('purchase invoices', () => {
   beforeEach(() => {
@@ -84,11 +89,12 @@ describe('purchase invoices', () => {
     vi.spyOn(serviceExpensesService, 'taxSettings').mockResolvedValue({ purchase_tax_rate: 15, vat_registered: true })
   })
 
-  it('lists invoices with their actions', async () => {
+  it('lists invoices with a view link and no edit', async () => {
     renderAt('/accounting/purchase-invoices', ALL)
 
     expect(await screen.findByText('PI-000004')).toBeInTheDocument()
-    expect(screen.getByLabelText('تعديل PI-000004')).toBeInTheDocument()
+    expect(screen.getByLabelText('عرض PI-000004')).toBeInTheDocument()
+    expect(screen.queryByLabelText('تعديل PI-000004')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /فاتورة ناقل/ })).toBeInTheDocument()
   })
 
@@ -121,5 +127,54 @@ describe('purchase invoices', () => {
         { transport_trip_id: 2, use_current_price: false, unit_price: null },
       ],
     })
+  })
+
+  it('suggests the due date from the carrier contract terms and sends it', async () => {
+    vi.spyOn(purchaseInvoicesService, 'paymentTerms').mockResolvedValue({ days: 30, source: 'contract' })
+    vi.spyOn(purchaseInvoicesService, 'billableTrips').mockResolvedValue([trip(1, '1000.00')])
+    const add = vi.spyOn(purchaseInvoicesService, 'add').mockResolvedValue(invoice)
+    const user = userEvent.setup()
+    renderAt('/accounting/purchase-invoices/new?party=carrier', ALL)
+
+    await waitFor(() => expect(screen.getByLabelText(/الناقل/)).not.toBeDisabled())
+    await user.selectOptions(screen.getByLabelText(/الناقل/), '5')
+    fireEvent.change(screen.getByLabelText(/تاريخ الفاتورة/), { target: { value: '2026-12-10' } })
+    expect(await screen.findByTestId('pi-due-source')).toHaveTextContent('مدة السداد من عقد الناقل: 30')
+    expect(screen.getByLabelText('تاريخ الاستحقاق')).toHaveValue('2027-01-09')
+
+    await user.click(screen.getByRole('button', { name: /اختيار الرحلات/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(await within(dialog).findByLabelText('تحديد الكل'))
+    await user.click(within(dialog).getByRole('button', { name: 'إضافة الرحلات' }))
+    await user.click(screen.getByRole('button', { name: 'حفظ الفاتورة' }))
+
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][0]).toMatchObject({ payment_method: 'credit', due_date: '2027-01-09' })
+  })
+
+  it('issues a reduction note on a chosen line from the invoice page', async () => {
+    const detailed: PurchaseInvoice = {
+      ...invoice,
+      lines: [
+        { id: 11, description: 'رحلة 1', quantity: '1.00', unit_price: '1000.00', total: '1000.00', contract_cost: '1000.00', expense_account: null, shipment: null, transport_trip_id: 1, trip_number: 'TRP-1', vehicle: null },
+        { id: 12, description: 'رحلة 2', quantity: '1.00', unit_price: '500.00', total: '500.00', contract_cost: '500.00', expense_account: null, shipment: null, transport_trip_id: 2, trip_number: 'TRP-2', vehicle: null },
+      ],
+      invoice_notes: [],
+    }
+    vi.spyOn(purchaseInvoicesService, 'get').mockResolvedValue(detailed)
+    const addNote = vi.spyOn(purchaseInvoicesService, 'addNote').mockResolvedValue(detailed)
+    const user = userEvent.setup()
+    renderAt('/accounting/purchase-invoices/3', ALL)
+
+    await user.click(await screen.findByRole('button', { name: 'إشعار تخفيض' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.selectOptions(within(dialog).getByLabelText('على أي بند؟'), '12')
+    await user.type(within(dialog).getByLabelText(/المبلغ قبل الضريبة/), '100')
+    await user.type(within(dialog).getByLabelText(/السبب/), 'خصم من الناقل')
+    await user.click(within(dialog).getByRole('button', { name: 'إصدار الإشعار' }))
+
+    await waitFor(() => expect(addNote).toHaveBeenCalled())
+    expect(addNote.mock.calls[0]).toEqual([3, expect.objectContaining({ type: 'reduction', amount: 100, reason: 'خصم من الناقل', purchase_invoice_line_id: 12 })])
+    expect(screen.queryByRole('button', { name: /تعديل/ })).not.toBeInTheDocument()
   })
 })

@@ -1,12 +1,15 @@
 import { axiosInstance } from '@/lib/axios'
 import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
+import type { PartyType } from '../types/serviceExpense.type'
 import type {
   BillableTrip,
   BillableTripParams,
   PurchaseInvoice,
   PurchaseInvoiceInput,
   PurchaseInvoiceListParams,
+  PurchaseInvoiceNoteInput,
+  PurchasePaymentTerms,
 } from '../types/purchaseInvoice.type'
 
 const BASE = '/accounting/purchase-invoices'
@@ -33,13 +36,21 @@ export const purchaseInvoicesService = {
     return res.data
   },
 
-  update: async (id: number, data: PurchaseInvoiceInput): Promise<PurchaseInvoice> => {
-    const res = await axiosInstance.put<PurchaseInvoice>(`${BASE}/${id}`, data, { timeout: 60_000 })
+  /** Suggested credit days: carrier contract, else the supplier's credit days, else cash (same day). */
+  paymentTerms: async (params: { party_type: PartyType; party_id: number; invoice_date: string }): Promise<PurchasePaymentTerms> => {
+    const res = await axiosInstance.get<PurchasePaymentTerms>(`${BASE}/payment-terms`, { params })
     return res.data
   },
 
-  cancel: async (id: number): Promise<PurchaseInvoice> => {
-    const res = await axiosInstance.post<PurchaseInvoice>(`${BASE}/${id}/cancel`)
+  /** Issued invoices are never edited: a reduction / addition note changes them. */
+  addNote: async (id: number, data: PurchaseInvoiceNoteInput): Promise<PurchaseInvoice> => {
+    const res = await axiosInstance.post<PurchaseInvoice>(`${BASE}/${id}/notes`, data)
+    return res.data
+  },
+
+  /** Cancelling issues an automatic reduction note for what is left. */
+  cancel: async (id: number, reason: string | null = null): Promise<PurchaseInvoice> => {
+    const res = await axiosInstance.post<PurchaseInvoice>(`${BASE}/${id}/cancel`, { reason })
     return res.data
   },
 }

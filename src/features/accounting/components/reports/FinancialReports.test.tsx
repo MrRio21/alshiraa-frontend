@@ -38,7 +38,7 @@ const aging: AgingReport = {
   party: null,
   as_of: '2026-12-13',
   buckets: ['days_90', 'days_180', 'days_360', 'over_360'],
-  rows: [{ client_id: 7, code: null, name: 'عميل تجريبي', balance: '500.00', not_due: '100.00', days_90: '400.00', days_180: '0.00', days_360: '0.00', over_360: '0.00' }],
+  rows: [{ party_id: 7, code: null, name: 'عميل تجريبي', balance: '500.00', not_due: '100.00', days_90: '400.00', days_180: '0.00', days_360: '0.00', over_360: '0.00' }],
   totals: { balance: '500.00', not_due: '100.00', days_90: '400.00', days_180: '0.00', days_360: '0.00', over_360: '0.00' },
 }
 

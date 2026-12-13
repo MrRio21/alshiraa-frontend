@@ -173,13 +173,19 @@ function PartyPicker({ report, value, onChange }: { report: FinancialReportOptio
       value={value}
       onChange={onChange}
       placeholder={t('— اختر —')}
+      allowEmpty={report.party_optional}
+      emptyLabel={report.party === 'carrier' ? t('كل الناقلين') : t('كل الموردين')}
       searchPlaceholder={t('ابحث بالاسم...')}
     />
   )
 }
 
+function isAging(data: StatementReport | AgingReport | VehicleReport): data is AgingReport {
+  return data.report.endsWith('-aging')
+}
+
 function ReportResult({ data }: { data: StatementReport | AgingReport | VehicleReport }) {
-  if (data.report === 'client-aging') return <AgingTable data={data} />
+  if (isAging(data)) return <AgingTable data={data} />
   if (data.report === 'vehicle-report') return <VehicleResult data={data} />
   return <StatementTable data={data} />
 }
@@ -246,6 +252,12 @@ function StatementTable({ data }: { data: StatementReport }) {
   )
 }
 
+const AGING_PARTY_LABELS: Record<AgingReport['report'], string> = {
+  'client-aging': 'العميل',
+  'supplier-aging': 'المورد',
+  'carrier-aging': 'الناقل',
+}
+
 function AgingTable({ data }: { data: AgingReport }) {
   const columns = useMemo(() => ['balance', 'not_due', ...data.buckets] as const, [data.buckets])
   const label = (key: (typeof columns)[number]) => (key === 'balance' ? t('الرصيد') : key === 'not_due' ? t('غير مستحقة') : t(BUCKET_LABELS[key]))
@@ -258,7 +270,7 @@ function AgingTable({ data }: { data: AgingReport }) {
           <thead className="bg-slate-50 text-slate-600">
             <tr>
               <th className="p-2 text-start">#</th>
-              <th className="p-2 text-start">{t('العميل')}</th>
+              <th className="p-2 text-start">{t(AGING_PARTY_LABELS[data.report])}</th>
               {columns.map((key) => <th key={key} className="p-2 text-start">{label(key)}</th>)}
             </tr>
           </thead>
@@ -266,7 +278,7 @@ function AgingTable({ data }: { data: AgingReport }) {
             {data.rows.length === 0 ? (
               <tr><td colSpan={columns.length + 2} className="p-4 text-center text-slate-400">{t('لا توجد ديون مفتوحة')}</td></tr>
             ) : data.rows.map((row, index) => (
-              <tr key={row.client_id} className="border-t border-slate-100">
+              <tr key={row.party_id} className="border-t border-slate-100">
                 <td className="p-2 text-slate-400">{index + 1}</td>
                 <td className="p-2">{row.name}{row.code ? <span className="ms-1 text-xs text-slate-400">· {row.code}</span> : null}</td>
                 {columns.map((key) => (

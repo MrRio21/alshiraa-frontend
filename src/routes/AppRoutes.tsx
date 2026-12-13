@@ -108,11 +108,12 @@ import { ClientInvoiceFormPage } from '@/features/accounting/components/invoices
 import { ClientInvoiceDetailPage } from '@/features/accounting/components/invoices/ClientInvoiceDetailPage';
 import { PurchaseInvoicesListPage } from '@/features/accounting/components/purchases/PurchaseInvoicesListPage';
 import { PurchaseInvoiceFormPage } from '@/features/accounting/components/purchases/PurchaseInvoiceFormPage';
+import { PurchaseInvoiceDetailPage } from '@/features/accounting/components/purchases/PurchaseInvoiceDetailPage';
 import { PaymentVouchersListPage } from '@/features/accounting/components/vouchers/PaymentVouchersListPage';
 import { PayrollPage } from '@/features/accounting/components/payroll/PayrollPage';
 import { PaymentVoucherFormPage } from '@/features/accounting/components/vouchers/PaymentVoucherFormPage';
 import { PaymentVoucherDetailPage } from '@/features/accounting/components/vouchers/PaymentVoucherDetailPage';
-import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PURCHASE_INVOICES_UPDATE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS } from '@/features/accounting/constants/permissions';
+import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS } from '@/features/accounting/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
@@ -527,8 +528,8 @@ export function AppRoutes() {
         <Route path="accounting/purchase-invoices/new" element={<ProtectedRoute requiredPermission={PURCHASE_INVOICES_STORE}>
               <PurchaseInvoiceFormPage />
             </ProtectedRoute>}/>
-        <Route path="accounting/purchase-invoices/:invoiceId/edit" element={<ProtectedRoute requiredPermission={PURCHASE_INVOICES_UPDATE}>
-              <PurchaseInvoiceFormPage />
+        <Route path="accounting/purchase-invoices/:invoiceId" element={<ProtectedRoute requiredPermission={PURCHASE_INVOICES_INDEX}>
+              <PurchaseInvoiceDetailPage />
             </ProtectedRoute>}/>
         <Route path="accounting/payroll" element={<ProtectedRoute requiredPermission={PAYMENT_VOUCHERS_SALARY}>
               <PayrollPage />

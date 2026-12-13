@@ -18,6 +18,39 @@ export interface PurchaseInvoiceLine {
   shipment: { id: number; transaction_number: string } | null
   transport_trip_id: number | null
   trip_number: string | null
+  vehicle: { id: number; plate_number: string } | null
+}
+
+export type PurchaseInvoiceNoteType = 'reduction' | 'addition'
+
+export interface PurchaseInvoiceNote {
+  id: number
+  number: string
+  type: PurchaseInvoiceNoteType
+  label: string
+  formal_label: string
+  note_date: string
+  line: string | null
+  reason: string
+  subtotal: string | null
+  tax_amount: string | null
+  total: string | null
+  automatic: boolean
+  created_by: string | null
+}
+
+export interface PurchaseInvoiceNoteInput {
+  type: PurchaseInvoiceNoteType
+  note_date: string
+  amount: number
+  reason: string
+  purchase_invoice_line_id: number | null
+}
+
+/** Where the suggested due date comes from. */
+export interface PurchasePaymentTerms {
+  days: number
+  source: 'contract' | 'supplier' | 'cash'
 }
 
 /** A purchase invoice from a carrier (trip lines) or a general supplier. Amounts are null without prices.view. */
@@ -28,6 +61,7 @@ export interface PurchaseInvoice {
   party_id: number
   party: NamedRef | null
   invoice_date: string
+  due_date: string | null
   payment_method: PaymentMethod
   cash_account: (NamedRef & { code: string }) | null
   supplier_invoice_number: string | null
@@ -37,12 +71,16 @@ export interface PurchaseInvoice {
   subtotal: string | null
   tax_amount: string | null
   total: string | null
+  /** Net of the invoice after its reduction / addition notes. */
+  balance_subtotal: string | null
+  balance_total: string | null
   paid_amount: string | null
   remaining_amount: string | null
   payment_status: 'unpaid' | 'partial' | 'paid'
   description: string | null
   lines_count: number | null
   lines?: PurchaseInvoiceLine[]
+  invoice_notes?: PurchaseInvoiceNote[]
   journal_entry: { id: number; entry_number: string; status: string } | null
   status: 'active' | 'cancelled'
   cancelled_at: string | null
@@ -92,13 +130,16 @@ export interface SupplierLineInput {
   expense_account_id: number
   shipment_id?: number | null
   transport_trip_id?: number | null
+  /** Charge the line to a vehicle (empty + a trip = the trip's vehicle). */
+  vehicle_id?: number | null
 }
 
 export interface PurchaseInvoiceInput {
-  party_type?: PartyType
-  party_id?: number
+  party_type: PartyType
+  party_id: number
   invoice_date: string
   payment_method: PaymentMethod
+  due_date: string | null
   cash_account_id: number | null
   supplier_invoice_number: string | null
   supplier_invoice_date: string | null
