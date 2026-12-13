@@ -29,6 +29,14 @@ export const SETTING_LABELS: Record<
     max: 100,
     hint: 'تُحسب على مبيعات الشركة للعملاء',
   },
+  'accounting.vat_period': {
+    label: 'الفترة الضريبية',
+    hint: 'بالتقويم: كل شهر، أو كل ربع سنة (يناير–مارس، أبريل–يونيو، يوليو–سبتمبر، أكتوبر–ديسمبر). الفترات اللي اتسوّت مش بتتغير',
+    options: [
+      { value: 'quarterly', label: 'ربع سنوي' },
+      { value: 'monthly', label: 'شهري' },
+    ],
+  },
   'accounting.driver_allowance_payout': {
     label: 'صرف رد السائق',
     hint: 'مع المرتب: بيدخل في مسير المرتبات. منفصل: بيتصرف بسند «تسوية سائق» في أي وقت',

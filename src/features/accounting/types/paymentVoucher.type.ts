@@ -7,6 +7,7 @@ export type PaymentVoucherType =
   | 'employee_advance'
   | 'driver_settlement'
   | 'general_expense'
+  | 'vat_payment'
 
 export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'carrier_payment',
@@ -15,6 +16,7 @@ export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'employee_advance',
   'driver_settlement',
   'general_expense',
+  'vat_payment',
 ]
 
 /** The permission that lets a user create and edit vouchers of this type. */

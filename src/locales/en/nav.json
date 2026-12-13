@@ -103,6 +103,7 @@
     "clientInvoices": "Client invoices",
     "clientReceipts": "Client receipts",
     "financialReports": "Financial reports",
+    "vatReturn": "VAT return",
     "purchaseInvoices": "Purchase invoices",
     "paymentVouchers": "Payment vouchers",
     "payroll": "Payroll"

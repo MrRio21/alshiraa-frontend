@@ -11,6 +11,8 @@ import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { usePaymentVoucher, usePaymentVoucherTypes, useSavePaymentVoucher } from '../../hooks/usePaymentVouchers'
+import { useVatDue } from '../../hooks/useVatSettlements'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import {
   PAYMENT_VOUCHER_TYPES,
@@ -212,7 +214,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     if (!cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك أو المحفظة')
     if (!(Number(amount) > 0)) missing.amount = type === 'salary' ? t('مفيش صافي مستحق للموظف عن الشهر ده') : t('أدخل المبلغ')
     if (type === 'employee_advance' && !advanceId) missing.employee_advance_id = t('اختر طلب السلفة')
-    if (type !== 'general_expense' && type !== 'employee_advance' && !partyId) missing.party = t('اختر الجهة')
+    if (type !== 'general_expense' && type !== 'employee_advance' && type !== 'vat_payment' && !partyId) missing.party = t('اختر الجهة')
     if (type === 'general_expense' && !expenseAccountId) missing.expense_account_id = t('اختر حساب الصرف')
     if (Object.keys(missing).length) {
       setErrors(missing)
@@ -332,6 +334,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
             errors={errors}
           />
         ) : null}
+        {type === 'vat_payment' ? <VatPaymentSection voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
         {error('party')}
 
         <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 md:grid-cols-3">
@@ -384,5 +387,24 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
         </div>
       </form>
     </TransportListPageLayout>
+  )
+}
+
+/** What the settled VAT periods still owe, with «سداد الكل». */
+function VatPaymentSection({ voucherAmount, onPayAll }: { voucherAmount: string | null; onPayAll: (amount: string) => void }) {
+  const { data, isLoading } = useVatDue(true)
+  // editing: this voucher's own amount is owed again until it is saved
+  const due = data ? (Number(data.due) + Number(voucherAmount ?? 0)).toFixed(2) : null
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+      <p>
+        {t('الضريبة المستحقة للهيئة من الفترات اللي اتسوّت')}:{' '}
+        {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatMoney(due ?? '0')}</span>}
+      </p>
+      {due !== null && Number(due) > 0 ? (
+        <Button type="button" size="sm" variant="outline" onClick={() => onPayAll(due)}>{t('سداد الكل')}</Button>
+      ) : null}
+    </div>
   )
 }

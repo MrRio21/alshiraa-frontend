@@ -1,4 +1,4 @@
-import { Banknote, Briefcase, HandCoins, Receipt, Truck, UserRoundCheck, type LucideIcon } from 'lucide-react'
+import { Banknote, Briefcase, HandCoins, Landmark, Receipt, Truck, UserRoundCheck, type LucideIcon } from 'lucide-react'
 import { t } from '@/i18n/t'
 import type { PaymentVoucherType } from '../../types/paymentVoucher.type'
 
@@ -46,6 +46,12 @@ export const VOUCHER_TYPE_META: Record<PaymentVoucherType, VoucherTypeMeta> = {
     description: t('أي مصروف من دليل الحسابات، مربوط بشحنة أو رحلة أو عربية'),
     journal: t('مدين: حساب الصرف — دائن: الخزينة / البنك'),
     icon: Receipt,
+  },
+  vat_payment: {
+    label: t('سداد ضريبة القيمة المضافة'),
+    description: t('سداد صافي الضريبة المستحقة للهيئة بعد تسوية الفترة'),
+    journal: t('مدين: ضريبة القيمة المضافة المستحقة — دائن: الخزينة / البنك'),
+    icon: Landmark,
   },
 }
 
