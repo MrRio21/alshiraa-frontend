@@ -107,3 +107,16 @@ export function useAddClientInvoiceNote() {
     onError: (error: unknown) => toastUnlessFieldErrors(error, t('تعذر إصدار الإشعار')),
   })
 }
+
+export function useUpdateClientInvoiceDueDate() {
+  const invalidate = useInvalidate()
+
+  return useMutation({
+    mutationFn: ({ id, dueDate }: { id: number; dueDate: string }) => clientInvoicesService.updateDueDate(id, dueDate),
+    onSuccess: () => {
+      invalidate()
+      toast.success(t('تم تعديل بيانات الفاتورة'))
+    },
+    onError: (error: unknown) => toastUnlessFieldErrors(error, t('تعذر تعديل بيانات الفاتورة')),
+  })
+}

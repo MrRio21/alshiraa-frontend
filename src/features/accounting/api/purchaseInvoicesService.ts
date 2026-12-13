@@ -6,6 +6,7 @@ import type {
   BillableTrip,
   BillableTripParams,
   PurchaseInvoice,
+  PurchaseInvoiceDetailsInput,
   PurchaseInvoiceInput,
   PurchaseInvoiceListParams,
   PurchaseInvoiceNoteInput,
@@ -39,6 +40,12 @@ export const purchaseInvoicesService = {
   /** Suggested credit days: carrier contract, else the supplier's credit days, else cash (same day). */
   paymentTerms: async (params: { party_type: PartyType; party_id: number; invoice_date: string }): Promise<PurchasePaymentTerms> => {
     const res = await axiosInstance.get<PurchasePaymentTerms>(`${BASE}/payment-terms`, { params })
+    return res.data
+  },
+
+  /** Data outside the entry only: supplier invoice number/date, description, due date (credit). */
+  updateDetails: async (id: number, data: PurchaseInvoiceDetailsInput): Promise<PurchaseInvoice> => {
+    const res = await axiosInstance.patch<PurchaseInvoice>(`${BASE}/${id}/details`, data)
     return res.data
   },
 

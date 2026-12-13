@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowRight, FileMinus, FilePlus, Loader2, XCircle } from 'lucide-react'
+import { ArrowRight, FileMinus, FilePlus, Loader2, Pencil, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,8 +12,8 @@ import { useAuthStore } from '@/store/authStore'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
-import { PURCHASE_INVOICES_CANCEL, PURCHASE_INVOICES_NOTES } from '../../constants/permissions'
-import { useAddPurchaseInvoiceNote, useCancelPurchaseInvoice, usePurchaseInvoice } from '../../hooks/usePurchaseInvoices'
+import { PURCHASE_INVOICES_CANCEL, PURCHASE_INVOICES_EDIT_DETAILS, PURCHASE_INVOICES_NOTES } from '../../constants/permissions'
+import { useAddPurchaseInvoiceNote, useCancelPurchaseInvoice, usePurchaseInvoice, useUpdatePurchaseInvoiceDetails } from '../../hooks/usePurchaseInvoices'
 import type { PurchaseInvoice, PurchaseInvoiceNoteType } from '../../types/purchaseInvoice.type'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
 
@@ -42,6 +42,7 @@ export function PurchaseInvoiceDetailPage() {
   const { data: invoice, isLoading } = usePurchaseInvoice(id)
   const [noteType, setNoteType] = useState<PurchaseInvoiceNoteType | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   if (isLoading || !invoice) {
     return (
@@ -71,6 +72,12 @@ export function PurchaseInvoiceDetailPage() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          {!cancelled && hasPermission(PURCHASE_INVOICES_EDIT_DETAILS) ? (
+            <Button variant="outline" onClick={() => setDetailsOpen(true)}>
+              <Pencil className="ms-1 h-4 w-4" />
+              {t('تعديل البيانات')}
+            </Button>
+          ) : null}
           {!cancelled && hasPermission(PURCHASE_INVOICES_NOTES) ? (
             <>
               <Button variant="outline" onClick={() => setNoteType('reduction')}>
@@ -179,6 +186,7 @@ export function PurchaseInvoiceDetailPage() {
       </div>
 
       {noteType ? <NoteDialog invoice={invoice} type={noteType} onClose={() => setNoteType(null)} /> : null}
+      {detailsOpen ? <DetailsDialog invoice={invoice} onClose={() => setDetailsOpen(false)} /> : null}
       {cancelOpen ? <CancelDialog invoice={invoice} onClose={() => setCancelOpen(false)} /> : null}
     </TransportListPageLayout>
   )
@@ -323,6 +331,80 @@ function CancelDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose:
             {t('تأكيد الإلغاء')}
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Data outside the journal entry only; amounts, lines and dates that move the entry change by a note. */
+function DetailsDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose: () => void }) {
+  const update = useUpdatePurchaseInvoiceDetails()
+  const credit = invoice.payment_method === 'credit'
+  const [number, setNumber] = useState(invoice.supplier_invoice_number ?? '')
+  const [supplierDate, setSupplierDate] = useState(invoice.supplier_invoice_date ?? '')
+  const [description, setDescription] = useState(invoice.description ?? '')
+  const [dueDate, setDueDate] = useState(invoice.due_date ?? '')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (credit && dueDate && dueDate < invoice.invoice_date) {
+      return setErrors({ due_date: t('تاريخ الاستحقاق لا يكون قبل تاريخ الفاتورة') })
+    }
+    update.mutate(
+      {
+        id: invoice.id,
+        data: {
+          supplier_invoice_number: number.trim() || null,
+          supplier_invoice_date: supplierDate || null,
+          description: description.trim() || null,
+          ...(credit && dueDate ? { due_date: dueDate } : {}),
+        },
+      },
+      { onSuccess: onClose, onError: (error: unknown) => setErrors(fieldErrors(error)) },
+    )
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <DialogContent>
+        <form onSubmit={submit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{t('تعديل البيانات')} — {invoice.number}</DialogTitle>
+            <DialogDescription>{t('البيانات دي مش بتغيّر القيد. المبالغ والبنود والتواريخ اللي بتأثر على القيد بتتغير بإشعار.')}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="pdet-number">{t('رقم فاتورة المورد')}</Label>
+              <Input id="pdet-number" value={number} onChange={(event) => setNumber(event.target.value)} />
+              {errors.supplier_invoice_number ? <p className="text-sm text-red-500">{errors.supplier_invoice_number}</p> : null}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pdet-sdate">{t('تاريخ فاتورة المورد')}</Label>
+              <Input id="pdet-sdate" type="date" value={supplierDate} onChange={(event) => setSupplierDate(event.target.value)} />
+              {errors.supplier_invoice_date ? <p className="text-sm text-red-500">{errors.supplier_invoice_date}</p> : null}
+            </div>
+          </div>
+          {credit ? (
+            <div className="space-y-2">
+              <Label htmlFor="pdet-due">{t('تاريخ الاستحقاق')}</Label>
+              <Input id="pdet-due" type="date" min={invoice.invoice_date} value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+              {errors.due_date ? <p className="text-sm text-red-500">{errors.due_date}</p> : null}
+            </div>
+          ) : null}
+          <div className="space-y-2">
+            <Label htmlFor="pdet-desc">{t('البيان')}</Label>
+            <textarea id="pdet-desc" className="input min-h-[56px] w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+            {errors.description ? <p className="text-sm text-red-500">{errors.description}</p> : null}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>{t('إلغاء')}</Button>
+            <Button type="submit" disabled={update.isPending}>
+              {update.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+              {t('حفظ')}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

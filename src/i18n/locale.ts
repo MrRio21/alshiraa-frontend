@@ -21,7 +21,8 @@ export function localeDir(locale: AppLocale = currentLocale): 'rtl' | 'ltr' {
 }
 
 export function localeBcp47(locale: AppLocale = currentLocale): string {
-  return locale === 'ar' ? 'ar-SA' : 'en-US'
+  // Arabic text with Latin digits: the system never shows ٠١٢٣.
+  return locale === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US'
 }
 
 export function getDateLocale(): string {

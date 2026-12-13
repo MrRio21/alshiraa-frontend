@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { purchaseInvoicesService } from '../api/purchaseInvoicesService'
 import { PURCHASE_INVOICES_INDEX } from '../constants/permissions'
-import type { BillableTripParams, PurchaseInvoiceInput, PurchaseInvoiceListParams, PurchaseInvoiceNoteInput } from '../types/purchaseInvoice.type'
+import type { BillableTripParams, PurchaseInvoiceDetailsInput, PurchaseInvoiceInput, PurchaseInvoiceListParams, PurchaseInvoiceNoteInput } from '../types/purchaseInvoice.type'
 import type { PartyType } from '../types/serviceExpense.type'
 
 const invoiceKeys = {
@@ -100,5 +100,18 @@ export function useAddPurchaseInvoiceNote() {
       toast.success(t('تم إصدار الإشعار'))
     },
     onError: (error: unknown) => toastUnlessFieldErrors(error, t('تعذر إصدار الإشعار')),
+  })
+}
+
+export function useUpdatePurchaseInvoiceDetails() {
+  const invalidate = useInvalidate()
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: PurchaseInvoiceDetailsInput }) => purchaseInvoicesService.updateDetails(id, data),
+    onSuccess: () => {
+      invalidate()
+      toast.success(t('تم تعديل بيانات الفاتورة'))
+    },
+    onError: (error: unknown) => toastUnlessFieldErrors(error, t('تعذر تعديل بيانات الفاتورة')),
   })
 }

@@ -68,6 +68,12 @@ export const clientInvoicesService = {
     return res.data
   },
 
+  /** The due date only: what the tax invoice prints never changes. */
+  updateDueDate: async (id: number, dueDate: string): Promise<ClientInvoice> => {
+    const res = await axiosInstance.patch<ClientInvoice>(`${BASE}/${id}/details`, { due_date: dueDate })
+    return res.data
+  },
+
   addNote: async (id: number, data: ClientInvoiceNoteInput): Promise<ClientInvoiceNote> => {
     const res = await axiosInstance.post<ClientInvoiceNote>(`${BASE}/${id}/notes`, data)
     return res.data

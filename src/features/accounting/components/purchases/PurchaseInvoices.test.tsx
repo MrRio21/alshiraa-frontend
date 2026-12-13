@@ -177,4 +177,23 @@ describe('purchase invoices', () => {
     expect(addNote.mock.calls[0]).toEqual([3, expect.objectContaining({ type: 'reduction', amount: 100, reason: 'خصم من الناقل', purchase_invoice_line_id: 12 })])
     expect(screen.queryByRole('button', { name: /تعديل/ })).not.toBeInTheDocument()
   })
+
+  it('edits only the data outside the entry, with its own permission', async () => {
+    vi.spyOn(purchaseInvoicesService, 'get').mockResolvedValue({ ...invoice, lines: [], invoice_notes: [] })
+    const update = vi.spyOn(purchaseInvoicesService, 'updateDetails').mockResolvedValue(invoice)
+    const user = userEvent.setup()
+    renderAt('/accounting/purchase-invoices/3', [...ALL, 'purchase-invoices.edit-details'])
+
+    await user.click(await screen.findByRole('button', { name: 'تعديل البيانات' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByLabelText(/المبلغ/)).not.toBeInTheDocument()
+    const number = within(dialog).getByLabelText('رقم فاتورة المورد')
+    await user.clear(number)
+    await user.type(number, 'INV-10')
+    fireEvent.change(within(dialog).getByLabelText('تاريخ الاستحقاق'), { target: { value: '2027-01-15' } })
+    await user.click(within(dialog).getByRole('button', { name: 'حفظ' }))
+
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0]).toEqual([3, { supplier_invoice_number: 'INV-10', supplier_invoice_date: null, description: null, due_date: '2027-01-15' }])
+  })
 })

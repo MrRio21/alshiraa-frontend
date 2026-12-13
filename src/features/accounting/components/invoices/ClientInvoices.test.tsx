@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -142,5 +142,18 @@ describe('client invoices', () => {
     vi.spyOn(clientInvoicesService, 'get').mockResolvedValue({ ...invoice, collected_amount: '500.00' })
     renderAt('/accounting/client-invoices/5', ALL)
     expect(await screen.findByRole('button', { name: /إلغاء الفاتورة/ })).toBeDisabled()
+  })
+
+  it('only the due date of an issued invoice is edited, with its own permission', async () => {
+    const update = vi.spyOn(clientInvoicesService, 'updateDueDate').mockResolvedValue(invoice)
+    const user = userEvent.setup()
+    renderAt('/accounting/client-invoices/5', [...ALL, 'client-invoices.edit-details'])
+
+    await user.click(await screen.findByRole('button', { name: 'تعديل البيانات' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('تاريخ الاستحقاق'), { target: { value: '2099-01-31' } })
+    await user.click(within(dialog).getByRole('button', { name: 'حفظ' }))
+
+    await waitFor(() => expect(update).toHaveBeenCalledWith(5, '2099-01-31'))
   })
 })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowRight, FileMinus, FilePlus, HandCoins, Loader2, Printer, XCircle } from 'lucide-react'
+import { ArrowRight, FileMinus, FilePlus, HandCoins, Loader2, Pencil, Printer, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,8 +12,8 @@ import { useAuthStore } from '@/store/authStore'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
-import { CLIENT_INVOICES_CANCEL, CLIENT_INVOICES_NOTES, CLIENT_RECEIPTS_STORE } from '../../constants/permissions'
-import { useAddClientInvoiceNote, useCancelClientInvoice, useClientInvoice } from '../../hooks/useClientInvoices'
+import { CLIENT_INVOICES_CANCEL, CLIENT_INVOICES_EDIT_DETAILS, CLIENT_INVOICES_NOTES, CLIENT_RECEIPTS_STORE } from '../../constants/permissions'
+import { useAddClientInvoiceNote, useCancelClientInvoice, useClientInvoice, useUpdateClientInvoiceDueDate } from '../../hooks/useClientInvoices'
 import type { ClientInvoice, ClientInvoiceNoteType } from '../../types/clientInvoice.type'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
 import { printClientInvoice, printClientInvoiceNote, printClientReceipt } from '../vouchers/printPdf'
@@ -44,6 +44,7 @@ export function ClientInvoiceDetailPage() {
   const { data: invoice, isLoading } = useClientInvoice(id)
   const [noteType, setNoteType] = useState<ClientInvoiceNoteType | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   if (isLoading || !invoice) {
     return (
@@ -83,6 +84,12 @@ export function ClientInvoiceDetailPage() {
             <Printer className="ms-1 h-4 w-4" />
             {t('طباعة الفاتورة')}
           </Button>
+          {!cancelled && hasPermission(CLIENT_INVOICES_EDIT_DETAILS) ? (
+            <Button variant="outline" onClick={() => setDetailsOpen(true)}>
+              <Pencil className="ms-1 h-4 w-4" />
+              {t('تعديل البيانات')}
+            </Button>
+          ) : null}
           {!cancelled && hasPermission(CLIENT_INVOICES_NOTES) ? (
             <>
               <Button variant="outline" onClick={() => setNoteType('reduction')}>
@@ -245,6 +252,7 @@ export function ClientInvoiceDetailPage() {
       </div>
 
       {noteType ? <NoteDialog invoice={invoice} type={noteType} onClose={() => setNoteType(null)} /> : null}
+      {detailsOpen ? <DueDateDialog invoice={invoice} onClose={() => setDetailsOpen(false)} /> : null}
       {cancelOpen ? <CancelDialog invoice={invoice} onClose={() => setCancelOpen(false)} /> : null}
     </TransportListPageLayout>
   )
@@ -366,6 +374,44 @@ function CancelDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: (
             {t('تأكيد الإلغاء')}
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Only the due date: everything printed on the tax invoice changes by a note. */
+function DueDateDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: () => void }) {
+  const update = useUpdateClientInvoiceDueDate()
+  const [dueDate, setDueDate] = useState(invoice.due_date ?? invoice.invoice_date)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!dueDate || dueDate < invoice.invoice_date) return setError(t('تاريخ الاستحقاق لا يكون قبل تاريخ الفاتورة'))
+    update.mutate({ id: invoice.id, dueDate }, { onSuccess: onClose, onError: (err: unknown) => setError(fieldErrors(err).due_date ?? null) })
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <DialogContent>
+        <form onSubmit={submit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{t('تعديل البيانات')} — {invoice.number}</DialogTitle>
+            <DialogDescription>{t('تاريخ الاستحقاق بس. أي تغيير في المبالغ أو البنود بيتعمل بإشعار.')}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="cdet-due">{t('تاريخ الاستحقاق')}</Label>
+            <Input id="cdet-due" type="date" min={invoice.invoice_date} value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+            {error ? <p className="text-sm text-red-500">{error}</p> : null}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>{t('إلغاء')}</Button>
+            <Button type="submit" disabled={update.isPending}>
+              {update.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+              {t('حفظ')}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

@@ -147,3 +147,11 @@ export interface PurchaseInvoiceInput {
   description: string | null
   lines: CarrierLineInput[] | SupplierLineInput[]
 }
+
+/** Data outside the journal entry, edited in place. */
+export interface PurchaseInvoiceDetailsInput {
+  supplier_invoice_number?: string | null
+  supplier_invoice_date?: string | null
+  description?: string | null
+  due_date?: string | null
+}
