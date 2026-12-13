@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { usePaymentVoucher, usePaymentVoucherTypes, useSavePaymentVoucher } from '../../hooks/usePaymentVouchers'
 import { useVatDue } from '../../hooks/useVatSettlements'
+import { useZakatDue } from '../../hooks/useZakatTax'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import {
@@ -214,7 +215,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     if (!cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك أو المحفظة')
     if (!(Number(amount) > 0)) missing.amount = type === 'salary' ? t('مفيش صافي مستحق للموظف عن الشهر ده') : t('أدخل المبلغ')
     if (type === 'employee_advance' && !advanceId) missing.employee_advance_id = t('اختر طلب السلفة')
-    if (type !== 'general_expense' && type !== 'employee_advance' && type !== 'vat_payment' && !partyId) missing.party = t('اختر الجهة')
+    if (type !== 'general_expense' && type !== 'employee_advance' && type !== 'vat_payment' && type !== 'zakat_payment' && type !== 'income_tax_payment' && !partyId) missing.party = t('اختر الجهة')
     if (type === 'general_expense' && !expenseAccountId) missing.expense_account_id = t('اختر حساب الصرف')
     if (Object.keys(missing).length) {
       setErrors(missing)
@@ -335,6 +336,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
           />
         ) : null}
         {type === 'vat_payment' ? <VatPaymentSection voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
+        {type === 'zakat_payment' || type === 'income_tax_payment' ? <ZakatTaxPaymentSection kind={type} voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
         {error('party')}
 
         <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 md:grid-cols-3">
@@ -400,6 +402,26 @@ function VatPaymentSection({ voucherAmount, onPayAll }: { voucherAmount: string 
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm">
       <p>
         {t('الضريبة المستحقة للهيئة من الفترات اللي اتسوّت')}:{' '}
+        {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatMoney(due ?? '0')}</span>}
+      </p>
+      {due !== null && Number(due) > 0 ? (
+        <Button type="button" size="sm" variant="outline" onClick={() => onPayAll(due)}>{t('سداد الكل')}</Button>
+      ) : null}
+    </div>
+  )
+}
+
+/** What the posted years still owe in zakat or income tax, with «سداد الكل». */
+function ZakatTaxPaymentSection({ kind, voucherAmount, onPayAll }: { kind: 'zakat_payment' | 'income_tax_payment'; voucherAmount: string | null; onPayAll: (amount: string) => void }) {
+  const { data, isLoading } = useZakatDue(true)
+  const owed = data ? (kind === 'zakat_payment' ? data.zakat : data.income_tax) : null
+  // editing: this voucher's own amount is owed again until it is saved
+  const due = owed !== null ? (Number(owed) + Number(voucherAmount ?? 0)).toFixed(2) : null
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+      <p>
+        {kind === 'zakat_payment' ? t('الزكاة المستحقة من السنين المسجلة') : t('ضريبة الدخل المستحقة من السنين المسجلة')}:{' '}
         {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatMoney(due ?? '0')}</span>}
       </p>
       {due !== null && Number(due) > 0 ? (

@@ -53,6 +53,18 @@ export const VOUCHER_TYPE_META: Record<PaymentVoucherType, VoucherTypeMeta> = {
     journal: t('مدين: ضريبة القيمة المضافة المستحقة — دائن: الخزينة / البنك'),
     icon: Landmark,
   },
+  zakat_payment: {
+    label: t('سداد الزكاة'),
+    description: t('سداد الزكاة المستحقة للهيئة بعد تسجيلها في آخر السنة'),
+    journal: t('مدين: الزكاة المستحقة — دائن: الخزينة / البنك'),
+    icon: Landmark,
+  },
+  income_tax_payment: {
+    label: t('سداد ضريبة الدخل'),
+    description: t('سداد ضريبة الدخل المستحقة للهيئة بعد تسجيلها في آخر السنة'),
+    journal: t('مدين: ضريبة الدخل المستحقة — دائن: الخزينة / البنك'),
+    icon: Landmark,
+  },
 }
 
 /** Salary and driver settlement share one entry in the type picker. */
