@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import type { FinancialReportKey, FinancialReportOption, FinancialReportParams, FinancialReportResult } from '../types/financialReport.type'
+import type { FinancialReportKey, FinancialReportOption, FinancialReportParams, FinancialReportResult, ShipmentProfitability } from '../types/financialReport.type'
 
 const BASE = '/accounting/financial-reports'
 
@@ -23,4 +23,10 @@ export const financialReportsService = {
   },
 
   pdfPath: (report: FinancialReportKey): string => `${BASE}/${report}/pdf`,
+
+  /** One shipment's revenue, cost and profit (to date when no period), with its lines. */
+  shipmentProfitability: async (shipmentId: number, period?: { from?: string; to?: string }): Promise<ShipmentProfitability> => {
+    const res = await axiosInstance.get<ShipmentProfitability>(`/accounting/shipments/${shipmentId}/profitability`, { params: period })
+    return res.data
+  },
 }

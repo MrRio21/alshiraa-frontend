@@ -22,6 +22,7 @@ import {
   RegisterTable,
 } from '@/features/transport/components/shared/TransportRegisterTable'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { ShipmentProfitCard } from './reports/ShipmentProfitabilityResults'
 import {
   useAccountingShipment,
   useAddShipmentService,
@@ -36,6 +37,7 @@ import {
   SHIPMENT_SERVICES_DESTROY,
   SHIPMENT_SERVICES_STORE,
   SHIPMENT_SERVICES_UPDATE,
+  SHIPMENT_PROFITABILITY,
 } from '../constants/permissions'
 import { shipmentServiceSchema, type ShipmentServiceFormInput } from '../schemas/shipmentService.schema'
 import type { ShipmentServiceItem, ShipmentServiceItemInput } from '../types/shipmentService.type'
@@ -183,6 +185,8 @@ export function ShipmentServicesPage() {
           </Can>
         ) : null}
       </div>
+
+      {canSeePrices && hasPermission(SHIPMENT_PROFITABILITY) && shipmentId > 0 ? <ShipmentProfitCard shipmentId={shipmentId} /> : null}
 
       {isCancelled ? (
         <Notice>{t('الشحنة ملغاة، لا يمكن العمل عليها.')}</Notice>

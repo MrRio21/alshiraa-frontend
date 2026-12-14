@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSelect'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { ShipmentProfitabilityTable } from './ShipmentProfitabilityResults'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
@@ -218,6 +219,8 @@ function ReportResult({ data }: { data: FinancialReportResult }) {
       return <BalanceSheetResult data={data} />
     case 'account-ledger':
       return <AccountLedgerTable data={data} />
+    case 'shipment-profitability':
+      return <ShipmentProfitabilityTable data={data} />
     default:
       return <StatementTable data={data as StatementReport} />
   }

@@ -20,3 +20,12 @@ export function useFinancialReport(report: FinancialReportKey | null, params: Fi
     enabled: report !== null && params !== null,
   })
 }
+
+/** One shipment's revenue, cost and profit to date (or in a period), with its lines. */
+export function useShipmentProfitability(shipmentId: number | null, period?: { from?: string; to?: string }, enabled = true) {
+  return useQuery({
+    queryKey: [...accountingKeys.all, 'shipment-profitability', shipmentId, period ?? null],
+    queryFn: () => financialReportsService.shipmentProfitability(shipmentId as number, period),
+    enabled: enabled && shipmentId !== null,
+  })
+}

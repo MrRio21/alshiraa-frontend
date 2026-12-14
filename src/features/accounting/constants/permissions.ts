@@ -34,7 +34,13 @@ export const FINANCIAL_REPORTS = [
   'financial-reports.supplier-aging',
   'financial-reports.carrier-aging',
   'financial-reports.vehicle-report',
+  'financial-reports.trial-balance',
+  'financial-reports.income-statement',
+  'financial-reports.balance-sheet',
+  'financial-reports.account-ledger',
+  'financial-reports.shipment-profitability',
 ]
+export const SHIPMENT_PROFITABILITY = 'financial-reports.shipment-profitability'
 export const PURCHASE_INVOICES_INDEX = 'purchase-invoices.index'
 export const PURCHASE_INVOICES_STORE = 'purchase-invoices.store'
 export const PURCHASE_INVOICES_NOTES = 'purchase-invoices.notes'

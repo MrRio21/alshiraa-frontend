@@ -10,6 +10,7 @@ export type FinancialReportKey =
   | 'income-statement'
   | 'balance-sheet'
   | 'account-ledger'
+  | 'shipment-profitability'
 
 /** A report the user may run, with the party and period it needs. */
 export interface FinancialReportOption {
@@ -170,3 +171,50 @@ export type FinancialReportResult =
   | IncomeStatementReport
   | BalanceSheetReport
   | AccountLedgerReport
+  | ShipmentProfitabilityReport
+
+/** Revenue and cost of a shipment by kind (VAT excluded), its profit and margin (%, null with no revenue). */
+export interface ProfitAmounts {
+  transport_revenue: string
+  services_revenue: string
+  other_revenue: string
+  transport_cost: string
+  services_cost: string
+  other_cost: string
+  revenue: string
+  cost: string
+  profit: string
+  margin: string | null
+}
+
+export interface ShipmentProfitRow extends ProfitAmounts {
+  shipment_id: number
+  transaction_number: string | null
+  bl_number: string | null
+  client: string | null
+}
+
+export interface ShipmentProfitabilityReport {
+  report: 'shipment-profitability'
+  from: string
+  to: string
+  party: ReportParty | null
+  rows: ShipmentProfitRow[]
+  totals: ProfitAmounts
+}
+
+/** One shipment's profitability (to date, or in a period) with its lines. */
+export interface ShipmentProfitability extends ProfitAmounts {
+  shipment: { id: number; transaction_number: string | null; bl_number: string | null; client: string | null }
+  from: string | null
+  to: string | null
+  lines: {
+    date: string
+    document: string
+    number: string | null
+    account: { code: string; name: string }
+    description: string | null
+    revenue: string | null
+    cost: string | null
+  }[]
+}
