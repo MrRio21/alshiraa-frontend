@@ -6,14 +6,21 @@ export type FinancialReportKey =
   | 'supplier-aging'
   | 'carrier-aging'
   | 'vehicle-report'
+  | 'trial-balance'
+  | 'income-statement'
+  | 'balance-sheet'
+  | 'account-ledger'
 
 /** A report the user may run, with the party and period it needs. */
 export interface FinancialReportOption {
   key: FinancialReportKey
   label: string
-  party: 'client' | 'supplier' | 'carrier' | 'vehicle'
+  /** null: the report runs on the whole ledger (no party to pick). */
+  party: 'client' | 'supplier' | 'carrier' | 'vehicle' | 'account' | null
   period: 'range' | 'as_of'
   party_optional: boolean
+  /** The report can split receivables, payables and deposits per client / supplier / carrier. */
+  parties_option?: boolean
 }
 
 export interface FinancialReportParams {
@@ -21,6 +28,8 @@ export interface FinancialReportParams {
   from?: string
   to?: string
   as_of?: string
+  /** 1: split the party accounts per client / supplier / carrier. */
+  show_parties?: 1 | null
 }
 
 export interface ReportParty {
@@ -84,4 +93,80 @@ export interface VehicleReport {
   asset?: { number: string; name: string; cost: string; accumulated_depreciation: string; book_value: string } | null
 }
 
-export type FinancialReportResult = StatementReport | AgingReport | VehicleReport
+/** Debit / credit columns of a trial balance row: at the start, in the period, at the end. */
+export interface TrialAmounts {
+  opening_debit: string
+  opening_credit: string
+  debit: string
+  credit: string
+  closing_debit: string
+  closing_credit: string
+}
+
+/** Leaf accounts under their main group (the chart's second level), inside their type. */
+export interface ReportGroup<Amounts> {
+  code: string
+  name: string
+  rows: (Amounts & { account_id: number; code: string; name: string; parties?: (Amounts & { party_id: number | null; name: string })[] })[]
+  totals: Amounts
+}
+
+export interface TrialBalanceReport {
+  report: 'trial-balance'
+  from: string
+  to: string
+  show_parties: boolean
+  sections: { code: string; name: string; type: string; groups: ReportGroup<TrialAmounts>[]; totals: TrialAmounts }[]
+  totals: TrialAmounts
+}
+
+export type AmountGroup = ReportGroup<{ amount: string }>
+
+export interface IncomeStatementReport {
+  report: 'income-statement'
+  from: string
+  to: string
+  revenue: AmountGroup[]
+  expenses: AmountGroup[]
+  total_revenue: string
+  total_expenses: string
+  net_profit: string
+}
+
+export interface BalanceSheetReport {
+  report: 'balance-sheet'
+  as_of: string
+  show_parties: boolean
+  assets: AmountGroup[]
+  liabilities: AmountGroup[]
+  equity: AmountGroup[]
+  /** Revenue less expenses not yet closed into retained earnings. */
+  unclosed_profit: string
+  total_assets: string
+  total_liabilities: string
+  total_equity: string
+  total_liabilities_equity: string
+  balanced: boolean
+}
+
+export interface AccountLedgerReport {
+  report: 'account-ledger'
+  party: ReportParty
+  from: string
+  to: string
+  normal: 'debit' | 'credit'
+  opening: string
+  lines: Omit<StatementLine, 'shipment'>[]
+  total_debit: string
+  total_credit: string
+  closing: string
+}
+
+export type FinancialReportResult =
+  | StatementReport
+  | AgingReport
+  | VehicleReport
+  | TrialBalanceReport
+  | IncomeStatementReport
+  | BalanceSheetReport
+  | AccountLedgerReport

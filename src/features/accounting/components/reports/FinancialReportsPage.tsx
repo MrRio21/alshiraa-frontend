@@ -10,6 +10,7 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { t } from '@/i18n/t'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
+import type { AccountKind } from '../../types/account.type'
 import { useAvailableFinancialReports, useFinancialReport } from '../../hooks/useFinancialReports'
 import type {
   AgingBucket,
@@ -17,9 +18,12 @@ import type {
   FinancialReportKey,
   FinancialReportOption,
   FinancialReportParams,
+  FinancialReportResult,
   StatementReport,
   VehicleReport,
 } from '../../types/financialReport.type'
+import { AccountSelect } from '../expenses/AccountSelect'
+import { AccountLedgerTable, BalanceSheetResult, IncomeStatementResult, TrialBalanceTable } from './LedgerReportResults'
 import { today } from '../expenses/expenseFormUtils'
 import { printFinancialReport } from '../vouchers/printPdf'
 
@@ -30,12 +34,15 @@ const BUCKET_LABELS: Record<AgingBucket, string> = {
   over_360: 'أكثر من 360 يوم',
 }
 
-const PARTY_LABELS: Record<FinancialReportOption['party'], string> = {
+const PARTY_LABELS: Record<NonNullable<FinancialReportOption['party']>, string> = {
   client: 'العميل',
   supplier: 'المورد',
   carrier: 'الناقل',
   vehicle: 'السيارة',
+  account: 'الحساب',
 }
+
+const ALL_ACCOUNT_KINDS: AccountKind[] = ['general', 'cash_box', 'bank', 'wallet', 'partner_current', 'expense']
 
 function monthStart(): string {
   return `${today().slice(0, 8)}01`
@@ -50,6 +57,7 @@ export function FinancialReportsPage() {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(today())
   const [asOf, setAsOf] = useState(today())
+  const [showParties, setShowParties] = useState(false)
   const [submitted, setSubmitted] = useState<{ key: FinancialReportKey; params: FinancialReportParams } | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -57,7 +65,7 @@ export function FinancialReportsPage() {
 
   const params = (): FinancialReportParams | null => {
     if (!report) return null
-    if (!partyId && !report.party_optional) {
+    if (!partyId && !report.party_optional && report.party) {
       setFormError(t('اختر') + ' ' + t(PARTY_LABELS[report.party]))
       return null
     }
@@ -66,7 +74,9 @@ export function FinancialReportsPage() {
       return null
     }
     setFormError(null)
-    return report.period === 'as_of' ? { party_id: partyId, as_of: asOf } : { party_id: partyId, from, to }
+    const party = report.party ? { party_id: partyId } : {}
+    const parties = report.parties_option && showParties ? { show_parties: 1 as const } : {}
+    return report.period === 'as_of' ? { ...party, ...parties, as_of: asOf } : { ...party, ...parties, from, to }
   }
 
   const onShow = () => {
@@ -110,13 +120,22 @@ export function FinancialReportsPage() {
                 ))}
               </select>
             </div>
-            <div className="space-y-2">
-              <Label>
-                {t(PARTY_LABELS[report.party])}
-                {report.party_optional ? <span className="ms-1 text-xs text-slate-400">({t('اختياري')})</span> : <span className="text-red-500"> *</span>}
-              </Label>
-              <PartyPicker report={report} value={partyId} onChange={setPartyId} />
-            </div>
+            {report.party ? (
+              <div className="space-y-2">
+                <Label>
+                  {t(PARTY_LABELS[report.party])}
+                  {report.party_optional ? <span className="ms-1 text-xs text-slate-400">({t('اختياري')})</span> : <span className="text-red-500"> *</span>}
+                </Label>
+                <PartyPicker report={report} value={partyId} onChange={setPartyId} />
+              </div>
+            ) : report.parties_option ? (
+              <label className="flex h-10 items-center gap-2 text-sm text-slate-700">
+                <input type="checkbox" className="h-4 w-4" checked={showParties} onChange={(event) => setShowParties(event.target.checked)} />
+                {t('إظهار العملاء والموردين والناقلين')}
+              </label>
+            ) : (
+              <div className="hidden md:block" />
+            )}
             {report.period === 'as_of' ? (
               <div className="space-y-2">
                 <Label htmlFor="fr-as-of">{t('حتى تاريخ')}</Label>
@@ -162,6 +181,9 @@ function PartyPicker({ report, value, onChange }: { report: FinancialReportOptio
   if (report.party === 'client') {
     return <ClientSelect value={value} onChange={onChange} allowEmpty={report.party_optional} emptyLabel={t('كل العملاء')} />
   }
+  if (report.party === 'account') {
+    return <AccountSelect id="fr-account" kinds={ALL_ACCOUNT_KINDS} value={value} onChange={onChange} />
+  }
   if (report.party === 'vehicle') {
     return <TransportVehicleSelect value={value} onChange={(id) => onChange(id)} activeOnly={false} placeholder={t('— اختر السيارة —')} />
   }
@@ -180,14 +202,25 @@ function PartyPicker({ report, value, onChange }: { report: FinancialReportOptio
   )
 }
 
-function isAging(data: StatementReport | AgingReport | VehicleReport): data is AgingReport {
-  return data.report.endsWith('-aging')
-}
-
-function ReportResult({ data }: { data: StatementReport | AgingReport | VehicleReport }) {
-  if (isAging(data)) return <AgingTable data={data} />
-  if (data.report === 'vehicle-report') return <VehicleResult data={data} />
-  return <StatementTable data={data} />
+function ReportResult({ data }: { data: FinancialReportResult }) {
+  switch (data.report) {
+    case 'client-aging':
+    case 'supplier-aging':
+    case 'carrier-aging':
+      return <AgingTable data={data} />
+    case 'vehicle-report':
+      return <VehicleResult data={data} />
+    case 'trial-balance':
+      return <TrialBalanceTable data={data} />
+    case 'income-statement':
+      return <IncomeStatementResult data={data} />
+    case 'balance-sheet':
+      return <BalanceSheetResult data={data} />
+    case 'account-ledger':
+      return <AccountLedgerTable data={data} />
+    default:
+      return <StatementTable data={data as StatementReport} />
+  }
 }
 
 const money = (value: string | number | null | undefined) => (
