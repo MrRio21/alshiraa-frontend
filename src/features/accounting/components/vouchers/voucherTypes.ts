@@ -1,4 +1,4 @@
-import { Banknote, Briefcase, HandCoins, Landmark, Receipt, Truck, UserRoundCheck, type LucideIcon } from 'lucide-react'
+import { Banknote, Briefcase, HandCoins, Landmark, PackageOpen, Receipt, Truck, UndoDot, UserRoundCheck, type LucideIcon } from 'lucide-react'
 import { t } from '@/i18n/t'
 import type { PaymentVoucherType } from '../../types/paymentVoucher.type'
 
@@ -65,6 +65,25 @@ export const VOUCHER_TYPE_META: Record<PaymentVoucherType, VoucherTypeMeta> = {
     journal: t('مدين: ضريبة الدخل المستحقة — دائن: الخزينة / البنك'),
     icon: Landmark,
   },
+  service_expense: {
+    label: t('مصروف خدمة شحنة'),
+    description: t('صرف نقدي على خدمة شحنة، من غير فاتورة مورد'),
+    journal: t('مدين: حساب الصرف — دائن: الخزينة / البنك'),
+    icon: PackageOpen,
+  },
+}
+
+/**
+ * A client deposit refund is money out too, but it stays a deposit document
+ * (its balance lives with the deposits): the picker opens the deposits' own
+ * refund form, which saves through its own API and comes back here.
+ */
+export const DEPOSIT_REFUND_ENTRY = {
+  label: t('رد أمانة عميل'),
+  description: t('رد مبلغ للعميل من رصيد أمانته'),
+  permission: 'client-deposits.store',
+  path: '/accounting/client-deposits/new?type=refund&back=payment-vouchers',
+  icon: UndoDot,
 }
 
 /** Salary and driver settlement share one entry in the type picker. */

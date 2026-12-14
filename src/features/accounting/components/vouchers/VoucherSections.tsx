@@ -4,10 +4,12 @@ import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSele
 import { NumberInput } from '@/components/ui/number-input'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
+import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
 import { useDriverStatement, useOpenInvoices, usePayableAdvances, useVoucherParties } from '../../hooks/usePaymentVouchers'
 import { usePayrollLine } from '../../hooks/usePayroll'
+import { useShipmentServiceItems } from '../../hooks/useShipmentServices'
 import type { PartyType } from '../../types/serviceExpense.type'
 import type { PayableAdvance, PaymentVoucher, VoucherPartyOption } from '../../types/paymentVoucher.type'
 import { AccountSelect } from '../expenses/AccountSelect'
@@ -370,6 +372,86 @@ export function GeneralExpenseSection({ accountId, onAccountChange, link, onLink
       <div className="space-y-2 md:col-span-2">
         <Label>{t('العربية (اختياري)')}</Label>
         <TransportVehicleSelect value={vehicleId} onChange={(id) => onVehicleChange(id)} placeholder={t('— بدون عربية (أو عربية الرحلة) —')} />
+        <FieldError errors={errors} field="vehicle_id" />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The shipment, then one of its services (with what is left of it). On
+ * edit the service is fixed. The vehicle defaults to the service's trip.
+ */
+export function ServiceExpenseSection({ shipment, onShipmentChange, itemId, onItemChange, fixedService, accountId, onAccountChange, vehicleId, onVehicleChange, errors }: {
+  shipment: { id: number; label: string } | null
+  onShipmentChange: (shipment: { id: number; label: string } | null) => void
+  itemId: number | null
+  onItemChange: (id: number | null) => void
+  fixedService: string | null
+  accountId: number | null
+  onAccountChange: (id: number | null) => void
+  vehicleId: number | null
+  onVehicleChange: (id: number | null) => void
+  errors: Errors
+}) {
+  const { data: items, isLoading } = useShipmentServiceItems(fixedService === null ? shipment?.id ?? 0 : 0)
+  const services = (items ?? []).filter((item) => !item.is_cancelled)
+
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      {fixedService !== null ? (
+        <div className="space-y-1 md:col-span-2 text-sm">
+          <p className="text-slate-500">{t('الخدمة')}</p>
+          <p className="font-medium text-slate-800">
+            <span className="font-mono">{shipment?.label}</span> — {fixedService}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="space-y-2">
+            <Label>{t('الشحنة')} <span className="text-red-500">*</span></Label>
+            <LineLinkFields
+              shipmentId={shipment?.id ?? null}
+              shipmentLabel={shipment?.label ?? null}
+              tripId={null}
+              withTrip={false}
+              size="md"
+              onChange={(link) => {
+                onShipmentChange(link.shipmentId === null ? null : { id: link.shipmentId, label: link.shipmentLabel ?? '' })
+                onItemChange(null)
+              }}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="pv-service-item">{t('الخدمة')} <span className="text-red-500">*</span></Label>
+            <select
+              id="pv-service-item"
+              className="input w-full"
+              value={itemId ?? ''}
+              disabled={!shipment || isLoading}
+              onChange={(event) => onItemChange(event.target.value ? Number(event.target.value) : null)}
+            >
+              <option value="">{shipment ? t('— اختار الخدمة —') : t('— اختار الشحنة الأول —')}</option>
+              {services.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.service ? localizedName(item.service) : `#${item.id}`}
+                  {item.available_amount != null ? ` — ${t('المتاح')} ${formatMoney(item.available_amount)}` : ''}
+                </option>
+              ))}
+            </select>
+            {shipment && !isLoading && services.length === 0 ? <p className="text-xs text-slate-500">{t('الشحنة دي مفيهاش خدمات')}</p> : null}
+            <FieldError errors={errors} field="shipment_service_item_id" />
+          </div>
+        </>
+      )}
+      <div className="space-y-2 md:col-span-2">
+        <Label htmlFor="pv-expense-account">{t('حساب الصرف')} <span className="text-red-500">*</span></Label>
+        <AccountSelect id="pv-expense-account" kinds={['expense']} value={accountId} onChange={onAccountChange} />
+        <FieldError errors={errors} field="expense_account_id" />
+      </div>
+      <div className="space-y-2 md:col-span-2">
+        <Label>{t('العربية (اختياري)')}</Label>
+        <TransportVehicleSelect value={vehicleId} onChange={(id) => onVehicleChange(id)} placeholder={t('— عربية رحلة الخدمة —')} />
         <FieldError errors={errors} field="vehicle_id" />
       </div>
     </div>

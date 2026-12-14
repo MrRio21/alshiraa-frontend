@@ -35,6 +35,7 @@ async function openAttachment(voucher: PaymentVoucher) {
 /** Who or what the voucher paid, for the list. */
 function voucherTarget(voucher: PaymentVoucher): string {
   if (voucher.party) return localizedName(voucher.party)
+  if (voucher.service_item?.service) return `${voucher.shipment?.transaction_number ?? ''} — ${localizedName(voucher.service_item.service)}`
   if (voucher.expense_account) return localizedName(voucher.expense_account)
   return '—'
 }

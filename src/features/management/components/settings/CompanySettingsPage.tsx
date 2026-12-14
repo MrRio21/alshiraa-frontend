@@ -28,6 +28,8 @@ const SECTIONS: { title: string; icon: ReactNode; fields: Field[] }[] = [
     fields: [
       { key: 'name_ar', label: 'اسم الشركة بالعربي', required: true },
       { key: 'name_en', label: 'اسم الشركة بالإنجليزي', dir: 'ltr' },
+      { key: 'cities_ar', label: 'المدن / الفروع بالعربي', hint: 'بيظهر تحت الاسم في الترويسة، مثلاً: جدة ـ الرياض ـ الدمام' },
+      { key: 'cities_en', label: 'المدن / الفروع بالإنجليزي', hint: 'Jeddah - Riyadh - Dammam', dir: 'ltr' },
     ],
   },
   {
@@ -38,6 +40,7 @@ const SECTIONS: { title: string; icon: ReactNode; fields: Field[] }[] = [
       { key: 'unified_number', label: 'الرقم الموحد', hint: '10 أرقام يبدأ بـ 7', dir: 'ltr', inputMode: 'numeric', maxLength: 10 },
       { key: 'vat_number', label: 'الرقم الضريبي', hint: '15 رقم يبدأ وينتهي بـ 3', dir: 'ltr', inputMode: 'numeric', maxLength: 15 },
       { key: 'transport_license', label: 'رخصة النقل', hint: 'رقم ترخيص هيئة النقل العام', dir: 'ltr' },
+      { key: 'customs_license', label: 'رخصة التخليص', hint: 'بتظهر في الترويسة', dir: 'ltr' },
     ],
   },
   {

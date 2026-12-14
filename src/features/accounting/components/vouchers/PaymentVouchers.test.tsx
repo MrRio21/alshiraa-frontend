@@ -9,6 +9,7 @@ import { accountsService } from '../../api/accountsService'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
 import { payrollService } from '../../api/payrollService'
 import { serviceExpensesService } from '../../api/serviceExpensesService'
+import { shipmentServicesService } from '../../api/shipmentServicesService'
 import type { PaymentVoucher } from '../../types/paymentVoucher.type'
 import { PaymentVoucherFormPage } from './PaymentVoucherFormPage'
 import { PaymentVouchersListPage } from './PaymentVouchersListPage'
@@ -45,6 +46,7 @@ function renderAt(path: string, permissions: string[]) {
         <Routes>
           <Route path="/accounting/payment-vouchers" element={<PaymentVouchersListPage />} />
           <Route path="/accounting/payment-vouchers/new" element={<PaymentVoucherFormPage />} />
+          <Route path="/accounting/client-deposits/new" element={<p>refund form</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -190,5 +192,48 @@ describe('payment vouchers', () => {
     expect(await screen.findByLabelText(/نوع الصرف/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'رد السائق' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/^السائق/)).not.toBeInTheDocument()
+  })
+
+  it('a shipment service expense and a deposit refund are offered by their own permissions', async () => {
+    vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['general_expense', 'service_expense'])
+    const user = userEvent.setup()
+    renderAt('/accounting/payment-vouchers/new', ['payment-vouchers.index', 'service-expenses.store', 'client-deposits.store', 'prices.view'])
+
+    await user.click(await screen.findByLabelText(/نوع الصرف/))
+    expect(screen.getByRole('option', { name: 'مصروف خدمة شحنة' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'مصروف عام' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: 'رد أمانة عميل' }))
+    expect(await screen.findByText('refund form')).toBeInTheDocument()
+  })
+
+  it('a shipment service expense picks the shipment, then its service, and saves on the voucher', async () => {
+    vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['service_expense'])
+    vi.spyOn(accountsService, 'options').mockResolvedValue([
+      { id: 11, code: '1001001001001', name: '1001001001001 — الخزينة الرئيسية', name_ar: 'الخزينة الرئيسية', name_en: null, kind: 'cash_box' },
+      { id: 31, code: '5001004', name: '5001004 — مصروفات الخدمات', name_ar: 'مصروفات الخدمات', name_en: null, kind: 'expense' },
+    ])
+    vi.spyOn(shipmentServicesService, 'shipments').mockResolvedValue({
+      data: [{ id: 4, transaction_number: 'TXN-0004' }],
+      meta: { current_page: 1, last_page: 1, per_page: 8, total: 1, from: 1, to: 1 },
+    } as never)
+    vi.spyOn(shipmentServicesService, 'items').mockResolvedValue([
+      { id: 12, shipment_id: 4, service_id: 2, service: { id: 2, code: 'S2', name_ar: 'تخزين', name_en: null }, available_amount: '260.00' },
+    ] as never)
+    const add = vi.spyOn(paymentVouchersService, 'add').mockResolvedValue({ ...voucher, type: 'service_expense' })
+    const user = userEvent.setup()
+    renderAt('/accounting/payment-vouchers/new?type=service_expense', ['payment-vouchers.index', 'service-expenses.store', 'shipment-services.index', 'prices.view'])
+
+    await user.type(await screen.findByPlaceholderText('ابحث برقم الشحنة...'), 'TXN')
+    await user.click(await screen.findByRole('button', { name: 'TXN-0004' }))
+    await waitFor(() => expect(screen.getByRole('option', { name: /تخزين/ })).toBeInTheDocument())
+    expect(screen.getByRole('option', { name: /تخزين/ })).toHaveTextContent(formatMoney('260.00'))
+    await user.selectOptions(screen.getByLabelText(/^الخدمة/), '12')
+    await user.selectOptions(screen.getByLabelText(/حساب الصرف/), '31')
+    await user.type(screen.getByLabelText(/^المبلغ/), '40')
+    await user.selectOptions(screen.getByLabelText(/اتدفع من/), '11')
+    await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
+
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][0]).toMatchObject({ type: 'service_expense', shipment_service_item_id: 12, expense_account_id: 31, amount: 40, cash_account_id: 11 })
   })
 })

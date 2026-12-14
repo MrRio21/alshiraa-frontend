@@ -14,20 +14,23 @@ interface LineLinkFieldsProps {
   onChange: (link: { shipmentId: number | null; shipmentLabel: string | null; tripId: number | null }) => void
   /** sm: compact, for invoice lines. md: full field height, for a form section. */
   size?: 'sm' | 'md'
+  /** false: the shipment only (a service is picked after it). */
+  withTrip?: boolean
 }
 
 /** Optional shipment (search by number) and one of its trips, for a supplier line. */
-export function LineLinkFields({ shipmentId, shipmentLabel, tripId, onChange, size = 'sm' }: LineLinkFieldsProps) {
+export function LineLinkFields({ shipmentId, shipmentLabel, tripId, onChange, size = 'sm', withTrip = true }: LineLinkFieldsProps) {
   const [search, setSearch] = useState('')
   const md = size === 'md'
   const { data: found, isFetching } = useAccountingShipments({ page: 1, per_page: 8, search: search || undefined })
-  const { data: detail } = useAccountingShipment(shipmentId ?? 0)
+  const { data: detail } = useAccountingShipment(withTrip ? shipmentId ?? 0 : 0)
   const shipments = search.trim() ? getPaginatedItems(found) : []
 
   if (shipmentId) {
     return (
       <div className={cn('flex flex-wrap items-center gap-2', md ? 'text-sm' : 'text-xs')}>
         <span className={cn('rounded bg-slate-100 font-mono', md ? 'px-3 py-2' : 'px-2 py-1')}>{shipmentLabel}</span>
+        {withTrip ? (
         <select
           aria-label={t('الرحلة')}
           className={cn('input', md ? 'min-w-[16rem]' : 'h-8 text-xs')}
@@ -39,6 +42,7 @@ export function LineLinkFields({ shipmentId, shipmentLabel, tripId, onChange, si
             <option key={trip.id} value={trip.id}>{tripLabel(trip)}</option>
           ))}
         </select>
+        ) : null}
         <button type="button" className="text-red-600 hover:underline" onClick={() => onChange({ shipmentId: null, shipmentLabel: null, tripId: null })}>
           {t('إزالة الربط')}
         </button>

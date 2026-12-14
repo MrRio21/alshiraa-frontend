@@ -25,8 +25,8 @@ import {
 } from '../../types/paymentVoucher.type'
 import { AccountSelect } from '../expenses/AccountSelect'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
-import { DriverSection, EmployeeAdvanceSection, GeneralExpenseSection, PartyPaymentSection, SalarySection, type ExpenseLink } from './VoucherSections'
-import { PAYROLL_ENTRY, PAYROLL_TYPES, VOUCHER_TYPE_META, isPayrollType } from './voucherTypes'
+import { DriverSection, EmployeeAdvanceSection, GeneralExpenseSection, PartyPaymentSection, SalarySection, ServiceExpenseSection, type ExpenseLink } from './VoucherSections'
+import { DEPOSIT_REFUND_ENTRY, PAYROLL_ENTRY, PAYROLL_TYPES, VOUCHER_TYPE_META, isPayrollType } from './voucherTypes'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 const LIST = '/accounting/payment-vouchers'
@@ -91,24 +91,27 @@ export function PaymentVoucherFormPage() {
  */
 function VoucherTypeSelect({ value, creatable }: { value: PaymentVoucherType | null; creatable: PaymentVoucherType[] }) {
   const navigate = useNavigate()
+  const canRefund = useAuthStore((state) => state.hasPermission(DEPOSIT_REFUND_ENTRY.permission))
 
-  if (creatable.length === 0) {
+  if (creatable.length === 0 && !canRefund) {
     return <p className="text-sm text-slate-500">{t('ليس لديك صلاحية على أي نوع صرف.')}</p>
   }
 
   const payrollTarget = PAYROLL_TYPES.find((type) => creatable.includes(type)) ?? null
-  const entries: { target: PaymentVoucherType; label: string; description: string }[] = []
+  const entries: { target: PaymentVoucherType | null; path: string; label: string; description: string }[] = []
   for (const type of creatable) {
     if (isPayrollType(type)) {
-      if (type === payrollTarget) entries.push({ target: type, label: PAYROLL_ENTRY.label, description: PAYROLL_ENTRY.description })
+      if (type === payrollTarget) entries.push({ target: type, path: `${LIST}/new?type=${type}`, label: PAYROLL_ENTRY.label, description: PAYROLL_ENTRY.description })
     } else {
-      entries.push({ target: type, label: VOUCHER_TYPE_META[type].label, description: VOUCHER_TYPE_META[type].description })
+      entries.push({ target: type, path: `${LIST}/new?type=${type}`, label: VOUCHER_TYPE_META[type].label, description: VOUCHER_TYPE_META[type].description })
     }
   }
+  // The deposit refund keeps its own form and API (the deposits' page).
+  if (canRefund) entries.push({ target: null, path: DEPOSIT_REFUND_ENTRY.path, label: DEPOSIT_REFUND_ENTRY.label, description: DEPOSIT_REFUND_ENTRY.description })
 
   // The searchable select works on numeric ids: an entry is its position in the list.
   const options = entries.map((entry, index) => ({ id: index + 1, name: entry.label }))
-  const selectedIndex = value === null ? -1 : entries.findIndex((entry) => entry.target === value || (isPayrollType(value) && isPayrollType(entry.target)))
+  const selectedIndex = value === null ? -1 : entries.findIndex((entry) => entry.target !== null && (entry.target === value || (isPayrollType(value) && isPayrollType(entry.target))))
   const selected = selectedIndex >= 0 ? entries[selectedIndex] : null
 
   return (
@@ -123,7 +126,7 @@ function VoucherTypeSelect({ value, creatable }: { value: PaymentVoucherType | n
         searchPlaceholder={t('ابحث بنوع الصرف...')}
         onChange={(id) => {
           const next = id === null ? null : entries[id - 1]
-          if (next && next !== selected) navigate(`${LIST}/new?type=${next.target}`, { replace: value !== null })
+          if (next && next !== selected) navigate(next.path, { replace: value !== null && next.target !== null })
         }}
       />
       {selected ? <p className="text-xs text-slate-500">{selected.description}</p> : null}
@@ -208,6 +211,11 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     tripId: voucher?.transport_trip?.id ?? null,
   })
   const [vehicleId, setVehicleId] = useState<number | null>(voucher?.vehicle?.id ?? null)
+  const [serviceShipment, setServiceShipment] = useState<{ id: number; label: string } | null>(
+    voucher?.shipment ? { id: voucher.shipment.id, label: voucher.shipment.transaction_number } : null,
+  )
+  const [serviceItemId, setServiceItemId] = useState<number | null>(voucher?.service_item?.id ?? null)
+  const fixedService = voucher?.service_item ? (voucher.service_item.service ? localizedName(voucher.service_item.service) : `#${voucher.service_item.id}`) : null
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -215,8 +223,9 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     if (!cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك أو المحفظة')
     if (!(Number(amount) > 0)) missing.amount = type === 'salary' ? t('مفيش صافي مستحق للموظف عن الشهر ده') : t('أدخل المبلغ')
     if (type === 'employee_advance' && !advanceId) missing.employee_advance_id = t('اختر طلب السلفة')
-    if (type !== 'general_expense' && type !== 'employee_advance' && type !== 'vat_payment' && type !== 'zakat_payment' && type !== 'income_tax_payment' && !partyId) missing.party = t('اختر الجهة')
-    if (type === 'general_expense' && !expenseAccountId) missing.expense_account_id = t('اختر حساب الصرف')
+    if (type !== 'general_expense' && type !== 'service_expense' && type !== 'employee_advance' && type !== 'vat_payment' && type !== 'zakat_payment' && type !== 'income_tax_payment' && !partyId) missing.party = t('اختر الجهة')
+    if ((type === 'general_expense' || type === 'service_expense') && !expenseAccountId) missing.expense_account_id = t('اختر حساب الصرف')
+    if (type === 'service_expense' && !voucher && !serviceItemId) missing.shipment_service_item_id = t('اختر الخدمة')
     if (Object.keys(missing).length) {
       setErrors(missing)
       return
@@ -249,6 +258,11 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
       data.shipment_id = link.shipmentId
       data.transport_trip_id = link.tripId
       data.vehicle_id = vehicleId
+    }
+    if (type === 'service_expense') {
+      data.expense_account_id = expenseAccountId as number
+      data.vehicle_id = vehicleId
+      if (!voucher) data.shipment_service_item_id = serviceItemId as number
     }
 
     save.mutate(
@@ -330,6 +344,20 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
             onAccountChange={setExpenseAccountId}
             link={link}
             onLinkChange={setLink}
+            vehicleId={vehicleId}
+            onVehicleChange={setVehicleId}
+            errors={errors}
+          />
+        ) : null}
+        {type === 'service_expense' ? (
+          <ServiceExpenseSection
+            shipment={serviceShipment}
+            onShipmentChange={setServiceShipment}
+            itemId={serviceItemId}
+            onItemChange={setServiceItemId}
+            fixedService={fixedService}
+            accountId={expenseAccountId}
+            onAccountChange={setExpenseAccountId}
             vehicleId={vehicleId}
             onVehicleChange={setVehicleId}
             errors={errors}

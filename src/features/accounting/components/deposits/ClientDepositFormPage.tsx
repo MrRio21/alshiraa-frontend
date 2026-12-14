@@ -40,6 +40,9 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const type: ClientDepositType = deposit?.type ?? (searchParams.get('type') === 'refund' ? 'refund' : 'receipt')
+  // Opened from «سند صرف جديد» (a refund is money out): go back there.
+  const fromVouchers = searchParams.get('back') === 'payment-vouchers'
+  const back = fromVouchers ? '/accounting/payment-vouchers' : '/accounting/client-deposits'
   const add = useAddClientDeposit(type)
   const update = useUpdateClientDeposit()
   const isPending = add.isPending || update.isPending
@@ -74,7 +77,7 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
       remove_attachment: removeAttachment && !file,
     }
     const options = {
-      onSuccess: () => navigate('/accounting/client-deposits'),
+      onSuccess: () => navigate(back),
       onError: (error: unknown) => setErrors(fieldErrors(error)),
     }
     if (deposit) update.mutate({ id: deposit.id, data }, options)
@@ -87,9 +90,9 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
   return (
     <TransportListPageLayout contentClassName="space-y-6">
       <div className="space-y-1">
-        <Link to="/accounting/client-deposits" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
+        <Link to={back} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
           <ArrowRight className="h-4 w-4" />
-          {t('أمانات العملاء')}
+          {fromVouchers ? t('سندات الصرف') : t('أمانات العملاء')}
         </Link>
         <h1 className="text-xl font-bold text-slate-800">
           {deposit ? `${t('تعديل')} ${deposit.number}` : title}
@@ -152,7 +155,7 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
           {error('attachment')}
         </div>
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => navigate('/accounting/client-deposits')}>{t('إلغاء')}</Button>
+          <Button type="button" variant="outline" onClick={() => navigate(back)}>{t('إلغاء')}</Button>
           <Button type="submit" disabled={isPending}>
             {isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
             {t('حفظ السند')}

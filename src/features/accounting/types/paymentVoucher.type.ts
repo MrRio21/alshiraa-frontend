@@ -10,6 +10,7 @@ export type PaymentVoucherType =
   | 'vat_payment'
   | 'zakat_payment'
   | 'income_tax_payment'
+  | 'service_expense'
 
 export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'carrier_payment',
@@ -21,10 +22,13 @@ export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'vat_payment',
   'zakat_payment',
   'income_tax_payment',
+  'service_expense',
 ]
 
 /** The permission that lets a user create and edit vouchers of this type. */
 export function voucherTypePermission(type: PaymentVoucherType): string {
+  // A shipment service expense keeps the shipment services' own permission.
+  if (type === 'service_expense') return 'service-expenses.store'
   return `payment-vouchers.${type.replace(/_/g, '-')}`
 }
 
@@ -78,6 +82,7 @@ export interface PaymentVoucher {
   employee_advance?: { id: number; number: string | null; amount: string | null; installments_count: number; start_month: string } | null
   expense_account: AccountRef | null
   shipment?: { id: number; transaction_number: string } | null
+  service_item?: { id: number; service: { id: number; code: string | null; name_ar: string; name_en: string | null } | null; invoiced: boolean } | null
   transport_trip?: { id: number; trip_number: string } | null
   vehicle?: { id: number; plate_number: string } | null
   allocations?: PaymentVoucherAllocation[]
@@ -108,6 +113,7 @@ export interface PaymentVoucherInput {
   shipment_id?: number | null
   transport_trip_id?: number | null
   vehicle_id?: number | null
+  shipment_service_item_id?: number
   allocations?: { purchase_invoice_id: number; amount: number }[]
 }
 

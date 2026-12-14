@@ -85,10 +85,9 @@ export default {
         },
       },
       fontFamily: {
-        // Latin text uses Inter; Arabic glyphs fall through to IBM Plex Sans Arabic.
-        sans: ['Inter', 'IBM Plex Sans Arabic', 'Segoe UI', 'sans-serif'],
-        // Headlines: Exo 2 for Latin, Noto Kufi Arabic for Arabic.
-        display: ['Exo 2', 'Noto Kufi Arabic', 'IBM Plex Sans Arabic', 'sans-serif'],
+        // The printed invoice's type: FreeSans for Latin, XB Riyaz for Arabic (self-hosted, see index.css).
+        sans: ['FreeSans', 'XB Riyaz', 'Segoe UI', 'sans-serif'],
+        display: ['FreeSans', 'XB Riyaz', 'Segoe UI', 'sans-serif'],
         // Data voice: IDs, times, references, plates.
         mono: ['IBM Plex Mono', 'monospace'],
       },
