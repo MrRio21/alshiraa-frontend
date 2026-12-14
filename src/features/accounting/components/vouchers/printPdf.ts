@@ -3,6 +3,7 @@ import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownlo
 import { t } from '@/i18n/t'
 import { generalReceiptsService } from '../../api/generalReceiptsService'
 import { manualEntriesService } from '../../api/manualEntriesService'
+import { profitDistributionsService } from '../../api/profitDistributionsService'
 import { cashTransfersService } from '../../api/cashTransfersService'
 import { clientInvoicesService } from '../../api/clientInvoicesService'
 import { clientReceiptsService } from '../../api/clientReceiptsService'
@@ -57,6 +58,10 @@ export function printGeneralReceipt(receiptId: number) {
 
 export function printManualEntry(entryId: number) {
   return openPdf(manualEntriesService.pdfPath(entryId))
+}
+
+export function printProfitDistribution(distributionId: number) {
+  return openPdf(profitDistributionsService.pdfPath(distributionId))
 }
 
 /** A financial report as PDF, with the same filters as on screen. */

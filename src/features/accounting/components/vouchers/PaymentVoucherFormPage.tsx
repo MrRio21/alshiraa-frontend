@@ -13,6 +13,7 @@ import { t } from '@/i18n/t'
 import { usePaymentVoucher, usePaymentVoucherTypes, useSavePaymentVoucher } from '../../hooks/usePaymentVouchers'
 import { useVatDue } from '../../hooks/useVatSettlements'
 import { useZakatDue } from '../../hooks/useZakatTax'
+import { usePartnersSummary } from '../../hooks/useProfitDistributions'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import {
@@ -215,6 +216,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     voucher?.shipment ? { id: voucher.shipment.id, label: voucher.shipment.transaction_number } : null,
   )
   const [serviceItemId, setServiceItemId] = useState<number | null>(voucher?.service_item?.id ?? null)
+  const [partnerAccountId, setPartnerAccountId] = useState<number | null>(voucher?.expense_account?.id ?? null)
   const fixedService = voucher?.service_item ? (voucher.service_item.service ? localizedName(voucher.service_item.service) : `#${voucher.service_item.id}`) : null
 
   const submit = (event: React.FormEvent) => {
@@ -223,9 +225,10 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     if (!cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك أو المحفظة')
     if (!(Number(amount) > 0)) missing.amount = type === 'salary' ? t('مفيش صافي مستحق للموظف عن الشهر ده') : t('أدخل المبلغ')
     if (type === 'employee_advance' && !advanceId) missing.employee_advance_id = t('اختر طلب السلفة')
-    if (type !== 'general_expense' && type !== 'service_expense' && type !== 'employee_advance' && type !== 'vat_payment' && type !== 'zakat_payment' && type !== 'income_tax_payment' && !partyId) missing.party = t('اختر الجهة')
+    if (type !== 'general_expense' && type !== 'service_expense' && type !== 'employee_advance' && type !== 'vat_payment' && type !== 'zakat_payment' && type !== 'income_tax_payment' && type !== 'partner_withdrawal' && !partyId) missing.party = t('اختر الجهة')
     if ((type === 'general_expense' || type === 'service_expense') && !expenseAccountId) missing.expense_account_id = t('اختر حساب الصرف')
     if (type === 'service_expense' && !voucher && !serviceItemId) missing.shipment_service_item_id = t('اختر الخدمة')
+    if (type === 'partner_withdrawal' && !voucher && !partnerAccountId) missing.partner_account_id = t('اختر الشريك')
     if (Object.keys(missing).length) {
       setErrors(missing)
       return
@@ -264,6 +267,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
       data.vehicle_id = vehicleId
       if (!voucher) data.shipment_service_item_id = serviceItemId as number
     }
+    if (type === 'partner_withdrawal' && !voucher) data.partner_account_id = partnerAccountId as number
 
     save.mutate(
       { id: voucher?.id ?? null, data },
@@ -363,6 +367,16 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
             errors={errors}
           />
         ) : null}
+        {type === 'partner_withdrawal' ? (
+          <PartnerWithdrawalSection
+            partnerId={partnerAccountId}
+            onPartnerChange={setPartnerAccountId}
+            fixed={voucher !== null}
+            amount={amount}
+            voucherAmount={voucher?.amount ?? null}
+            error={errors.partner_account_id}
+          />
+        ) : null}
         {type === 'vat_payment' ? <VatPaymentSection voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
         {type === 'zakat_payment' || type === 'income_tax_payment' ? <ZakatTaxPaymentSection kind={type} voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
         {error('party')}
@@ -454,6 +468,55 @@ function ZakatTaxPaymentSection({ kind, voucherAmount, onPayAll }: { kind: 'zaka
       </p>
       {due !== null && Number(due) > 0 ? (
         <Button type="button" size="sm" variant="outline" onClick={() => onPayAll(due)}>{t('سداد الكل')}</Button>
+      ) : null}
+    </div>
+  )
+}
+
+/** The partner withdrawing (his current account) and his balance; above the balance is allowed, with a warning. */
+function PartnerWithdrawalSection({ partnerId, onPartnerChange, fixed, amount, voucherAmount, error }: {
+  partnerId: number | null
+  onPartnerChange: (id: number | null) => void
+  fixed: boolean
+  amount: string
+  voucherAmount: string | null
+  error?: string
+}) {
+  const { data, isLoading } = usePartnersSummary()
+  const partners = data?.partners ?? []
+  const partner = partners.find((row) => row.id === partnerId) ?? null
+  // editing: this voucher's own amount is back in the balance until it is saved
+  const balance = partner ? Number(partner.balance) + Number(voucherAmount ?? 0) : null
+  const above = balance !== null && Number(amount) > 0 && Number(amount) > balance
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <Label htmlFor="pv-partner">{t('الشريك')} <span className="text-red-500">*</span></Label>
+        {isLoading ? (
+          <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+        ) : (
+          <select
+            id="pv-partner"
+            className="input w-full md:w-1/2"
+            disabled={fixed}
+            value={partnerId ?? ''}
+            onChange={(event) => onPartnerChange(event.target.value ? Number(event.target.value) : null)}
+          >
+            <option value="">{t('— اختر —')}</option>
+            {partners.map((row) => <option key={row.id} value={row.id}>{row.name} · {row.code}</option>)}
+          </select>
+        )}
+        {error ? <p className="text-sm text-red-500">{error}</p> : null}
+        {!isLoading && partners.length === 0 ? (
+          <p className="text-sm text-slate-500">{t('مفيش حسابات شركاء. افتح حساب لكل شريك تحت «جاري الشركاء» في دليل الحسابات.')}</p>
+        ) : null}
+      </div>
+      {balance !== null ? (
+        <div className="rounded-lg bg-slate-50 p-3 text-sm" data-testid="partner-balance">
+          {t('رصيد الشريك')}: <span dir="ltr" className={balance < 0 ? 'font-mono font-semibold text-red-600' : 'font-mono font-semibold'}>{formatMoney(balance.toFixed(2))}</span>
+          {above ? <p className="mt-1 text-amber-700">{t('المبلغ أكبر من رصيد الشريك، فحسابه هيبقى مدين عليه.')}</p> : null}
+        </div>
       ) : null}
     </div>
   )

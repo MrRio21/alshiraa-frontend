@@ -8,6 +8,7 @@ import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { accountsService } from '../../api/accountsService'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
 import { payrollService } from '../../api/payrollService'
+import { profitDistributionsService } from '../../api/profitDistributionsService'
 import { serviceExpensesService } from '../../api/serviceExpensesService'
 import { shipmentServicesService } from '../../api/shipmentServicesService'
 import type { PaymentVoucher } from '../../types/paymentVoucher.type'
@@ -235,5 +236,27 @@ describe('payment vouchers', () => {
 
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][0]).toMatchObject({ type: 'service_expense', shipment_service_item_id: 12, expense_account_id: 31, amount: 40, cash_account_id: 11 })
+  })
+
+  it('a partner withdrawal shows the partner balance, warns above it, and saves the partner account', async () => {
+    vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['partner_withdrawal'])
+    vi.spyOn(accountsService, 'options').mockResolvedValue([
+      { id: 11, code: '1001001001001', name: '1001001001001 — الخزينة الرئيسية', name_ar: 'الخزينة الرئيسية', name_en: null, kind: 'cash_box' },
+    ])
+    vi.spyOn(profitDistributionsService, 'summary').mockResolvedValue({ retained_earnings: '0.00', partners: [{ id: 81, code: '3002001', name: 'جاري الشريك أحمد', balance: '500.00' }] })
+    const add = vi.spyOn(paymentVouchersService, 'add').mockResolvedValue({ ...voucher, type: 'partner_withdrawal' })
+    const user = userEvent.setup()
+    renderAt('/accounting/payment-vouchers/new?type=partner_withdrawal', ['payment-vouchers.index', 'payment-vouchers.partner-withdrawal'])
+
+    await screen.findByRole('option', { name: /جاري الشريك أحمد/ })
+    await user.selectOptions(screen.getByLabelText(/^الشريك/), '81')
+    expect(await screen.findByTestId('partner-balance')).toHaveTextContent('500')
+    await user.type(screen.getByLabelText(/^المبلغ/), '800')
+    expect(screen.getByText(/أكبر من رصيد الشريك/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText(/اتدفع من/), '11')
+    await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
+
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][0]).toMatchObject({ type: 'partner_withdrawal', partner_account_id: 81, amount: 800, cash_account_id: 11 })
   })
 })

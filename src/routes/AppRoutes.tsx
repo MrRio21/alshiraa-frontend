@@ -111,6 +111,7 @@ import { OpeningBalancesPage } from '@/features/accounting/components/openingBal
 import { CashTransfersPage } from '@/features/accounting/components/transfers/CashTransfersPage';
 import { GeneralReceiptsPage } from '@/features/accounting/components/generalReceipts/GeneralReceiptsPage';
 import { ManualEntriesPage } from '@/features/accounting/components/manualEntries/ManualEntriesPage';
+import { ProfitDistributionsPage } from '@/features/accounting/components/profitDistributions/ProfitDistributionsPage';
 import { ClientInvoicesListPage } from '@/features/accounting/components/invoices/ClientInvoicesListPage';
 import { ClientInvoiceFormPage } from '@/features/accounting/components/invoices/ClientInvoiceFormPage';
 import { ClientInvoiceDetailPage } from '@/features/accounting/components/invoices/ClientInvoiceDetailPage';
@@ -121,7 +122,7 @@ import { PaymentVouchersListPage } from '@/features/accounting/components/vouche
 import { PayrollPage } from '@/features/accounting/components/payroll/PayrollPage';
 import { PaymentVoucherFormPage } from '@/features/accounting/components/vouchers/PaymentVoucherFormPage';
 import { PaymentVoucherDetailPage } from '@/features/accounting/components/vouchers/PaymentVoucherDetailPage';
-import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX } from '@/features/accounting/constants/permissions';
+import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
@@ -546,6 +547,9 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="accounting/manual-entries" element={<ProtectedRoute requiredPermission={MANUAL_ENTRIES_INDEX}>
               <ManualEntriesPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/profit-distributions" element={<ProtectedRoute requiredPermission={PROFIT_DISTRIBUTIONS_INDEX}>
+              <ProfitDistributionsPage />
             </ProtectedRoute>}/>
         <Route path="accounting/client-receipts" element={<ProtectedRoute requiredPermission={CLIENT_RECEIPTS_INDEX}>
               <ClientReceiptsListPage />

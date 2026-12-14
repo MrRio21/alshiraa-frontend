@@ -11,6 +11,7 @@ export type PaymentVoucherType =
   | 'zakat_payment'
   | 'income_tax_payment'
   | 'service_expense'
+  | 'partner_withdrawal'
 
 export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'carrier_payment',
@@ -23,6 +24,7 @@ export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'zakat_payment',
   'income_tax_payment',
   'service_expense',
+  'partner_withdrawal',
 ]
 
 /** The permission that lets a user create and edit vouchers of this type. */
@@ -114,6 +116,8 @@ export interface PaymentVoucherInput {
   transport_trip_id?: number | null
   vehicle_id?: number | null
   shipment_service_item_id?: number
+  /** A partner withdrawal: the partner's current account (stored as the voucher's debited account). */
+  partner_account_id?: number
   allocations?: { purchase_invoice_id: number; amount: number }[]
 }
 

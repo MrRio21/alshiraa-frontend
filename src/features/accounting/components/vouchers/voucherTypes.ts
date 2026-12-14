@@ -1,4 +1,4 @@
-import { Banknote, Briefcase, HandCoins, Landmark, PackageOpen, Receipt, Truck, UndoDot, UserRoundCheck, type LucideIcon } from 'lucide-react'
+import { Banknote, Briefcase, HandCoins, Landmark, PackageOpen, Receipt, Truck, UndoDot, UserRoundCheck, Wallet, type LucideIcon } from 'lucide-react'
 import { t } from '@/i18n/t'
 import type { PaymentVoucherType } from '../../types/paymentVoucher.type'
 
@@ -70,6 +70,12 @@ export const VOUCHER_TYPE_META: Record<PaymentVoucherType, VoucherTypeMeta> = {
     description: t('صرف نقدي على خدمة شحنة، من غير فاتورة مورد'),
     journal: t('مدين: حساب الصرف — دائن: الخزينة / البنك'),
     icon: PackageOpen,
+  },
+  partner_withdrawal: {
+    label: t('سحب شريك'),
+    description: t('شريك بيسحب فلوس من نصيبه أو تحت الحساب'),
+    journal: t('مدين: جاري الشريك — دائن: الخزينة / البنك'),
+    icon: Wallet,
   },
 }
 
