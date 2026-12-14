@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
 import { t } from '@/i18n/t'
 import { generalReceiptsService } from '../../api/generalReceiptsService'
+import { manualEntriesService } from '../../api/manualEntriesService'
 import { cashTransfersService } from '../../api/cashTransfersService'
 import { clientInvoicesService } from '../../api/clientInvoicesService'
 import { clientReceiptsService } from '../../api/clientReceiptsService'
@@ -52,6 +53,10 @@ export function printCashTransfer(transferId: number) {
 
 export function printGeneralReceipt(receiptId: number) {
   return openPdf(generalReceiptsService.pdfPath(receiptId))
+}
+
+export function printManualEntry(entryId: number) {
+  return openPdf(manualEntriesService.pdfPath(entryId))
 }
 
 /** A financial report as PDF, with the same filters as on screen. */

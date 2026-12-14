@@ -110,6 +110,7 @@
     "openingBalances": "الأرصدة الافتتاحية",
     "cashTransfers": "التحويلات",
     "generalReceipts": "سندات القبض العامة",
+    "manualEntries": "القيود اليدوية",
     "purchaseInvoices": "فواتير المشتريات",
     "paymentVouchers": "سندات الصرف",
     "payroll": "مسير المرتبات"

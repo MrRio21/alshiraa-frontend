@@ -110,6 +110,7 @@
     "openingBalances": "Opening balances",
     "cashTransfers": "Cash transfers",
     "generalReceipts": "General receipts",
+    "manualEntries": "Manual entries",
     "purchaseInvoices": "Purchase invoices",
     "paymentVouchers": "Payment vouchers",
     "payroll": "Payroll"
