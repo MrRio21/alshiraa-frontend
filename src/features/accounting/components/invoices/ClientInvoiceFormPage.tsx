@@ -227,7 +227,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                 const line = lines[key]
                 const base = tripBase(trip, line.useCurrent)
                 return (
-                  <tr key={key} className={cn('border-t border-slate-100 align-top', !line.selected && 'opacity-50')}>
+                  <tr key={key} className={cn('border-t border-slate-100 align-middle', !line.selected && 'opacity-50')}>
                     <td className="p-2">
                       <input type="checkbox" aria-label={trip.trip_number} checked={line.selected} onChange={(event) => setLine(key, { selected: event.target.checked })} />
                     </td>
@@ -283,7 +283,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                 const line = lines[key]
                 const name = service.service ? localizedName(service.service) : t('خدمة')
                 return (
-                  <tr key={key} className={cn('border-t border-slate-100 align-top', !line.selected && 'opacity-50')}>
+                  <tr key={key} className={cn('border-t border-slate-100 align-middle', !line.selected && 'opacity-50')}>
                     <td className="p-2">
                       <input type="checkbox" aria-label={name} checked={line.selected} onChange={(event) => setLine(key, { selected: event.target.checked })} />
                     </td>

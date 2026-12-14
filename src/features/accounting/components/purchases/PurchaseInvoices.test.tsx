@@ -177,7 +177,7 @@ describe('purchase invoices', () => {
     })
   })
 
-  it('issues a reduction note on a chosen line from the invoice page', async () => {
+  it('issues a reduction note by the new unit price of a line from the invoice page', async () => {
     const detailed: PurchaseInvoice = {
       ...invoice,
       lines: [
@@ -193,13 +193,12 @@ describe('purchase invoices', () => {
 
     await user.click(await screen.findByRole('button', { name: 'إشعار تخفيض' }))
     const dialog = await screen.findByRole('dialog')
-    await user.selectOptions(within(dialog).getByLabelText('على أي بند؟'), '12')
-    await user.type(within(dialog).getByLabelText(/المبلغ قبل الضريبة/), '100')
+    await user.type(within(dialog).getByLabelText('سعر الوحدة الجديد 2'), '400')
     await user.type(within(dialog).getByLabelText(/السبب/), 'خصم من الناقل')
     await user.click(within(dialog).getByRole('button', { name: 'إصدار الإشعار' }))
 
     await waitFor(() => expect(addNote).toHaveBeenCalled())
-    expect(addNote.mock.calls[0]).toEqual([3, expect.objectContaining({ type: 'reduction', amount: 100, reason: 'خصم من الناقل', purchase_invoice_line_id: 12 })])
+    expect(addNote.mock.calls[0]).toEqual([3, expect.objectContaining({ type: 'reduction', reason: 'خصم من الناقل', lines: [{ line_id: 12, unit_price: '400' }] })])
     expect(screen.queryByRole('button', { name: /تعديل/ })).not.toBeInTheDocument()
   })
 

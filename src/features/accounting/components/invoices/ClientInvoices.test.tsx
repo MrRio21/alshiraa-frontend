@@ -121,18 +121,31 @@ describe('client invoices', () => {
 
   it('an issued invoice offers reduction / addition notes with their formal names, and cancelling', async () => {
     const user = userEvent.setup()
+    const line = (id: number, description: string, price: string, current: string) => ({
+      id, type: 'trip' as const, description, quantity: '2.000', base_price: price, unit_price: price, total: String(Number(price) * 2),
+      current_unit_price: current, current_total: String(Number(current) * 2), trip: null, shipment_service_item_id: null, driver: null, driver_allowance: '0.00',
+    })
+    vi.spyOn(clientInvoicesService, 'get').mockResolvedValue({ ...invoice, lines: [line(21, 'رحلة 1', '600.00', '550.00'), line(22, 'رحلة 2', '500.00', '500.00')] })
     const addNote = vi.spyOn(clientInvoicesService, 'addNote').mockResolvedValue({
       id: 1, number: 'CN-000001', type: 'reduction', type_label: 'إشعار تخفيض', formal_label: 'إشعار دائن', note_date: '2026-12-12',
-      reason: 'خصم', tax_rate: '15.00', subtotal: '100.00', tax_amount: '15.00', total: '115.00', automatic: false, created_by: null, created_at: null,
+      reason: 'خصم', tax_rate: '15.00', subtotal: '100.00', tax_amount: '15.00', total: '115.00', automatic: false, lines: [], created_by: null, created_at: null,
     })
     renderAt('/accounting/client-invoices/5', ALL)
 
     await user.click(await screen.findByRole('button', { name: /إشعار تخفيض/ }))
-    expect(screen.getByText('(إشعار دائن)')).toBeInTheDocument()
-    await user.type(screen.getByLabelText(/المبلغ قبل الضريبة/), '100')
-    await user.type(screen.getByLabelText(/السبب/), 'خصم')
-    await user.click(screen.getByRole('button', { name: 'إصدار الإشعار' }))
-    await waitFor(() => expect(addNote).toHaveBeenCalledWith(5, expect.objectContaining({ type: 'reduction', amount: 100, reason: 'خصم' })))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('(إشعار دائن)')).toBeInTheDocument()
+    expect(within(dialog).getByTestId('note-lines-hint')).toHaveTextContent('سعر الوحدة الجديد (مش إجمالي البند)')
+    // The current price (after earlier notes) is where the note starts; a higher price is refused on a reduction.
+    expect(within(dialog).getByText(/^550/)).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('سعر الوحدة الجديد 2'), '700')
+    expect(within(dialog).getByText('لازم يكون أقل من السعر الحالي')).toBeInTheDocument()
+    await user.clear(within(dialog).getByLabelText('سعر الوحدة الجديد 2'))
+    await user.type(within(dialog).getByLabelText('سعر الوحدة الجديد 1'), '500')
+    expect(within(dialog).getByTestId('note-total')).toHaveTextContent(/100/)
+    await user.type(within(dialog).getByLabelText(/السبب/), 'خصم')
+    await user.click(within(dialog).getByRole('button', { name: 'إصدار الإشعار' }))
+    await waitFor(() => expect(addNote).toHaveBeenCalledWith(5, expect.objectContaining({ type: 'reduction', reason: 'خصم', lines: [{ line_id: 21, unit_price: '500' }] })))
 
     expect(screen.getByRole('button', { name: /إلغاء الفاتورة/ })).toBeEnabled()
     expect(screen.queryByRole('button', { name: /تعديل/ })).not.toBeInTheDocument()

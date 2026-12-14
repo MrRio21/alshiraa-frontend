@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { NumberInput } from '@/components/ui/number-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
@@ -15,7 +14,9 @@ import { t } from '@/i18n/t'
 import { PURCHASE_INVOICES_CANCEL, PURCHASE_INVOICES_EDIT_DETAILS, PURCHASE_INVOICES_NOTES } from '../../constants/permissions'
 import { useAddPurchaseInvoiceNote, useCancelPurchaseInvoice, usePurchaseInvoice, useUpdatePurchaseInvoiceDetails } from '../../hooks/usePurchaseInvoices'
 import type { PurchaseInvoice, PurchaseInvoiceNoteType } from '../../types/purchaseInvoice.type'
-import { fieldErrors, today } from '../expenses/expenseFormUtils'
+import { fieldErrors, fromCents, today } from '../expenses/expenseFormUtils'
+import { NoteLinesTable } from '../invoices/NoteLinesTable'
+import { draftNoteLines, lineErrors, type NoteLineRow } from '../invoices/noteLines'
 
 const LIST = '/accounting/purchase-invoices'
 
@@ -178,7 +179,7 @@ export function PurchaseInvoiceDetailPage() {
                   </td>
                   <td className="p-2 font-mono">{note.number}</td>
                   <td className="p-2 text-xs">{note.note_date}</td>
-                  <td className="p-2 text-xs">{note.line ?? '—'}</td>
+                  <td className="p-2 text-xs">{note.lines.length ? note.lines.map((line) => line.description).join('، ') : '—'}</td>
                   <td className="p-2">{note.reason}</td>
                   <td className="p-2 font-mono" dir="ltr">{note.type === 'reduction' ? '−' : '+'}{formatMoney(note.total)}</td>
                 </tr>
@@ -222,78 +223,70 @@ function Totals({ invoice }: { invoice: PurchaseInvoice }) {
 
 function NoteDialog({ invoice, type, onClose }: { invoice: PurchaseInvoice; type: PurchaseInvoiceNoteType; onClose: () => void }) {
   const add = useAddPurchaseInvoiceNote()
-  const lines = invoice.lines ?? []
-  const [lineId, setLineId] = useState<number | null>(lines[0]?.id ?? null)
-  const [amount, setAmount] = useState('')
+  const rows: NoteLineRow[] = (invoice.lines ?? []).map((line) => ({ id: line.id, description: line.description, quantity: line.quantity, currentUnitPrice: line.current_unit_price ?? line.unit_price ?? '0' }))
+  const [prices, setPrices] = useState<Record<number, string>>({})
   const [date, setDate] = useState(today())
   const [reason, setReason] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [sent, setSent] = useState<{ line_id: number }[]>([])
   const meta = NOTE_TYPE_META[type]
   const rate = invoice.taxable ? Number(invoice.tax_rate) : 0
-  const vat = Number(amount) > 0 ? Math.round(Number(amount) * rate) / 100 : 0
-  const line = lines.find((item) => item.id === lineId)
+  const draft = draftNoteLines(rows, prices, type)
+  const vatCents = Math.round((draft.subtotalCents * rate) / 100)
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     const missing: Record<string, string> = {}
-    if (!(Number(amount) > 0)) missing.amount = t('أدخل المبلغ')
+    if (draft.payload.length === 0) missing.lines = t('اكتب سعر الوحدة الجديد لبند واحد على الأقل')
+    if (Object.keys(draft.invalid).length > 0) missing.lines = t('صحّح الأسعار اللي باللون الأحمر')
     if (!reason.trim()) missing.reason = t('اكتب السبب')
     if (Object.keys(missing).length) return setErrors(missing)
+    setSent(draft.payload)
     add.mutate(
-      { id: invoice.id, data: { type, amount: Number(amount), note_date: date, reason: reason.trim(), purchase_invoice_line_id: lineId } },
+      { id: invoice.id, data: { type, note_date: date, reason: reason.trim(), lines: draft.payload } },
       { onSuccess: onClose, onError: (error: unknown) => setErrors(fieldErrors(error)) },
     )
   }
 
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
-      <DialogContent>
+      <DialogContent className="max-w-3xl">
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{meta.label} <span className="text-sm font-normal text-slate-500">({meta.formal})</span></DialogTitle>
             <DialogDescription>{meta.hint} — {t('على الفاتورة')} {invoice.number}</DialogDescription>
           </DialogHeader>
-          {lines.length > 1 ? (
-            <div className="space-y-2">
-              <Label htmlFor="pnote-line">{t('على أي بند؟')}</Label>
-              <select id="pnote-line" className="input w-full" value={lineId ?? ''} onChange={(event) => setLineId(Number(event.target.value))}>
-                {lines.map((item, index) => (
-                  <option key={item.id} value={item.id}>{index + 1}. {item.description}</option>
-                ))}
-              </select>
-              {line?.expense_account ? (
-                <p className="text-xs text-slate-500">{t('حساب الصرف')}: {line.expense_account.code} {localizedName(line.expense_account)}</p>
-              ) : null}
-              {errors.purchase_invoice_line_id ? <p className="text-sm text-red-500">{errors.purchase_invoice_line_id}</p> : null}
-            </div>
+          <NoteLinesTable
+            rows={rows}
+            type={type}
+            prices={prices}
+            onChange={(lineId, value) => setPrices((current) => ({ ...current, [lineId]: value }))}
+            draft={draft}
+            errors={lineErrors(errors, sent)}
+          />
+          {draft.subtotalCents > 0 ? (
+            <p className="text-sm text-slate-600" data-testid="note-total">
+              {t('الفرق قبل الضريبة')}: <span dir="ltr" className="font-mono">{formatMoney(fromCents(draft.subtotalCents))}</span>
+              {rate > 0 ? <> + {t('ضريبة')} {rate}% = <span dir="ltr" className="font-mono">{formatMoney(fromCents(vatCents))}</span></> : null}
+              {' · '}{t('الإجمالي')} <span dir="ltr" className="font-mono font-semibold">{formatMoney(fromCents(draft.subtotalCents + vatCents))}</span>
+            </p>
           ) : null}
-          <div className="space-y-2">
-            <Label htmlFor="pnote-amount">{t('المبلغ قبل الضريبة')} <span className="text-red-500">*</span></Label>
-            <NumberInput id="pnote-amount" value={amount} onValueChange={setAmount} unit={t('ر.س')} className="pr-12" />
-            {type === 'reduction' && invoice.balance_subtotal ? (
-              <p className="text-xs text-slate-500">{t('المتبقي من الفاتورة قبل الضريبة')}: <span dir="ltr" className="font-mono">{formatMoney(invoice.balance_subtotal)}</span></p>
-            ) : null}
-            {rate > 0 && vat > 0 ? (
-              <p className="text-xs text-slate-500">
-                + {t('ضريبة')} {rate}% = <span dir="ltr" className="font-mono">{formatMoney(vat.toFixed(2))}</span> · {t('الإجمالي')}{' '}
-                <span dir="ltr" className="font-mono font-semibold">{formatMoney((Number(amount) + vat).toFixed(2))}</span>
-              </p>
-            ) : null}
-            {errors.amount ? <p className="text-sm text-red-500">{errors.amount}</p> : null}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pnote-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
-            <Input id="pnote-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
-            {errors.note_date ? <p className="text-sm text-red-500">{errors.note_date}</p> : null}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pnote-reason">{t('السبب')} <span className="text-red-500">*</span></Label>
-            <textarea id="pnote-reason" className="input min-h-[56px] w-full" value={reason} onChange={(event) => setReason(event.target.value)} />
-            {errors.reason ? <p className="text-sm text-red-500">{errors.reason}</p> : null}
+          {errors.lines ? <p className="text-sm text-red-500">{errors.lines}</p> : null}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="pnote-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
+              <Input id="pnote-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+              {errors.note_date ? <p className="text-sm text-red-500">{errors.note_date}</p> : null}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pnote-reason">{t('السبب')} <span className="text-red-500">*</span></Label>
+              <textarea id="pnote-reason" className="input min-h-[56px] w-full" value={reason} onChange={(event) => setReason(event.target.value)} />
+              {errors.reason ? <p className="text-sm text-red-500">{errors.reason}</p> : null}
+            </div>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>{t('إلغاء')}</Button>
-            <Button type="submit" disabled={add.isPending}>
+            <Button type="submit" disabled={add.isPending || draft.payload.length === 0}>
               {add.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
               {t('إصدار الإشعار')}
             </Button>

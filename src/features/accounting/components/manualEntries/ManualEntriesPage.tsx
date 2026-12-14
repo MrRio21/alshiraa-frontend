@@ -256,7 +256,7 @@ function EntryDialog({ accounts, onClose }: { accounts: ManualEntryAccountOption
             </thead>
             <tbody>
               {lines.map((line, index) => (
-                <tr key={line.key} className="border-t border-slate-100 align-top">
+                <tr key={line.key} className="border-t border-slate-100 align-middle">
                   <td className="p-2">
                     <select
                       aria-label={`${t('الحساب')} ${index + 1}`}

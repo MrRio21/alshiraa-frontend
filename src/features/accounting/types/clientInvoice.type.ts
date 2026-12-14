@@ -23,8 +23,20 @@ export interface ClientInvoiceNote {
   tax_amount: string
   total: string
   automatic: boolean
+  /** The lines it re-priced (empty on notes from before line pricing). */
+  lines: InvoiceNoteLine[]
   created_by: string | null
   created_at: string | null
+}
+
+/** One line a note re-priced. Prices are null without prices.view (purchases). */
+export interface InvoiceNoteLine {
+  line_id: number
+  description: string | null
+  quantity: string
+  old_unit_price: string | null
+  new_unit_price: string | null
+  amount: string | null
 }
 
 export interface ClientInvoiceLine {
@@ -35,6 +47,9 @@ export interface ClientInvoiceLine {
   base_price: string
   unit_price: string
   total: string
+  /** After the notes on it (what a new note starts from). */
+  current_unit_price: string | null
+  current_total: string | null
   trip: { id: number; trip_number: string; completed_at: string | null } | null
   shipment_service_item_id: number | null
   driver: NamedRef | null
@@ -148,6 +163,7 @@ export interface ClientInvoiceInput {
 export interface ClientInvoiceNoteInput {
   type: ClientInvoiceNoteType
   note_date: string
-  amount: number
   reason: string
+  /** Only the lines to change, each with its new unit price. */
+  lines: { line_id: number; unit_price: string }[]
 }

@@ -230,6 +230,12 @@
   .mono { font-family: 'IBM Plex Mono', monospace; }
 }
 
+/* A cell marked dir="ltr" (numbers, dates, codes) keeps the page's alignment,
+   so it lines up under its header in RTL. Zero specificity: any text-* utility wins. */
+:where([dir='rtl'] td[dir='ltr'], [dir='rtl'] th[dir='ltr']) {
+  text-align: right;
+}
+
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-20px); }

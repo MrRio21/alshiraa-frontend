@@ -252,7 +252,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
                 </thead>
                 <tbody>
                   {invoices.map((invoice) => (
-                    <tr key={invoice.id} className="border-t border-slate-100 align-top">
+                    <tr key={invoice.id} className="border-t border-slate-100 align-middle">
                       <td className="p-2">
                         <span className="font-mono font-medium">{invoice.number}</span>
                         <span className="block text-xs text-slate-500">{invoice.invoice_date}</span>

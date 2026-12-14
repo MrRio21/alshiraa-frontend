@@ -1,3 +1,4 @@
+import type { InvoiceNoteLine } from './clientInvoice.type'
 import type { PurchaseLineAssetInput } from './fixedAsset.type'
 import type { PaginationParams } from '@/types/api.type'
 import type { PartyType, PaymentMethod } from './serviceExpense.type'
@@ -14,6 +15,9 @@ export interface PurchaseInvoiceLine {
   quantity: string
   unit_price: string | null
   total: string | null
+  /** After the notes on it (what a new note starts from). */
+  current_unit_price?: string | null
+  current_total?: string | null
   contract_cost: string | null
   expense_account: (NamedRef & { code: string }) | null
   shipment: { id: number; transaction_number: string } | null
@@ -32,7 +36,8 @@ export interface PurchaseInvoiceNote {
   label: string
   formal_label: string
   note_date: string
-  line: string | null
+  /** The lines it re-priced. */
+  lines: InvoiceNoteLine[]
   reason: string
   subtotal: string | null
   tax_amount: string | null
@@ -44,9 +49,9 @@ export interface PurchaseInvoiceNote {
 export interface PurchaseInvoiceNoteInput {
   type: PurchaseInvoiceNoteType
   note_date: string
-  amount: number
   reason: string
-  purchase_invoice_line_id: number | null
+  /** Only the lines to change, each with its new unit price. */
+  lines: { line_id: number; unit_price: string }[]
 }
 
 /** Where the suggested due date comes from. */

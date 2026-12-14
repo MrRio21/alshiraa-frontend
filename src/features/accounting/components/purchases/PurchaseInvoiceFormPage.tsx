@@ -287,7 +287,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                 </thead>
                 <tbody>
                   {tripLines.map((line, index) => (
-                    <tr key={line.tripId} className="border-t border-slate-100 align-top">
+                    <tr key={line.tripId} className="border-t border-slate-100 align-middle">
                       <td className="p-2 font-mono">
                         {line.tripNumber}
                         {line.route ? <span className="block font-sans text-xs text-slate-500">{line.route}</span> : null}
