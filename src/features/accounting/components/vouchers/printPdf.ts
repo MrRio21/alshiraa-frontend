@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
 import { t } from '@/i18n/t'
+import { cashTransfersService } from '../../api/cashTransfersService'
 import { clientInvoicesService } from '../../api/clientInvoicesService'
 import { clientReceiptsService } from '../../api/clientReceiptsService'
 import { financialReportsService, reportQuery } from '../../api/financialReportsService'
@@ -41,6 +42,11 @@ export function printClientInvoiceNote(noteId: number) {
 /** A client receipt (سند قبض) as PDF. */
 export function printClientReceipt(receiptId: number) {
   return openPdf(clientReceiptsService.pdfPath(receiptId))
+}
+
+/** A cash transfer (سند تحويل نقدية) as PDF. */
+export function printCashTransfer(transferId: number) {
+  return openPdf(cashTransfersService.pdfPath(transferId))
 }
 
 /** A financial report as PDF, with the same filters as on screen. */

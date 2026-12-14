@@ -122,6 +122,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   OPENING_BALANCES_SAVED: 'حفظ أرصدة الحسابات الافتتاحية',
   OPENING_BALANCE_ADDED: 'إضافة رصيد افتتاحي',
   OPENING_BALANCE_CANCELLED: 'إلغاء رصيد افتتاحي',
+  CASH_TRANSFER_ADDED: 'تسجيل تحويل نقدية',
+  CASH_TRANSFER_CANCELLED: 'إلغاء تحويل نقدية',
   YEAR_REOPENED: 'إعادة فتح سنة مالية',
   CLIENT_RECEIPT_ADDED: 'تسجيل سند قبض',
   CLIENT_RECEIPT_UPDATED: 'تعديل سند قبض',

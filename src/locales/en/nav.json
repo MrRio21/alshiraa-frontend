@@ -108,6 +108,7 @@
     "depreciation": "Depreciation",
     "yearClose": "Yearly close",
     "openingBalances": "Opening balances",
+    "cashTransfers": "Cash transfers",
     "purchaseInvoices": "Purchase invoices",
     "paymentVouchers": "Payment vouchers",
     "payroll": "Payroll"
