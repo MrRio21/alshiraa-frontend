@@ -126,6 +126,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   CASH_TRANSFER_CANCELLED: 'إلغاء تحويل نقدية',
   GENERAL_RECEIPT_ADDED: 'تسجيل سند قبض عام',
   GENERAL_RECEIPT_CANCELLED: 'إلغاء سند قبض عام',
+  FIXED_ASSET_DISPOSED: 'بيع أو تكهين أصل ثابت',
+  FIXED_ASSET_DISPOSAL_CANCELLED: 'إلغاء بيع أو تكهين أصل ثابت',
   MANUAL_ENTRY_ADDED: 'تسجيل قيد يدوي',
   MANUAL_ENTRY_CANCELLED: 'إلغاء قيد يدوي',
   PROFIT_DISTRIBUTED: 'توزيع أرباح على الشركاء',

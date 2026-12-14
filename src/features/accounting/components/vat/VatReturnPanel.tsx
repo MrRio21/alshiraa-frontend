@@ -20,6 +20,7 @@ const KIND_LABELS: Record<string, string> = {
   payment_voucher: t('سند صرف'),
   service_expense: t('مصروف خدمة'),
   general_receipt: t('سند قبض عام'),
+  fixed_asset_disposal: t('بيع أصل ثابت'),
   journal_entry: t('قيد'),
 }
 const NOTE_TYPES: Record<string, string> = { reduction: t('تخفيض'), addition: t('إضافة') }

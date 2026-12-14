@@ -24,8 +24,10 @@ export interface FixedAsset {
   accumulated_depreciation: string
   book_value: string
   monthly_depreciation: string
-  status: 'active' | 'cancelled'
+  status: 'active' | 'cancelled' | 'disposed'
   notes: string | null
+  /** The sale / scrapping that took it off the books (a disposed asset). */
+  disposal?: { id: number; number: string; type: FixedAssetDisposalType; disposal_date: string | null; amount: string; gain_loss: string } | null
   has_depreciation?: boolean
   depreciation_history?: { month: string; amount: string }[]
   cancelled_at: string | null
@@ -99,4 +101,59 @@ export interface DepreciationPreview {
     amount: string
     book_value_after: string
   }[]
+}
+
+export type FixedAssetDisposalType = 'sale' | 'scrap'
+
+/** The asset's values on the day and whether it can leave the books then. */
+export interface FixedAssetDisposalPreview {
+  disposal_date: string
+  cost: string
+  accumulated_depreciation: string
+  book_value: string
+  blocked_reason: string | null
+  cash_accounts: { id: number; code: string; name: string; kind: string; balance?: string }[]
+  vat_registered: boolean
+  tax_rate: string
+}
+
+export interface FixedAssetDisposalInput {
+  type: FixedAssetDisposalType
+  disposal_date: string
+  cash_account_id?: number | null
+  price?: string
+  is_taxable?: boolean
+  buyer_name?: string
+  reference?: string
+  description?: string
+  attachment?: File | null
+}
+
+export interface FixedAssetDisposal {
+  id: number
+  number: string
+  type: FixedAssetDisposalType
+  disposal_date: string | null
+  asset: { id: number; number: string; name: string; vehicle: { id: number; plate_number: string } | null } | null
+  buyer_name: string | null
+  cash_account: { id: number; code: string; name_ar: string; name_en: string | null } | null
+  cost: string
+  accumulated_depreciation: string
+  book_value: string
+  is_taxable: boolean
+  subtotal: string
+  tax_rate: string
+  tax_amount: string
+  amount: string
+  gain_loss: string
+  reference: string | null
+  description: string | null
+  has_attachment: boolean
+  attachment_name: string | null
+  status: 'active' | 'cancelled'
+  cancel_reason: string | null
+  created_by?: string | null
+  cancelled_by?: string | null
+  cancelled_at: string | null
+  created_at: string | null
 }

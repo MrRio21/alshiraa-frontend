@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
 import { t } from '@/i18n/t'
 import { generalReceiptsService } from '../../api/generalReceiptsService'
+import { fixedAssetsService } from '../../api/fixedAssetsService'
 import { manualEntriesService } from '../../api/manualEntriesService'
 import { profitDistributionsService } from '../../api/profitDistributionsService'
 import { cashTransfersService } from '../../api/cashTransfersService'
@@ -62,6 +63,11 @@ export function printManualEntry(entryId: number) {
 
 export function printProfitDistribution(distributionId: number) {
   return openPdf(profitDistributionsService.pdfPath(distributionId))
+}
+
+/** A fixed asset sale / scrapping as PDF. */
+export function printAssetDisposal(disposalId: number) {
+  return openPdf(fixedAssetsService.disposalPdfPath(disposalId))
 }
 
 /** A financial report as PDF, with the same filters as on screen. */

@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { fixedAssetsService } from '../api/fixedAssetsService'
 import { FIXED_ASSETS_INDEX } from '../constants/permissions'
-import type { FixedAssetListParams, FixedAssetUpdateInput, OpeningAssetInput } from '../types/fixedAsset.type'
+import type { FixedAssetDisposalInput, FixedAssetListParams, FixedAssetUpdateInput, OpeningAssetInput } from '../types/fixedAsset.type'
 
 const assetKeys = {
   all: [...accountingKeys.all, 'fixed-assets'] as const,
@@ -15,6 +15,7 @@ const assetKeys = {
   detail: (id: number) => [...assetKeys.all, 'detail', id] as const,
   runs: () => [...assetKeys.all, 'runs'] as const,
   preview: () => [...assetKeys.all, 'preview'] as const,
+  disposalPreview: (id: number, date: string) => [...assetKeys.all, 'disposal-preview', id, date] as const,
 }
 
 /** Categories also feed the asset option on purchase invoice lines. */
@@ -99,5 +100,38 @@ export function useCancelDepreciationRun() {
       toast.success(t('تم إلغاء الإهلاك'))
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error, t('تعذر إلغاء الإهلاك'))),
+  })
+}
+
+/** The asset's values on the day, whether it can be sold then, and the cash accounts. */
+export function useDisposalPreview(id: number, disposalDate: string) {
+  return useQuery({
+    queryKey: assetKeys.disposalPreview(id, disposalDate),
+    queryFn: () => fixedAssetsService.disposalPreview(id, disposalDate),
+    enabled: disposalDate !== '',
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useDisposeAsset() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: FixedAssetDisposalInput }) => fixedAssetsService.dispose(id, data),
+    onSuccess: (_disposal, { data }) => {
+      invalidate()
+      toast.success(data.type === 'sale' ? t('تم تسجيل بيع الأصل') : t('تم تسجيل تكهين الأصل'))
+    },
+  })
+}
+
+export function useCancelDisposal() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) => fixedAssetsService.cancelDisposal(id, reason),
+    onSuccess: () => {
+      invalidate()
+      toast.success(t('تم إلغاء البيع ورجع الأصل نشط'))
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error, t('تعذر إلغاء البيع'))),
   })
 }
