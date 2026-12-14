@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { accountsService } from '../api/accountsService'
 import { ACCOUNTS_INDEX } from '../constants/permissions'
-import type { AccountCreateInput, AccountKind, AccountUpdateInput, BankDetailsInput } from '../types/account.type'
+import type { AccountCreateInput, AccountKind, AccountType, AccountUpdateInput, BankDetailsInput } from '../types/account.type'
 
 export function useAccountsTree() {
   const canView = useAuthStore((state) => state.hasPermission(ACCOUNTS_INDEX))
@@ -19,10 +19,10 @@ export function useAccountsTree() {
 }
 
 /** Active leaf accounts of the given kinds (cached; the chart changes rarely). */
-export function useAccountOptions(kinds: AccountKind[], enabled = true) {
+export function useAccountOptions(kinds: AccountKind[], enabled = true, types?: AccountType[]) {
   return useQuery({
-    queryKey: accountingKeys.accountOptions(kinds),
-    queryFn: () => accountsService.options(kinds),
+    queryKey: types?.length ? [...accountingKeys.accountOptions(kinds), types.join(',')] : accountingKeys.accountOptions(kinds),
+    queryFn: () => accountsService.options(kinds, types),
     enabled: enabled && kinds.length > 0,
     staleTime: 5 * 60 * 1000,
   })

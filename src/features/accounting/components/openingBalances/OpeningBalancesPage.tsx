@@ -1,0 +1,604 @@
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { Loader2, Plus, Trash2, XCircle } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { NumberInput } from '@/components/ui/number-input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { t } from '@/i18n/t'
+import { useAuthStore } from '@/store/authStore'
+import { FIXED_ASSETS_INDEX, OPENING_BALANCES_MANAGE } from '../../constants/permissions'
+import { AccountSelect } from '../expenses/AccountSelect'
+import { today } from '../expenses/expenseFormUtils'
+import { useExpenseParties } from '../../hooks/useServiceExpenses'
+import { useAddOpeningItem, useCancelOpeningItem, useOpeningBalances, useSaveOpeningAccounts } from '../../hooks/useOpeningBalances'
+import type { AccountKind, AccountType } from '../../types/account.type'
+import type { PartyType } from '../../types/serviceExpense.type'
+import type {
+  OpeningAccountLine,
+  OpeningBalancesOverview,
+  OpeningCancelKind,
+  OpeningInvoiceInput,
+  OpeningMode,
+  OpeningParty,
+} from '../../types/openingBalance.type'
+
+/** Opening balances sit on balance-sheet accounts only; revenue and expenses start at zero. */
+const ACCOUNT_KINDS: AccountKind[] = ['general', 'cash_box', 'bank', 'wallet', 'partner_current']
+const ACCOUNT_TYPES: AccountType[] = ['asset', 'liability', 'equity']
+
+function Money({ value, bold }: { value: string | number; bold?: boolean }) {
+  return (
+    <span dir="ltr" className={cn('font-mono', bold && 'font-semibold')}>
+      {formatMoney(value)}
+    </span>
+  )
+}
+
+function partyName(party: OpeningParty | null): string {
+  return party?.name_ar ?? '—'
+}
+
+function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold text-slate-800">{title}</h2>
+        <p className="text-sm text-slate-500">{hint}</p>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/**
+ * الأرصدة الافتتاحية: the balances when the company starts using the
+ * system, all dated the day the first one is saved. Accounts (treasury,
+ * banks, partners…) are one entry; clients and suppliers/carriers are
+ * open invoices or one balance each; client deposits are opening deposits.
+ */
+export function OpeningBalancesPage() {
+  const { data, isLoading } = useOpeningBalances()
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const canManage = hasPermission(OPENING_BALANCES_MANAGE)
+  const [cancelling, setCancelling] = useState<{ kind: OpeningCancelKind; id: number; number: string } | null>(null)
+
+  return (
+    <TransportListPageLayout contentClassName="space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-xl font-bold text-slate-800">{t('الأرصدة الافتتاحية')}</h1>
+        <p className="text-sm text-slate-500">
+          {t('أرصدة الشركة وقت ما بدأت تشتغل على السيستم. كلها بتتسجل بتاريخ واحد، هو يوم ما بتسجل أول رصيد، والفرق بيروح على حساب «أرصدة افتتاحية».')}
+        </p>
+        <p className="text-sm font-medium text-slate-700" data-testid="opening-date">
+          {data?.opening_date ? (
+            <>
+              {t('تاريخ الأرصدة الافتتاحية:')} <span dir="ltr" className="font-mono">{data.opening_date}</span>
+            </>
+          ) : (
+            t('التاريخ هيتحدد مع أول رصيد تسجله.')
+          )}
+        </p>
+      </div>
+
+      {isLoading || !data ? (
+        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
+      ) : (
+        <>
+          <AccountsSection key={accountsKey(data.accounts)} lines={data.accounts} canManage={canManage} />
+          <ClientsSection data={data} canManage={canManage} onCancel={setCancelling} />
+          <PartiesSection data={data} canManage={canManage} onCancel={setCancelling} />
+          <DepositsSection data={data} canManage={canManage} onCancel={setCancelling} />
+          {hasPermission(FIXED_ASSETS_INDEX) ? (
+            <p className="text-sm text-slate-600">
+              {t('الأصول الثابتة اللي الشركة كانت شارياها قبل كده بتتسجل برصيدها الافتتاحي من')}{' '}
+              <Link to="/accounting/fixed-assets" className="font-medium text-navy-700 underline">
+                {t('صفحة الأصول الثابتة')}
+              </Link>
+              .
+            </p>
+          ) : null}
+        </>
+      )}
+
+      {cancelling ? <CancelDialog item={cancelling} onClose={() => setCancelling(null)} /> : null}
+    </TransportListPageLayout>
+  )
+}
+
+function accountsKey(lines: OpeningAccountLine[]): string {
+  return lines.map((line) => `${line.account_id}:${line.debit}:${line.credit}`).join('|')
+}
+
+interface AccountRow {
+  key: number
+  account_id: number | null
+  debit: string
+  credit: string
+}
+
+function toRows(lines: OpeningAccountLine[]): AccountRow[] {
+  const zero = (value: string) => (Number(value) > 0 ? value : '')
+  return lines.map((line, index) => ({ key: index, account_id: line.account_id, debit: zero(line.debit), credit: zero(line.credit) }))
+}
+
+function AccountsSection({ lines, canManage }: { lines: OpeningAccountLine[]; canManage: boolean }) {
+  const [rows, setRows] = useState<AccountRow[]>(() => (lines.length ? toRows(lines) : [{ key: 0, account_id: null, debit: '', credit: '' }]))
+  const save = useSaveOpeningAccounts()
+  const totalDebit = rows.reduce((sum, row) => sum + (Number(row.debit) || 0), 0)
+  const totalCredit = rows.reduce((sum, row) => sum + (Number(row.credit) || 0), 0)
+  const difference = totalDebit - totalCredit
+  const update = (key: number, patch: Partial<AccountRow>) => setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)))
+  const filled = rows.filter((row) => row.account_id !== null)
+
+  const submit = () => {
+    save.mutate(
+      filled.map((row) => ({
+        account_id: row.account_id as number,
+        ...(Number(row.debit) > 0 ? { debit: row.debit } : {}),
+        ...(Number(row.credit) > 0 ? { credit: row.credit } : {}),
+      })),
+    )
+  }
+
+  return (
+    <Section
+      title={t('أرصدة الحسابات')}
+      hint={t('الخزائن والبنوك والمحافظ وجاري الشركاء وأي حساب أصول أو خصوم أو حقوق ملكية. كل حساب مدين أو دائن. أرصدة العملاء والموردين والناقلين والأمانات بتتسجل في أجزائها تحت.')}
+    >
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 text-slate-500">
+              <th className="p-2 text-start font-medium">{t('الحساب')}</th>
+              <th className="w-40 p-2 text-start font-medium">{t('مدين')}</th>
+              <th className="w-40 p-2 text-start font-medium">{t('دائن')}</th>
+              {canManage ? <th className="w-10 p-2" /> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={row.key} className="border-b border-slate-100">
+                <td className="p-2">
+                  {canManage ? (
+                    <AccountSelect
+                      id={`opening-account-${index}`}
+                      kinds={ACCOUNT_KINDS}
+                      types={ACCOUNT_TYPES}
+                      value={row.account_id}
+                      onChange={(id) => update(row.key, { account_id: id })}
+                    />
+                  ) : (
+                    lines[index]?.account?.name_ar ?? '—'
+                  )}
+                </td>
+                <td className="p-2">
+                  <NumberInput
+                    aria-label={`${t('مدين')} ${index + 1}`}
+                    value={row.debit}
+                    disabled={!canManage}
+                    onValueChange={(value) => update(row.key, { debit: value, credit: value ? '' : row.credit })}
+                  />
+                </td>
+                <td className="p-2">
+                  <NumberInput
+                    aria-label={`${t('دائن')} ${index + 1}`}
+                    value={row.credit}
+                    disabled={!canManage}
+                    onValueChange={(value) => update(row.key, { credit: value, debit: value ? '' : row.debit })}
+                  />
+                </td>
+                {canManage ? (
+                  <td className="p-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t('حذف السطر')}
+                      onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
+                    >
+                      <Trash2 className="h-4 w-4 text-slate-400" />
+                    </Button>
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="text-slate-700">
+              <td className="p-2 font-medium">{t('الإجمالي')}</td>
+              <td className="p-2"><Money value={totalDebit} bold /></td>
+              <td className="p-2"><Money value={totalCredit} bold /></td>
+              {canManage ? <td /> : null}
+            </tr>
+            <tr className="text-slate-500" data-testid="opening-difference">
+              <td className="p-2">{t('الفرق على حساب «أرصدة افتتاحية»')}</td>
+              <td className="p-2">{difference < 0 ? <Money value={-difference} /> : null}</td>
+              <td className="p-2">{difference > 0 ? <Money value={difference} /> : null}</td>
+              {canManage ? <td /> : null}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {canManage ? (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setRows((current) => [...current, { key: Math.max(-1, ...current.map((row) => row.key)) + 1, account_id: null, debit: '', credit: '' }])}
+          >
+            <Plus className="h-4 w-4" />
+            {t('إضافة حساب')}
+          </Button>
+          <Button type="button" onClick={submit} disabled={save.isPending}>
+            {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {t('حفظ أرصدة الحسابات')}
+          </Button>
+        </div>
+      ) : null}
+    </Section>
+  )
+}
+
+interface InvoiceFields {
+  mode: OpeningMode
+  reference: string
+  invoice_date: string
+  due_date: string
+  amount: string
+}
+
+const EMPTY_FIELDS: InvoiceFields = { mode: 'invoice', reference: '', invoice_date: '', due_date: '', amount: '' }
+
+function invoicePayload(fields: InvoiceFields): OpeningInvoiceInput {
+  if (fields.mode === 'balance') return { mode: 'balance', amount: fields.amount }
+  return {
+    mode: 'invoice',
+    reference: fields.reference,
+    invoice_date: fields.invoice_date,
+    ...(fields.due_date ? { due_date: fields.due_date } : {}),
+    amount: fields.amount,
+  }
+}
+
+/** The two ways to enter what a party owes or is owed: open invoices, or one balance. */
+function InvoiceFieldsForm({ id, fields, onChange, maxDate, referenceLabel }: {
+  id: string
+  fields: InvoiceFields
+  onChange: (fields: InvoiceFields) => void
+  maxDate: string
+  referenceLabel: string
+}) {
+  const set = (patch: Partial<InvoiceFields>) => onChange({ ...fields, ...patch })
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 md:col-span-2" role="radiogroup" aria-label={t('طريقة التسجيل')}>
+        {(
+          [
+            ['invoice', t('فواتير مفتوحة'), t('كل فاتورة لوحدها برقمها وتاريخها وتاريخ استحقاقها')],
+            ['balance', t('رصيد واحد'), t('المبلغ كله رقم واحد بتاريخ الأرصدة الافتتاحية')],
+          ] as const
+        ).map(([mode, label, description]) => (
+          <button
+            key={mode}
+            type="button"
+            role="radio"
+            aria-checked={fields.mode === mode}
+            onClick={() => set({ mode })}
+            className={cn(
+              'rounded-lg border px-3 py-2 text-start text-sm',
+              fields.mode === mode ? 'border-navy-600 bg-navy-50 text-navy-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+            )}
+          >
+            <span className="block font-medium">{label}</span>
+            <span className="block text-xs text-slate-500">{description}</span>
+          </button>
+        ))}
+      </div>
+      {fields.mode === 'invoice' ? (
+        <>
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-reference`}>{referenceLabel}</Label>
+            <input id={`${id}-reference`} className="input w-full" dir="ltr" value={fields.reference} onChange={(event) => set({ reference: event.target.value })} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-date`}>{t('تاريخ الفاتورة')}</Label>
+            <input id={`${id}-date`} type="date" className="input w-full" max={maxDate} value={fields.invoice_date} onChange={(event) => set({ invoice_date: event.target.value })} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-due`}>{t('تاريخ الاستحقاق (اختياري)')}</Label>
+            <input id={`${id}-due`} type="date" className="input w-full" min={fields.invoice_date || undefined} value={fields.due_date} onChange={(event) => set({ due_date: event.target.value })} />
+          </div>
+        </>
+      ) : null}
+      <div className="space-y-1">
+        <Label htmlFor={`${id}-amount`}>{fields.mode === 'invoice' ? t('المتبقي على الفاتورة') : t('الرصيد')}</Label>
+        <NumberInput id={`${id}-amount`} value={fields.amount} onValueChange={(amount) => set({ amount })} />
+      </div>
+    </>
+  )
+}
+
+function CancelButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <Button type="button" variant="ghost" size="sm" aria-label={label} onClick={onClick}>
+      <XCircle className="h-4 w-4 text-red-500" />
+    </Button>
+  )
+}
+
+function StatusCell({ cancelled }: { cancelled: boolean }) {
+  return cancelled ? <span className="text-xs text-slate-400">{t('ملغي')}</span> : <span className="text-xs text-emerald-700">{t('ساري')}</span>
+}
+
+interface ListSectionProps {
+  data: OpeningBalancesOverview
+  canManage: boolean
+  onCancel: (item: { kind: OpeningCancelKind; id: number; number: string }) => void
+}
+
+function ClientsSection({ data, canManage, onCancel }: ListSectionProps) {
+  const [clientId, setClientId] = useState<number | null>(null)
+  const [fields, setFields] = useState<InvoiceFields>(EMPTY_FIELDS)
+  const add = useAddOpeningItem()
+  const submit = () => {
+    if (clientId === null) return
+    add.mutate({ kind: 'clients', client_id: clientId, ...invoicePayload(fields) }, { onSuccess: () => setFields({ ...EMPTY_FIELDS, mode: fields.mode }) })
+  }
+
+  return (
+    <Section
+      title={t('أرصدة العملاء')}
+      hint={t('اللي على العملاء وقت البداية. سجّل فواتيرهم المفتوحة واحدة واحدة عشان أعمار الديون تطلع صح، أو رصيد واحد لكل عميل. بتتحصّل بسند القبض زي أي فاتورة.')}
+    >
+      {canManage ? (
+        <div className="grid gap-3 md:grid-cols-2" data-testid="opening-client-form">
+          <div className="space-y-1 md:col-span-2">
+            <Label>{t('العميل')}</Label>
+            <ClientSelect value={clientId} onChange={setClientId} />
+          </div>
+          <InvoiceFieldsForm id="opening-client" fields={fields} onChange={setFields} maxDate={data.opening_date ?? today()} referenceLabel={t('رقم الفاتورة')} />
+          <div className="flex items-end">
+            <Button type="button" onClick={submit} disabled={clientId === null || !fields.amount || add.isPending}>
+              {t('تسجيل رصيد العميل')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      <ItemsTable
+        empty={t('مفيش أرصدة عملاء')}
+        heads={[t('الرقم'), t('العميل'), t('رقم الفاتورة'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('اتحصّل'), t('الحالة')]}
+        canManage={canManage}
+        rows={data.client_invoices.map((invoice) => ({
+          id: invoice.id,
+          cells: [
+            <span key="n" dir="ltr" className="font-mono">{invoice.number}</span>,
+            partyName(invoice.client),
+            invoice.reference ?? '—',
+            <span key="d" dir="ltr" className="font-mono">{invoice.invoice_date}</span>,
+            <span key="u" dir="ltr" className="font-mono">{invoice.due_date}</span>,
+            <Money key="a" value={invoice.amount} />,
+            <Money key="c" value={invoice.collected_amount} />,
+            <StatusCell key="s" cancelled={invoice.status === 'cancelled'} />,
+          ],
+          cancel:
+            invoice.status === 'issued' && Number(invoice.collected_amount) === 0
+              ? () => onCancel({ kind: 'client-invoices', id: invoice.id, number: invoice.number })
+              : null,
+        }))}
+      />
+    </Section>
+  )
+}
+
+function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
+  const [partyType, setPartyType] = useState<PartyType>('supplier')
+  const [partyId, setPartyId] = useState<number | null>(null)
+  const [fields, setFields] = useState<InvoiceFields>(EMPTY_FIELDS)
+  const { data: parties = [] } = useExpenseParties(partyType, canManage)
+  const add = useAddOpeningItem()
+  const submit = () => {
+    if (partyId === null) return
+    add.mutate(
+      { kind: 'parties', party_type: partyType, party_id: partyId, ...invoicePayload(fields) },
+      { onSuccess: () => setFields({ ...EMPTY_FIELDS, mode: fields.mode }) },
+    )
+  }
+
+  return (
+    <Section
+      title={t('أرصدة الموردين والناقلين')}
+      hint={t('اللي على الشركة للموردين والناقلين وقت البداية: فواتيرهم المفتوحة واحدة واحدة، أو رصيد واحد لكل جهة. بتتسدد بسند الصرف زي أي فاتورة مشتريات.')}
+    >
+      {canManage ? (
+        <div className="grid gap-3 md:grid-cols-2" data-testid="opening-party-form">
+          <div className="space-y-1">
+            <Label htmlFor="opening-party-type">{t('النوع')}</Label>
+            <select
+              id="opening-party-type"
+              className="input w-full"
+              value={partyType}
+              onChange={(event) => {
+                setPartyType(event.target.value as PartyType)
+                setPartyId(null)
+              }}
+            >
+              <option value="supplier">{t('مورد')}</option>
+              <option value="carrier">{t('ناقل')}</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-party">{partyType === 'carrier' ? t('الناقل') : t('المورد')}</Label>
+            <select
+              id="opening-party"
+              className="input w-full"
+              value={partyId ?? ''}
+              onChange={(event) => setPartyId(event.target.value ? Number(event.target.value) : null)}
+            >
+              <option value="">{t('— اختر —')}</option>
+              {parties.map((party) => (
+                <option key={party.id} value={party.id}>{party.name}</option>
+              ))}
+            </select>
+          </div>
+          <InvoiceFieldsForm id="opening-party" fields={fields} onChange={setFields} maxDate={data.opening_date ?? today()} referenceLabel={t('رقم فاتورة المورد')} />
+          <div className="flex items-end">
+            <Button type="button" onClick={submit} disabled={partyId === null || !fields.amount || add.isPending}>
+              {t('تسجيل الرصيد')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      <ItemsTable
+        empty={t('مفيش أرصدة موردين أو ناقلين')}
+        heads={[t('الرقم'), t('الجهة'), t('رقم فاتورة المورد'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('اتدفع'), t('الحالة')]}
+        canManage={canManage}
+        rows={data.party_invoices.map((invoice) => ({
+          id: invoice.id,
+          cells: [
+            <span key="n" dir="ltr" className="font-mono">{invoice.number}</span>,
+            `${invoice.party_type === 'carrier' ? t('ناقل') : t('مورد')}: ${partyName(invoice.party)}`,
+            invoice.reference ?? '—',
+            <span key="d" dir="ltr" className="font-mono">{invoice.invoice_date}</span>,
+            <span key="u" dir="ltr" className="font-mono">{invoice.due_date}</span>,
+            <Money key="a" value={invoice.amount} />,
+            <Money key="p" value={invoice.paid_amount} />,
+            <StatusCell key="s" cancelled={invoice.status === 'cancelled'} />,
+          ],
+          cancel:
+            invoice.status === 'active' && Number(invoice.paid_amount) === 0
+              ? () => onCancel({ kind: 'party-invoices', id: invoice.id, number: invoice.number })
+              : null,
+        }))}
+      />
+    </Section>
+  )
+}
+
+function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
+  const [clientId, setClientId] = useState<number | null>(null)
+  const [amount, setAmount] = useState('')
+  const [description, setDescription] = useState('')
+  const add = useAddOpeningItem()
+  const submit = () => {
+    if (clientId === null) return
+    add.mutate(
+      { kind: 'deposits', client_id: clientId, amount, ...(description ? { description } : {}) },
+      {
+        onSuccess: () => {
+          setAmount('')
+          setDescription('')
+        },
+      },
+    )
+  }
+
+  return (
+    <Section
+      title={t('أمانات العملاء')}
+      hint={t('فلوس العملاء اللي كانت عند الشركة كأمانة وقت البداية. بتتخصم من فواتيرهم أو بترجعلهم زي أي أمانة.')}
+    >
+      {canManage ? (
+        <div className="grid gap-3 md:grid-cols-2" data-testid="opening-deposit-form">
+          <div className="space-y-1">
+            <Label>{t('العميل')}</Label>
+            <ClientSelect value={clientId} onChange={setClientId} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-deposit-amount">{t('المبلغ')}</Label>
+            <NumberInput id="opening-deposit-amount" value={amount} onValueChange={setAmount} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-deposit-description">{t('البيان (اختياري)')}</Label>
+            <input id="opening-deposit-description" className="input w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+          </div>
+          <div className="flex items-end">
+            <Button type="button" onClick={submit} disabled={clientId === null || !amount || add.isPending}>
+              {t('تسجيل الأمانة')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      <ItemsTable
+        empty={t('مفيش أمانات افتتاحية')}
+        heads={[t('الرقم'), t('العميل'), t('المبلغ'), t('البيان'), t('الحالة')]}
+        canManage={canManage}
+        rows={data.deposits.map((deposit) => ({
+          id: deposit.id,
+          cells: [
+            <span key="n" dir="ltr" className="font-mono">{deposit.number}</span>,
+            partyName(deposit.client),
+            <Money key="a" value={deposit.amount} />,
+            deposit.description ?? '—',
+            <StatusCell key="s" cancelled={deposit.status === 'cancelled'} />,
+          ],
+          cancel: deposit.status === 'active' ? () => onCancel({ kind: 'deposits', id: deposit.id, number: deposit.number }) : null,
+        }))}
+      />
+    </Section>
+  )
+}
+
+function ItemsTable({ heads, rows, canManage, empty }: {
+  heads: string[]
+  rows: { id: number; cells: ReactNode[]; cancel: (() => void) | null }[]
+  canManage: boolean
+  empty: string
+}) {
+  if (rows.length === 0) return <p className="text-sm text-slate-400">{empty}</p>
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-200 text-slate-500">
+            {heads.map((head) => (
+              <th key={head} className="p-2 text-start font-medium">{head}</th>
+            ))}
+            {canManage ? <th className="w-10 p-2" /> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id} className="border-b border-slate-100">
+              {row.cells.map((cell, index) => (
+                <td key={index} className="p-2">{cell}</td>
+              ))}
+              {canManage ? <td className="p-2">{row.cancel ? <CancelButton onClick={row.cancel} label={t('إلغاء')} /> : null}</td> : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function CancelDialog({ item, onClose }: { item: { kind: OpeningCancelKind; id: number; number: string }; onClose: () => void }) {
+  const cancel = useCancelOpeningItem()
+  return (
+    <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('إلغاء الرصيد الافتتاحي')}</DialogTitle>
+          <DialogDescription>
+            {t('هيتلغي الرصيد')} <span dir="ltr" className="font-mono">{item.number}</span> {t('وقيده. الإلغاء مسموح بس لو ماتحصّلش أو ماتدفعش منه حاجة.')}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>{t('رجوع')}</Button>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={cancel.isPending}
+            onClick={() => cancel.mutate({ kind: item.kind, id: item.id }, { onSuccess: onClose })}
+          >
+            {t('تأكيد الإلغاء')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

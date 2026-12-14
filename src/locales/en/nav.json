@@ -107,6 +107,7 @@
     "fixedAssets": "Fixed assets",
     "depreciation": "Depreciation",
     "yearClose": "Yearly close",
+    "openingBalances": "Opening balances",
     "purchaseInvoices": "Purchase invoices",
     "paymentVouchers": "Payment vouchers",
     "payroll": "Payroll"

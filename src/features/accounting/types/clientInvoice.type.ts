@@ -52,6 +52,10 @@ export interface ClientInvoice {
   is_cash: boolean
   client: (NamedRef & { code: string | null }) | null
   shipment: { id: number; transaction_number: string } | null
+  /** An opening balance: managed from the opening balances page only. */
+  is_opening?: boolean
+  /** Its own number from before the system (opening invoices). */
+  reference?: string | null
   tax_rate: string
   subtotal: string
   tax_amount: string

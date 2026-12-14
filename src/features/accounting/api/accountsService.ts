@@ -4,6 +4,7 @@ import type {
   AccountCreateInput,
   AccountKind,
   AccountOption,
+  AccountType,
   AccountUpdateInput,
   BankDetailsInput,
 } from '../types/account.type'
@@ -18,8 +19,9 @@ export const accountsService = {
   },
 
   /** Active leaf accounts of the given kinds, for pickers. */
-  options: async (kinds: AccountKind[]): Promise<AccountOption[]> => {
-    const res = await axiosInstance.get<AccountOption[]>(`${BASE}/options`, { params: { kinds: kinds.join(',') } })
+  options: async (kinds: AccountKind[], types?: AccountType[]): Promise<AccountOption[]> => {
+    const params = types?.length ? { kinds: kinds.join(','), types: types.join(',') } : { kinds: kinds.join(',') }
+    const res = await axiosInstance.get<AccountOption[]>(`${BASE}/options`, { params })
     return res.data
   },
 

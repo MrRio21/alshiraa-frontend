@@ -65,6 +65,8 @@ export interface PurchaseInvoice {
   invoice_date: string
   due_date: string | null
   payment_method: PaymentMethod
+  /** An opening balance: managed from the opening balances page only. */
+  is_opening?: boolean
   cash_account: (NamedRef & { code: string }) | null
   supplier_invoice_number: string | null
   supplier_invoice_date: string | null

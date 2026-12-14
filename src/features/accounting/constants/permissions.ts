@@ -56,6 +56,8 @@ export const ZAKAT_TAX_CANCEL = 'zakat-tax.cancel'
 export const YEAR_CLOSE_INDEX = 'year-close.index'
 export const YEAR_CLOSE_CLOSE = 'year-close.close'
 export const YEAR_CLOSE_REOPEN = 'year-close.reopen'
+export const OPENING_BALANCES_INDEX = 'opening-balances.index'
+export const OPENING_BALANCES_MANAGE = 'opening-balances.manage'
 export const PAYMENT_VOUCHERS_INDEX = 'payment-vouchers.index'
 export const PAYMENT_VOUCHERS_CANCEL = 'payment-vouchers.cancel'
 /** Salaries: the single salary voucher and the payroll (مسير المرتبات). */

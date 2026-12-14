@@ -1,18 +1,20 @@
 import { t } from '@/i18n/t'
 import { useAccountOptions } from '../../hooks/useAccounts'
-import type { AccountKind } from '../../types/account.type'
+import type { AccountKind, AccountType } from '../../types/account.type'
 
 interface AccountSelectProps {
   id: string
   kinds: AccountKind[]
+  /** Only these account types, when set. */
+  types?: AccountType[]
   value: number | null
   onChange: (id: number | null) => void
   placeholder?: string
 }
 
 /** Active leaf accounts of the given kinds (from the chart). */
-export function AccountSelect({ id, kinds, value, onChange, placeholder }: AccountSelectProps) {
-  const { data: options = [], isLoading } = useAccountOptions(kinds)
+export function AccountSelect({ id, kinds, types, value, onChange, placeholder }: AccountSelectProps) {
+  const { data: options = [], isLoading } = useAccountOptions(kinds, true, types)
 
   return (
     <select

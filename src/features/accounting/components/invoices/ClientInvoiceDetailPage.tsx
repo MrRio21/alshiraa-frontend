@@ -55,6 +55,7 @@ export function ClientInvoiceDetailPage() {
   }
 
   const cancelled = invoice.status === 'cancelled'
+  const opening = invoice.is_opening === true
   const notes = invoice.invoice_notes ?? []
   const collected = Number(invoice.collected_amount ?? 0) > 0
 
@@ -71,6 +72,7 @@ export function ClientInvoiceDetailPage() {
             <span className={cn('rounded-full px-2 py-0.5 text-xs font-normal', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>
               {cancelled ? t('ملغاة') : t('مصدرة')}
             </span>
+            {opening ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-normal text-amber-700">{t('رصيد افتتاحي')}</span> : null}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -80,17 +82,19 @@ export function ClientInvoiceDetailPage() {
               {t('تحصيل')}
             </Button>
           ) : null}
-          <Button variant="outline" onClick={() => void printClientInvoice(invoice.id)}>
-            <Printer className="ms-1 h-4 w-4" />
-            {t('طباعة الفاتورة')}
-          </Button>
+          {!opening ? (
+            <Button variant="outline" onClick={() => void printClientInvoice(invoice.id)}>
+              <Printer className="ms-1 h-4 w-4" />
+              {t('طباعة الفاتورة')}
+            </Button>
+          ) : null}
           {!cancelled && hasPermission(CLIENT_INVOICES_EDIT_DETAILS) ? (
             <Button variant="outline" onClick={() => setDetailsOpen(true)}>
               <Pencil className="ms-1 h-4 w-4" />
               {t('تعديل البيانات')}
             </Button>
           ) : null}
-          {!cancelled && hasPermission(CLIENT_INVOICES_NOTES) ? (
+          {!cancelled && !opening && hasPermission(CLIENT_INVOICES_NOTES) ? (
             <>
               <Button variant="outline" onClick={() => setNoteType('reduction')}>
                 <FileMinus className="ms-1 h-4 w-4" />
@@ -102,7 +106,7 @@ export function ClientInvoiceDetailPage() {
               </Button>
             </>
           ) : null}
-          {!cancelled && hasPermission(CLIENT_INVOICES_CANCEL) ? (
+          {!cancelled && !opening && hasPermission(CLIENT_INVOICES_CANCEL) ? (
             <Button
               variant="outline"
               className="text-red-600 hover:bg-red-50"

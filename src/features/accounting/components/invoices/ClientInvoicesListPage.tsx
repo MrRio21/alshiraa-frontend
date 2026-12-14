@@ -160,14 +160,16 @@ export function ClientInvoicesListPage() {
                     >
                       <Eye className="h-4 w-4" />
                     </Link>
-                    <button
-                      type="button"
-                      className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-800')}
-                      onClick={() => void printClientInvoice(invoice.id)}
-                      aria-label={`${t('طباعة')} ${invoice.number}`}
-                    >
-                      <Printer className="h-4 w-4" />
-                    </button>
+                    {!invoice.is_opening ? (
+                      <button
+                        type="button"
+                        className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-800')}
+                        onClick={() => void printClientInvoice(invoice.id)}
+                        aria-label={`${t('طباعة')} ${invoice.number}`}
+                      >
+                        <Printer className="h-4 w-4" />
+                      </button>
+                    ) : null}
                   </div>
                 </RegisterCell>
               </RegisterRow>
