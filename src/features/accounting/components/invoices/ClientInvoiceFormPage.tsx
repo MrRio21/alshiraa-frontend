@@ -313,6 +313,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
           <Input
             id="ci-date"
             type="date"
+            max={today()}
             value={date}
             onChange={(event) => {
               setDate(event.target.value)

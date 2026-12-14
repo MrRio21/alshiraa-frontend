@@ -3,9 +3,8 @@ import { getValidationErrors } from '@/lib/axios'
 
 /** Today as YYYY-MM-DD (local). */
 export function today(): string {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  // The company's day (Saudi time), the same day the server checks entries against.
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 }
 
 /** Exact cents arithmetic for the totals shown while typing. */

@@ -122,7 +122,7 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="cd-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
-            <Input id="cd-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input id="cd-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
             {error('deposit_date')}
           </div>
           <div className="space-y-2">

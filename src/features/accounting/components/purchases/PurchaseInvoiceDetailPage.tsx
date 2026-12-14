@@ -281,7 +281,7 @@ function NoteDialog({ invoice, type, onClose }: { invoice: PurchaseInvoice; type
           </div>
           <div className="space-y-2">
             <Label htmlFor="pnote-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
-            <Input id="pnote-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input id="pnote-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
             {errors.note_date ? <p className="text-sm text-red-500">{errors.note_date}</p> : null}
           </div>
           <div className="space-y-2">

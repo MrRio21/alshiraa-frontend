@@ -217,7 +217,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="pi-date">{t('تاريخ الفاتورة')} <span className="text-red-500">*</span></Label>
-            <Input id="pi-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input id="pi-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
             {error('invoice_date')}
           </div>
           <div className="space-y-2">

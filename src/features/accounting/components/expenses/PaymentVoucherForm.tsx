@@ -62,7 +62,7 @@ export function PaymentVoucherForm({ itemId, expense, onDone }: PaymentVoucherFo
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="pv-date">{t('تاريخ السند')} <span className="text-red-500">*</span></Label>
-          <Input id="pv-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <Input id="pv-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
           {error('expense_date')}
         </div>
         <div className="space-y-2">

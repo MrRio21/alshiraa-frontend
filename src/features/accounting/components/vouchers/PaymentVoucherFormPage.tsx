@@ -370,7 +370,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
         <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 md:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="pv-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
-            <Input id="pv-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input id="pv-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
             {error('voucher_date')}
           </div>
           <div className="space-y-2">

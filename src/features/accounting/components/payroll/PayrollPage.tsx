@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { today } from '../expenses/expenseFormUtils'
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Loader2, Printer, Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -17,10 +18,6 @@ import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 function thisMonth(): string {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-}
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10)
 }
 
 const SOURCE_LABELS = { both: 'المرتب والردود', salary: 'المرتب بس', allowance: 'الردود بس' } as const
@@ -175,7 +172,7 @@ export function PayrollPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="payroll-date">{t('تاريخ الصرف')}</Label>
-              <input id="payroll-date" type="date" className="input w-full" value={voucherDate} onChange={(event) => setVoucherDate(event.target.value)} />
+              <input id="payroll-date" type="date" max={today()} className="input w-full" value={voucherDate} onChange={(event) => setVoucherDate(event.target.value)} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="payroll-cash">{t('اتدفع من')}</Label>

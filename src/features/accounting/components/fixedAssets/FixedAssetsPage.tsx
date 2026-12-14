@@ -250,13 +250,13 @@ function OpeningAssetDialog({ onClose }: { onClose: () => void }) {
             <TransportVehicleSelect value={form.vehicleId} onChange={(id) => set({ vehicleId: id })} activeOnly={false} placeholder={t('— بدون سيارة —')} />
           </Field>
           <Field label={t('تاريخ الشراء')} error={errors.acquisition_date}>
-            <Input type="date" aria-label={t('تاريخ الشراء')} value={form.acquisitionDate} onChange={(event) => set({ acquisitionDate: event.target.value })} required />
+            <Input type="date" max={today()} aria-label={t('تاريخ الشراء')} value={form.acquisitionDate} onChange={(event) => set({ acquisitionDate: event.target.value })} required />
           </Field>
           <Field label={t('بداية الاستخدام (فاضي = تاريخ الشراء)')} error={errors.in_service_date}>
             <Input type="date" aria-label={t('بداية الاستخدام')} value={form.inServiceDate} onChange={(event) => set({ inServiceDate: event.target.value })} />
           </Field>
           <Field label={t('تاريخ الرصيد الافتتاحي')} error={errors.opening_date}>
-            <Input type="date" aria-label={t('تاريخ الرصيد الافتتاحي')} value={form.openingDate} onChange={(event) => set({ openingDate: event.target.value })} required />
+            <Input type="date" max={today()} aria-label={t('تاريخ الرصيد الافتتاحي')} value={form.openingDate} onChange={(event) => set({ openingDate: event.target.value })} required />
           </Field>
           <Field label={t('التكلفة الأصلية')} error={errors.cost}>
             <NumberInput aria-label={t('التكلفة الأصلية')} value={form.cost} onValueChange={(value) => set({ cost: value })} />
