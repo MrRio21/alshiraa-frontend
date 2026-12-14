@@ -19,6 +19,7 @@ const KIND_LABELS: Record<string, string> = {
   purchase_invoice_note: t('إشعار على فاتورة مشتريات'),
   payment_voucher: t('سند صرف'),
   service_expense: t('مصروف خدمة'),
+  general_receipt: t('سند قبض عام'),
   journal_entry: t('قيد'),
 }
 const NOTE_TYPES: Record<string, string> = { reduction: t('تخفيض'), addition: t('إضافة') }

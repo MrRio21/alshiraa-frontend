@@ -15,16 +15,29 @@ import { useClientReceipt, useOpenClientInvoices, useSaveClientReceipt } from '.
 import type { ClientReceipt, ClientReceiptInput, ClientReceiptSource } from '../../types/clientReceipt.type'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import { AccountSelect } from '../expenses/AccountSelect'
+import { GeneralReceiptForm } from '../generalReceipts/GeneralReceiptForm'
+import { GENERAL_RECEIPT_TYPE_LABELS, useAllowedGeneralReceiptTypes } from '../generalReceipts/generalReceiptTypes'
+import type { GeneralReceiptType } from '../../types/generalReceipt.type'
 import { fieldErrors, fromCents, toCents, today } from '../expenses/expenseFormUtils'
 
 const LIST = '/accounting/client-receipts'
+const GENERAL_LIST = '/accounting/general-receipts'
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 
-/** New receipt (optionally ?client_id=&invoice_id= from an invoice) or edit (/:receiptId/edit). */
+type ReceiptKind = 'client' | GeneralReceiptType
+
+/**
+ * New receipt (optionally ?client_id=&invoice_id= from an invoice) or edit (/:receiptId/edit).
+ * A new receipt picks its type first: collecting client invoices (this form),
+ * or a general receipt — other income or a partner deposit — when allowed.
+ */
 export function ClientReceiptFormPage() {
   const params = useParams()
+  const navigate = useNavigate()
   const editId = params.receiptId ? Number(params.receiptId) : null
   const { data: receipt, isLoading } = useClientReceipt(editId)
+  const allowed = useAllowedGeneralReceiptTypes()
+  const [kind, setKind] = useState<ReceiptKind>('client')
 
   if (editId && (isLoading || !receipt)) {
     return (
@@ -34,10 +47,58 @@ export function ClientReceiptFormPage() {
     )
   }
 
-  return <ClientReceiptForm key={receipt?.id ?? 'new'} receipt={receipt ?? null} />
+  const chooser = !editId && allowed.length > 0 ? <ReceiptKindChoice value={kind} allowed={allowed} onChange={setKind} /> : null
+
+  if (kind !== 'client') {
+    return (
+      <TransportListPageLayout contentClassName="space-y-6">
+        <div className="space-y-1">
+          <Link to={GENERAL_LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
+            <ArrowRight className="h-4 w-4" />
+            {t('سندات القبض العامة')}
+          </Link>
+          <h1 className="text-xl font-bold text-slate-800">{t('سند قبض جديد')}</h1>
+        </div>
+        {chooser}
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <GeneralReceiptForm key={kind} type={kind} onDone={() => navigate(GENERAL_LIST)} onCancel={() => navigate(LIST)} />
+        </div>
+      </TransportListPageLayout>
+    )
+  }
+
+  return <ClientReceiptForm key={receipt?.id ?? 'new'} receipt={receipt ?? null} chooser={chooser} />
 }
 
-function ClientReceiptForm({ receipt }: { receipt: ClientReceipt | null }) {
+/** نوع السند: تحصيل فواتير عميل، أو إيراد آخر، أو إيداع شريك. */
+function ReceiptKindChoice({ value, allowed, onChange }: { value: ReceiptKind; allowed: GeneralReceiptType[]; onChange: (kind: ReceiptKind) => void }) {
+  const kinds: ReceiptKind[] = ['client', ...allowed]
+  const label = (kind: ReceiptKind) => (kind === 'client' ? t('تحصيل فواتير عميل') : t(GENERAL_RECEIPT_TYPE_LABELS[kind]))
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4" role="radiogroup" aria-label={t('نوع السند')}>
+      <Label>{t('نوع السند')}</Label>
+      <div className="flex flex-wrap gap-2">
+        {kinds.map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            role="radio"
+            aria-checked={value === kind}
+            onClick={() => onChange(kind)}
+            className={cn(
+              'rounded-lg border px-3 py-1.5 text-sm',
+              value === kind ? 'border-navy-600 bg-navy-50 font-medium text-navy-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+            )}
+          >
+            {label(kind)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null; chooser: React.ReactNode }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const presetInvoice = Number(searchParams.get('invoice_id')) || null
@@ -116,6 +177,7 @@ function ClientReceiptForm({ receipt }: { receipt: ClientReceipt | null }) {
           {source === 'deposits' ? t('مدين: أمانات العملاء — دائن: العملاء') : t('مدين: الخزينة أو البنك — دائن: العملاء')}
         </p>
       </div>
+      {chooser}
 
       <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5" data-testid="client-receipt-form">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

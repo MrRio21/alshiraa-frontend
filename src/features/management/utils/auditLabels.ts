@@ -124,6 +124,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   OPENING_BALANCE_CANCELLED: 'إلغاء رصيد افتتاحي',
   CASH_TRANSFER_ADDED: 'تسجيل تحويل نقدية',
   CASH_TRANSFER_CANCELLED: 'إلغاء تحويل نقدية',
+  GENERAL_RECEIPT_ADDED: 'تسجيل سند قبض عام',
+  GENERAL_RECEIPT_CANCELLED: 'إلغاء سند قبض عام',
   YEAR_REOPENED: 'إعادة فتح سنة مالية',
   CLIENT_RECEIPT_ADDED: 'تسجيل سند قبض',
   CLIENT_RECEIPT_UPDATED: 'تعديل سند قبض',
