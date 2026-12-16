@@ -5270,5 +5270,7 @@
   "عرض المصروفات": "Show expenses",
   "من مورد أو ناقل، نقداً أو آجلاً، ومعها الضريبة": "From a supplier or carrier, cash or on credit, with VAT",
   "صرف نقدي مباشر من خزينة أو بنك": "A direct payment from a cash box or bank",
-  "على الرحلة": "On trip"
+  "على الرحلة": "On trip",
+  "الصفحة غير موجودة": "Page not found",
+  "الرابط غير صحيح أو أن الصفحة نُقلت أو حُذفت.": "The link is wrong, or the page was moved or removed."
 }

@@ -39,6 +39,7 @@ import { RoleFormPage } from '@/features/roles/components/RoleFormPage';
 import { RoleDetailPage } from '@/features/roles/components/RoleDetailPage';
 import { PermissionsPage } from '@/features/permissions/components/PermissionsPage';
 import { UnauthorizedPage } from '@/components/UnauthorizedPage';
+import { NotFoundPage } from '@/components/NotFoundPage';
 import TransportPage from '@/features/transport/components/TransportPage';
 import { TransportWorkQueuePage } from '@/features/transport/components/work-queue/TransportWorkQueuePage';
 import { TransportShipmentCreatePage } from '@/features/transport/components/shipments/TransportShipmentCreatePage';
@@ -578,6 +579,7 @@ export function AppRoutes() {
               <Navigate to="/settings/company" replace/>
             </ProtectedRoute>}/>
         <Route path="reports" element={<Navigate to="/clearance/reports" replace/>}/>
+        <Route path="*" element={<NotFoundPage />}/>
       </Route>
       </Route>
     </Routes>);
