@@ -5266,5 +5266,9 @@
   "لا توجد شحنات مطابقة": "No matching shipments",
   "لا توجد شحنات جاهزة للفوترة": "No shipments ready to invoice",
   "تظهر هنا الشحنات التي فيها رحلات مكتملة أو خدمات لم تُفوتر بعد": "Shipments with completed trips or services not yet invoiced appear here",
-  "إصدار فاتورة": "Issue invoice"
+  "إصدار فاتورة": "Issue invoice",
+  "عرض المصروفات": "Show expenses",
+  "من مورد أو ناقل، نقداً أو آجلاً، ومعها الضريبة": "From a supplier or carrier, cash or on credit, with VAT",
+  "صرف نقدي مباشر من خزينة أو بنك": "A direct payment from a cash box or bank",
+  "على الرحلة": "On trip"
 }

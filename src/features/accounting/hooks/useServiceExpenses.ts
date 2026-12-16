@@ -7,7 +7,7 @@ import { t } from '@/i18n/t'
 import { serviceExpensesService } from '../api/serviceExpensesService'
 import { shipmentServicesService } from '../api/shipmentServicesService'
 import { SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '../constants/permissions'
-import type { PartyType, PaymentVoucherInput, PurchaseInvoiceInput, ServiceExpenseListParams } from '../types/serviceExpense.type'
+import type { PartyType, PaymentVoucherInput, PurchaseInvoiceInput } from '../types/serviceExpense.type'
 import type { AccountingServiceListParams } from '../types/shipmentService.type'
 
 /** Services on every shipment, newest first. */
@@ -17,18 +17,6 @@ export function useAccountingServices(params: AccountingServiceListParams) {
   return useQuery({
     queryKey: accountingKeys.serviceList(params),
     queryFn: () => shipmentServicesService.list(params),
-    enabled: canView,
-    placeholderData: keepPreviousData,
-  })
-}
-
-/** Active expenses on every service, newest first. */
-export function useAllServiceExpenses(params: ServiceExpenseListParams) {
-  const canView = useAuthStore((state) => state.hasPermission(SERVICE_EXPENSES_INDEX))
-
-  return useQuery({
-    queryKey: [...accountingKeys.all, 'expense-list', params] as const,
-    queryFn: () => serviceExpensesService.all(params),
     enabled: canView,
     placeholderData: keepPreviousData,
   })
@@ -72,7 +60,6 @@ function useInvalidateExpenses(itemId: number) {
     void queryClient.invalidateQueries({ queryKey: accountingKeys.expenses(itemId) })
     void queryClient.invalidateQueries({ queryKey: [...accountingKeys.all, 'services'] })
     void queryClient.invalidateQueries({ queryKey: [...accountingKeys.all, 'shipment'] })
-    void queryClient.invalidateQueries({ queryKey: [...accountingKeys.all, 'expense-list'] })
   }
 }
 

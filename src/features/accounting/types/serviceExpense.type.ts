@@ -9,14 +9,6 @@ export interface AccountRef {
 }
 
 /** A purchase invoice or payment voucher on a service. Amounts are null without `prices.view`. */
-/** Totals of the active expenses the list filters match; amounts are null without prices.view. */
-export interface ServiceExpenseSummary {
-  active_count: number
-  total: string | null
-  purchase_invoices_total: string | null
-  payment_vouchers_total: string | null
-}
-
 export interface ServiceExpense {
   id: number
   number: string
@@ -82,11 +74,4 @@ export interface PaymentVoucherInput {
 export interface PartyOption {
   id: number
   name: string
-}
-
-export interface ServiceExpenseListParams {
-  page?: number
-  per_page?: number
-  search?: string
-  type?: ServiceExpenseType
 }

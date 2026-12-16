@@ -12,6 +12,7 @@ import { SERVICE_EXPENSES_CANCEL, SERVICE_EXPENSES_STORE, SERVICE_EXPENSES_UPDAT
 import { useCancelServiceExpense, useExpenseTaxSettings, useServiceExpenses } from '../../hooks/useServiceExpenses'
 import type { ServiceExpense } from '../../types/serviceExpense.type'
 import type { ShipmentServiceItem } from '../../types/shipmentService.type'
+import type { ServiceExpensesView } from './ServiceExpenseButtons'
 import { PaymentVoucherForm } from './PaymentVoucherForm'
 import { PurchaseInvoiceForm } from './PurchaseInvoiceForm'
 import { cancelHint } from './expenseFormUtils'
@@ -20,22 +21,31 @@ type Mode = { form: 'invoice' | 'voucher'; expense?: ServiceExpense } | null
 
 interface ServiceExpensesDialogProps {
   item: ShipmentServiceItem | null
+  /** 'add' opens on the choice of a purchase invoice or a payment voucher. */
+  view?: ServiceExpensesView
   onClose: () => void
 }
 
 /** Expenses of one service: list, add a purchase invoice or payment voucher, edit, cancel. */
-export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogProps) {
+export function ServiceExpensesDialog({ item, view: startView = 'list', onClose }: ServiceExpensesDialogProps) {
   const itemId = item?.id ?? 0
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const { data: expenses = [], isLoading } = useServiceExpenses(item ? itemId : null)
   const cancel = useCancelServiceExpense(itemId)
   const [mode, setMode] = useState<Mode>(null)
+  const [view, setView] = useState<ServiceExpensesView>(startView)
   const canWrite = hasPermission(SERVICE_EXPENSES_STORE) || hasPermission(SERVICE_EXPENSES_UPDATE)
   const { data: taxSettings } = useExpenseTaxSettings(item !== null && canWrite)
 
   const close = () => {
     setMode(null)
+    setView('list')
     onClose()
+  }
+
+  const formDone = () => {
+    setMode(null)
+    setView('list')
   }
 
   const partyOrAccount = (expense: ServiceExpense) =>
@@ -48,7 +58,7 @@ export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogPr
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>
-            {t('مصروفات الخدمة')} — {item?.service ? localizedName(item.service) : ''}
+            {view === 'add' && !mode ? t('إضافة مصروف') : t('مصروفات الخدمة')} — {item?.service ? localizedName(item.service) : ''}
             {item?.shipment ? <span className="ms-2 font-mono text-sm text-slate-500">{item.shipment.transaction_number}</span> : null}
           </DialogTitle>
         </DialogHeader>
@@ -64,10 +74,35 @@ export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogPr
 
         {mode ? (
           mode.form === 'invoice' ? (
-            <PurchaseInvoiceForm itemId={itemId} taxRate={taxSettings?.purchase_tax_rate ?? 0} onDone={() => setMode(null)} />
+            <PurchaseInvoiceForm itemId={itemId} taxRate={taxSettings?.purchase_tax_rate ?? 0} onDone={formDone} />
           ) : (
-            <PaymentVoucherForm itemId={itemId} expense={mode.expense} onDone={() => setMode(null)} />
+            <PaymentVoucherForm itemId={itemId} expense={mode.expense} onDone={formDone} />
           )
+        ) : view === 'add' ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="expense-kind-choice">
+            <button
+              type="button"
+              className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-start hover:border-sky-300 hover:bg-sky-50"
+              onClick={() => setMode({ form: 'invoice' })}
+            >
+              <FileText className="mt-0.5 h-5 w-5 shrink-0 text-sky-600" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold text-slate-800">{t('فاتورة مشتريات')}</span>
+                <span className="block text-xs text-slate-500">{t('من مورد أو ناقل، نقداً أو آجلاً، ومعها الضريبة')}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-start hover:border-amber-300 hover:bg-amber-50"
+              onClick={() => setMode({ form: 'voucher' })}
+            >
+              <Receipt className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
+              <span>
+                <span className="block text-sm font-semibold text-slate-800">{t('سند صرف')}</span>
+                <span className="block text-xs text-slate-500">{t('صرف نقدي مباشر من خزينة أو بنك')}</span>
+              </span>
+            </button>
+          </div>
         ) : (
           <div className="space-y-3">
             {hasPermission(SERVICE_EXPENSES_STORE) ? (

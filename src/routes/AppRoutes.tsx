@@ -93,9 +93,9 @@ import TasksPage from '@/features/tasks/components/TasksPage';
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage';
 import { CompanySettingsPage } from '@/features/management/components/settings/CompanySettingsPage';
 import { AccountingSettingsPage } from '@/features/management/components/settings/AccountingSettingsPage';
-import { AccountingShipmentsPage, AccountingServicesPage, ChartOfAccountsPage, ServiceExpensesListPage, ShipmentServicesPage, ClientDepositsListPage, ClientDepositFormPage, ClientReceiptsListPage, ClientReceiptFormPage, FinancialReportsPage, TaxesPage, FixedAssetsPage, DepreciationPage, YearClosePage, OpeningBalancesPage, CashTransfersPage, GeneralReceiptsPage, ManualEntriesPage, ProfitDistributionsPage, ClientInvoicesListPage, ClientInvoiceFormPage, ClientInvoiceDetailPage, PurchaseInvoicesListPage, PurchaseInvoiceFormPage, PurchaseInvoiceDetailPage, PaymentVouchersListPage, PayrollPage, PaymentVoucherFormPage, PaymentVoucherDetailPage } from './accountingPages';
+import { AccountingShipmentsPage, AccountingServicesPage, ChartOfAccountsPage, ShipmentServicesPage, ClientDepositsListPage, ClientDepositFormPage, ClientReceiptsListPage, ClientReceiptFormPage, FinancialReportsPage, TaxesPage, FixedAssetsPage, DepreciationPage, YearClosePage, OpeningBalancesPage, CashTransfersPage, GeneralReceiptsPage, ManualEntriesPage, ProfitDistributionsPage, ClientInvoicesListPage, ClientInvoiceFormPage, ClientInvoiceDetailPage, PurchaseInvoicesListPage, PurchaseInvoiceFormPage, PurchaseInvoiceDetailPage, PaymentVouchersListPage, PayrollPage, PaymentVoucherFormPage, PaymentVoucherDetailPage } from './accountingPages';
 import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
-import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, SERVICE_EXPENSES_INDEX, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
+import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
 import { ExceptionsPage } from '@/features/management/components/ExceptionsPage';
@@ -478,9 +478,6 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="accounting/shipments/select" element={<ProtectedRoute requiredPermission={SHIPMENT_SERVICES_INDEX}>
               <AccountingShipmentsPage />
-            </ProtectedRoute>}/>
-        <Route path="accounting/expenses" element={<ProtectedRoute requiredPermission={SERVICE_EXPENSES_INDEX}>
-              <ServiceExpensesListPage />
             </ProtectedRoute>}/>
         <Route path="accounting/client-invoices" element={<ProtectedRoute requiredPermission={CLIENT_INVOICES_INDEX}>
               <ClientInvoicesListPage />

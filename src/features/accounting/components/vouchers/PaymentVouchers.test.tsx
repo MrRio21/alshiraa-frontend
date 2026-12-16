@@ -233,7 +233,8 @@ describe('payment vouchers', () => {
       meta: { current_page: 1, last_page: 1, per_page: 8, total: 1, from: 1, to: 1 },
     } as never)
     vi.spyOn(shipmentServicesService, 'items').mockResolvedValue([
-      { id: 12, shipment_id: 4, service_id: 2, service: { id: 2, code: 'S2', name_ar: 'تخزين', name_en: null }, available_amount: '260.00' },
+      { id: 12, shipment_id: 4, service_id: 2, service: { id: 2, code: 'S2', name_ar: 'تخزين', name_en: null }, available_amount: '260.00', trip: null },
+      { id: 13, shipment_id: 4, service_id: 3, service: { id: 3, code: 'S3', name_ar: 'تحميل', name_en: null }, available_amount: '50.00', trip: { id: 8, trip_number: 'TRP-0008' } },
     ] as never)
     const add = vi.spyOn(paymentVouchersService, 'add').mockResolvedValue({ ...voucher, type: 'service_expense' })
     const user = userEvent.setup()
@@ -243,6 +244,9 @@ describe('payment vouchers', () => {
     await user.click(await screen.findByRole('button', { name: 'TXN-0004' }))
     await user.click(screen.getByLabelText(/^الخدمة/))
     expect(await screen.findByRole('option', { name: /تخزين/ })).toHaveTextContent(formatMoney('260.00'))
+    expect(screen.getByRole('option', { name: /تخزين/ })).toHaveTextContent('على الشحنة')
+    expect(screen.getByRole('option', { name: /تحميل/ })).toHaveTextContent('على الرحلة TRP-0008')
+    await user.keyboard('{Escape}')
     await pickOption(user, await screen.findByLabelText(/^الخدمة/), '12')
     await pickOption(user, await screen.findByLabelText(/حساب الصرف/), '31')
     await user.type(screen.getByLabelText(/^المبلغ/), '40')

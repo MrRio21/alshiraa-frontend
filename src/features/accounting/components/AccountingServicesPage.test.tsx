@@ -154,6 +154,19 @@ describe('AccountingServicesPage', () => {
     )
   })
 
+  it('the add expense button opens on the choice of a purchase invoice or a payment voucher', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'إضافة مصروف 5' }))
+    const choice = await screen.findByTestId('expense-kind-choice')
+    expect(screen.queryByTestId('service-expenses')).not.toBeInTheDocument()
+
+    await user.click(within(choice).getByRole('button', { name: /سند صرف/ }))
+    await user.click(await screen.findByRole('button', { name: 'إلغاء' }))
+    expect(await screen.findByTestId('service-expenses')).toBeInTheDocument()
+  })
+
   it('adds a service from the list: the shipment is picked inside the form', async () => {
     const user = userEvent.setup()
     const shipment = { id: 3, transaction_number: 'TR-0003', transaction_date: null, lifecycle_status: 'open', client: { id: 1, name_ar: 'عميل', name_en: null }, services_count: 0, services_total: '0.00' }

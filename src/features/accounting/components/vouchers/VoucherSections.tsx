@@ -430,7 +430,10 @@ export function ServiceExpenseSection({ shipment, onShipmentChange, itemId, onIt
               options={services.map((item) => ({
                 value: item.id,
                 label: item.service ? localizedName(item.service) : `#${item.id}`,
-                hint: item.available_amount != null ? `${t('المتاح')} ${formatAmount(item.available_amount)}` : undefined,
+                hint: [
+                  item.trip ? `${t('على الرحلة')} ${item.trip.trip_number}` : t('على الشحنة'),
+                  item.available_amount != null ? `${t('المتاح')} ${formatAmount(item.available_amount)}` : null,
+                ].filter(Boolean).join(' · '),
               }))}
               value={itemId}
               disabled={!shipment}

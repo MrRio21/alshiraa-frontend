@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, Package, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Package, Pencil, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Can } from '@/components/shared/Can'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -23,7 +23,6 @@ import {
 } from '../hooks/useShipmentServices'
 import {
   PRICES_VIEW,
-  SERVICE_EXPENSES_INDEX,
   SHIPMENT_SERVICES_DESTROY,
   SHIPMENT_SERVICES_STORE,
   SHIPMENT_SERVICES_UPDATE,
@@ -32,6 +31,7 @@ import {
 import type { ShipmentServiceItem } from '../types/shipmentService.type'
 import { ShipmentLifecycleBadge } from './ShipmentLifecycleBadge'
 import { ServiceExpensesDialog } from './expenses/ServiceExpensesDialog'
+import { ServiceExpenseButtons, type ServiceExpensesView } from './expenses/ServiceExpenseButtons'
 import { tripLabel } from './tripLabel'
 import { ShipmentServiceFormDialog } from './ShipmentServiceFormDialog'
 import { t } from '@/i18n/t'
@@ -45,7 +45,7 @@ export function ShipmentServicesPage() {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<ShipmentServiceItem | null>(null)
-  const [expensesOf, setExpensesOf] = useState<number | null>(null)
+  const [expensesOf, setExpensesOf] = useState<{ id: number; view: ServiceExpensesView } | null>(null)
 
   const { data: detail, isLoading: detailLoading } = useAccountingShipment(shipmentId)
   const { data: items = [], isLoading } = useShipmentServiceItems(shipmentId)
@@ -175,17 +175,7 @@ export function ShipmentServicesPage() {
                 <RegisterCell>{item.notes ? <span className="text-sm text-slate-600">{item.notes}</span> : <EmptyValue />}</RegisterCell>
                 <RegisterCell actions>
                   <div className="flex items-center justify-center gap-0.5">
-                    {hasPermission(SERVICE_EXPENSES_INDEX) ? (
-                      <button
-                        type="button"
-                        className={cn(ACTION_BTN, 'hover:bg-teal-50 hover:text-teal-700')}
-                        title={t('المصروفات')}
-                        aria-label={`${t('المصروفات')} ${name}`}
-                        onClick={() => setExpensesOf(item.id)}
-                      >
-                        <Wallet className="h-4 w-4" />
-                      </button>
-                    ) : null}
+                    <ServiceExpenseButtons label={name} onOpen={(view) => setExpensesOf({ id: item.id, view })} />
                   {canWrite ? (
                     <>
                       <Can permission={SHIPMENT_SERVICES_UPDATE}>
@@ -223,7 +213,9 @@ export function ShipmentServicesPage() {
       </RegisterTable>
 
       <ServiceExpensesDialog
-        item={expensesOf === null ? null : (items.find((row) => row.id === expensesOf) ?? null)}
+        key={expensesOf ? `${expensesOf.id}-${expensesOf.view}` : 'closed'}
+        item={expensesOf === null ? null : (items.find((row) => row.id === expensesOf.id) ?? null)}
+        view={expensesOf?.view}
         onClose={() => setExpensesOf(null)}
       />
 

@@ -4,7 +4,6 @@ import { lazy } from 'react'
 export const AccountingShipmentsPage = lazy(() => import('@/features/accounting/components/AccountingShipmentsPage').then((m) => ({ default: m.AccountingShipmentsPage })))
 export const AccountingServicesPage = lazy(() => import('@/features/accounting/components/AccountingServicesPage').then((m) => ({ default: m.AccountingServicesPage })))
 export const ChartOfAccountsPage = lazy(() => import('@/features/accounting/components/accounts/ChartOfAccountsPage').then((m) => ({ default: m.ChartOfAccountsPage })))
-export const ServiceExpensesListPage = lazy(() => import('@/features/accounting/components/expenses/ServiceExpensesListPage').then((m) => ({ default: m.ServiceExpensesListPage })))
 export const ShipmentServicesPage = lazy(() => import('@/features/accounting/components/ShipmentServicesPage').then((m) => ({ default: m.ShipmentServicesPage })))
 export const ClientDepositsListPage = lazy(() => import('@/features/accounting/components/deposits/ClientDepositsListPage').then((m) => ({ default: m.ClientDepositsListPage })))
 export const ClientDepositFormPage = lazy(() => import('@/features/accounting/components/deposits/ClientDepositFormPage').then((m) => ({ default: m.ClientDepositFormPage })))

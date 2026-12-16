@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, Plus, Receipt, Wallet } from 'lucide-react'
+import { ChevronLeft, Plus, Receipt } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Button } from '@/components/ui/button'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
@@ -21,13 +21,13 @@ import { TransportListFilters } from '@/features/transport/components/shared/Tra
 import { t } from '@/i18n/t'
 import {
   PRICES_VIEW,
-  SERVICE_EXPENSES_INDEX,
   SHIPMENT_SERVICES_STORE,
   SHIPMENT_SERVICES_VIEW_DELETED,
 } from '../constants/permissions'
 import { useAccountingServices } from '../hooks/useServiceExpenses'
 import type { ShipmentServiceItem } from '../types/shipmentService.type'
 import { ServiceExpensesDialog } from './expenses/ServiceExpensesDialog'
+import { ServiceExpenseButtons, type ServiceExpensesView } from './expenses/ServiceExpenseButtons'
 import { tripLabel } from './tripLabel'
 import { ShipmentServiceFormDialog } from './ShipmentServiceFormDialog'
 import { AmountText } from './shared/AmountText'
@@ -48,7 +48,7 @@ export function AccountingServicesPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [withDeleted, setWithDeleted] = useState(false)
-  const [expensesOf, setExpensesOf] = useState<ShipmentServiceItem | null>(null)
+  const [expensesOf, setExpensesOf] = useState<{ item: ShipmentServiceItem; view: ServiceExpensesView } | null>(null)
   const [adding, setAdding] = useState(false)
   const { data, isLoading, error } = useAccountingServices({ page, per_page: 15, search: search || undefined, with_deleted: withDeleted || undefined })
   const items = getPaginatedItems(data)
@@ -154,16 +154,8 @@ export function AccountingServicesPage() {
               </RegisterCell>
               <RegisterCell actions>
                 <div className="flex items-center gap-0.5">
-                  {hasPermission(SERVICE_EXPENSES_INDEX) && !item.is_cancelled ? (
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
-                      onClick={() => setExpensesOf(item)}
-                      aria-label={`${t('المصروفات')} ${item.id}`}
-                    >
-                      <Wallet className="h-3.5 w-3.5" />
-                      {t('المصروفات')}
-                    </button>
+                  {!item.is_cancelled ? (
+                    <ServiceExpenseButtons label={String(item.id)} onOpen={(view) => setExpensesOf({ item, view })} />
                   ) : null}
                   {!item.is_cancelled ? (
                     <button
@@ -186,7 +178,9 @@ export function AccountingServicesPage() {
       {adding ? <ShipmentServiceFormDialog shipmentId={null} editing={null} onClose={() => setAdding(false)} /> : null}
 
       <ServiceExpensesDialog
-        item={expensesOf ? (items.find((row) => row.id === expensesOf.id) ?? expensesOf) : null}
+        key={expensesOf ? `${expensesOf.item.id}-${expensesOf.view}` : 'closed'}
+        item={expensesOf ? (items.find((row) => row.id === expensesOf.item.id) ?? expensesOf.item) : null}
+        view={expensesOf?.view}
         onClose={() => setExpensesOf(null)}
       />
     </TransportListPageLayout>
