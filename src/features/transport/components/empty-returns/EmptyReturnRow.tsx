@@ -52,7 +52,7 @@ export function EmptyReturnRow({ row }: { row: TransportEmptyReturnRow }) {
   return (
     <tr className="align-top hover:bg-slate-50/60">
       <td className="px-3 py-3">
-        <p dir="ltr" className="text-right font-mono text-[13px] font-semibold text-slate-900">
+        <p dir="ltr" className="font-mono text-[13px] font-semibold text-slate-900">
           {row.container_number}
         </p>
         <p className="mt-0.5 text-[11.5px] text-slate-500">

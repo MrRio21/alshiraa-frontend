@@ -236,6 +236,16 @@
   text-align: right;
 }
 
+/* Any other block marked dir="ltr" (an amount, a code, a phone under a label)
+   follows the alignment of where it sits: right on an Arabic page, centred in a
+   centred card, so it never drifts under the next column. Fields keep their own
+   direction. Zero specificity: any text-* utility wins. */
+:where([dir='rtl'] [dir='ltr']:not(td, th, input, textarea, select, :has(input, textarea, select))) {
+  text-align: right;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-20px); }

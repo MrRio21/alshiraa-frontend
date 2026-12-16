@@ -106,7 +106,7 @@ function DriverTripCard({ trip }: { trip: DriverTrip }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div dir="ltr" className="text-start font-mono text-sm font-semibold text-navy-900">
+          <div dir="ltr" className="font-mono text-sm font-semibold text-navy-900">
             {trip.trip_number}
           </div>
           <div className="mt-0.5 truncate text-xs text-brand-steel">

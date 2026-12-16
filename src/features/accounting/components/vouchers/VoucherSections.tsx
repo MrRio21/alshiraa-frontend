@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { formatAmount } from '../shared/formatAmount'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { localizedName } from '@/i18n/locale'
 import { SelectField } from '@/components/ui/select-field'
@@ -124,8 +124,8 @@ export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedNa
                         {invoice.supplier_invoice_number ? <span className="ms-1 text-xs text-slate-500">({invoice.supplier_invoice_number})</span> : null}
                       </td>
                       <td className="py-1.5 text-xs text-slate-600">{invoice.invoice_date}</td>
-                      <td className="py-1.5 font-mono" dir="ltr">{invoice.total === null ? '—' : formatMoney(invoice.total)}</td>
-                      <td className="py-1.5 font-mono font-semibold" dir="ltr">{invoice.remaining_amount === null ? '—' : formatMoney(invoice.remaining_amount)}</td>
+                      <td className="py-1.5 font-mono" dir="ltr">{invoice.total === null ? '—' : formatAmount(invoice.total)}</td>
+                      <td className="py-1.5 font-mono font-semibold" dir="ltr">{invoice.remaining_amount === null ? '—' : formatAmount(invoice.remaining_amount)}</td>
                       <td className="py-1.5">
                         {selected ? (
                           <NumberInput
@@ -145,9 +145,9 @@ export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedNa
             </table>
           )}
           <div className="flex flex-wrap gap-4 rounded-lg bg-slate-50 px-3 py-2 text-sm" data-testid="allocation-summary">
-            <span>{t('على الفواتير')}: <b dir="ltr" className="font-mono">{formatMoney(fromCents(allocated))}</b></span>
+            <span>{t('على الفواتير')}: <b dir="ltr" className="font-mono">{formatAmount(fromCents(allocated))}</b></span>
             <span className={onAccount < 0 ? 'text-red-600' : ''}>
-              {t('تحت الحساب')}: <b dir="ltr" className="font-mono">{formatMoney(fromCents(onAccount))}</b>
+              {t('تحت الحساب')}: <b dir="ltr" className="font-mono">{formatAmount(fromCents(onAccount))}</b>
             </span>
           </div>
         </div>
@@ -199,23 +199,23 @@ export function SalarySection({ employeeId, onEmployeeChange, fixedName, month, 
         <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 p-3 text-sm md:grid-cols-4" data-testid="salary-breakdown">
           <div>
             <p className="text-xs text-slate-500">{t('المرتب (بعد إضافات وخصومات الموارد البشرية)')}</p>
-            <p dir="ltr" className="font-mono font-semibold">{formatMoney(breakdown.salary ?? '0')}</p>
+            <p dir="ltr" className="font-mono font-semibold">{formatAmount(breakdown.salary ?? '0')}</p>
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('رد السائق')}</p>
-            <p dir="ltr" className="font-mono font-semibold text-emerald-700">{formatMoney(breakdown.allowance ?? '0')}</p>
+            <p dir="ltr" className="font-mono font-semibold text-emerald-700">{formatAmount(breakdown.allowance ?? '0')}</p>
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('خصم أقساط السلف')}</p>
-            <p dir="ltr" className="font-mono font-semibold text-amber-700">{formatMoney(breakdown.deduction ?? '0')}</p>
+            <p dir="ltr" className="font-mono font-semibold text-amber-700">{formatAmount(breakdown.deduction ?? '0')}</p>
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('الصافي')}</p>
-            <p dir="ltr" className="font-mono font-bold text-slate-800">{formatMoney(net || '0')}</p>
+            <p dir="ltr" className="font-mono font-bold text-slate-800">{formatAmount(net || '0')}</p>
           </div>
           {breakdown.carried && Number(breakdown.carried) > 0 ? (
             <p className="col-span-full text-xs text-amber-700">
-              {t('المتبقي من الأقساط سيُرحَّل للشهر القادم:')} <span dir="ltr" className="font-mono">{formatMoney(breakdown.carried)}</span>
+              {t('المتبقي من الأقساط سيُرحَّل للشهر القادم:')} <span dir="ltr" className="font-mono">{formatAmount(breakdown.carried)}</span>
             </p>
           ) : null}
           {breakdown.paid ? (
@@ -252,15 +252,15 @@ export function DriverSection({ settlement, driverId, onDriverChange, fixedName,
         <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 p-3 text-sm" data-testid="driver-statement">
           <div>
             <p className="text-xs text-slate-500">{t('له (رد السائق)')}</p>
-            <p dir="ltr" className="font-mono font-semibold text-emerald-700">{formatMoney(statement.owed)}</p>
+            <p dir="ltr" className="font-mono font-semibold text-emerald-700">{formatAmount(statement.owed)}</p>
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('عليه (سلف ومصروفات له)')}</p>
-            <p dir="ltr" className="font-mono font-semibold text-amber-700">{formatMoney(statement.taken)}</p>
+            <p dir="ltr" className="font-mono font-semibold text-amber-700">{formatAmount(statement.taken)}</p>
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('الصافي')}</p>
-            <p dir="ltr" className={`font-mono font-bold ${balance < 0 ? 'text-red-600' : 'text-slate-800'}`}>{formatMoney(statement.balance)}</p>
+            <p dir="ltr" className={`font-mono font-bold ${balance < 0 ? 'text-red-600' : 'text-slate-800'}`}>{formatAmount(statement.balance)}</p>
           </div>
           {settlement && balance > 0 ? (
             <button type="button" className="col-span-3 justify-self-start text-sm text-sky-700 hover:underline" onClick={() => onPayBalance(statement.balance)}>
@@ -290,7 +290,7 @@ export function EmployeeAdvanceSection({ advanceId, onAdvanceChange, voucher, er
   const fixed = voucher?.employee_advance ?? null
   const options = advances.map((advance) => ({
     id: advance.id,
-    name: [advance.number, advance.employee?.name, advance.amount ? formatMoney(advance.amount) : null].filter(Boolean).join(' — '),
+    name: [advance.number, advance.employee?.name, advance.amount ? formatAmount(advance.amount) : null].filter(Boolean).join(' — '),
   }))
 
   return (
@@ -325,7 +325,7 @@ export function EmployeeAdvanceSection({ advanceId, onAdvanceChange, voucher, er
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('المبلغ')}</p>
-            <p dir="ltr" className="font-mono font-semibold">{formatMoney(selected.amount ?? '0')}</p>
+            <p dir="ltr" className="font-mono font-semibold">{formatAmount(selected.amount ?? '0')}</p>
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('الأقساط')}</p>
@@ -430,7 +430,7 @@ export function ServiceExpenseSection({ shipment, onShipmentChange, itemId, onIt
               options={services.map((item) => ({
                 value: item.id,
                 label: item.service ? localizedName(item.service) : `#${item.id}`,
-                hint: item.available_amount != null ? `${t('المتاح')} ${formatMoney(item.available_amount)}` : undefined,
+                hint: item.available_amount != null ? `${t('المتاح')} ${formatAmount(item.available_amount)}` : undefined,
               }))}
               value={itemId}
               disabled={!shipment}

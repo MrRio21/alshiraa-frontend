@@ -53,7 +53,7 @@ export function DriverTripDetailPage() {
       <header className="rounded-xl bg-navy-700 p-5 text-white">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div dir="ltr" className="text-start font-mono text-lg font-semibold">
+            <div dir="ltr" className="font-mono text-lg font-semibold">
               {trip.trip_number}
             </div>
             <div className="mt-1 text-sm text-navy-200">
