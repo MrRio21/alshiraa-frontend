@@ -3,6 +3,14 @@ import type { TransferAccountRef } from './cashTransfer.type'
 export type GeneralReceiptType = 'other_income' | 'partner_deposit'
 
 /** Money in that is not a client invoice collection. Never edited: cancelled with a reason. */
+/** Totals of the active receipts the list filters match. */
+export interface GeneralReceiptSummary {
+  active_count: number
+  other_income: string
+  partner_deposit: string
+  tax_amount: string
+}
+
 export interface GeneralReceipt {
   id: number
   number: string

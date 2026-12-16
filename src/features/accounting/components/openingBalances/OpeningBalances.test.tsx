@@ -65,8 +65,7 @@ describe('opening balances', () => {
     renderPage(['opening-balances.index', 'opening-balances.manage'])
 
     const form = await screen.findByTestId('opening-party-form')
-    await within(form).findByRole('option', { name: 'مورد الإطارات' })
-    await user.selectOptions(within(form).getByLabelText('المورد'), '7')
+    await pickOption(user, within(form).getByLabelText('المورد'), '7')
     await user.click(within(form).getByRole('radio', { name: /رصيد واحد/ }))
     expect(within(form).queryByLabelText('رقم فاتورة المورد')).not.toBeInTheDocument()
     await user.type(within(form).getByLabelText('الرصيد'), '500')

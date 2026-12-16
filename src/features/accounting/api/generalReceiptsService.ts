@@ -1,7 +1,7 @@
 import { axiosInstance } from '@/lib/axios'
-import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
+import { extractListSummary, normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
-import type { GeneralReceipt, GeneralReceiptInput, GeneralReceiptListParams, GeneralReceiptOptions } from '../types/generalReceipt.type'
+import type { GeneralReceipt, GeneralReceiptInput, GeneralReceiptListParams, GeneralReceiptOptions, GeneralReceiptSummary } from '../types/generalReceipt.type'
 
 const BASE = '/accounting/general-receipts'
 
@@ -23,9 +23,9 @@ function toForm(data: GeneralReceiptInput): FormData {
 
 /** General receipts (سند قبض عام): other income and partners' deposits. */
 export const generalReceiptsService = {
-  list: async (params?: GeneralReceiptListParams): Promise<PaginatedResponse<GeneralReceipt>> => {
+  list: async (params?: GeneralReceiptListParams): Promise<PaginatedResponse<GeneralReceipt> & { summary: GeneralReceiptSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<GeneralReceipt>>(BASE, { params })
-    return normalizePaginatedResponse(res.data)
+    return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<GeneralReceiptSummary>(res.data) }
   },
 
   options: async (): Promise<GeneralReceiptOptions> => {

@@ -3,15 +3,16 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
 import { t } from '@/i18n/t'
 import { useAddGeneralReceipt, useGeneralReceiptOptions } from '../../hooks/useGeneralReceipts'
 import type { GeneralReceiptType } from '../../types/generalReceipt.type'
 import { fromCents, toCents, today } from '../expenses/expenseFormUtils'
+import { cashKindLabel } from '../shared/cashKindLabels'
+import { formatAmount } from '../shared/formatAmount'
 
-const CASH_KIND_LABELS: Record<string, string> = { cash_box: 'خزينة', bank: 'بنك', wallet: 'محفظة' }
-
-const money = (value: string | number) => <span dir="ltr" className="font-mono">{formatMoney(String(value))}</span>
+const money = (value: string | number) => <span dir="ltr" className="font-mono tabular-nums">{formatAmount(value)}</span>
 
 /**
  * The form of one general receipt type. Other income credits a revenue
@@ -68,20 +69,26 @@ export function GeneralReceiptForm({ type, onDone, onCancel }: { type: GeneralRe
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor="gr-cash">{t('استُلم في')}</Label>
-          <select id="gr-cash" className="input w-full" value={cashId ?? ''} onChange={(event) => setCashId(event.target.value ? Number(event.target.value) : null)}>
-            <option value="">{t('— اختر —')}</option>
-            {options.cash_accounts.map((account) => (
-              <option key={account.id} value={account.id}>{account.name} ({t(CASH_KIND_LABELS[account.kind] ?? account.kind)})</option>
-            ))}
-          </select>
+          <SelectField
+            id="gr-cash"
+            allowEmpty
+            placeholder={t('— اختر —')}
+            options={options.cash_accounts.map((account) => ({ value: account.id, label: `${account.name} (${cashKindLabel(account.kind)})`, hint: account.code }))}
+            value={cashId}
+            onChange={setCashId}
+          />
           {cash?.balance !== undefined ? <p className="text-xs text-slate-500">{t('الرصيد الحالي')}: {money(cash.balance)}</p> : null}
         </div>
         <div className="space-y-1">
           <Label htmlFor="gr-credit">{partner ? t('جاري الشريك') : t('حساب الإيراد')}</Label>
-          <select id="gr-credit" className="input w-full" value={creditId ?? ''} onChange={(event) => setCreditId(event.target.value ? Number(event.target.value) : null)}>
-            <option value="">{t('— اختر —')}</option>
-            {credits.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.code}</option>)}
-          </select>
+          <SelectField
+            id="gr-credit"
+            allowEmpty
+            placeholder={t('— اختر —')}
+            options={credits.map((account) => ({ value: account.id, label: account.name, hint: account.code }))}
+            value={creditId}
+            onChange={setCreditId}
+          />
           {credits.length === 0 ? (
             <p className="text-xs text-amber-700">{partner ? t('لا توجد حسابات جاري شركاء. أنشئ حساباً للشريك تحت «جاري الشركاء» في دليل الحسابات.') : t('لا توجد حسابات إيراد.')}</p>
           ) : null}
@@ -92,7 +99,7 @@ export function GeneralReceiptForm({ type, onDone, onCancel }: { type: GeneralRe
         </div>
         <div className="space-y-1">
           <Label htmlFor="gr-date">{t('التاريخ')}</Label>
-          <input id="gr-date" type="date" className="input w-full" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+          <FieldInput id="gr-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
         </div>
         {!partner && options.vat_registered ? (
           <label className="flex items-center gap-2 text-sm md:col-span-2">
@@ -102,19 +109,19 @@ export function GeneralReceiptForm({ type, onDone, onCancel }: { type: GeneralRe
         ) : null}
         <div className="space-y-1">
           <Label htmlFor="gr-payer">{t('استلمنا من (اختياري)')}</Label>
-          <input id="gr-payer" className="input w-full" value={payer} onChange={(event) => setPayer(event.target.value)} />
+          <FieldInput id="gr-payer" value={payer} onChange={(event) => setPayer(event.target.value)} />
         </div>
         <div className="space-y-1">
           <Label htmlFor="gr-reference">{t('رقم مرجعي (اختياري)')}</Label>
-          <input id="gr-reference" className="input w-full" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} />
+          <FieldInput id="gr-reference" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} />
         </div>
         <div className="space-y-1 md:col-span-2">
           <Label htmlFor="gr-description">{t('البيان (اختياري)')}</Label>
-          <input id="gr-description" className="input w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+          <FieldInput id="gr-description" value={description} onChange={(event) => setDescription(event.target.value)} />
         </div>
         <div className="space-y-1 md:col-span-2">
           <Label htmlFor="gr-attachment">{t('مرفق (اختياري)')}</Label>
-          <input id="gr-attachment" type="file" className="text-sm" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
+          <FieldInput id="gr-attachment" type="file" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
         </div>
       </div>
       {withVat && totalCents > 0 ? (

@@ -5233,5 +5233,10 @@
   "صافي الأمانات": "Net deposits",
   "المقبوض ناقص المردود": "Received minus refunded",
   "إجمالي المصروفات": "Total expenses",
-  "عدد المصروفات": "Expenses count"
+  "عدد المصروفات": "Expenses count",
+  "الإيرادات الأخرى": "Other income",
+  "شاملة الضريبة": "VAT included",
+  "إيداعات الشركاء": "Partner deposits",
+  "الضريبة المحصلة": "VAT collected",
+  "عدد السندات السارية": "Active receipts"
 }

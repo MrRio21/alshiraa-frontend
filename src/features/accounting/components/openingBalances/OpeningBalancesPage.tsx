@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
@@ -14,6 +15,7 @@ import { useAuthStore } from '@/store/authStore'
 import { FIXED_ASSETS_INDEX, OPENING_BALANCES_MANAGE } from '../../constants/permissions'
 import { AccountSelect } from '../expenses/AccountSelect'
 import { today } from '../expenses/expenseFormUtils'
+import { formatAmount } from '../shared/formatAmount'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
 import { useAddOpeningItem, useCancelOpeningItem, useOpeningBalances, useSaveOpeningAccounts } from '../../hooks/useOpeningBalances'
 import type { AccountKind, AccountType } from '../../types/account.type'
@@ -33,8 +35,8 @@ const ACCOUNT_TYPES: AccountType[] = ['asset', 'liability', 'equity']
 
 function Money({ value, bold }: { value: string | number; bold?: boolean }) {
   return (
-    <span dir="ltr" className={cn('font-mono', bold && 'font-semibold')}>
-      {formatMoney(value)}
+    <span dir="ltr" className={cn('font-mono tabular-nums', bold && 'font-semibold')}>
+      {formatAmount(value)}
     </span>
   )
 }
@@ -68,7 +70,7 @@ export function OpeningBalancesPage() {
   const [cancelling, setCancelling] = useState<{ kind: OpeningCancelKind; id: number; number: string } | null>(null)
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <h1 className="text-xl font-bold text-slate-800">{t('الأرصدة الافتتاحية')}</h1>
         <p className="text-sm text-slate-500">
@@ -303,15 +305,15 @@ function InvoiceFieldsForm({ id, fields, onChange, maxDate, referenceLabel }: {
         <>
           <div className="space-y-1">
             <Label htmlFor={`${id}-reference`}>{referenceLabel}</Label>
-            <input id={`${id}-reference`} className="input w-full" dir="ltr" value={fields.reference} onChange={(event) => set({ reference: event.target.value })} />
+            <FieldInput id={`${id}-reference`} dir="ltr" value={fields.reference} onChange={(event) => set({ reference: event.target.value })} />
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${id}-date`}>{t('تاريخ الفاتورة')}</Label>
-            <input id={`${id}-date`} type="date" className="input w-full" max={maxDate} value={fields.invoice_date} onChange={(event) => set({ invoice_date: event.target.value })} />
+            <FieldInput id={`${id}-date`} type="date" max={maxDate} value={fields.invoice_date} onChange={(event) => set({ invoice_date: event.target.value })} />
           </div>
           <div className="space-y-1">
             <Label htmlFor={`${id}-due`}>{t('تاريخ الاستحقاق (اختياري)')}</Label>
-            <input id={`${id}-due`} type="date" className="input w-full" min={fields.invoice_date || undefined} value={fields.due_date} onChange={(event) => set({ due_date: event.target.value })} />
+            <FieldInput id={`${id}-due`} type="date" min={fields.invoice_date || undefined} value={fields.due_date} onChange={(event) => set({ due_date: event.target.value })} />
           </div>
         </>
       ) : null}
@@ -418,32 +420,30 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
         <div className="grid gap-3 md:grid-cols-2" data-testid="opening-party-form">
           <div className="space-y-1">
             <Label htmlFor="opening-party-type">{t('النوع')}</Label>
-            <select
+            <SelectField<PartyType>
               id="opening-party-type"
-              className="input w-full"
+              options={[
+                { value: 'supplier', label: t('مورد') },
+                { value: 'carrier', label: t('ناقل') },
+              ]}
               value={partyType}
-              onChange={(event) => {
-                setPartyType(event.target.value as PartyType)
+              onChange={(next) => {
+                if (!next) return
+                setPartyType(next)
                 setPartyId(null)
               }}
-            >
-              <option value="supplier">{t('مورد')}</option>
-              <option value="carrier">{t('ناقل')}</option>
-            </select>
+            />
           </div>
           <div className="space-y-1">
             <Label htmlFor="opening-party">{partyType === 'carrier' ? t('الناقل') : t('المورد')}</Label>
-            <select
+            <SelectField
               id="opening-party"
-              className="input w-full"
-              value={partyId ?? ''}
-              onChange={(event) => setPartyId(event.target.value ? Number(event.target.value) : null)}
-            >
-              <option value="">{t('— اختر —')}</option>
-              {parties.map((party) => (
-                <option key={party.id} value={party.id}>{party.name}</option>
-              ))}
-            </select>
+              allowEmpty
+              placeholder={t('— اختر —')}
+              options={parties.map((party) => ({ value: party.id, label: party.name }))}
+              value={partyId}
+              onChange={setPartyId}
+            />
           </div>
           <InvoiceFieldsForm id="opening-party" fields={fields} onChange={setFields} maxDate={data.opening_date ?? today()} referenceLabel={t('رقم فاتورة المورد')} />
           <div className="flex items-end">
@@ -514,7 +514,7 @@ function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
           </div>
           <div className="space-y-1">
             <Label htmlFor="opening-deposit-description">{t('البيان (اختياري)')}</Label>
-            <input id="opening-deposit-description" className="input w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+            <FieldInput id="opening-deposit-description" value={description} onChange={(event) => setDescription(event.target.value)} />
           </div>
           <div className="flex items-end">
             <Button type="button" onClick={submit} disabled={clientId === null || !amount || add.isPending}>

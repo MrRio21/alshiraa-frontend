@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickOption } from '@/test/pickOption'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
@@ -66,8 +67,8 @@ describe('general receipts', () => {
     await user.click(await screen.findByRole('button', { name: 'إيراد آخر' }))
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByLabelText('استُلم في')
-    await user.selectOptions(within(dialog).getByLabelText('استُلم في'), '5')
-    await user.selectOptions(within(dialog).getByLabelText('حساب الإيراد'), '40')
+    await pickOption(user, within(dialog).getByLabelText('استُلم في'), '5')
+    await pickOption(user, within(dialog).getByLabelText('حساب الإيراد'), '40')
     await user.click(within(dialog).getByLabelText(/خاضع للضريبة/))
     await user.type(within(dialog).getByLabelText('المبلغ قبل الضريبة'), '1000')
     expect(within(dialog).getByTestId('gr-total')).toHaveTextContent('150')
@@ -76,6 +77,19 @@ describe('general receipts', () => {
     await waitFor(() => expect(add).toHaveBeenCalledWith(expect.objectContaining({
       type: 'other_income', cash_account_id: 5, credit_account_id: 40, amount: '1000', is_taxable: true,
     })))
+  })
+
+  it('shows the summary of the filtered active receipts above the list', async () => {
+    vi.spyOn(generalReceiptsService, 'list').mockResolvedValue({
+      ...page([receipt]),
+      summary: { active_count: 3, other_income: '1400.00', partner_deposit: '5000.00', tax_amount: '150.00' },
+    } as never)
+    renderAt('/accounting/general-receipts', ['general-receipts.index'])
+
+    expect(await screen.findByTestId('summary-other_income')).toHaveTextContent('1,400.00')
+    expect(screen.getByTestId('summary-partner_deposit')).toHaveTextContent('5,000.00')
+    expect(screen.getByTestId('summary-tax')).toHaveTextContent('150.00')
+    expect(screen.getByTestId('summary-count')).toHaveTextContent('3')
   })
 
   it('cancels with a reason only, and hides cancel without its permission', async () => {
@@ -105,8 +119,8 @@ describe('general receipts', () => {
     const form = await screen.findByTestId('general-receipt-form')
     await within(form).findByLabelText('جاري الشريك')
     expect(within(form).queryByLabelText(/خاضع للضريبة/)).not.toBeInTheDocument()
-    await user.selectOptions(within(form).getByLabelText('استُلم في'), '5')
-    await user.selectOptions(within(form).getByLabelText('جاري الشريك'), '30')
+    await pickOption(user, within(form).getByLabelText('استُلم في'), '5')
+    await pickOption(user, within(form).getByLabelText('جاري الشريك'), '30')
     await user.type(within(form).getByLabelText('المبلغ'), '5000')
     await user.click(within(form).getByRole('button', { name: 'تسجيل السند' }))
     await waitFor(() => expect(add).toHaveBeenCalledWith(expect.objectContaining({

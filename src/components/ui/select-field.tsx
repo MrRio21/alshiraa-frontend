@@ -40,13 +40,36 @@ export interface SelectFieldProps<V extends string | number> {
 /** Room the open list needs below the field before it opens upward instead. */
 const LIST_ROOM = 320
 
-/** Where the open list goes: under (or over) the field, from its start edge, in the page's direction. */
-function popoverPlace(trigger: HTMLElement): { style: CSSProperties; dir: 'rtl' | 'ltr' } {
+/**
+ * Where the open list is mounted: inside an open dialog when the field is in
+ * one (a modal dialog blocks clicks and focus outside itself), else <body>.
+ */
+function popoverHost(trigger: HTMLElement): HTMLElement {
+  return trigger.closest<HTMLElement>('[role="dialog"]') ?? document.body
+}
+
+/**
+ * Where the open list goes: under (or over) the field, from its start edge, in
+ * the page's direction. In a dialog the list is placed against the dialog box
+ * (its transform makes it the containing block), following its scroll.
+ */
+function popoverPlace(trigger: HTMLElement, host: HTMLElement): { style: CSSProperties; dir: 'rtl' | 'ltr' } {
   const rect = trigger.getBoundingClientRect()
   const dir = getComputedStyle(trigger).direction === 'rtl' ? 'rtl' : 'ltr'
   const below = window.innerHeight - rect.bottom
   const up = below < LIST_ROOM && rect.top > below
   const style: CSSProperties = { position: 'fixed', minWidth: rect.width }
+
+  if (host !== document.body) {
+    const box = host.getBoundingClientRect()
+    const top = (up ? rect.top - 4 : rect.bottom + 4) - box.top - host.clientTop + host.scrollTop
+    style.top = top
+    if (up) style.transform = 'translateY(-100%)'
+    if (dir === 'rtl') style.right = Math.max(box.right - rect.right - (host.offsetWidth - host.clientWidth - host.clientLeft), 0)
+    else style.left = Math.max(rect.left - box.left - host.clientLeft, 0)
+    return { style, dir }
+  }
+
   if (dir === 'rtl') style.right = Math.max(window.innerWidth - rect.right, 8)
   else style.left = Math.max(rect.left, 8)
   if (up) style.bottom = window.innerHeight - rect.top + 4
@@ -84,7 +107,7 @@ export function SelectField<V extends string | number>({
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
-  const [place, setPlace] = useState<{ style: CSSProperties; dir: 'rtl' | 'ltr' } | null>(null)
+  const [place, setPlace] = useState<{ style: CSSProperties; dir: 'rtl' | 'ltr'; host: HTMLElement } | null>(null)
   const listboxId = useId()
 
   const hasValue = value !== null && value !== undefined && value !== ''
@@ -136,10 +159,15 @@ export function SelectField<V extends string | number>({
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
 
-  // The list lives on <body> (never clipped by a scrolling table); keep it next to the field.
+  // The list lives on <body> or the open dialog (never clipped by a scrolling table); keep it next to the field.
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return
-    const update = () => triggerRef.current && setPlace(popoverPlace(triggerRef.current))
+    const update = () => {
+      const trigger = triggerRef.current
+      if (!trigger) return
+      const host = popoverHost(trigger)
+      setPlace({ ...popoverPlace(trigger, host), host })
+    }
     update()
     window.addEventListener('scroll', update, true)
     window.addEventListener('resize', update)
@@ -313,7 +341,7 @@ export function SelectField<V extends string | number>({
             </p>
           ) : null}
         </div>,
-        document.body,
+        place.host,
       ) : null}
     </div>
   )

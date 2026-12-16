@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickOption } from '@/test/pickOption'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
@@ -51,12 +52,12 @@ describe('cash transfers', () => {
 
     await user.click(await screen.findByRole('button', { name: 'تحويل جديد' }))
     const dialog = await screen.findByRole('dialog')
-    await within(dialog).findAllByRole('option', { name: /الخزينة الرئيسية/ })
-    await user.selectOptions(within(dialog).getByLabelText('من حساب'), '5')
+    await pickOption(user, within(dialog).getByLabelText('من حساب'), '5')
     expect(within(dialog).getByTestId('tr-from-balance')).toHaveTextContent('1,000')
     // the source account is not offered as the destination
-    expect(within(within(dialog).getByLabelText('إلى حساب')).queryByRole('option', { name: /الخزينة الرئيسية/ })).not.toBeInTheDocument()
-    await user.selectOptions(within(dialog).getByLabelText('إلى حساب'), '9')
+    await user.click(within(dialog).getByLabelText('إلى حساب'))
+    expect(within(screen.getByRole('listbox')).queryByRole('option', { name: /الخزينة الرئيسية/ })).not.toBeInTheDocument()
+    await pickOption(user, within(dialog).getByLabelText('إلى حساب'), '9')
 
     await user.type(within(dialog).getByLabelText('المبلغ'), '1000')
     await user.type(within(dialog).getByLabelText('عمولة بنكية (اختياري)'), '5')

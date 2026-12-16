@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Search } from 'lucide-react'
 import { FieldInput } from './field-input'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './dialog'
 import { SelectField, type SelectFieldOption } from './select-field'
 
 const few: SelectFieldOption<number>[] = [
@@ -68,6 +69,26 @@ describe('SelectField', () => {
     await user.click(screen.getByRole('option', { name: 'خزينة' }))
     expect(screen.getByTestId('value')).toHaveTextContent('1')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+})
+
+describe('SelectField in a dialog', () => {
+  it('opens its list inside the dialog, so a modal dialog lets it be clicked and searched', async () => {
+    const user = userEvent.setup()
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>نافذة</DialogTitle>
+          <DialogDescription>وصف</DialogDescription>
+          <Harness options={many} />
+        </DialogContent>
+      </Dialog>,
+    )
+    await user.click(screen.getByLabelText('الحساب'))
+    expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('listbox'))
+    await user.type(screen.getByRole('combobox'), 'موسسه')
+    await user.click(screen.getByRole('option', { name: /مؤسسة الإطارات/ }))
+    expect(screen.getByTestId('value')).toHaveTextContent('9')
   })
 })
 

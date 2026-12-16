@@ -5,9 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Pagination } from '@/components/shared/Pagination'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { hideCols } from '@/components/shared/listTableVisibility'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
+import { localizedName } from '@/i18n/locale'
+import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
+import { TransportFilterField } from '@/features/transport/components/shared/TransportListFilters'
+import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
@@ -17,17 +23,18 @@ import { useAddCashTransfer, useCancelCashTransfer, useCashTransfers, useTransfe
 import type { CashTransfer, CashTransferListParams, TransferAccountOption, TransferAccountRef } from '../../types/cashTransfer.type'
 import { today } from '../expenses/expenseFormUtils'
 import { printCashTransfer } from '../vouchers/printPdf'
+import { AmountText } from '../shared/AmountText'
+import { DocStatusBadge } from '../shared/DocStatusBadge'
+import { cashKindLabel } from '../shared/cashKindLabels'
+import { formatAmount } from '../shared/formatAmount'
 
-const KIND_LABELS: Record<TransferAccountOption['kind'], string> = {
-  cash_box: 'خزينة',
-  bank: 'بنك',
-  wallet: 'محفظة',
-}
+const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
+const COLS = 8
 
-const money = (value: string | number) => <span dir="ltr" className="font-mono">{formatMoney(String(value))}</span>
+const money = (value: string | number) => <span dir="ltr" className="font-mono tabular-nums">{formatAmount(value)}</span>
 
 function accountName(account: TransferAccountRef | null): string {
-  return account ? `${account.name_ar}` : '—'
+  return account ? localizedName(account) : '—'
 }
 
 /**
@@ -44,10 +51,11 @@ export function CashTransfersPage() {
   const { data: accounts = [] } = useTransferAccounts(canAdd)
   const [adding, setAdding] = useState(false)
   const [cancelling, setCancelling] = useState<CashTransfer | null>(null)
+  const transfers = data?.data ?? []
   const set = (patch: Partial<CashTransferListParams>) => setFilters((current) => ({ ...current, ...patch, page: patch.page ?? 1 }))
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="flex items-center gap-2 text-xl font-bold text-slate-800">
@@ -66,109 +74,115 @@ export function CashTransfersPage() {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4" data-testid="transfer-filters">
-        <div className="space-y-1">
-          <Label htmlFor="tr-filter-from">{t('من تاريخ')}</Label>
-          <input id="tr-filter-from" type="date" className="input w-full" value={filters.from ?? ''} onChange={(event) => set({ from: event.target.value || undefined })} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="tr-filter-to">{t('إلى تاريخ')}</Label>
-          <input id="tr-filter-to" type="date" className="input w-full" value={filters.to ?? ''} onChange={(event) => set({ to: event.target.value || undefined })} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="tr-filter-account">{t('الحساب')}</Label>
-          <select
+      <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-2.5 lg:items-center" data-testid="transfer-filters">
+        <TransportFilterField label={t('من')} inlineLabel>
+          <FieldInput id="tr-filter-from" size="sm" type="date" aria-label={t('من تاريخ')} className="lg:w-[150px]" value={filters.from ?? ''} onChange={(event) => set({ from: event.target.value || undefined })} />
+        </TransportFilterField>
+        <TransportFilterField label={t('إلى')} inlineLabel>
+          <FieldInput id="tr-filter-to" size="sm" type="date" aria-label={t('إلى تاريخ')} className="lg:w-[150px]" value={filters.to ?? ''} onChange={(event) => set({ to: event.target.value || undefined })} />
+        </TransportFilterField>
+        <TransportFilterField label={t('الحساب')} inlineLabel>
+          <SelectField
             id="tr-filter-account"
-            className="input w-full"
-            value={filters.account_id ?? ''}
-            onChange={(event) => set({ account_id: event.target.value ? Number(event.target.value) : undefined })}
-          >
-            <option value="">{t('كل الحسابات')}</option>
-            {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-          </select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="tr-filter-status">{t('الحالة')}</Label>
-          <select
+            size="sm"
+            aria-label={t('الحساب')}
+            className="w-48"
+            placeholder={t('كل الحسابات')}
+            options={accounts.map((account) => ({ value: account.id, label: account.name, hint: account.code }))}
+            value={filters.account_id ?? null}
+            onChange={(next) => set({ account_id: next ?? undefined })}
+          />
+        </TransportFilterField>
+        <TransportFilterField label={t('الحالة')} inlineLabel>
+          <SelectField
             id="tr-filter-status"
-            className="input w-full"
+            size="sm"
+            aria-label={t('الحالة')}
+            className="w-32"
+            placeholder={t('الكل')}
+            options={[
+              { value: 'active', label: t('سارية') },
+              { value: 'cancelled', label: t('ملغاة') },
+            ]}
             value={filters.status ?? ''}
-            onChange={(event) => set({ status: (event.target.value || undefined) as CashTransferListParams['status'] })}
-          >
-            <option value="">{t('الكل')}</option>
-            <option value="active">{t('سارية')}</option>
-            <option value="cancelled">{t('ملغاة')}</option>
-          </select>
-        </div>
+            onChange={(next) => set({ status: (next ?? undefined) as CashTransferListParams['status'] })}
+          />
+        </TransportFilterField>
       </div>
 
-      {isLoading ? (
-        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>
-                <th className="p-2 text-start">{t('الرقم')}</th>
-                <th className="p-2 text-start">{t('التاريخ')}</th>
-                <th className="p-2 text-start">{t('من')}</th>
-                <th className="p-2 text-start">{t('إلى')}</th>
-                <th className="p-2 text-start">{t('المبلغ')}</th>
-                <th className="p-2 text-start">{t('العمولة')}</th>
-                <th className="p-2 text-start">{t('رقم مرجعي')}</th>
-                <th className="p-2 text-start">{t('الحالة')}</th>
-                <th className="w-28 p-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.data ?? []).length === 0 ? (
-                <tr><td colSpan={9} className="p-4 text-center text-slate-400">{t('لا توجد تحويلات')}</td></tr>
-              ) : data?.data.map((transfer) => (
-                <tr key={transfer.id} className="border-t border-slate-100">
-                  <td className="p-2 font-mono">{transfer.number}</td>
-                  <td className="p-2" dir="ltr">{transfer.transfer_date}</td>
-                  <td className="p-2">{accountName(transfer.from_account)}</td>
-                  <td className="p-2">{accountName(transfer.to_account)}</td>
-                  <td className="p-2 font-semibold">{money(transfer.amount)}</td>
-                  <td className="p-2">{Number(transfer.fee) ? money(transfer.fee) : '—'}</td>
-                  <td className="p-2 font-mono">{transfer.reference ?? '—'}</td>
-                  <td className="p-2">
-                    {transfer.status === 'cancelled' ? (
-                      <span className="text-xs text-slate-500" title={transfer.cancel_reason ?? undefined}>{t('ملغى')}</span>
-                    ) : (
-                      <span className="text-xs text-emerald-700">{t('ساري')}</span>
-                    )}
-                  </td>
-                  <td className="p-2">
-                    <div className="flex gap-1">
-                      <Button type="button" variant="ghost" size="sm" aria-label={`${t('طباعة')} ${transfer.number}`} onClick={() => void printCashTransfer(transfer.id)}>
-                        <Printer className="h-4 w-4" />
-                      </Button>
-                      {transfer.has_attachment ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`${t('المرفق')} ${transfer.number}`}
-                          onClick={() => void downloadAuthorizedFile(cashTransfersService.attachmentPath(transfer.id)).then(openBlobInNewTab)}
-                        >
-                          <Paperclip className="h-4 w-4" />
-                        </Button>
-                      ) : null}
-                      {canCancel && transfer.status === 'active' ? (
-                        <Button type="button" variant="ghost" size="sm" aria-label={`${t('إلغاء')} ${transfer.number}`} onClick={() => setCancelling(transfer)}>
-                          <XCircle className="h-4 w-4 text-red-500" />
-                        </Button>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Pagination meta={data?.meta} onPageChange={(page) => set({ page })} />
+      <RegisterTable
+        tableClassName={hideCols({ 5: 'lg', 6: 'xl' })}
+        columns={[
+          { key: 'number', label: t('الرقم / التاريخ') },
+          { key: 'from', label: t('من') },
+          { key: 'to', label: t('إلى') },
+          { key: 'amount', label: t('المبلغ') },
+          { key: 'fee', label: t('العمولة') },
+          { key: 'reference', label: t('رقم مرجعي') },
+          { key: 'status', label: t('الحالة') },
+          { key: 'actions', label: t('الإجراءات') },
+        ]}
+        footer={!isLoading && transfers.length > 0 ? <TransportTablePaginationFooter meta={data?.meta} onPageChange={(page) => set({ page })} /> : null}
+      >
+        {isLoading ? (
+          <RegisterSkeleton cols={COLS} />
+        ) : transfers.length === 0 ? (
+          <EmptyState title={t('لا توجد تحويلات')} icon={ArrowLeftRight} colSpan={COLS} />
+        ) : (
+          transfers.map((transfer) => {
+            const cancelled = transfer.status === 'cancelled'
+            return (
+              <RegisterRow key={transfer.id} className={cn(cancelled && 'opacity-70')}>
+                <RegisterCell>
+                  <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{transfer.number}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{transfer.transfer_date}</span>
+                </RegisterCell>
+                <RegisterCell>{accountName(transfer.from_account)}</RegisterCell>
+                <RegisterCell>
+                  <span className="inline-flex items-center gap-1.5">
+                    <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                    {accountName(transfer.to_account)}
+                  </span>
+                </RegisterCell>
+                <RegisterCell>
+                  <AmountText value={transfer.amount} muted={cancelled} />
+                </RegisterCell>
+                <RegisterCell>{Number(transfer.fee) ? <AmountText value={transfer.fee} size="sm" muted={cancelled} /> : '—'}</RegisterCell>
+                <RegisterCell>
+                  <span className="font-mono text-xs text-slate-600" dir="ltr">{transfer.reference ?? '—'}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <span title={cancelled ? transfer.cancel_reason ?? undefined : undefined}>
+                    <DocStatusBadge tone={cancelled ? 'cancelled' : 'active'} label={cancelled ? t('ملغى') : t('ساري')} />
+                  </span>
+                </RegisterCell>
+                <RegisterCell actions>
+                  <div className="flex items-center gap-0.5">
+                    <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} aria-label={`${t('طباعة')} ${transfer.number}`} onClick={() => void printCashTransfer(transfer.id)}>
+                      <Printer className="h-4 w-4" />
+                    </button>
+                    {transfer.has_attachment ? (
+                      <button
+                        type="button"
+                        className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')}
+                        aria-label={`${t('المرفق')} ${transfer.number}`}
+                        onClick={() => void downloadAuthorizedFile(cashTransfersService.attachmentPath(transfer.id)).then(openBlobInNewTab)}
+                      >
+                        <Paperclip className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    {canCancel && transfer.status === 'active' ? (
+                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')} aria-label={`${t('إلغاء')} ${transfer.number}`} onClick={() => setCancelling(transfer)}>
+                        <XCircle className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                  </div>
+                </RegisterCell>
+              </RegisterRow>
+            )
+          })
+        )}
+      </RegisterTable>
 
       {adding ? <TransferDialog accounts={accounts} onClose={() => setAdding(false)} /> : null}
       {cancelling ? <CancelDialog transfer={cancelling} onClose={() => setCancelling(null)} /> : null}
@@ -188,12 +202,14 @@ function AccountPicker({ id, label, accounts, value, onChange, exclude }: {
   return (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
-      <select id={id} className="input w-full" value={value ?? ''} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}>
-        <option value="">{t('— اختر —')}</option>
-        {accounts.filter((account) => account.id !== exclude).map((account) => (
-          <option key={account.id} value={account.id}>{account.name} ({t(KIND_LABELS[account.kind])})</option>
-        ))}
-      </select>
+      <SelectField
+        id={id}
+        allowEmpty
+        placeholder={t('— اختر —')}
+        options={accounts.filter((account) => account.id !== exclude).map((account) => ({ value: account.id, label: `${account.name} (${cashKindLabel(account.kind)})`, hint: account.code }))}
+        value={value}
+        onChange={onChange}
+      />
       {selected ? (
         <p className={cn('text-xs', Number(selected.balance) < 0 ? 'text-red-600' : 'text-slate-500')} data-testid={`${id}-balance`}>
           {t('الرصيد الحالي')}: {money(selected.balance)}
@@ -245,19 +261,19 @@ function TransferDialog({ accounts, onClose }: { accounts: TransferAccountOption
           </div>
           <div className="space-y-1">
             <Label htmlFor="tr-date">{t('التاريخ')}</Label>
-            <input id="tr-date" type="date" className="input w-full" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+            <FieldInput id="tr-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="tr-reference">{t('رقم مرجعي (اختياري)')}</Label>
-            <input id="tr-reference" className="input w-full" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} />
+            <FieldInput id="tr-reference" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} />
           </div>
           <div className="space-y-1 md:col-span-2">
             <Label htmlFor="tr-description">{t('البيان (اختياري)')}</Label>
-            <input id="tr-description" className="input w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+            <FieldInput id="tr-description" value={description} onChange={(event) => setDescription(event.target.value)} />
           </div>
           <div className="space-y-1 md:col-span-2">
             <Label htmlFor="tr-attachment">{t('مرفق (اختياري)')}</Label>
-            <input id="tr-attachment" type="file" className="text-sm" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
+            <FieldInput id="tr-attachment" type="file" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
           </div>
         </div>
         {total > 0 ? (

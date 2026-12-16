@@ -5,9 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Pagination } from '@/components/shared/Pagination'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { hideCols } from '@/components/shared/listTableVisibility'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
+import { localizedName } from '@/i18n/locale'
+import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
+import { TransportFilterField } from '@/features/transport/components/shared/TransportListFilters'
+import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { t } from '@/i18n/t'
@@ -18,8 +24,14 @@ import { useAddManualEntry, useCancelManualEntry, useManualEntries, useManualEnt
 import type { ManualEntry, ManualEntryAccountOption, ManualEntryListParams } from '../../types/manualEntry.type'
 import { fromCents, toCents, today } from '../expenses/expenseFormUtils'
 import { printManualEntry } from '../vouchers/printPdf'
+import { AmountText } from '../shared/AmountText'
+import { DocStatusBadge } from '../shared/DocStatusBadge'
+import { formatAmount } from '../shared/formatAmount'
 
-const money = (value: string | number) => <span dir="ltr" className="font-mono">{formatMoney(String(value))}</span>
+const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
+const COLS = 6
+
+const money = (value: string | number) => <span dir="ltr" className="font-mono tabular-nums">{formatAmount(value)}</span>
 
 /**
  * القيود اليدوية: adjustments with no other document. Accounts other
@@ -36,10 +48,11 @@ export function ManualEntriesPage() {
   const [adding, setAdding] = useState(false)
   const [viewing, setViewing] = useState<number | null>(null)
   const [cancelling, setCancelling] = useState<ManualEntry | null>(null)
+  const entries = data?.data ?? []
   const set = (patch: Partial<ManualEntryListParams>) => setFilters((current) => ({ ...current, ...patch, page: patch.page ?? 1 }))
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="flex items-center gap-2 text-xl font-bold text-slate-800">
@@ -58,108 +71,111 @@ export function ManualEntriesPage() {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4" data-testid="manual-entry-filters">
-        <div className="space-y-1">
-          <Label htmlFor="me-filter-from">{t('من تاريخ')}</Label>
-          <input id="me-filter-from" type="date" className="input w-full" value={filters.from ?? ''} onChange={(event) => set({ from: event.target.value || undefined })} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="me-filter-to">{t('إلى تاريخ')}</Label>
-          <input id="me-filter-to" type="date" className="input w-full" value={filters.to ?? ''} onChange={(event) => set({ to: event.target.value || undefined })} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="me-filter-account">{t('الحساب')}</Label>
-          <select
+      <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-2.5 lg:items-center" data-testid="manual-entry-filters">
+        <TransportFilterField label={t('من')} inlineLabel>
+          <FieldInput id="me-filter-from" size="sm" type="date" aria-label={t('من تاريخ')} className="lg:w-[150px]" value={filters.from ?? ''} onChange={(event) => set({ from: event.target.value || undefined })} />
+        </TransportFilterField>
+        <TransportFilterField label={t('إلى')} inlineLabel>
+          <FieldInput id="me-filter-to" size="sm" type="date" aria-label={t('إلى تاريخ')} className="lg:w-[150px]" value={filters.to ?? ''} onChange={(event) => set({ to: event.target.value || undefined })} />
+        </TransportFilterField>
+        <TransportFilterField label={t('الحساب')} inlineLabel>
+          <SelectField
             id="me-filter-account"
-            className="input w-full"
-            value={filters.account_id ?? ''}
-            onChange={(event) => set({ account_id: event.target.value ? Number(event.target.value) : undefined })}
-          >
-            <option value="">{t('كل الحسابات')}</option>
-            {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.code}</option>)}
-          </select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="me-filter-status">{t('الحالة')}</Label>
-          <select
+            size="sm"
+            aria-label={t('الحساب')}
+            className="w-52"
+            placeholder={t('كل الحسابات')}
+            options={accounts.map((account) => ({ value: account.id, label: account.name, hint: account.code }))}
+            value={filters.account_id ?? null}
+            onChange={(next) => set({ account_id: next ?? undefined })}
+          />
+        </TransportFilterField>
+        <TransportFilterField label={t('الحالة')} inlineLabel>
+          <SelectField
             id="me-filter-status"
-            className="input w-full"
+            size="sm"
+            aria-label={t('الحالة')}
+            className="w-32"
+            placeholder={t('الكل')}
+            options={[
+              { value: 'active', label: t('سارية') },
+              { value: 'cancelled', label: t('ملغاة') },
+            ]}
             value={filters.status ?? ''}
-            onChange={(event) => set({ status: (event.target.value || undefined) as ManualEntryListParams['status'] })}
-          >
-            <option value="">{t('الكل')}</option>
-            <option value="active">{t('سارية')}</option>
-            <option value="cancelled">{t('ملغاة')}</option>
-          </select>
-        </div>
+            onChange={(next) => set({ status: (next ?? undefined) as ManualEntryListParams['status'] })}
+          />
+        </TransportFilterField>
       </div>
 
-      {isLoading ? (
-        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>
-                <th className="p-2 text-start">{t('الرقم')}</th>
-                <th className="p-2 text-start">{t('التاريخ')}</th>
-                <th className="p-2 text-start">{t('البيان')}</th>
-                <th className="p-2 text-start">{t('رقم مرجعي')}</th>
-                <th className="p-2 text-start">{t('الإجمالي')}</th>
-                <th className="p-2 text-start">{t('الحالة')}</th>
-                <th className="w-36 p-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {(data?.data ?? []).length === 0 ? (
-                <tr><td colSpan={7} className="p-4 text-center text-slate-400">{t('لا توجد قيود يدوية')}</td></tr>
-              ) : data?.data.map((entry) => (
-                <tr key={entry.id} className="border-t border-slate-100">
-                  <td className="p-2 font-mono">{entry.number}</td>
-                  <td className="p-2" dir="ltr">{entry.entry_date}</td>
-                  <td className="p-2">{entry.description}</td>
-                  <td className="p-2 font-mono">{entry.reference ?? '—'}</td>
-                  <td className="p-2 font-semibold">{money(entry.total)}</td>
-                  <td className="p-2">
-                    {entry.status === 'cancelled' ? (
-                      <span className="text-xs text-slate-500" title={entry.cancel_reason ?? undefined}>{t('ملغى')}</span>
-                    ) : (
-                      <span className="text-xs text-emerald-700">{t('ساري')}</span>
-                    )}
-                  </td>
-                  <td className="p-2">
-                    <div className="flex gap-1">
-                      <Button type="button" variant="ghost" size="sm" aria-label={`${t('عرض')} ${entry.number}`} onClick={() => setViewing(entry.id)}>
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button type="button" variant="ghost" size="sm" aria-label={`${t('طباعة')} ${entry.number}`} onClick={() => void printManualEntry(entry.id)}>
-                        <Printer className="h-4 w-4" />
-                      </Button>
-                      {entry.has_attachment ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`${t('المرفق')} ${entry.number}`}
-                          onClick={() => void downloadAuthorizedFile(manualEntriesService.attachmentPath(entry.id)).then(openBlobInNewTab)}
-                        >
-                          <Paperclip className="h-4 w-4" />
-                        </Button>
-                      ) : null}
-                      {canCancel && entry.status === 'active' ? (
-                        <Button type="button" variant="ghost" size="sm" aria-label={`${t('إلغاء')} ${entry.number}`} onClick={() => setCancelling(entry)}>
-                          <XCircle className="h-4 w-4 text-red-500" />
-                        </Button>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Pagination meta={data?.meta} onPageChange={(page) => set({ page })} />
+      <RegisterTable
+        tableClassName={hideCols({ 3: 'lg' })}
+        columns={[
+          { key: 'number', label: t('الرقم / التاريخ') },
+          { key: 'description', label: t('البيان') },
+          { key: 'reference', label: t('رقم مرجعي') },
+          { key: 'total', label: t('الإجمالي') },
+          { key: 'status', label: t('الحالة') },
+          { key: 'actions', label: t('الإجراءات') },
+        ]}
+        footer={!isLoading && entries.length > 0 ? <TransportTablePaginationFooter meta={data?.meta} onPageChange={(page) => set({ page })} /> : null}
+      >
+        {isLoading ? (
+          <RegisterSkeleton cols={COLS} />
+        ) : entries.length === 0 ? (
+          <EmptyState title={t('لا توجد قيود يدوية')} icon={NotebookPen} colSpan={COLS} />
+        ) : (
+          entries.map((entry) => {
+            const cancelled = entry.status === 'cancelled'
+            return (
+              <RegisterRow key={entry.id} className={cn(cancelled && 'opacity-70')}>
+                <RegisterCell>
+                  <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{entry.number}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{entry.entry_date}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <span className="block max-w-[22rem] truncate" title={entry.description}>{entry.description}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <span className="font-mono text-xs text-slate-600" dir="ltr">{entry.reference ?? '—'}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <AmountText value={entry.total} muted={cancelled} />
+                </RegisterCell>
+                <RegisterCell>
+                  <span title={cancelled ? entry.cancel_reason ?? undefined : undefined}>
+                    <DocStatusBadge tone={cancelled ? 'cancelled' : 'active'} label={cancelled ? t('ملغى') : t('ساري')} />
+                  </span>
+                </RegisterCell>
+                <RegisterCell actions>
+                  <div className="flex items-center gap-0.5">
+                    <button type="button" className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')} aria-label={`${t('عرض')} ${entry.number}`} onClick={() => setViewing(entry.id)}>
+                      <Eye className="h-4 w-4" />
+                    </button>
+                    <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} aria-label={`${t('طباعة')} ${entry.number}`} onClick={() => void printManualEntry(entry.id)}>
+                      <Printer className="h-4 w-4" />
+                    </button>
+                    {entry.has_attachment ? (
+                      <button
+                        type="button"
+                        className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')}
+                        aria-label={`${t('المرفق')} ${entry.number}`}
+                        onClick={() => void downloadAuthorizedFile(manualEntriesService.attachmentPath(entry.id)).then(openBlobInNewTab)}
+                      >
+                        <Paperclip className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    {canCancel && entry.status === 'active' ? (
+                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')} aria-label={`${t('إلغاء')} ${entry.number}`} onClick={() => setCancelling(entry)}>
+                        <XCircle className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                  </div>
+                </RegisterCell>
+              </RegisterRow>
+            )
+          })
+        )}
+      </RegisterTable>
 
       {adding ? <EntryDialog accounts={accounts} onClose={() => setAdding(false)} /> : null}
       {viewing !== null ? <ViewDialog id={viewing} onClose={() => setViewing(null)} /> : null}
@@ -226,19 +242,19 @@ function EntryDialog({ accounts, onClose }: { accounts: ManualEntryAccountOption
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="space-y-1">
             <Label htmlFor="me-date">{t('التاريخ')}</Label>
-            <input id="me-date" type="date" className="input w-full" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+            <FieldInput id="me-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
           </div>
           <div className="space-y-1 md:col-span-2">
             <Label htmlFor="me-description">{t('البيان')}</Label>
-            <input id="me-description" className="input w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+            <FieldInput id="me-description" value={description} onChange={(event) => setDescription(event.target.value)} />
           </div>
           <div className="space-y-1">
             <Label htmlFor="me-reference">{t('رقم مرجعي (اختياري)')}</Label>
-            <input id="me-reference" className="input w-full" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} />
+            <FieldInput id="me-reference" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} />
           </div>
           <div className="space-y-1 md:col-span-2">
             <Label htmlFor="me-attachment">{t('مرفق (اختياري)')}</Label>
-            <input id="me-attachment" type="file" className="text-sm" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
+            <FieldInput id="me-attachment" type="file" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
           </div>
         </div>
 
@@ -258,20 +274,20 @@ function EntryDialog({ accounts, onClose }: { accounts: ManualEntryAccountOption
               {lines.map((line, index) => (
                 <tr key={line.key} className="border-t border-slate-100 align-middle">
                   <td className="p-2">
-                    <select
+                    <SelectField
                       aria-label={`${t('الحساب')} ${index + 1}`}
-                      className="input w-full"
-                      value={line.accountId ?? ''}
-                      onChange={(event) => update(line.key, { accountId: event.target.value ? Number(event.target.value) : null })}
-                    >
-                      <option value="">{t('— اختر —')}</option>
-                      {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.code}</option>)}
-                    </select>
+                      className="min-w-[12rem]"
+                      allowEmpty
+                      placeholder={t('— اختر —')}
+                      options={accounts.map((account) => ({ value: account.id, label: account.name, hint: account.code }))}
+                      value={line.accountId}
+                      onChange={(next) => update(line.key, { accountId: next })}
+                    />
                   </td>
                   <td className="p-2"><NumberInput aria-label={`${t('مدين')} ${index + 1}`} value={line.debit} onValueChange={(value) => update(line.key, { debit: value })} /></td>
                   <td className="p-2"><NumberInput aria-label={`${t('دائن')} ${index + 1}`} value={line.credit} onValueChange={(value) => update(line.key, { credit: value })} /></td>
                   <td className="p-2">
-                    <input aria-label={`${t('بيان السطر')} ${index + 1}`} className="input w-full" value={line.description} onChange={(event) => update(line.key, { description: event.target.value })} />
+                    <FieldInput aria-label={`${t('بيان السطر')} ${index + 1}`} value={line.description} onChange={(event) => update(line.key, { description: event.target.value })} />
                   </td>
                   <td className="p-2">
                     <TransportVehicleSelect value={line.vehicleId} onChange={(id) => update(line.key, { vehicleId: id })} activeOnly={false} placeholder={t('— بدون —')} />
@@ -292,7 +308,7 @@ function EntryDialog({ accounts, onClose }: { accounts: ManualEntryAccountOption
                 <td className="p-2" data-testid="me-debit-total">{money(fromCents(debitCents))}</td>
                 <td className="p-2" data-testid="me-credit-total">{money(fromCents(creditCents))}</td>
                 <td className={cn('p-2 text-xs', balanced ? 'text-emerald-700' : 'text-red-600')} colSpan={3}>
-                  {balanced ? t('متوازن') : `${t('الفرق')}: ${formatMoney(fromCents(Math.abs(debitCents - creditCents)))}`}
+                  {balanced ? t('متوازن') : `${t('الفرق')}: ${formatAmount(fromCents(Math.abs(debitCents - creditCents)))}`}
                 </td>
               </tr>
             </tfoot>
@@ -342,7 +358,7 @@ function ViewDialog({ id, onClose }: { id: number; onClose: () => void }) {
             <tbody>
               {(entry.lines ?? []).map((line, index) => (
                 <tr key={index} className="border-t border-slate-100">
-                  <td className="p-2">{line.account ? `${line.account.name_ar} · ${line.account.code}` : '—'}</td>
+                  <td className="p-2">{line.account ? `${localizedName(line.account)} · ${line.account.code}` : '—'}</td>
                   <td className="p-2">{line.description ?? '—'}</td>
                   <td className="p-2">{line.vehicle?.plate_number ?? '—'}</td>
                   <td className="p-2">{Number(line.debit) ? money(line.debit) : ''}</td>

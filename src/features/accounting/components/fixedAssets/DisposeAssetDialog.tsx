@@ -9,11 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { getErrorMessage } from '@/lib/axios'
 import { t } from '@/i18n/t'
+import { cashKindLabel } from '../shared/cashKindLabels'
 import { useDisposalPreview, useDisposeAsset } from '../../hooks/useFixedAssets'
 import type { FixedAsset, FixedAssetDisposalType } from '../../types/fixedAsset.type'
 import { fieldErrors, fromCents, toCents, today } from '../expenses/expenseFormUtils'
 
-const CASH_KIND_LABELS: Record<string, string> = { cash_box: 'خزينة', bank: 'بنك', wallet: 'محفظة' }
 
 const money = (value: string | number) => <span dir="ltr" className="font-mono">{formatMoney(String(value))}</span>
 
@@ -110,7 +110,7 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: FixedAsset; onCl
                   <select id="fad-cash" className="input w-full" value={cashId ?? ''} onChange={(event) => setCashId(event.target.value ? Number(event.target.value) : null)}>
                     <option value="">{t('— اختر —')}</option>
                     {(preview?.cash_accounts ?? []).map((account) => (
-                      <option key={account.id} value={account.id}>{account.name} ({t(CASH_KIND_LABELS[account.kind] ?? account.kind)})</option>
+                      <option key={account.id} value={account.id}>{account.name} ({cashKindLabel(account.kind)})</option>
                     ))}
                   </select>
                   {errors.cash_account_id ? <p className="text-xs text-red-500">{errors.cash_account_id}</p> : null}

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickOption } from '@/test/pickOption'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
@@ -50,11 +51,10 @@ describe('manual entries', () => {
 
     await user.click(await screen.findByRole('button', { name: 'قيد يدوي جديد' }))
     const dialog = await screen.findByRole('dialog')
-    await within(dialog).findAllByRole('option', { name: /وقود/ })
     await user.type(within(dialog).getByLabelText('البيان'), 'تصحيح تبويب')
-    await user.selectOptions(within(dialog).getByLabelText('الحساب 1'), '51')
+    await pickOption(user, within(dialog).getByLabelText('الحساب 1'), '51')
     await user.type(within(dialog).getByLabelText('مدين 1'), '300')
-    await user.selectOptions(within(dialog).getByLabelText('الحساب 2'), '52')
+    await pickOption(user, within(dialog).getByLabelText('الحساب 2'), '52')
     await user.type(within(dialog).getByLabelText('دائن 2'), '200')
     expect(within(dialog).getByText(/الفرق/)).toHaveTextContent('100')
     expect(within(dialog).getByRole('button', { name: 'تسجيل القيد' })).toBeDisabled()
