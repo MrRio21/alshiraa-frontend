@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useAuthStore } from '@/store/authStore'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { t } from '@/i18n/t'
+import { formatAmount } from '../shared/formatAmount'
+import { REPORT_HEAD, REPORT_ROW, REPORT_TABLE, REPORT_WRAP } from '../shared/reportStyles'
 import { VAT_SETTLEMENTS_CANCEL, VAT_SETTLEMENTS_SETTLE } from '../../constants/permissions'
 import { useCancelVatSettlement, useSettleVatPeriod, useVatPeriods, useVatReturn } from '../../hooks/useVatSettlements'
 import type { VatPeriodRow, VatReturnLine, VatReturnSide } from '../../types/vatSettlement.type'
@@ -27,8 +28,8 @@ const NOTE_TYPES: Record<string, string> = { get reduction() { return t('تخف�
 
 function Money({ value, bold }: { value: string | null; bold?: boolean }) {
   return (
-    <span dir="ltr" className={cn('font-mono', bold && 'font-semibold')}>
-      {value === null ? '—' : formatMoney(value)}
+    <span dir="ltr" className={cn('font-mono tabular-nums', bold && 'font-semibold')}>
+      {value === null ? '—' : formatAmount(value)}
     </span>
   )
 }
@@ -54,12 +55,12 @@ export function VatReturnPanel() {
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <div className={REPORT_WRAP}>
         {isLoading ? (
           <Loader2 className="mx-auto my-6 h-6 w-6 animate-spin text-slate-400" />
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-600">
+          <table className={REPORT_TABLE}>
+            <thead className={REPORT_HEAD}>
               <tr>
                 <th className="p-2 text-start">{t('الفترة')}</th>
                 <th className="p-2 text-start">{t('ضريبة المبيعات')}</th>
@@ -168,8 +169,8 @@ function ReturnTable({ title, side }: { title: string; side: VatReturnSide }) {
     <div className="space-y-2">
       <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
       <div className="overflow-x-auto rounded-lg border border-slate-100">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+        <table className={REPORT_TABLE}>
+          <thead className={REPORT_HEAD}>
             <tr>
               <th className="p-2 text-start">#</th>
               <th className="p-2 text-start">{t('التاريخ')}</th>
@@ -183,7 +184,7 @@ function ReturnTable({ title, side }: { title: string; side: VatReturnSide }) {
               <tr><td colSpan={5} className="p-3 text-center text-slate-400">{t('لا توجد مستندات')}</td></tr>
             ) : (
               side.lines.map((line, index) => (
-                <tr key={`${line.kind}-${line.number}-${index}`} className="border-t border-slate-100">
+                <tr key={`${line.kind}-${line.number}-${index}`} className={REPORT_ROW}>
                   <td className="p-2">{index + 1}</td>
                   <td className="p-2 font-mono" dir="ltr">{line.date}</td>
                   <td className="p-2">{documentLabel(line)} {line.number ? <span className="font-mono text-slate-500">· {line.number}</span> : null}</td>

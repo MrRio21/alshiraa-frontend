@@ -4,9 +4,10 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
+import { formatAmount } from '../shared/formatAmount'
+import { REPORT_HEAD, REPORT_ROW, REPORT_TABLE } from '../shared/reportStyles'
 import { useAuthStore } from '@/store/authStore'
 import { YEAR_CLOSE_CLOSE, YEAR_CLOSE_REOPEN } from '../../constants/permissions'
 import { useCloseYear, useReopenYear, useYearClosePreview, useYearCloseYears } from '../../hooks/useYearClose'
@@ -14,8 +15,8 @@ import type { IncomeStatementLine, YearCloseCheck, YearCloseRow, YearClosing } f
 
 function Money({ value, bold }: { value: string; bold?: boolean }) {
   return (
-    <span dir="ltr" className={cn('font-mono', bold && 'font-semibold')}>
-      {formatMoney(value)}
+    <span dir="ltr" className={cn('font-mono tabular-nums', bold && 'font-semibold')}>
+      {formatAmount(value)}
     </span>
   )
 }
@@ -176,8 +177,8 @@ function YearPanel({ row }: { row: YearCloseRow }) {
 function StatementSide({ title, lines, total }: { title: string; lines: IncomeStatementLine[]; total: string }) {
   return (
     <div className="overflow-hidden rounded-lg border border-slate-100">
-      <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-slate-600">
+      <table className={REPORT_TABLE}>
+        <thead className={REPORT_HEAD}>
           <tr>
             <th className="p-2 text-start">{title}</th>
             <th className="p-2 text-end">{t('الرصيد')}</th>
@@ -188,7 +189,7 @@ function StatementSide({ title, lines, total }: { title: string; lines: IncomeSt
             <tr><td colSpan={2} className="p-3 text-center text-slate-400">{t('لا توجد حركة')}</td></tr>
           ) : (
             lines.map((line) => (
-              <tr key={line.account_id} className="border-t border-slate-100">
+              <tr key={line.account_id} className={REPORT_ROW}>
                 <td className="p-2">
                   <span dir="ltr" className="me-2 font-mono text-slate-400">{line.code}</span>
                   {line.name_ar}

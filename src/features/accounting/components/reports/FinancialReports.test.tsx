@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickOption } from '@/test/pickOption'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
@@ -65,7 +66,7 @@ describe('financial reports page', () => {
     const run = vi.spyOn(financialReportsService, 'run').mockResolvedValue(statement)
     renderPage()
 
-    expect(await screen.findByRole('option', { name: 'كشف حساب عميل' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('التقرير')).toHaveTextContent('كشف حساب عميل')
     await user.click(screen.getByRole('button', { name: 'عرض' }))
     expect(screen.getByText('اختر العميل')).toBeInTheDocument()
     expect(run).not.toHaveBeenCalled()
@@ -86,7 +87,7 @@ describe('financial reports page', () => {
     const run = vi.spyOn(financialReportsService, 'run').mockResolvedValue(aging)
     renderPage()
 
-    await user.selectOptions(await screen.findByLabelText('التقرير'), 'client-aging')
+    await pickOption(user, await screen.findByLabelText('التقرير'), 'client-aging')
     expect(screen.getByLabelText('حتى تاريخ')).toBeInTheDocument()
     expect(screen.queryByLabelText('من')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'عرض' }))

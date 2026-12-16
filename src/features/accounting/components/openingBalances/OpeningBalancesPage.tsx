@@ -421,6 +421,7 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
           <div className="space-y-1">
             <Label htmlFor="opening-party-type">{t('النوع')}</Label>
             <SelectField<PartyType>
+              allowEmpty={false}
               id="opening-party-type"
               options={[
                 { value: 'supplier', label: t('مورد') },

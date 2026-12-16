@@ -94,12 +94,12 @@ describe('ledger reports', () => {
 
     const filters = await screen.findByTestId('financial-report-filters')
     await within(filters).findByLabelText('التقرير')
-    await user.selectOptions(within(filters).getByLabelText('التقرير'), 'income-statement')
+    await pickOption(user, within(filters).getByLabelText('التقرير'), 'income-statement')
     expect(within(filters).queryByLabelText('إظهار العملاء والموردين والناقلين')).not.toBeInTheDocument()
     await user.click(within(filters).getByRole('button', { name: 'عرض' }))
     expect(within(await screen.findByTestId('net-profit')).getByText(/70/)).toBeInTheDocument()
 
-    await user.selectOptions(within(filters).getByLabelText('التقرير'), 'balance-sheet')
+    await pickOption(user, within(filters).getByLabelText('التقرير'), 'balance-sheet')
     expect(within(filters).getByLabelText('حتى تاريخ')).toBeInTheDocument()
     await user.click(within(filters).getByRole('button', { name: 'عرض' }))
     const result = await screen.findByTestId('balance-sheet-result')
@@ -120,7 +120,7 @@ describe('ledger reports', () => {
 
     const filters = await screen.findByTestId('financial-report-filters')
     await within(filters).findByLabelText('التقرير')
-    await user.selectOptions(within(filters).getByLabelText('التقرير'), 'account-ledger')
+    await pickOption(user, within(filters).getByLabelText('التقرير'), 'account-ledger')
     await user.click(within(filters).getByRole('button', { name: 'عرض' }))
     expect(await within(filters).findByText('اختر الحساب')).toBeInTheDocument()
     expect(run).not.toHaveBeenCalled()

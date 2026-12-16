@@ -3,13 +3,14 @@ import { Loader2, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { t } from '@/i18n/t'
+import { formatAmount } from '../shared/formatAmount'
+import { REPORT_EMPTY_CELL, REPORT_HEAD, REPORT_ROW, REPORT_TABLE, REPORT_WRAP } from '../shared/reportStyles'
 import { useShipmentProfitability } from '../../hooks/useFinancialReports'
 import type { ProfitAmounts, ShipmentProfitabilityReport } from '../../types/financialReport.type'
 
 const money = (value: string | number | null | undefined) => (
-  <span dir="ltr" className="font-mono">{formatMoney(String(value ?? '0'))}</span>
+  <span dir="ltr" className="font-mono tabular-nums">{formatAmount(value ?? '0')}</span>
 )
 const loss = (value: string) => (Number(value) < 0 ? 'text-red-600' : '')
 const margin = (value: string | null) => (value === null ? '—' : <span dir="ltr">{value}%</span>)
@@ -37,9 +38,9 @@ export function ShipmentProfitabilityTable({ data }: { data: ShipmentProfitabili
   return (
     <div className="space-y-2" data-testid="profitability-result">
       {data.party ? <p className="text-sm font-semibold text-slate-800">{data.party.name}</p> : null}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+      <div className={REPORT_WRAP}>
+        <table className={REPORT_TABLE}>
+          <thead className={REPORT_HEAD}>
             <tr>
               <th rowSpan={2} className="p-2 text-start">{t('رقم المعاملة')}</th>
               <th rowSpan={2} className="p-2 text-start">{t('البوليصة')}</th>
@@ -62,9 +63,9 @@ export function ShipmentProfitabilityTable({ data }: { data: ShipmentProfitabili
           </thead>
           <tbody>
             {data.rows.length === 0 ? (
-              <tr><td colSpan={13} className="p-4 text-center text-slate-400">{t('لا توجد إيرادات أو تكاليف على شحنات في هذه الفترة')}</td></tr>
+              <tr><td colSpan={13} className={REPORT_EMPTY_CELL}>{t('لا توجد إيرادات أو تكاليف على شحنات في هذه الفترة')}</td></tr>
             ) : data.rows.map((row) => (
-              <tr key={row.shipment_id} className="border-t border-slate-100">
+              <tr key={row.shipment_id} className={REPORT_ROW}>
                 <td className="p-2">
                   <button
                     type="button"
@@ -80,7 +81,7 @@ export function ShipmentProfitabilityTable({ data }: { data: ShipmentProfitabili
               </tr>
             ))}
           </tbody>
-          <tfoot className="bg-slate-50 font-semibold">
+          <tfoot className="sticky bottom-0 bg-slate-100 font-semibold">
             <tr className="border-t border-slate-200">
               <td colSpan={3} className="p-2">{t('الإجمالي')}</td>
               <AmountCells row={data.totals} />
@@ -110,8 +111,8 @@ export function ShipmentProfitDialog({ shipmentId, period, onClose }: { shipment
           <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
         ) : (
           <div className="max-h-[60vh] overflow-auto">
-            <table className="w-full text-sm" data-testid="profit-lines">
-              <thead className="bg-slate-50 text-slate-600">
+            <table className={REPORT_TABLE} data-testid="profit-lines">
+              <thead className={REPORT_HEAD}>
                 <tr>
                   <th className="p-2 text-start">{t('التاريخ')}</th>
                   <th className="p-2 text-start">{t('المستند')}</th>
@@ -123,7 +124,7 @@ export function ShipmentProfitDialog({ shipmentId, period, onClose }: { shipment
               </thead>
               <tbody>
                 {data.lines.map((line, index) => (
-                  <tr key={index} className="border-t border-slate-100">
+                  <tr key={index} className={REPORT_ROW}>
                     <td className="p-2" dir="ltr">{line.date}</td>
                     <td className="p-2">{line.document} {line.number ? <span className="font-mono text-slate-500">{line.number}</span> : null}</td>
                     <td className="p-2">{line.account.name} <span className="text-slate-400">· {line.account.code}</span></td>
@@ -133,7 +134,7 @@ export function ShipmentProfitDialog({ shipmentId, period, onClose }: { shipment
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-slate-50 font-semibold">
+              <tfoot className="sticky bottom-0 bg-slate-100 font-semibold">
                 <tr>
                   <td colSpan={4} className="p-2">{t('صافي الربح')}: <span className={loss(data.profit)}>{money(data.profit)}</span></td>
                   <td className="p-2">{money(data.revenue)}</td>

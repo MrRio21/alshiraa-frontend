@@ -1,7 +1,8 @@
 import { Fragment } from 'react'
 import { cn } from '@/lib/utils'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { t } from '@/i18n/t'
+import { formatAmount } from '../shared/formatAmount'
+import { REPORT_EMPTY_CELL, REPORT_GROUP_ROW, REPORT_HEAD, REPORT_ROW, REPORT_SECTION_ROW, REPORT_SUBTOTAL_ROW, REPORT_TABLE, REPORT_TOTAL_ROW, REPORT_WRAP } from '../shared/reportStyles'
 import type {
   AccountLedgerReport,
   AmountGroup,
@@ -12,7 +13,7 @@ import type {
 } from '../../types/financialReport.type'
 
 const money = (value: string | number | null | undefined) => (
-  <span dir="ltr" className="font-mono">{formatMoney(String(value ?? '0'))}</span>
+  <span dir="ltr" className="font-mono tabular-nums">{formatAmount(value ?? '0')}</span>
 )
 
 /** Empty cell for a zero amount, so the debit / credit columns read at a glance. */
@@ -33,9 +34,9 @@ export function TrialBalanceTable({ data }: { data: TrialBalanceReport }) {
   return (
     <div className="space-y-2" data-testid="trial-balance-result">
       <Period from={data.from} to={data.to} />
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+      <div className={REPORT_WRAP}>
+        <table className={REPORT_TABLE}>
+          <thead className={REPORT_HEAD}>
             <tr>
               <th rowSpan={2} className="p-2 text-start">{t('الكود')}</th>
               <th rowSpan={2} className="p-2 text-start">{t('الحساب')}</th>
@@ -53,20 +54,20 @@ export function TrialBalanceTable({ data }: { data: TrialBalanceReport }) {
           </thead>
           <tbody>
             {data.sections.length === 0 ? (
-              <tr><td colSpan={8} className="p-4 text-center text-slate-400">{t('لا توجد أرصدة ولا حركات')}</td></tr>
+              <tr><td colSpan={8} className={REPORT_EMPTY_CELL}>{t('لا توجد أرصدة ولا حركات')}</td></tr>
             ) : data.sections.map((section) => (
               <Fragment key={section.code}>
-                <tr className="bg-slate-800 font-semibold text-white">
+                <tr className={REPORT_SECTION_ROW}>
                   <td className="p-2" colSpan={8}>{section.code} — {section.name}</td>
                 </tr>
                 {section.groups.map((group) => (
                   <Fragment key={group.code}>
-                    <tr className="bg-slate-50 font-semibold text-slate-700">
+                    <tr className={REPORT_GROUP_ROW}>
                       <td className="p-2" colSpan={8}>{group.code} — {group.name}</td>
                     </tr>
                     {group.rows.map((row) => (
                       <Fragment key={row.account_id}>
-                        <tr className="border-t border-slate-100">
+                        <tr className={REPORT_ROW}>
                           <td className="p-2 font-mono text-slate-500">{row.code}</td>
                           <td className="p-2">{row.name}</td>
                           {TRIAL_COLUMNS.map((column) => <td key={column} className="p-2">{cellMoney(row[column])}</td>)}
@@ -80,19 +81,19 @@ export function TrialBalanceTable({ data }: { data: TrialBalanceReport }) {
                         ))}
                       </Fragment>
                     ))}
-                    <tr className="border-t border-slate-200 font-semibold text-slate-700">
+                    <tr className={REPORT_SUBTOTAL_ROW}>
                       <td className="p-2" colSpan={2}>{t('إجمالي')} {group.name}</td>
                       {TRIAL_COLUMNS.map((column) => <td key={column} className="p-2">{money(group.totals[column])}</td>)}
                     </tr>
                   </Fragment>
                 ))}
-                <tr className="border-t border-slate-300 font-bold text-slate-800">
+                <tr className="border-t-2 border-slate-300 bg-slate-50 font-bold text-slate-800">
                   <td className="p-2" colSpan={2}>{t('إجمالي')} {section.name}</td>
                   {TRIAL_COLUMNS.map((column) => <td key={column} className="p-2">{money(section.totals[column])}</td>)}
                 </tr>
               </Fragment>
             ))}
-            <tr className="border-t border-slate-200 bg-slate-800 font-bold text-white" data-testid="trial-balance-totals">
+            <tr className={REPORT_TOTAL_ROW} data-testid="trial-balance-totals">
               <td className="p-2" colSpan={2}>{t('الإجمالي')}</td>
               {TRIAL_COLUMNS.map((column) => <td key={column} className="p-2">{money(data.totals[column])}</td>)}
             </tr>
@@ -108,17 +109,17 @@ export function TrialBalanceTable({ data }: { data: TrialBalanceReport }) {
 function AmountBlock({ title, groups, total, extra }: { title: string; groups: AmountGroup[]; total: string; extra?: { label: string; amount: string } }) {
   return (
     <>
-      <tr className="bg-slate-800 font-semibold text-white">
+      <tr className={REPORT_SECTION_ROW}>
         <td className="p-2" colSpan={3}>{title}</td>
       </tr>
       {groups.map((group) => (
         <Fragment key={group.code}>
-          <tr className="bg-slate-50 font-semibold text-slate-700">
+          <tr className={REPORT_GROUP_ROW}>
             <td className="p-2" colSpan={3}>{group.code} — {group.name}</td>
           </tr>
           {group.rows.map((row) => (
             <Fragment key={row.account_id}>
-              <tr className="border-t border-slate-100">
+              <tr className={REPORT_ROW}>
                 <td className="p-2 font-mono text-slate-500">{row.code}</td>
                 <td className="p-2">{row.name}</td>
                 <td className="p-2">{money(row.amount)}</td>
@@ -132,20 +133,20 @@ function AmountBlock({ title, groups, total, extra }: { title: string; groups: A
               ))}
             </Fragment>
           ))}
-          <tr className="border-t border-slate-200 font-semibold text-slate-700">
+          <tr className={REPORT_SUBTOTAL_ROW}>
             <td className="p-2" colSpan={2}>{t('إجمالي')} {group.name}</td>
             <td className="p-2">{money(group.totals.amount)}</td>
           </tr>
         </Fragment>
       ))}
       {extra ? (
-        <tr className="border-t border-slate-100">
+        <tr className={REPORT_ROW}>
           <td />
           <td className="p-2">{extra.label}</td>
           <td className="p-2">{money(extra.amount)}</td>
         </tr>
       ) : null}
-      <tr className="border-t border-slate-300 font-bold text-slate-800">
+      <tr className="border-t-2 border-slate-300 bg-slate-50 font-bold text-slate-800">
         <td className="p-2" colSpan={2}>{t('إجمالي')} {title}</td>
         <td className="p-2">{money(total)}</td>
       </tr>
@@ -155,9 +156,9 @@ function AmountBlock({ title, groups, total, extra }: { title: string; groups: A
 
 function AmountTable({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-      <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-slate-600">
+    <div className={REPORT_WRAP}>
+      <table className={REPORT_TABLE}>
+        <thead className={REPORT_HEAD}>
           <tr>
             <th className="w-28 p-2 text-start">{t('الكود')}</th>
             <th className="p-2 text-start">{t('الحساب')}</th>
@@ -180,7 +181,7 @@ export function IncomeStatementResult({ data }: { data: IncomeStatementReport })
       <Period from={data.from} to={data.to} />
       <AmountTable
         footer={(
-          <tr className="bg-slate-800 font-bold text-white">
+          <tr className={REPORT_TOTAL_ROW}>
             <td className="p-2" colSpan={2}>{loss ? t('صافي الخسارة') : t('صافي الربح')}</td>
             <td className="p-2" data-testid="net-profit">{money(data.net_profit)}</td>
           </tr>
@@ -199,7 +200,7 @@ export function BalanceSheetResult({ data }: { data: BalanceSheetReport }) {
       <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{data.as_of}</span></p>
       <AmountTable
         footer={(
-          <tr className="bg-slate-800 font-bold text-white">
+          <tr className={REPORT_TOTAL_ROW}>
             <td className="p-2" colSpan={2}>{t('إجمالي الخصوم وحقوق الملكية')}</td>
             <td className="p-2">{money(data.total_liabilities_equity)}</td>
           </tr>
@@ -231,9 +232,9 @@ export function AccountLedgerTable({ data }: { data: AccountLedgerReport }) {
         <span className="ms-1 font-mono text-slate-400">· {data.party.code}</span>
         <span className="ms-3">{t('من')} <span dir="ltr">{data.from}</span> {t('إلى')} <span dir="ltr">{data.to}</span></span>
       </p>
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+      <div className={REPORT_WRAP}>
+        <table className={REPORT_TABLE}>
+          <thead className={REPORT_HEAD}>
             <tr>
               <th className="p-2 text-start">{t('التاريخ')}</th>
               <th className="p-2 text-start">{t('المستند')}</th>
@@ -245,14 +246,14 @@ export function AccountLedgerTable({ data }: { data: AccountLedgerReport }) {
             </tr>
           </thead>
           <tbody>
-            <tr className="border-t border-slate-100 bg-slate-50/50">
+            <tr className="border-t border-slate-100 bg-amber-50/60">
               <td className="p-2 font-semibold" colSpan={6}>{t('رصيد أول المدة')}</td>
               <td className="p-2 font-semibold">{money(data.opening)}</td>
             </tr>
             {data.lines.length === 0 ? (
-              <tr><td colSpan={7} className="p-4 text-center text-slate-400">{t('لا توجد حركات في الفترة')}</td></tr>
+              <tr><td colSpan={7} className={REPORT_EMPTY_CELL}>{t('لا توجد حركات في الفترة')}</td></tr>
             ) : data.lines.map((line, index) => (
-              <tr key={`${line.number}-${index}`} className="border-t border-slate-100">
+              <tr key={`${line.number}-${index}`} className={REPORT_ROW}>
                 <td className="p-2" dir="ltr">{line.date}</td>
                 <td className="p-2">{line.document}</td>
                 <td className="p-2 font-mono">{line.number}</td>
@@ -262,7 +263,7 @@ export function AccountLedgerTable({ data }: { data: AccountLedgerReport }) {
                 <td className="p-2">{money(line.balance)}</td>
               </tr>
             ))}
-            <tr className="border-t border-slate-200 bg-slate-800 font-bold text-white">
+            <tr className={REPORT_TOTAL_ROW}>
               <td className="p-2" colSpan={4}>{t('الإجمالي / رصيد آخر المدة')}</td>
               <td className="p-2">{money(data.total_debit)}</td>
               <td className="p-2">{money(data.total_credit)}</td>

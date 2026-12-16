@@ -222,6 +222,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
           <div className="space-y-2">
             <Label htmlFor="pi-method">{t('طريقة الدفع')}</Label>
             <SelectField<PaymentMethod>
+              allowEmpty={false}
               id="pi-method"
               options={[
                 { value: 'credit', label: t('آجل (ذمم)') },
@@ -371,6 +372,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                   <div className="md:col-span-3">
                     {line.assetCategoryId ? (
                       <SelectField
+                        allowEmpty={false}
                         aria-label={`${t('فئة الأصل')} ${index + 1}`}
                         options={(categories ?? []).filter((category) => category.is_active).map((category) => ({ value: category.id, label: localizedName(category) }))}
                         value={line.assetCategoryId}

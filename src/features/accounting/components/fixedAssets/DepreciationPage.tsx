@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { formatAmount } from '../shared/formatAmount'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
+import { REPORT_HEAD, REPORT_ROW, REPORT_TABLE, REPORT_WRAP } from '../shared/reportStyles'
 import { useAuthStore } from '@/store/authStore'
 import { FIXED_ASSETS_CANCEL_DEPRECIATION, FIXED_ASSETS_DEPRECIATE } from '../../constants/permissions'
 import { useCancelDepreciationRun, useDepreciationPreview, useDepreciationRuns, useRunDepreciation } from '../../hooks/useFixedAssets'
@@ -15,7 +16,7 @@ import type { DepreciationRun } from '../../types/fixedAsset.type'
 
 function Money({ value, bold }: { value: string; bold?: boolean }) {
   return (
-    <span dir="ltr" className={cn('font-mono', bold && 'font-semibold')}>
+    <span dir="ltr" className={cn('font-mono tabular-nums', bold && 'font-semibold')}>
       {formatAmount(value)}
     </span>
   )
@@ -65,8 +66,8 @@ export function DepreciationPage() {
               </p>
             ) : null}
             <div className="overflow-x-auto rounded-lg border border-slate-100">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-slate-600">
+              <table className={REPORT_TABLE}>
+                <thead className={REPORT_HEAD}>
                   <tr>
                     <th className="p-2 text-start">{t('الأصل')}</th>
                     <th className="p-2 text-start">{t('التكلفة')}</th>
@@ -80,7 +81,7 @@ export function DepreciationPage() {
                     <tr><td colSpan={5} className="p-3 text-center text-slate-400">{t('لا توجد أصول عليها إهلاك هذا الشهر')}</td></tr>
                   ) : (
                     preview.lines.map((line) => (
-                      <tr key={line.fixed_asset_id} className="border-t border-slate-100">
+                      <tr key={line.fixed_asset_id} className={REPORT_ROW}>
                         <td className="p-2">{line.name} <span dir="ltr" className="font-mono text-slate-500">· {line.number}</span></td>
                         <td className="p-2"><Money value={line.cost} /></td>
                         <td className="p-2"><Money value={line.accumulated_before} /></td>
@@ -96,12 +97,12 @@ export function DepreciationPage() {
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <div className={REPORT_WRAP}>
         {isLoading ? (
           <Loader2 className="mx-auto my-6 h-6 w-6 animate-spin text-slate-400" />
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-600">
+          <table className={REPORT_TABLE}>
+            <thead className={REPORT_HEAD}>
               <tr>
                 <th className="p-2 text-start">{t('الشهر')}</th>
                 <th className="p-2 text-start">{t('الرقم')}</th>
@@ -117,7 +118,7 @@ export function DepreciationPage() {
                 <tr><td colSpan={7} className="p-4 text-center text-slate-400">{t('لا يوجد إهلاك بعد')}</td></tr>
               ) : (
                 (runs ?? []).map((item) => (
-                  <tr key={item.id} className="border-t border-slate-100">
+                  <tr key={item.id} className={REPORT_ROW}>
                     <td className="p-2 font-mono" dir="ltr">{item.month}</td>
                     <td className="p-2 font-mono" dir="ltr">{item.number}</td>
                     <td className="p-2">{item.lines.length}</td>

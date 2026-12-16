@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { BarChart3, Loader2, Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
 import { Label } from '@/components/ui/label'
-import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSelect'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { ShipmentProfitabilityTable } from './ShipmentProfitabilityResults'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { t } from '@/i18n/t'
+import { formatAmount } from '../shared/formatAmount'
+import { REPORT_EMPTY_CELL, REPORT_HEAD, REPORT_ROW, REPORT_TABLE, REPORT_TOTAL_ROW, REPORT_WRAP } from '../shared/reportStyles'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
 import type { AccountKind } from '../../types/account.type'
 import { useAvailableFinancialReports, useFinancialReport } from '../../hooks/useFinancialReports'
@@ -91,35 +92,34 @@ export function FinancialReportsPage() {
   }
 
   return (
-    <TransportListPageLayout>
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex items-center gap-2">
         <BarChart3 className="h-6 w-6 text-slate-500" />
         <h1 className="text-xl font-bold text-slate-800">{t('التقارير المالية')}</h1>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5" data-testid="financial-report-filters">
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" data-testid="financial-report-filters">
         {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : null}
         {!isLoading && reports.length === 0 ? <p className="text-sm text-slate-500">{t('لا توجد تقارير متاحة لصلاحياتك')}</p> : null}
         {report ? (
-          <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.2fr)_minmax(12rem,1fr)_minmax(15rem,1fr)_auto]">
             <div className="space-y-2">
               <Label htmlFor="fr-report">{t('التقرير')}</Label>
-              <select
+              <SelectField<FinancialReportKey>
                 id="fr-report"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                allowEmpty={false}
+                searchPlaceholder={t('ابحث باسم التقرير...')}
+                options={reports.map((option) => ({ value: option.key, label: option.label }))}
                 value={report.key}
-                onChange={(event) => {
-                  const next = reports.find((option) => option.key === event.target.value)
-                  setReportKey(next?.key ?? null)
-                  if (next?.party !== report.party) setPartyId(null)
+                onChange={(key) => {
+                  const next = reports.find((option) => option.key === key)
+                  if (!next) return
+                  setReportKey(next.key)
+                  if (next.party !== report.party) setPartyId(null)
                   setSubmitted(null)
                   setFormError(null)
                 }}
-              >
-                {reports.map((option) => (
-                  <option key={option.key} value={option.key}>{option.label}</option>
-                ))}
-              </select>
+              />
             </div>
             {report.party ? (
               <div className="space-y-2">
@@ -130,27 +130,27 @@ export function FinancialReportsPage() {
                 <PartyPicker report={report} value={partyId} onChange={setPartyId} />
               </div>
             ) : report.parties_option ? (
-              <label className="flex h-10 items-center gap-2 text-sm text-slate-700">
+              <label className="flex min-h-[42px] items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" className="h-4 w-4" checked={showParties} onChange={(event) => setShowParties(event.target.checked)} />
                 {t('إظهار العملاء والموردين والناقلين')}
               </label>
             ) : (
-              <div className="hidden md:block" />
+              <div className="hidden lg:block" />
             )}
             {report.period === 'as_of' ? (
               <div className="space-y-2">
                 <Label htmlFor="fr-as-of">{t('حتى تاريخ')}</Label>
-                <Input id="fr-as-of" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
+                <FieldInput id="fr-as-of" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-2">
                   <Label htmlFor="fr-from">{t('من')}</Label>
-                  <Input id="fr-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                  <FieldInput id="fr-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="fr-to">{t('إلى')}</Label>
-                  <Input id="fr-to" type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} />
+                  <FieldInput id="fr-to" type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} />
                 </div>
               </div>
             )}
@@ -189,15 +189,15 @@ function PartyPicker({ report, value, onChange }: { report: FinancialReportOptio
     return <TransportVehicleSelect value={value} onChange={(id) => onChange(id)} activeOnly={false} placeholder={t('— اختر المركبة —')} />
   }
   return (
-    <SearchableOptionSelect
+    <SelectField
       id="fr-party"
-      options={parties.map((party) => ({ id: party.id, name: party.name }))}
-      isLoading={isLoading}
+      options={parties.map((party) => ({ value: party.id, label: party.name }))}
+      loading={isLoading}
+      disabled={isLoading}
       value={value}
       onChange={onChange}
-      placeholder={t('— اختر —')}
       allowEmpty={report.party_optional}
-      emptyLabel={report.party === 'carrier' ? t('كل الناقلين') : t('كل الموردين')}
+      placeholder={report.party_optional ? (report.party === 'carrier' ? t('كل الناقلين') : t('كل الموردين')) : t('— اختر —')}
       searchPlaceholder={t('ابحث بالاسم...')}
     />
   )
@@ -227,7 +227,7 @@ function ReportResult({ data }: { data: FinancialReportResult }) {
 }
 
 const money = (value: string | number | null | undefined) => (
-  <span dir="ltr" className="font-mono">{formatMoney(String(value ?? '0'))}</span>
+  <span dir="ltr" className="font-mono tabular-nums">{formatAmount(value ?? '0')}</span>
 )
 
 function StatementTable({ data }: { data: StatementReport }) {
@@ -238,9 +238,9 @@ function StatementTable({ data }: { data: StatementReport }) {
         {data.party.code ? <span className="ms-1 text-slate-400">· {data.party.code}</span> : null}
         <span className="ms-3">{t('من')} {data.from} {t('إلى')} {data.to}</span>
       </p>
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+      <div className={REPORT_WRAP}>
+        <table className={REPORT_TABLE}>
+          <thead className={REPORT_HEAD}>
             <tr>
               <th className="p-2 text-start">{t('التاريخ')}</th>
               <th className="p-2 text-start">{t('المستند')}</th>
@@ -253,14 +253,14 @@ function StatementTable({ data }: { data: StatementReport }) {
             </tr>
           </thead>
           <tbody>
-            <tr className="border-t border-slate-100 bg-slate-50/50">
+            <tr className="border-t border-slate-100 bg-amber-50/60">
               <td className="p-2 font-semibold" colSpan={7}>{t('رصيد أول المدة')}</td>
               <td className="p-2 font-semibold">{money(data.opening)}</td>
             </tr>
             {data.lines.length === 0 ? (
-              <tr><td colSpan={8} className="p-4 text-center text-slate-400">{t('لا توجد حركات في الفترة')}</td></tr>
+              <tr><td colSpan={8} className={REPORT_EMPTY_CELL}>{t('لا توجد حركات في الفترة')}</td></tr>
             ) : data.lines.map((line, index) => (
-              <tr key={`${line.number}-${index}`} className="border-t border-slate-100">
+              <tr key={`${line.number}-${index}`} className={REPORT_ROW}>
                 <td className="p-2" dir="ltr">{line.date}</td>
                 <td className="p-2">{line.document}</td>
                 <td className="p-2 font-mono">{line.number}</td>
@@ -271,7 +271,7 @@ function StatementTable({ data }: { data: StatementReport }) {
                 <td className="p-2">{money(line.balance)}</td>
               </tr>
             ))}
-            <tr className="border-t border-slate-200 bg-slate-800 font-bold text-white">
+            <tr className={REPORT_TOTAL_ROW}>
               <td className="p-2" colSpan={5}>{t('الإجمالي / رصيد آخر المدة')}</td>
               <td className="p-2">{money(data.total_debit)}</td>
               <td className="p-2">{money(data.total_credit)}</td>
@@ -301,9 +301,9 @@ function AgingTable({ data }: { data: AgingReport }) {
   return (
     <div className="space-y-2" data-testid="aging-result">
       <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{data.as_of}</span> · {t('يُحسب عمر الدين من تاريخ استحقاق الفاتورة.')}</p>
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+      <div className={REPORT_WRAP}>
+        <table className={REPORT_TABLE}>
+          <thead className={REPORT_HEAD}>
             <tr>
               <th className="p-2 text-start">#</th>
               <th className="p-2 text-start">{t(AGING_PARTY_LABELS[data.report])}</th>
@@ -312,9 +312,9 @@ function AgingTable({ data }: { data: AgingReport }) {
           </thead>
           <tbody>
             {data.rows.length === 0 ? (
-              <tr><td colSpan={columns.length + 2} className="p-4 text-center text-slate-400">{t('لا توجد ديون مفتوحة')}</td></tr>
+              <tr><td colSpan={columns.length + 2} className={REPORT_EMPTY_CELL}>{t('لا توجد ديون مفتوحة')}</td></tr>
             ) : data.rows.map((row, index) => (
-              <tr key={row.party_id} className="border-t border-slate-100">
+              <tr key={row.party_id} className={REPORT_ROW}>
                 <td className="p-2 text-slate-400">{index + 1}</td>
                 <td className="p-2">{row.name}{row.code ? <span className="ms-1 text-xs text-slate-400">· {row.code}</span> : null}</td>
                 {columns.map((key) => (
@@ -322,7 +322,7 @@ function AgingTable({ data }: { data: AgingReport }) {
                 ))}
               </tr>
             ))}
-            <tr className="border-t border-slate-200 bg-slate-800 font-bold text-white">
+            <tr className={REPORT_TOTAL_ROW}>
               <td className="p-2" colSpan={2}>{t('الإجمالي')}</td>
               {columns.map((key) => <td key={key} className="p-2">{money(data.totals[key])}</td>)}
             </tr>
@@ -353,9 +353,9 @@ function VehicleResult({ data }: { data: VehicleReport }) {
         <AccountList title={t('الإيرادات حسب الحساب')} rows={data.revenue} empty={t('لا توجد إيرادات')} />
         <AccountList title={t('المصروفات حسب الحساب')} rows={data.expenses} empty={t('لا توجد مصروفات')} />
       </div>
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+      <div className={REPORT_WRAP}>
+        <table className={REPORT_TABLE}>
+          <thead className={REPORT_HEAD}>
             <tr>
               <th className="p-2 text-start">{t('رقم الرحلة')}</th>
               <th className="p-2 text-start">{t('تاريخ الانتهاء')}</th>
@@ -366,9 +366,9 @@ function VehicleResult({ data }: { data: VehicleReport }) {
           </thead>
           <tbody>
             {data.trips.length === 0 ? (
-              <tr><td colSpan={5} className="p-4 text-center text-slate-400">{t('لا توجد رحلات عليها حركة في الفترة')}</td></tr>
+              <tr><td colSpan={5} className={REPORT_EMPTY_CELL}>{t('لا توجد رحلات عليها حركة في الفترة')}</td></tr>
             ) : data.trips.map((trip) => (
-              <tr key={trip.trip_number} className="border-t border-slate-100">
+              <tr key={trip.trip_number} className={REPORT_ROW}>
                 <td className="p-2 font-mono">{trip.trip_number}</td>
                 <td className="p-2" dir="ltr">{trip.completed_at ?? '—'}</td>
                 <td className="p-2">{money(trip.revenue)}</td>
@@ -385,9 +385,9 @@ function VehicleResult({ data }: { data: VehicleReport }) {
 
 function Stat({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={strong ? 'mt-1 text-lg font-bold text-slate-900' : 'mt-1 text-lg text-slate-800'}>{value}</p>
+    <div className={strong ? 'rounded-xl border border-navy-100 bg-navy-50 p-3 sm:p-4' : 'rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4'}>
+      <p className="text-xs font-medium text-slate-500">{label}</p>
+      <p className={strong ? 'mt-1 text-base font-bold text-navy-900 sm:text-lg' : 'mt-1 text-base font-semibold text-slate-800 sm:text-lg'}>{value}</p>
     </div>
   )
 }

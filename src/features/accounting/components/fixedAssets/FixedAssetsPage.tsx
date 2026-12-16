@@ -289,6 +289,7 @@ function OpeningAssetDialog({ onClose }: { onClose: () => void }) {
         <form onSubmit={submit} className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label={t('الفئة')} error={errors.fixed_asset_category_id}>
             <SelectField
+              allowEmpty={false}
               aria-label={t('الفئة')}
               options={(categories ?? []).filter((item) => item.is_active).map((item) => ({ value: item.id, label: localizedName(item) }))}
               value={categoryId}
