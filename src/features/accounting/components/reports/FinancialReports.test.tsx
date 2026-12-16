@@ -18,6 +18,7 @@ vi.mock('@/features/clients/components/ClientSelect', () => ({
 const REPORTS: FinancialReportOption[] = [
   { key: 'client-statement', label: 'كشف حساب عميل', party: 'client', period: 'range', party_optional: false },
   { key: 'client-aging', label: 'أعمار ديون العملاء', party: 'client', period: 'as_of', party_optional: true },
+  { key: 'driver-statement', label: 'كشف حساب سائق', party: 'driver', period: 'range', party_optional: false },
 ]
 
 const statement: StatementReport = {
@@ -44,7 +45,7 @@ const aging: AgingReport = {
 }
 
 function renderPage() {
-  seedAuthUser({ roles: ['accounts'], permissions: ['financial-reports.client-statement', 'financial-reports.client-aging'] })
+  seedAuthUser({ roles: ['accounts'], permissions: ['financial-reports.client-statement', 'financial-reports.client-aging', 'financial-reports.driver-statement'] })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -99,5 +100,36 @@ describe('financial reports page', () => {
     const result = await screen.findByTestId('aging-result')
     expect(within(result).getByText('أكثر من 360 يوم')).toBeInTheDocument()
     expect(within(result).getByText('عميل تجريبي')).toBeInTheDocument()
+  })
+
+  it('the driver statement is run for the driver picked from the drivers list', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(financialReportsService, 'drivers').mockResolvedValue([
+      { id: 3, name: 'DRV-003 — سعيد العتيبي', name_en: null },
+      { id: 4, name: 'DRV-004 — خالد', name_en: null },
+    ])
+    const run = vi.spyOn(financialReportsService, 'run').mockResolvedValue({
+      ...statement,
+      report: 'driver-statement',
+      party: { id: 3, name: 'سعيد العتيبي', code: 'DRV-003' },
+      normal: 'credit',
+      opening: '0.00',
+      lines: [{ date: '2026-12-02', document: 'فاتورة مبيعات', number: 'CI-000009', shipment: 'GST9', description: 'رد السائق', debit: '0.00', credit: '300.00', balance: '300.00' }],
+      deposits_balance: null,
+    })
+    renderPage()
+
+    await pickOption(user, await screen.findByLabelText('التقرير'), 'driver-statement')
+    await user.click(screen.getByRole('button', { name: 'عرض' }))
+    expect(screen.getByText('اختر السائق')).toBeInTheDocument()
+
+    await pickOption(user, document.getElementById('fr-driver') as HTMLElement, 3)
+    await user.click(screen.getByRole('button', { name: 'عرض' }))
+
+    await waitFor(() => expect(run).toHaveBeenCalled())
+    expect(run.mock.calls[0][0]).toBe('driver-statement')
+    expect(run.mock.calls[0][1]).toMatchObject({ party_id: 3 })
+    const result = await screen.findByTestId('statement-result')
+    expect(within(result).getByText('CI-000009')).toBeInTheDocument()
   })
 })

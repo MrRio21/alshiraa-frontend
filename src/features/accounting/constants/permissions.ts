@@ -30,6 +30,7 @@ export const FINANCIAL_REPORTS = [
   'financial-reports.client-statement',
   'financial-reports.supplier-statement',
   'financial-reports.carrier-statement',
+  'financial-reports.driver-statement',
   'financial-reports.client-aging',
   'financial-reports.supplier-aging',
   'financial-reports.carrier-aging',

@@ -13,7 +13,7 @@ import { formatAmount } from '../shared/formatAmount'
 import { REPORT_EMPTY_CELL, REPORT_HEAD, REPORT_ROW, REPORT_TABLE, REPORT_TOTAL_ROW, REPORT_WRAP } from '../shared/reportStyles'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
 import type { AccountKind } from '../../types/account.type'
-import { useAvailableFinancialReports, useFinancialReport } from '../../hooks/useFinancialReports'
+import { useAvailableFinancialReports, useFinancialReport, useReportDrivers } from '../../hooks/useFinancialReports'
 import type {
   AgingBucket,
   AgingReport,
@@ -40,6 +40,7 @@ const PARTY_LABELS: Record<NonNullable<FinancialReportOption['party']>, string> 
   client: 'العميل',
   supplier: 'المورد',
   carrier: 'الناقل',
+  driver: 'السائق',
   vehicle: 'المركبة',
   account: 'الحساب',
 }
@@ -178,12 +179,27 @@ export function FinancialReportsPage() {
 function PartyPicker({ report, value, onChange }: { report: FinancialReportOption; value: number | null; onChange: (id: number | null) => void }) {
   const partyType = report.party === 'supplier' || report.party === 'carrier' ? report.party : null
   const { data: parties = [], isLoading } = useExpenseParties(partyType ?? 'supplier', partyType !== null)
+  const { data: drivers = [], isLoading: driversLoading } = useReportDrivers(report.party === 'driver')
 
   if (report.party === 'client') {
     return <ClientSelect value={value} onChange={onChange} allowEmpty={report.party_optional} emptyLabel={t('كل العملاء')} />
   }
   if (report.party === 'account') {
     return <AccountSelect id="fr-account" kinds={ALL_ACCOUNT_KINDS} value={value} onChange={onChange} />
+  }
+  if (report.party === 'driver') {
+    return (
+      <SelectField
+        id="fr-driver"
+        options={drivers.map((driver) => ({ value: driver.id, label: driver.name }))}
+        loading={driversLoading}
+        disabled={driversLoading}
+        value={value}
+        onChange={onChange}
+        placeholder={t('— اختر السائق —')}
+        searchPlaceholder={t('ابحث بالاسم أو الكود...')}
+      />
+    )
   }
   if (report.party === 'vehicle') {
     return <TransportVehicleSelect value={value} onChange={(id) => onChange(id)} activeOnly={false} placeholder={t('— اختر المركبة —')} />

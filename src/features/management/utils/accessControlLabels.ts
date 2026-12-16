@@ -149,6 +149,7 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   'client-statement': 'كشف حساب عميل',
   'supplier-statement': 'كشف حساب مورد',
   'carrier-statement': 'كشف حساب ناقل',
+  'driver-statement': 'كشف حساب سائق',
   'client-aging': 'أعمار ديون العملاء',
   'supplier-aging': 'أعمار ديون الموردين',
   'carrier-aging': 'أعمار ديون الناقلين',

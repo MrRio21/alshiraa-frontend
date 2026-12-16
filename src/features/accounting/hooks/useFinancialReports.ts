@@ -12,6 +12,16 @@ export function useAvailableFinancialReports() {
   })
 }
 
+/** The drivers the driver statement can be run for; loads only when that report is picked. */
+export function useReportDrivers(enabled: boolean) {
+  return useQuery({
+    queryKey: [...accountingKeys.all, 'financial-reports', 'drivers'],
+    queryFn: () => financialReportsService.drivers(),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
 /** A report's result; runs only once the page submitted its filters. */
 export function useFinancialReport(report: FinancialReportKey | null, params: FinancialReportParams | null) {
   return useQuery({

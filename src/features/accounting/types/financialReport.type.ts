@@ -2,6 +2,7 @@ export type FinancialReportKey =
   | 'client-statement'
   | 'supplier-statement'
   | 'carrier-statement'
+  | 'driver-statement'
   | 'client-aging'
   | 'supplier-aging'
   | 'carrier-aging'
@@ -17,11 +18,18 @@ export interface FinancialReportOption {
   key: FinancialReportKey
   label: string
   /** null: the report runs on the whole ledger (no party to pick). */
-  party: 'client' | 'supplier' | 'carrier' | 'vehicle' | 'account' | null
+  party: 'client' | 'supplier' | 'carrier' | 'driver' | 'vehicle' | 'account' | null
   period: 'range' | 'as_of'
   party_optional: boolean
   /** The report can split receivables, payables and deposits per client / supplier / carrier. */
   parties_option?: boolean
+}
+
+/** A driver in the driver statement's picker. */
+export interface ReportDriverOption {
+  id: number
+  name: string
+  name_en: string | null
 }
 
 export interface FinancialReportParams {
@@ -51,7 +59,7 @@ export interface StatementLine {
 }
 
 export interface StatementReport {
-  report: 'client-statement' | 'supplier-statement' | 'carrier-statement'
+  report: 'client-statement' | 'supplier-statement' | 'carrier-statement' | 'driver-statement'
   party: ReportParty
   from: string
   to: string
