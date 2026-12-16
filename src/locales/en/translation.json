@@ -5251,5 +5251,8 @@
   "الشحنة / التاريخ": "Shipment / date",
   "مبلغ الخدمة / السائق": "Service amount / driver",
   "المتاح / المصروفات": "Available / expenses",
-  "تغيير": "Change"
+  "تغيير": "Change",
+  "ابحث برقم المعاملة أو البوليصة أو البيان أو الحاوية...": "Search by transaction, B/L, bayan or container number...",
+  "أول {{shown}} نتيجة من {{total}} — زِد البحث لتضييق النتائج": "First {{shown}} of {{total}} results — type more to narrow them",
+  "أحدث {{shown}} شحنات من {{total}} — ابحث للوصول لأي شحنة": "Latest {{shown}} of {{total}} shipments — search to reach any shipment"
 }

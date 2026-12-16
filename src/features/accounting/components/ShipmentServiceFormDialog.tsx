@@ -8,7 +8,7 @@ import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { getValidationErrors } from '@/lib/axios'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
@@ -52,6 +52,7 @@ function ShipmentPicker({ value, onChange }: { value: number | null; onChange: (
   const { data: detail } = useAccountingShipment(value ?? 0)
   const { data, isFetching } = useAccountingShipments({ page: 1, per_page: 8, search: search || undefined })
   const shipments = getPaginatedItems(data)
+  const total = getTotalCount(data)
 
   if (value !== null) {
     const shipment = detail?.shipment
@@ -78,8 +79,7 @@ function ShipmentPicker({ value, onChange }: { value: number | null; onChange: (
       <FieldInput
         id="service-shipment-search"
         startIcon={Search}
-        autoFocus
-        placeholder={t('ابحث برقم المعاملة أو البوليصة أو العميل...')}
+        placeholder={t('ابحث برقم المعاملة أو البوليصة أو البيان أو الحاوية...')}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
@@ -93,7 +93,8 @@ function ShipmentPicker({ value, onChange }: { value: number | null; onChange: (
                 type="button"
                 role="option"
                 aria-selected={false}
-                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start hover:bg-slate-50"
+                disabled={shipment.lifecycle_status === 'cancelled'}
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                 onClick={() => onChange(shipment.id)}
               >
                 <span className="min-w-0">
@@ -106,6 +107,11 @@ function ShipmentPicker({ value, onChange }: { value: number | null; onChange: (
           ))
         )}
       </ul>
+      {total > shipments.length ? (
+        <p className="text-xs text-slate-500">
+          {search ? t('أول {{shown}} نتيجة من {{total}} — زِد البحث لتضييق النتائج', { shown: shipments.length, total }) : t('أحدث {{shown}} شحنات من {{total}} — ابحث للوصول لأي شحنة', { shown: shipments.length, total })}
+        </p>
+      ) : null}
     </div>
   )
 }
