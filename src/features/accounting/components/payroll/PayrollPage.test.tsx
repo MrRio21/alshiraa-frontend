@@ -8,6 +8,7 @@ import { accountsService } from '../../api/accountsService'
 import { payrollService } from '../../api/payrollService'
 import type { PayrollLine } from '../../types/payroll.type'
 import { PayrollPage } from './PayrollPage'
+import { pickOption } from '@/test/pickOption'
 
 function line(id: number, name: string, net: string, extra: Partial<PayrollLine> = {}): PayrollLine {
   return {
@@ -58,8 +59,7 @@ describe('PayrollPage', () => {
     expect(screen.getByLabelText('منى')).toBeDisabled()
 
     await user.click(screen.getByLabelText('تحديد الكل'))
-    await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText('دُفع من'), '11')
+    await pickOption(user, await screen.findByLabelText('دُفع من'), '11')
     await user.click(screen.getByRole('button', { name: 'صرف المحدد' }))
 
     await waitFor(() => expect(pay).toHaveBeenCalled())

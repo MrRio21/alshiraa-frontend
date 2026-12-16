@@ -17,10 +17,10 @@ import {
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import {
-  TRANSPORT_FILTER_CONTROL,
   TransportFilterField,
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
+import { ACCOUNTING_FILTER_SELECT } from '../shared/filterControls'
 import { t } from '@/i18n/t'
 import { CLIENT_INVOICES_STORE } from '../../constants/permissions'
 import { useClientInvoices } from '../../hooks/useClientInvoices'
@@ -72,7 +72,7 @@ export function ClientInvoicesListPage() {
         <TransportFilterField label={t('الحالة')}>
           <select
             aria-label={t('الحالة')}
-            className={TRANSPORT_FILTER_CONTROL}
+            className={ACCOUNTING_FILTER_SELECT}
             value={status}
             onChange={(event) => {
               setStatus(event.target.value as ClientInvoiceStatus | '')

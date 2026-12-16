@@ -14,6 +14,7 @@ import { shipmentServicesService } from '../../api/shipmentServicesService'
 import type { PaymentVoucher } from '../../types/paymentVoucher.type'
 import { PaymentVoucherFormPage } from './PaymentVoucherFormPage'
 import { PaymentVouchersListPage } from './PaymentVouchersListPage'
+import { pickOption } from '@/test/pickOption'
 
 const voucher: PaymentVoucher = {
   id: 7,
@@ -77,8 +78,8 @@ describe('payment vouchers', () => {
     expect(screen.getByRole('option', { name: 'مرتب ورد سائق' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'مصروف عام' })).not.toBeInTheDocument()
 
-    await user.type(screen.getByRole('combobox'), 'ناقل')
-    expect(screen.queryByRole('option', { name: 'مرتب ورد سائق' })).not.toBeInTheDocument()
+    // Two types only: a short list, no search box.
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: 'سداد ناقل' }))
     expect(await screen.findByLabelText(/الناقل/)).toBeInTheDocument()
     expect(screen.getByLabelText(/نوع الصرف/)).toHaveTextContent('سداد ناقل')
@@ -93,13 +94,10 @@ describe('payment vouchers', () => {
     const add = vi.spyOn(paymentVouchersService, 'add').mockResolvedValue(voucher)
     const user = userEvent.setup()
     renderAt('/accounting/payment-vouchers/new?type=carrier_payment', ['payment-vouchers.index', 'payment-vouchers.carrier-payment', 'prices.view'])
-
-    await waitFor(() => expect(screen.getByRole('option', { name: 'ناقل الشمال' })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/الناقل/), '5')
+    await pickOption(user, await screen.findByLabelText(/الناقل/), '5')
     await user.click(await screen.findByLabelText('سداد PI-000021'))
     await user.type(screen.getByLabelText(/^المبلغ/), '1000')
-    await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
+    await pickOption(user, await screen.findByLabelText(/دُفع من/), '11')
 
     expect(screen.getByTestId('allocation-summary')).toHaveTextContent(formatMoney('400.00'))
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
@@ -123,6 +121,29 @@ describe('payment vouchers', () => {
     expect(screen.queryByLabelText('إلغاء PV-000007')).not.toBeInTheDocument()
   })
 
+  it('shows the summary of the filtered active vouchers above the list', async () => {
+    vi.mocked(paymentVouchersService.list).mockResolvedValue({
+      data: [voucher],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+      summary: {
+        total_amount: '1500.00',
+        active_count: 3,
+        by_type: [
+          { type: 'carrier_payment', count: 2, amount: '1200.00' },
+          { type: 'general_expense', count: 1, amount: '300.00' },
+        ],
+      },
+    } as never)
+    renderAt('/accounting/payment-vouchers', ['payment-vouchers.index', 'payment-vouchers.carrier-payment', 'prices.view'])
+
+    const total = await screen.findByTestId('summary-total')
+    expect(total).toHaveTextContent('1,500.00')
+    expect(screen.getByTestId('summary-count')).toHaveTextContent('3')
+    expect(screen.getByTestId('summary-carrier_payment')).toHaveTextContent('1,200.00')
+    expect(screen.getByTestId('summary-carrier_payment')).toHaveTextContent('2 سند')
+    expect(screen.getByTestId('summary-general_expense')).toHaveTextContent('300.00')
+  })
+
   it('pays an HR advance request for exactly its amount', async () => {
     vi.spyOn(paymentVouchersService, 'payableAdvances').mockResolvedValue([
       { id: 3, number: 'ADV-000003', employee: { id: 9, employee_number: 'EMP-0009', name: 'سعيد' }, amount: '1500.00', installments_count: 3, start_month: '2027-01', request_date: '2026-12-11', reason: null },
@@ -136,9 +157,7 @@ describe('payment vouchers', () => {
     expect(screen.getByTestId('advance-details')).toHaveTextContent('سعيد')
     expect(screen.getByLabelText(/^المبلغ/)).toHaveValue('1500.00')
     expect(screen.getByLabelText(/^المبلغ/)).toHaveAttribute('readonly')
-
-    await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
+    await pickOption(user, await screen.findByLabelText(/دُفع من/), '11')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
 
     await waitFor(() => expect(add).toHaveBeenCalled())
@@ -155,16 +174,12 @@ describe('payment vouchers', () => {
     const add = vi.spyOn(paymentVouchersService, 'add').mockResolvedValue({ ...voucher, type: 'salary' })
     const user = userEvent.setup()
     renderAt('/accounting/payment-vouchers/new?type=salary', ['payment-vouchers.index', 'payment-vouchers.salary', 'prices.view'])
-
-    await waitFor(() => expect(screen.getByRole('option', { name: /سعيد/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/الموظف/), '9')
+    await pickOption(user, await screen.findByLabelText(/الموظف/), '9')
     expect(await screen.findByTestId('salary-breakdown')).toHaveTextContent(formatMoney('3300.00'))
     expect(screen.getByTestId('salary-breakdown')).toHaveTextContent(formatMoney('200.00'))
     await waitFor(() => expect(screen.getByLabelText(/^المبلغ/)).toHaveValue('2800.00'))
     expect(screen.getByLabelText(/^المبلغ/)).toHaveAttribute('readonly')
-
-    await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
+    await pickOption(user, await screen.findByLabelText(/دُفع من/), '11')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][0]).toMatchObject({ type: 'salary', employee_id: 9, cash_account_id: 11 })
@@ -226,12 +241,12 @@ describe('payment vouchers', () => {
 
     await user.type(await screen.findByPlaceholderText('ابحث برقم الشحنة...'), 'TXN')
     await user.click(await screen.findByRole('button', { name: 'TXN-0004' }))
-    await waitFor(() => expect(screen.getByRole('option', { name: /تخزين/ })).toBeInTheDocument())
-    expect(screen.getByRole('option', { name: /تخزين/ })).toHaveTextContent(formatMoney('260.00'))
-    await user.selectOptions(screen.getByLabelText(/^الخدمة/), '12')
-    await user.selectOptions(screen.getByLabelText(/حساب الصرف/), '31')
+    await user.click(screen.getByLabelText(/^الخدمة/))
+    expect(await screen.findByRole('option', { name: /تخزين/ })).toHaveTextContent(formatMoney('260.00'))
+    await pickOption(user, await screen.findByLabelText(/^الخدمة/), '12')
+    await pickOption(user, await screen.findByLabelText(/حساب الصرف/), '31')
     await user.type(screen.getByLabelText(/^المبلغ/), '40')
-    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
+    await pickOption(user, await screen.findByLabelText(/دُفع من/), '11')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
 
     await waitFor(() => expect(add).toHaveBeenCalled())
@@ -247,13 +262,11 @@ describe('payment vouchers', () => {
     const add = vi.spyOn(paymentVouchersService, 'add').mockResolvedValue({ ...voucher, type: 'partner_withdrawal' })
     const user = userEvent.setup()
     renderAt('/accounting/payment-vouchers/new?type=partner_withdrawal', ['payment-vouchers.index', 'payment-vouchers.partner-withdrawal'])
-
-    await screen.findByRole('option', { name: /جاري الشريك أحمد/ })
-    await user.selectOptions(screen.getByLabelText(/^الشريك/), '81')
+    await pickOption(user, await screen.findByLabelText(/^الشريك/), '81')
     expect(await screen.findByTestId('partner-balance')).toHaveTextContent('500')
     await user.type(screen.getByLabelText(/^المبلغ/), '800')
     expect(screen.getByText(/أكبر من رصيد الشريك/)).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
+    await pickOption(user, await screen.findByLabelText(/دُفع من/), '11')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
 
     await waitFor(() => expect(add).toHaveBeenCalled())

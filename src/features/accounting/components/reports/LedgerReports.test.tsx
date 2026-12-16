@@ -14,6 +14,7 @@ import type {
   TrialBalanceReport,
 } from '../../types/financialReport.type'
 import { FinancialReportsPage } from './FinancialReportsPage'
+import { pickOption } from '@/test/pickOption'
 
 const REPORTS: FinancialReportOption[] = [
   { key: 'trial-balance', label: 'ميزان المراجعة', party: null, period: 'range', party_optional: true, parties_option: true },
@@ -124,8 +125,7 @@ describe('ledger reports', () => {
     expect(await within(filters).findByText('اختر الحساب')).toBeInTheDocument()
     expect(run).not.toHaveBeenCalled()
 
-    await within(filters).findByRole('option', { name: 'الخزينة الرئيسية' })
-    await user.selectOptions(document.getElementById('fr-account') as HTMLSelectElement, '11')
+    await pickOption(user, await waitFor(() => { const el = document.getElementById('fr-account'); if (!el) throw new Error('not yet'); return el }), '11')
     await user.click(within(filters).getByRole('button', { name: 'عرض' }))
     await waitFor(() => expect(run).toHaveBeenCalledWith('account-ledger', expect.objectContaining({ party_id: 11 })))
     expect(within(await screen.findByTestId('ledger-result')).getByText('أرصدة افتتاحية')).toBeInTheDocument()

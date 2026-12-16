@@ -92,6 +92,21 @@ export const DEPOSIT_REFUND_ENTRY = {
   icon: UndoDot,
 }
 
+/** Icon tile colours by family: parties, payroll, taxes, expenses, partners. */
+export const VOUCHER_TYPE_TONE: Record<PaymentVoucherType, string> = {
+  carrier_payment: 'bg-sky-50 text-sky-600',
+  supplier_payment: 'bg-sky-50 text-sky-600',
+  salary: 'bg-violet-50 text-violet-600',
+  employee_advance: 'bg-violet-50 text-violet-600',
+  driver_settlement: 'bg-violet-50 text-violet-600',
+  vat_payment: 'bg-amber-50 text-amber-600',
+  zakat_payment: 'bg-amber-50 text-amber-600',
+  income_tax_payment: 'bg-amber-50 text-amber-600',
+  general_expense: 'bg-rose-50 text-rose-600',
+  service_expense: 'bg-rose-50 text-rose-600',
+  partner_withdrawal: 'bg-emerald-50 text-emerald-600',
+}
+
 /** Salary and driver settlement share one entry in the type picker. */
 export const PAYROLL_TYPES: PaymentVoucherType[] = ['salary', 'driver_settlement']
 

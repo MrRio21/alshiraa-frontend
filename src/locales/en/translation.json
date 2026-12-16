@@ -5211,5 +5211,11 @@
   "الخدمة مطلوبة": "Service is required",
   "الكمية مطلوبة": "Quantity is required",
   "الكمية يجب أن تكون أكبر من صفر": "Quantity must be greater than zero",
-  "أدخل سعراً صحيحاً": "Enter a valid price"
+  "أدخل سعراً صحيحاً": "Enter a valid price",
+  "الرقم / التاريخ": "Number / Date",
+  "إجمالي المصروف": "Total paid out",
+  "السندات النشطة فقط": "Active vouchers only",
+  "عدد السندات النشطة": "Active vouchers",
+  "القيد": "Journal entry",
+  "ابحث...": "Search..."
 }

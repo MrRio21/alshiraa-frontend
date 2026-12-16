@@ -1,26 +1,32 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Paperclip, Pencil, Plus, Printer, Wallet, XCircle } from 'lucide-react'
+import { Banknote, FileStack, Paperclip, Pencil, Plus, Printer, Wallet, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
-import { TRANSPORT_FILTER_CONTROL, TransportFilterField, TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
+import { TransportFilterField, TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
 import { t } from '@/i18n/t'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
 import { PAYMENT_VOUCHERS_CANCEL, PRICES_VIEW } from '../../constants/permissions'
 import { useCancelPaymentVoucher, usePaymentVouchers } from '../../hooks/usePaymentVouchers'
 import { PAYMENT_VOUCHER_TYPES, voucherTypePermission, type PaymentVoucher, type PaymentVoucherType } from '../../types/paymentVoucher.type'
 import { printSlip } from './printPdf'
-import { VOUCHER_TYPE_META, isPayrollType } from './voucherTypes'
+import { VOUCHER_TYPE_META, VOUCHER_TYPE_TONE, isPayrollType } from './voucherTypes'
+import { VoucherTypeChip } from './VoucherTypeChip'
+import { AmountText } from '../shared/AmountText'
+import { DocStatusBadge } from '../shared/DocStatusBadge'
+import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
@@ -60,10 +66,25 @@ export function PaymentVouchersListPage() {
   const cancel = useCancelPaymentVoucher()
   const vouchers = getPaginatedItems(data)
   const allowedTypes = PAYMENT_VOUCHER_TYPES.filter((item) => hasPermission(voucherTypePermission(item)))
-  const cols = 9
+  const cols = 8
+  const summary = data?.summary ?? null
+  const summaryCards: SummaryCardItem[] = summary
+    ? [
+        { key: 'total', label: t('إجمالي المصروف'), value: <AmountText value={summary.total_amount} size="md" className="text-base sm:text-lg" />, hint: t('السندات النشطة فقط'), icon: Banknote, tone: 'bg-navy-50 text-navy-700' },
+        { key: 'count', label: t('عدد السندات النشطة'), value: summary.active_count.toLocaleString('en-US'), icon: FileStack, tone: 'bg-slate-100 text-slate-600' },
+        ...summary.by_type.slice(0, 2).map((row) => ({
+          key: row.type,
+          label: VOUCHER_TYPE_META[row.type].label,
+          value: <AmountText value={row.amount} size="md" className="text-base sm:text-lg" />,
+          hint: `${row.count.toLocaleString('en-US')} ${t('سند')}`,
+          icon: VOUCHER_TYPE_META[row.type].icon,
+          tone: VOUCHER_TYPE_TONE[row.type],
+        })),
+      ]
+    : []
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('سندات الصرف')}</h1>
@@ -89,35 +110,36 @@ export function PaymentVouchersListPage() {
         panelId="payment-vouchers-filters"
       >
         <TransportFilterField label={t('نوع الصرف')}>
-          <select
+          <SelectField
+            size="sm"
             aria-label={t('نوع الصرف')}
-            className={TRANSPORT_FILTER_CONTROL}
+            className="lg:w-44"
+            placeholder={t('الكل')}
+            searchPlaceholder={t('ابحث بنوع الصرف...')}
+            options={allowedTypes.map((item) => ({ value: item, label: VOUCHER_TYPE_META[item].label }))}
             value={type}
-            onChange={(event) => {
-              setType(event.target.value as PaymentVoucherType | '')
+            onChange={(next) => {
+              setType(next ?? '')
               setPage(1)
             }}
-          >
-            <option value="">{t('الكل')}</option>
-            {allowedTypes.map((item) => (
-              <option key={item} value={item}>{VOUCHER_TYPE_META[item].label}</option>
-            ))}
-          </select>
+          />
         </TransportFilterField>
-        <TransportFilterField label={t('من')}>
-          <input type="date" aria-label={t('من')} className={TRANSPORT_FILTER_CONTROL} value={from} onChange={(event) => { setFrom(event.target.value); setPage(1) }} />
+        <TransportFilterField label={t('من')} inlineLabel>
+          <FieldInput size="sm" type="date" aria-label={t('من')} className="lg:w-[150px]" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1) }} />
         </TransportFilterField>
-        <TransportFilterField label={t('إلى')}>
-          <input type="date" aria-label={t('إلى')} className={TRANSPORT_FILTER_CONTROL} value={to} onChange={(event) => { setTo(event.target.value); setPage(1) }} />
+        <TransportFilterField label={t('إلى')} inlineLabel>
+          <FieldInput size="sm" type="date" aria-label={t('إلى')} className="lg:w-[150px]" value={to} onChange={(event) => { setTo(event.target.value); setPage(1) }} />
         </TransportFilterField>
       </TransportListFilters>
+
+      <SummaryCards items={summaryCards} loading={isLoading && !data} />
 
       {error ? <p className="text-sm text-red-500">{t('تعذر تحميل سندات الصرف')}</p> : null}
 
       <RegisterTable
+        tableClassName={hideCols({ 4: 'lg', 6: 'xl' })}
         columns={[
-          { key: 'number', label: t('الرقم') },
-          { key: 'date', label: t('التاريخ') },
+          { key: 'number', label: t('الرقم / التاريخ') },
           { key: 'type', label: t('نوع الصرف') },
           { key: 'target', label: t('الجهة / الحساب') },
           { key: 'account', label: t('دُفع من') },
@@ -136,9 +158,8 @@ export function PaymentVouchersListPage() {
           vouchers.map((voucher) => {
             const cancelled = voucher.status === 'cancelled'
             const mayEdit = !cancelled && hasPermission(voucherTypePermission(voucher.type))
-            const Icon = VOUCHER_TYPE_META[voucher.type].icon
             return (
-              <RegisterRow key={voucher.id}>
+              <RegisterRow key={voucher.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <Link
                     to={`/accounting/payment-vouchers/${voucher.id}`}
@@ -146,15 +167,10 @@ export function PaymentVouchersListPage() {
                   >
                     {voucher.number}
                   </Link>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{voucher.voucher_date}</span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span className="text-xs text-slate-600">{voucher.voucher_date}</span>
-                </RegisterCell>
-                <RegisterCell>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-700">
-                    <Icon className="h-4 w-4 text-slate-500" aria-hidden />
-                    {VOUCHER_TYPE_META[voucher.type].label}
-                  </span>
+                  <VoucherTypeChip type={voucher.type} />
                 </RegisterCell>
                 <RegisterCell>
                   {voucherTarget(voucher)}
@@ -162,15 +178,13 @@ export function PaymentVouchersListPage() {
                 </RegisterCell>
                 <RegisterCell>{voucher.cash_account ? localizedName(voucher.cash_account) : '—'}</RegisterCell>
                 <RegisterCell>
-                  <span dir="ltr" className="font-mono font-semibold">{voucher.amount === null ? '—' : formatMoney(voucher.amount)}</span>
+                  <AmountText value={voucher.amount} muted={cancelled} />
                 </RegisterCell>
                 <RegisterCell>
-                  <span className="text-xs text-slate-600">{voucher.description ?? '—'}</span>
+                  <span className="block max-w-[16rem] truncate text-xs text-slate-600" title={voucher.description ?? undefined}>{voucher.description ?? '—'}</span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span className={cn('rounded-full px-2 py-0.5 text-[11px]', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>
-                    {cancelled ? t('ملغى') : t('نشط')}
-                  </span>
+                  <DocStatusBadge tone={cancelled ? 'cancelled' : 'active'} label={cancelled ? t('ملغى') : t('نشط')} />
                 </RegisterCell>
                 <RegisterCell actions>
                   <div className="flex items-center gap-0.5">

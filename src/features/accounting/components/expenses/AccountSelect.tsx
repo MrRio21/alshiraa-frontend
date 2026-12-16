@@ -1,3 +1,4 @@
+import { SelectField } from '@/components/ui/select-field'
 import { t } from '@/i18n/t'
 import { useAccountOptions } from '../../hooks/useAccounts'
 import type { AccountKind, AccountType } from '../../types/account.type'
@@ -17,19 +18,14 @@ export function AccountSelect({ id, kinds, types, value, onChange, placeholder }
   const { data: options = [], isLoading } = useAccountOptions(kinds, true, types)
 
   return (
-    <select
+    <SelectField
       id={id}
-      className="input w-full"
-      value={value ?? ''}
-      disabled={isLoading}
-      onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}
-    >
-      <option value="">{placeholder ?? t('— اختر الحساب —')}</option>
-      {options.map((option) => (
-        <option key={option.id} value={option.id}>
-          {option.name}
-        </option>
-      ))}
-    </select>
+      options={options.map((option) => ({ value: option.id, label: option.name }))}
+      value={value}
+      loading={isLoading}
+      onChange={onChange}
+      placeholder={placeholder ?? t('— اختر الحساب —')}
+      searchPlaceholder={t('ابحث برقم الحساب أو اسمه...')}
+    />
   )
 }

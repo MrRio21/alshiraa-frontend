@@ -7,7 +7,7 @@ export const TRANSPORT_FILTER_CONTROL =
   'h-9 w-full max-w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] text-slate-700 shadow-none focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
 
 export const TRANSPORT_SEARCH_CONTROL =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white py-0 pl-2.5 pr-9 text-[13px] text-slate-800 shadow-none placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
+  'h-9 w-full rounded-lg border border-slate-200 bg-white py-0 pe-9 ps-2.5 text-[13px] text-slate-800 shadow-none placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-300'
 
 export interface TransportFilterChip {
   key: string
@@ -28,15 +28,18 @@ interface TransportListFiltersProps {
 export function TransportFilterField({
   label,
   className,
+  inlineLabel,
   children,
 }: {
   label: string
   className?: string
+  /** Keep the label visible beside the control on wide screens (e.g. «from» / «to» dates). */
+  inlineLabel?: boolean
   children: ReactNode
 }) {
   return (
-    <label className={cn('grid min-w-0 gap-1 lg:contents', className)}>
-      <span className="text-[10px] font-medium text-slate-500 lg:hidden">{label}</span>
+    <label className={cn('grid min-w-0 gap-1', inlineLabel ? 'lg:flex lg:items-center lg:gap-1.5' : 'lg:contents', className)}>
+      <span className={cn('text-[10px] font-medium text-slate-500', inlineLabel ? 'lg:whitespace-nowrap lg:text-xs' : 'lg:hidden')}>{label}</span>
       {children}
     </label>
   )

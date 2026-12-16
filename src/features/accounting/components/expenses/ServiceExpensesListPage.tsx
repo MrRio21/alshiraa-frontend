@@ -17,10 +17,10 @@ import {
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import {
-  TRANSPORT_FILTER_CONTROL,
   TransportFilterField,
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
+import { ACCOUNTING_FILTER_SELECT } from '../shared/filterControls'
 import { t } from '@/i18n/t'
 import { SERVICE_EXPENSES_CANCEL, SERVICE_EXPENSES_UPDATE } from '../../constants/permissions'
 import { useAllServiceExpenses, useCancelServiceExpense } from '../../hooks/useServiceExpenses'
@@ -86,7 +86,7 @@ export function ServiceExpensesListPage() {
         <TransportFilterField label={t('النوع')}>
           <select
             aria-label={t('النوع')}
-            className={TRANSPORT_FILTER_CONTROL}
+            className={ACCOUNTING_FILTER_SELECT}
             value={type}
             onChange={(event) => {
               setType(event.target.value as ServiceExpenseType | '')

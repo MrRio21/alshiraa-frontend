@@ -27,6 +27,13 @@ export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'partner_withdrawal',
 ]
 
+/** Totals of the active vouchers the list filters match; amounts are null without prices.view. */
+export interface PaymentVoucherSummary {
+  total_amount: string | null
+  active_count: number
+  by_type: { type: PaymentVoucherType; count: number; amount: string | null }[]
+}
+
 /** The permission that lets a user create and edit vouchers of this type. */
 export function voucherTypePermission(type: PaymentVoucherType): string {
   // A shipment service expense keeps the shipment services' own permission.

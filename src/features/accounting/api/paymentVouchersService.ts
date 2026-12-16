@@ -9,6 +9,7 @@ import type {
   PaymentVoucher,
   PaymentVoucherInput,
   PaymentVoucherListParams,
+  PaymentVoucherSummary,
   PaymentVoucherType,
   VoucherPartyOption,
 } from '../types/paymentVoucher.type'
@@ -34,9 +35,12 @@ function toForm(data: PaymentVoucherInput): FormData {
 
 /** Payment vouchers (سند صرف): every cash out, one permission per type. */
 export const paymentVouchersService = {
-  list: async (params?: PaymentVoucherListParams): Promise<PaginatedResponse<PaymentVoucher>> => {
+  list: async (params?: PaymentVoucherListParams): Promise<PaginatedResponse<PaymentVoucher> & { summary: PaymentVoucherSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<PaymentVoucher>>(BASE, { params })
-    return normalizePaginatedResponse(res.data)
+    // ApiResponse::paginated puts the summary beside items (sometimes still nested under data).
+    const raw = res.data as unknown as { summary?: PaymentVoucherSummary; data?: { summary?: PaymentVoucherSummary } } | null
+    const summary = raw?.summary ?? raw?.data?.summary ?? null
+    return { ...normalizePaginatedResponse(res.data), summary }
   },
 
   types: async (): Promise<PaymentVoucherType[]> => {

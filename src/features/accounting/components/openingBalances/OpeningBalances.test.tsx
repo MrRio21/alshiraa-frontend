@@ -9,6 +9,7 @@ import { accountsService } from '../../api/accountsService'
 import { serviceExpensesService } from '../../api/serviceExpensesService'
 import type { OpeningBalancesOverview } from '../../types/openingBalance.type'
 import { OpeningBalancesPage } from './OpeningBalancesPage'
+import { pickOption } from '@/test/pickOption'
 
 const overview = (overrides: Partial<OpeningBalancesOverview> = {}): OpeningBalancesOverview => ({
   opening_date: null,
@@ -50,8 +51,7 @@ describe('opening balances', () => {
       ['general', 'cash_box', 'bank', 'wallet', 'partner_current'],
       ['asset', 'liability', 'equity'],
     ))
-    await screen.findByRole('option', { name: 'الخزينة الرئيسية' })
-    await user.selectOptions(document.getElementById('opening-account-0') as HTMLSelectElement, '11')
+    await pickOption(user, await waitFor(() => { const el = document.getElementById('opening-account-0'); if (!el) throw new Error('not yet'); return el }), '11')
     await user.type(screen.getByLabelText('مدين 1'), '1000')
     expect(within(screen.getByTestId('opening-difference')).getByText(/1,000/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'حفظ أرصدة الحسابات' }))

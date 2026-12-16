@@ -87,8 +87,8 @@ export function RegisterCell({
   )
 }
 
-export function RegisterRow({ children }: { children: ReactNode }) {
-  return <tr className="group">{children}</tr>
+export function RegisterRow({ children, className }: { children: ReactNode; className?: string }) {
+  return <tr className={cn('group', className)}>{children}</tr>
 }
 
 // ── Identity ──────────────────────────────────────────────────────────────────

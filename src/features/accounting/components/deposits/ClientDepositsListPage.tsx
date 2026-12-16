@@ -19,10 +19,10 @@ import {
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import {
-  TRANSPORT_FILTER_CONTROL,
   TransportFilterField,
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
+import { ACCOUNTING_FILTER_SELECT } from '../shared/filterControls'
 import { t } from '@/i18n/t'
 import { clientDepositsService } from '../../api/clientDepositsService'
 import { CLIENT_DEPOSITS_CANCEL, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE } from '../../constants/permissions'
@@ -87,7 +87,7 @@ export function ClientDepositsListPage() {
         <TransportFilterField label={t('النوع')}>
           <select
             aria-label={t('النوع')}
-            className={TRANSPORT_FILTER_CONTROL}
+            className={ACCOUNTING_FILTER_SELECT}
             value={type}
             onChange={(event) => {
               setType(event.target.value as ClientDepositType | '')

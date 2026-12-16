@@ -10,6 +10,7 @@ import { accountsService } from '../../api/accountsService'
 import type { ClientDeposit } from '../../types/clientDeposit.type'
 import { ClientDepositsListPage } from './ClientDepositsListPage'
 import { ClientDepositFormPage } from './ClientDepositFormPage'
+import { pickOption } from '@/test/pickOption'
 
 vi.mock('@/features/clients/components/ClientSelect', () => ({
   ClientSelect: ({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) => (
@@ -91,7 +92,7 @@ describe('client deposits', () => {
     await user.selectOptions(screen.getByTestId('client-select'), '1')
     expect(await screen.findByTestId('deposit-balance')).toHaveTextContent(formatMoney('1000.00'))
     await waitFor(() => expect(screen.getByLabelText(/استُلم في/)).not.toBeDisabled())
-    await user.selectOptions(screen.getByLabelText(/استُلم في/), '11')
+    await pickOption(user, await screen.findByLabelText(/استُلم في/), '11')
     await user.type(screen.getByLabelText(/المبلغ/), '500')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
 

@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Loader2 } from 'lucide-react'
-import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSelect'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
+import { SelectField } from '@/components/ui/select-field'
+import { FieldInput } from '@/components/ui/field-input'
 import { t } from '@/i18n/t'
 import { usePaymentVoucher, usePaymentVoucherTypes, useSavePaymentVoucher } from '../../hooks/usePaymentVouchers'
 import { useVatDue } from '../../hooks/useVatSettlements'
@@ -118,9 +118,9 @@ function VoucherTypeSelect({ value, creatable }: { value: PaymentVoucherType | n
   return (
     <div className="max-w-md space-y-2">
       <Label htmlFor="pv-type">{t('نوع الصرف')} <span className="text-red-500">*</span></Label>
-      <SearchableOptionSelect
+      <SelectField
         id="pv-type"
-        options={options}
+        options={options.map((option) => ({ value: option.id, label: option.name }))}
         value={selected ? selectedIndex + 1 : null}
         allowEmpty={false}
         placeholder={t('— اختر ما ستصرفه —')}
@@ -384,7 +384,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
         <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 md:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="pv-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
-            <Input id="pv-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+            <FieldInput id="pv-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
             {error('voucher_date')}
           </div>
           <div className="space-y-2">
@@ -419,7 +419,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
               {t('حذف المرفق الحالي')} ({voucher.attachment_name})
             </label>
           ) : null}
-          <Input id="pv-file" type="file" accept={ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+          <FieldInput id="pv-file" type="file" className="py-2 file:me-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium file:text-slate-700" accept={ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
           {error('attachment')}
         </div>
         <div className="flex justify-end gap-2">
@@ -496,16 +496,15 @@ function PartnerWithdrawalSection({ partnerId, onPartnerChange, fixed, amount, v
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
         ) : (
-          <select
+          <SelectField
             id="pv-partner"
-            className="input w-full md:w-1/2"
+            className="md:w-1/2"
             disabled={fixed}
-            value={partnerId ?? ''}
-            onChange={(event) => onPartnerChange(event.target.value ? Number(event.target.value) : null)}
-          >
-            <option value="">{t('— اختر —')}</option>
-            {partners.map((row) => <option key={row.id} value={row.id}>{row.name} · {row.code}</option>)}
-          </select>
+            options={partners.map((row) => ({ value: row.id, label: row.name, hint: row.code }))}
+            value={partnerId}
+            onChange={onPartnerChange}
+            searchPlaceholder={t('ابحث بالاسم...')}
+          />
         )}
         {error ? <p className="text-sm text-red-500">{error}</p> : null}
         {!isLoading && partners.length === 0 ? (

@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { Label } from '@/components/ui/label'
-import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSelect'
 import { NumberInput } from '@/components/ui/number-input'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { localizedName } from '@/i18n/locale'
+import { SelectField } from '@/components/ui/select-field'
 import { t } from '@/i18n/t'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
 import { useDriverStatement, useOpenInvoices, usePayableAdvances, useVoucherParties } from '../../hooks/usePaymentVouchers'
@@ -36,12 +36,13 @@ function PartySelect({ id, label, options, value, onChange, fixedName }: {
       {fixedName !== null ? (
         <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">{fixedName}</p>
       ) : (
-        <select id={id} className="input w-full" value={value ?? ''} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : null)}>
-          <option value="">{t('— اختر —')}</option>
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>{option.name}</option>
-          ))}
-        </select>
+        <SelectField
+          id={id}
+          options={options.map((option) => ({ value: option.id, label: option.name }))}
+          value={value}
+          onChange={onChange}
+          searchPlaceholder={t('ابحث بالاسم...')}
+        />
       )}
     </div>
   )
@@ -301,10 +302,10 @@ export function EmployeeAdvanceSection({ advanceId, onAdvanceChange, voucher, er
             {[fixed.number, voucher?.party?.name_ar].filter(Boolean).join(' — ')}
           </p>
         ) : (
-          <SearchableOptionSelect
+          <SelectField
             id="pv-advance"
-            options={options}
-            isLoading={isLoading}
+            options={options.map((option) => ({ value: option.id, label: option.name }))}
+            loading={isLoading}
             value={advanceId}
             onChange={(id) => onAdvanceChange(advances.find((advance) => advance.id === id) ?? null)}
             placeholder={t('— اختر طلب سلفة من الموارد البشرية —')}
@@ -424,21 +425,19 @@ export function ServiceExpenseSection({ shipment, onShipmentChange, itemId, onIt
           </div>
           <div className="space-y-2">
             <Label htmlFor="pv-service-item">{t('الخدمة')} <span className="text-red-500">*</span></Label>
-            <select
+            <SelectField
               id="pv-service-item"
-              className="input w-full"
-              value={itemId ?? ''}
-              disabled={!shipment || isLoading}
-              onChange={(event) => onItemChange(event.target.value ? Number(event.target.value) : null)}
-            >
-              <option value="">{shipment ? t('— اختر الخدمة —') : t('— اختر الشحنة أولاً —')}</option>
-              {services.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.service ? localizedName(item.service) : `#${item.id}`}
-                  {item.available_amount != null ? ` — ${t('المتاح')} ${formatMoney(item.available_amount)}` : ''}
-                </option>
-              ))}
-            </select>
+              options={services.map((item) => ({
+                value: item.id,
+                label: item.service ? localizedName(item.service) : `#${item.id}`,
+                hint: item.available_amount != null ? `${t('المتاح')} ${formatMoney(item.available_amount)}` : undefined,
+              }))}
+              value={itemId}
+              disabled={!shipment}
+              loading={isLoading}
+              onChange={onItemChange}
+              placeholder={shipment ? t('— اختر الخدمة —') : t('— اختر الشحنة أولاً —')}
+            />
             {shipment && !isLoading && services.length === 0 ? <p className="text-xs text-slate-500">{t('هذه الشحنة ليس عليها خدمات')}</p> : null}
             <FieldError errors={errors} field="shipment_service_item_id" />
           </div>

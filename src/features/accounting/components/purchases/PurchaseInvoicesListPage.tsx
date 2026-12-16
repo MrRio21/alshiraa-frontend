@@ -17,10 +17,10 @@ import {
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import {
-  TRANSPORT_FILTER_CONTROL,
   TransportFilterField,
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
+import { ACCOUNTING_FILTER_SELECT } from '../shared/filterControls'
 import { t } from '@/i18n/t'
 import { PURCHASE_INVOICES_STORE } from '../../constants/permissions'
 import { usePurchaseInvoices } from '../../hooks/usePurchaseInvoices'
@@ -77,7 +77,7 @@ export function PurchaseInvoicesListPage() {
         <TransportFilterField label={t('الجهة')}>
           <select
             aria-label={t('الجهة')}
-            className={TRANSPORT_FILTER_CONTROL}
+            className={ACCOUNTING_FILTER_SELECT}
             value={partyType}
             onChange={(event) => {
               setPartyType(event.target.value as PartyType | '')
