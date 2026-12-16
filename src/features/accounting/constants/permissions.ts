@@ -85,3 +85,5 @@ export const PAYMENT_VOUCHERS_INDEX = 'payment-vouchers.index'
 export const PAYMENT_VOUCHERS_CANCEL = 'payment-vouchers.cancel'
 /** Salaries: the single salary voucher and the payroll (مسير المرتبات). */
 export const PAYMENT_VOUCHERS_SALARY = 'payment-vouchers.salary'
+export const PAYMENT_VOUCHERS_CARRIER_PAYMENT = 'payment-vouchers.carrier-payment'
+export const PAYMENT_VOUCHERS_SUPPLIER_PAYMENT = 'payment-vouchers.supplier-payment'

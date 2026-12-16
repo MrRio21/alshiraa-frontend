@@ -147,6 +147,15 @@ export interface OpenInvoice {
   remaining_amount: string | null
 }
 
+/** A carrier / supplier payment with money still on account (not on an invoice). */
+export interface PartyAdvance {
+  id: number
+  number: string
+  voucher_date: string | null
+  amount: string
+  unallocated: string
+}
+
 export interface DriverStatement {
   owed: string
   taken: string

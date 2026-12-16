@@ -100,6 +100,11 @@ describe('payment vouchers', () => {
     await pickOption(user, await screen.findByLabelText(/دُفع من/), '11')
 
     expect(screen.getByTestId('allocation-summary')).toHaveTextContent(formatMoney('400.00'))
+    await user.click(screen.getByRole('button', { name: 'المبلغ = مجموع الفواتير المختارة' }))
+    expect(screen.getByLabelText(/^المبلغ/)).toHaveValue('600.00')
+    expect(screen.queryByRole('button', { name: 'المبلغ = مجموع الفواتير المختارة' })).not.toBeInTheDocument()
+    await user.clear(screen.getByLabelText(/^المبلغ/))
+    await user.type(screen.getByLabelText(/^المبلغ/), '1000')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
 
     await waitFor(() => expect(add).toHaveBeenCalled())

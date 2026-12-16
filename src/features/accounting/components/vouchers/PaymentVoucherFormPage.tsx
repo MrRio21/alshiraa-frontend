@@ -305,6 +305,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
               fixedName={fixedName}
               voucherId={voucher?.id ?? null}
               amount={amount}
+              onAmountChange={setAmount}
               allocations={allocations}
               onAllocationsChange={setAllocations}
               errors={errors}

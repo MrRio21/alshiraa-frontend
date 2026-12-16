@@ -5,6 +5,7 @@ import type { PartyType } from '../types/serviceExpense.type'
 import type {
   DriverStatement,
   OpenInvoice,
+  PartyAdvance,
   PayableAdvance,
   PaymentVoucher,
   PaymentVoucherInput,
@@ -85,6 +86,18 @@ export const paymentVouchersService = {
     const fixed = ['type', 'carrier_id', 'supplier_id', 'employee_id', 'driver_id', 'employee_advance_id']
     const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !fixed.includes(key))) as PaymentVoucherInput
     const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}`, toForm(rest), { timeout: 60_000 })
+    return res.data
+  },
+
+  /** Payments of a carrier / supplier with money on account, oldest first. */
+  advances: async (partyType: PartyType, partyId: number): Promise<PartyAdvance[]> => {
+    const res = await axiosInstance.get<PartyAdvance[]>(`${BASE}/advances`, { params: { party_type: partyType, party_id: partyId } })
+    return res.data
+  },
+
+  /** Moves part of a payment's on-account money onto one invoice. */
+  allocate: async (voucherId: number, data: { purchase_invoice_id: number; amount: number }): Promise<PaymentVoucher> => {
+    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${voucherId}/allocate`, data)
     return res.data
   },
 

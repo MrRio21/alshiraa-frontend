@@ -7,7 +7,7 @@ import { localizedName } from '@/i18n/locale'
 import { SelectField } from '@/components/ui/select-field'
 import { t } from '@/i18n/t'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
-import { useDriverStatement, useOpenInvoices, usePayableAdvances, useVoucherParties } from '../../hooks/usePaymentVouchers'
+import { useDriverStatement, useOpenInvoices, usePartyAdvances, usePayableAdvances, useVoucherParties } from '../../hooks/usePaymentVouchers'
 import { usePayrollLine } from '../../hooks/usePayroll'
 import { useShipmentServiceItems } from '../../hooks/useShipmentServices'
 import type { PartyType } from '../../types/serviceExpense.type'
@@ -57,17 +57,21 @@ interface PartyPaymentProps {
   fixedName: string | null
   voucherId: number | null
   amount: string
+  onAmountChange: (amount: string) => void
   allocations: Record<number, string>
   onAllocationsChange: (allocations: Record<number, string>) => void
   errors: Errors
 }
 
 /** The party, then its open invoices: tick one or more and say how much each gets; the rest stays on account. */
-export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedName, voucherId, amount, allocations, onAllocationsChange, errors }: PartyPaymentProps) {
+export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedName, voucherId, amount, onAmountChange, allocations, onAllocationsChange, errors }: PartyPaymentProps) {
   const { data: parties = [] } = useExpenseParties(partyType, fixedName === null)
   const { data: invoices = [], isLoading } = useOpenInvoices(partyType, partyId, voucherId)
   const allocated = Object.values(allocations).reduce((sum, value) => sum + toCents(value), 0)
   const onAccount = toCents(amount) - allocated
+  // a new payment: earlier money on account is applied from the invoice page, not here
+  const { data: advances = [] } = usePartyAdvances(partyType, partyId, voucherId === null)
+  const advanced = advances.reduce((sum, advance) => sum + toCents(advance.unallocated), 0)
 
   const toggle = (invoiceId: number, remaining: string | null) => {
     const next = { ...allocations }
@@ -144,12 +148,26 @@ export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedNa
               </tbody>
             </table>
           )}
-          <div className="flex flex-wrap gap-4 rounded-lg bg-slate-50 px-3 py-2 text-sm" data-testid="allocation-summary">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-slate-50 px-3 py-2 text-sm" data-testid="allocation-summary">
             <span>{t('على الفواتير')}: <b dir="ltr" className="font-mono">{formatAmount(fromCents(allocated))}</b></span>
             <span className={onAccount < 0 ? 'text-red-600' : ''}>
               {t('تحت الحساب')}: <b dir="ltr" className="font-mono">{formatAmount(fromCents(onAccount))}</b>
             </span>
+            {allocated > 0 && allocated !== toCents(amount) ? (
+              <button
+                type="button"
+                className="ms-auto rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                onClick={() => onAmountChange(fromCents(allocated))}
+              >
+                {t('المبلغ = مجموع الفواتير المختارة')}
+              </button>
+            ) : null}
           </div>
+          {advanced > 0 ? (
+            <p className="rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-800" data-testid="party-advances-hint">
+              {t('لهذه الجهة دفعات مقدمة لم تُخصم من فواتير بقيمة {{amount}}؛ تُخصم من صفحة الفاتورة.', { amount: formatAmount(fromCents(advanced)) })}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

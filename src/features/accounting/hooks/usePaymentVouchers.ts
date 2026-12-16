@@ -112,6 +112,29 @@ export function useSavePaymentVoucher() {
   })
 }
 
+/** The party's payments with money on account (needs the payment type permission and prices). */
+export function usePartyAdvances(partyType: PartyType | null, partyId: number | null, enabled = true) {
+  return useQuery({
+    queryKey: [...voucherKeys.all, 'advances', partyType, partyId] as const,
+    queryFn: () => paymentVouchersService.advances(partyType as PartyType, partyId as number),
+    enabled: enabled && partyType !== null && (partyId ?? 0) > 0,
+  })
+}
+
+export function useAllocateAdvance() {
+  const invalidate = useInvalidateVouchers()
+
+  return useMutation({
+    mutationFn: ({ voucherId, invoiceId, amount }: { voucherId: number; invoiceId: number; amount: number }) =>
+      paymentVouchersService.allocate(voucherId, { purchase_invoice_id: invoiceId, amount }),
+    onSuccess: () => {
+      invalidate()
+      toast.success(t('تم خصم المبلغ من الدفعة المقدمة'))
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error, t('تعذر خصم المبلغ من الدفعة المقدمة'))),
+  })
+}
+
 export function useCancelPaymentVoucher() {
   const invalidate = useInvalidateVouchers()
 

@@ -8,6 +8,7 @@ import { pickOption } from '@/test/pickOption'
 import { purchaseInvoicesService } from '../../api/purchaseInvoicesService'
 import { serviceExpensesService } from '../../api/serviceExpensesService'
 import { fixedAssetsService } from '../../api/fixedAssetsService'
+import { paymentVouchersService } from '../../api/paymentVouchersService'
 import type { BillableTrip, PurchaseInvoice } from '../../types/purchaseInvoice.type'
 import { PurchaseInvoicesListPage } from './PurchaseInvoicesListPage'
 import { PurchaseInvoiceFormPage } from './PurchaseInvoiceFormPage'
@@ -190,6 +191,33 @@ describe('purchase invoices', () => {
       expense_account_id: null,
       asset: { fixed_asset_category_id: 1, name: 'شاحنة', useful_life_months: 48 },
     })
+  })
+
+  it('applies money paid on account to the invoice, up to what it owes', async () => {
+    vi.spyOn(purchaseInvoicesService, 'get').mockResolvedValue({ ...invoice, lines: [], invoice_notes: [] })
+    const advances = vi.spyOn(paymentVouchersService, 'advances').mockResolvedValue([
+      { id: 40, number: 'PV-000040', voucher_date: '2026-12-01', amount: '2000.00', unallocated: '2000.00' },
+    ])
+    const allocate = vi.spyOn(paymentVouchersService, 'allocate').mockResolvedValue({} as never)
+    const user = userEvent.setup()
+    renderAt('/accounting/purchase-invoices/3', [...ALL, 'payment-vouchers.carrier-payment'])
+
+    const section = await screen.findByTestId('party-advances')
+    expect(advances).toHaveBeenCalledWith('carrier', 5)
+    expect(await within(section).findByLabelText('المبلغ المخصوم من PV-000040')).toHaveValue('1500.00')
+    await user.click(within(section).getByRole('button', { name: 'خصم من الفاتورة' }))
+
+    await waitFor(() => expect(allocate).toHaveBeenCalledWith(40, { purchase_invoice_id: 3, amount: 1500 }))
+  })
+
+  it('shows no advances without the carrier payment permission', async () => {
+    vi.spyOn(purchaseInvoicesService, 'get').mockResolvedValue({ ...invoice, lines: [], invoice_notes: [] })
+    const advances = vi.spyOn(paymentVouchersService, 'advances').mockResolvedValue([])
+    renderAt('/accounting/purchase-invoices/3', ALL)
+
+    expect(await screen.findByText('INV-9')).toBeInTheDocument()
+    expect(advances).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('party-advances')).not.toBeInTheDocument()
   })
 
   it('issues a reduction note by the new unit price of a line from the invoice page', async () => {

@@ -5272,5 +5272,14 @@
   "صرف نقدي مباشر من خزينة أو بنك": "A direct payment from a cash box or bank",
   "على الرحلة": "On trip",
   "الصفحة غير موجودة": "Page not found",
-  "الرابط غير صحيح أو أن الصفحة نُقلت أو حُذفت.": "The link is wrong, or the page was moved or removed."
+  "الرابط غير صحيح أو أن الصفحة نُقلت أو حُذفت.": "The link is wrong, or the page was moved or removed.",
+  "دفعات مقدمة للناقل": "Advance payments to the carrier",
+  "دفعات مقدمة للمورد": "Advance payments to the supplier",
+  "مبالغ دُفعت تحت الحساب ولم تُخصم من فاتورة بعد": "Paid on account and not yet applied to an invoice",
+  "المبلغ المخصوم من": "Amount applied from",
+  "خصم من الفاتورة": "Apply to invoice",
+  "تم خصم المبلغ من الدفعة المقدمة": "Applied from the advance payment",
+  "تعذر خصم المبلغ من الدفعة المقدمة": "Could not apply the advance payment",
+  "المبلغ = مجموع الفواتير المختارة": "Amount = selected invoices",
+  "لهذه الجهة دفعات مقدمة لم تُخصم من فواتير بقيمة {{amount}}؛ تُخصم من صفحة الفاتورة.": "This party has {{amount}} paid in advance and not applied to invoices yet; apply it from the invoice page."
 }

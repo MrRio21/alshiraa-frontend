@@ -19,6 +19,7 @@ import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
 import { formatAmount } from '../shared/formatAmount'
 import { draftNoteLines, lineErrors, type NoteLineRow } from '../invoices/noteLines'
+import { PartyAdvancesSection } from './PartyAdvancesSection'
 
 const LIST = '/accounting/purchase-invoices'
 
@@ -159,6 +160,8 @@ export function PurchaseInvoiceDetailPage() {
           {invoice.description ? <div className="col-span-full rounded-lg bg-slate-50 px-4 py-3"><Info label={t('البيان')}>{invoice.description}</Info></div> : null}
         </dl>
       </section>
+
+      <PartyAdvancesSection invoice={invoice} />
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm">
