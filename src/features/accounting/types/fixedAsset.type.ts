@@ -8,6 +8,14 @@ export interface FixedAssetCategory {
   accumulated_account: { id: number; code: string; name_ar: string; name_en: string | null } | null
 }
 
+/** Totals of the active assets (on the books) the list filters match. */
+export interface FixedAssetSummary {
+  active_count: number
+  cost: string
+  accumulated_depreciation: string
+  book_value: string
+}
+
 export interface FixedAsset {
   id: number
   number: string

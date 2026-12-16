@@ -159,6 +159,22 @@ export function SelectField<V extends string | number>({
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
 
+  // Escape closes only the open list, never the dialog around it: the window
+  // sees the key before the dialog's own (document, capture) listener.
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setOpen(false)
+      setQuery('')
+      triggerRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [open])
+
   // The list lives on <body> or the open dialog (never clipped by a scrolling table); keep it next to the field.
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return

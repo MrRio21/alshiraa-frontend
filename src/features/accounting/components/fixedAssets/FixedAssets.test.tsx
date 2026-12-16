@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { pickOption } from '@/test/pickOption'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
@@ -64,6 +65,21 @@ describe('fixed assets', () => {
     expect(add.mock.calls[0][0]).toMatchObject({ fixed_asset_category_id: 1, name: 'مكتب', acquisition_date: '2025-11-01', cost: 12000, accumulated_depreciation: 2200 })
   })
 
+  it('shows the summary of the filtered active assets above the register', async () => {
+    vi.spyOn(fixedAssetsService, 'list').mockResolvedValue({
+      data: [asset],
+      meta: { current_page: 1, last_page: 1, per_page: 20, total: 1, from: 1, to: 1 },
+      links: {},
+      summary: { active_count: 2, cost: '17000.00', accumulated_depreciation: '3200.00', book_value: '13800.00' },
+    } as never)
+    renderPage(<FixedAssetsPage />, ['fixed-assets.index'])
+
+    expect(await screen.findByTestId('summary-cost')).toHaveTextContent('17,000.00')
+    expect(screen.getByTestId('summary-accumulated')).toHaveTextContent('3,200.00')
+    expect(screen.getByTestId('summary-book')).toHaveTextContent('13,800.00')
+    expect(screen.getByTestId('summary-count')).toHaveTextContent('2')
+  })
+
   it('previews and runs the next month; only the latest run can be cancelled', async () => {
     vi.spyOn(fixedAssetsService, 'preview').mockResolvedValue({
       month: '2026-12', month_end: '2026-12-31', can_run: false, total: '2000.00',
@@ -104,7 +120,7 @@ describe('fixed assets', () => {
     const save = within(dialog).getByRole('button', { name: 'تسجيل البيع' })
     expect(save).toBeDisabled()
 
-    await user.selectOptions(within(dialog).getByLabelText('استُلم في'), '5')
+    await pickOption(user, within(dialog).getByLabelText('استُلم في'), '5')
     await user.type(within(dialog).getByLabelText('سعر البيع'), '100000')
     await user.click(within(dialog).getByLabelText(/خاضع للضريبة/))
     await user.type(within(dialog).getByLabelText('المشتري (اختياري)'), 'شركة النقل السريع')

@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Ban, Eye, HandCoins, Loader2, Pencil, Plus, Printer } from 'lucide-react'
+import { Ban, Eye, HandCoins, Landmark, Loader2, Package, Pencil, Plus, Printer, TrendingDown, Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
+import { TransportFilterField, TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
@@ -20,13 +24,20 @@ import type { FixedAsset } from '../../types/fixedAsset.type'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
 import { printAssetDisposal } from '../vouchers/printPdf'
 import { DisposeAssetDialog } from './DisposeAssetDialog'
+import { AmountText } from '../shared/AmountText'
+import { formatAmount } from '../shared/formatAmount'
+import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
+
+const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
+const CARD_AMOUNT = 'text-base sm:text-lg'
+const COLS = 9
 
 const STATUS_LABELS: Record<string, string> = { active: 'نشط', disposed: 'مُباع / مُكهَّن', cancelled: 'ملغي' }
 
 function Money({ value, bold }: { value: string | null | undefined; bold?: boolean }) {
   return (
-    <span dir="ltr" className={cn('font-mono', bold && 'font-semibold')}>
-      {value == null ? '—' : formatMoney(value)}
+    <span dir="ltr" className={cn('font-mono tabular-nums', bold && 'font-semibold')}>
+      {formatAmount(value)}
     </span>
   )
 }
@@ -46,9 +57,18 @@ export function FixedAssetsPage() {
   const [disposing, setDisposing] = useState<FixedAsset | null>(null)
   const cancel = useCancelFixedAsset()
   const assets = data?.data ?? []
+  const summary = data?.summary ?? null
+  const summaryCards: SummaryCardItem[] = summary
+    ? [
+        { key: 'cost', label: t('تكلفة الأصول'), value: <AmountText value={summary.cost} className={CARD_AMOUNT} />, hint: t('الأصول النشطة'), icon: Landmark, tone: 'bg-navy-50 text-navy-700' },
+        { key: 'accumulated', label: t('مجمع الإهلاك'), value: <AmountText value={summary.accumulated_depreciation} className={CARD_AMOUNT} />, icon: TrendingDown, tone: 'bg-amber-50 text-amber-600' },
+        { key: 'book', label: t('القيمة الدفترية'), value: <AmountText value={summary.book_value} className={CARD_AMOUNT} />, icon: Wallet, tone: 'bg-emerald-50 text-emerald-600' },
+        { key: 'count', label: t('عدد الأصول النشطة'), value: summary.active_count.toLocaleString('en-US'), icon: Package, tone: 'bg-slate-100 text-slate-600' },
+      ]
+    : []
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-xl font-bold text-slate-800">{t('الأصول الثابتة')}</h1>
@@ -69,134 +89,134 @@ export function FixedAssetsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Input
-          className="max-w-xs"
-          aria-label={t('بحث')}
-          placeholder={t('بحث بالرقم أو الاسم أو اللوحة')}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setPage(1)
-          }}
-        />
-        <select
-          className="input max-w-xs"
-          aria-label={t('الفئة')}
-          value={categoryId ?? ''}
-          onChange={(event) => {
-            setCategoryId(event.target.value ? Number(event.target.value) : null)
-            setPage(1)
-          }}
-        >
-          <option value="">{t('كل الفئات')}</option>
-          {(categories ?? []).map((category) => (
-            <option key={category.id} value={category.id}>{localizedName(category)}</option>
-          ))}
-        </select>
-        <select
-          className="input max-w-xs"
-          aria-label={t('الحالة')}
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">{t('كل الحالات')}</option>
-          {Object.entries(STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{t(label)}</option>
-          ))}
-        </select>
-      </div>
+      <TransportListFilters
+        search={search}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        searchPlaceholder={t('بحث بالرقم أو الاسم أو اللوحة')}
+        panelId="fixed-assets-filters"
+      >
+        <TransportFilterField label={t('الفئة')}>
+          <SelectField
+            size="sm"
+            aria-label={t('الفئة')}
+            className="lg:w-44"
+            placeholder={t('كل الفئات')}
+            options={(categories ?? []).map((category) => ({ value: category.id, label: localizedName(category) }))}
+            value={categoryId}
+            onChange={(next) => {
+              setCategoryId(next)
+              setPage(1)
+            }}
+          />
+        </TransportFilterField>
+        <TransportFilterField label={t('الحالة')}>
+          <SelectField
+            size="sm"
+            aria-label={t('الحالة')}
+            className="lg:w-40"
+            placeholder={t('كل الحالات')}
+            options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label: t(label) }))}
+            value={status}
+            onChange={(next) => {
+              setStatus(next ?? '')
+              setPage(1)
+            }}
+          />
+        </TransportFilterField>
+      </TransportListFilters>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <SummaryCards items={summaryCards} loading={isLoading && !data} />
+
+      <RegisterTable
+        tableClassName={hideCols({ 3: 'xl', 4: 'lg', 6: 'xl', 8: 'lg' })}
+        columns={[
+          { key: 'number', label: t('الرقم / بداية الاستخدام') },
+          { key: 'asset', label: t('الأصل') },
+          { key: 'category', label: t('الفئة') },
+          { key: 'vehicle', label: t('المركبة') },
+          { key: 'cost', label: t('التكلفة') },
+          { key: 'accumulated', label: t('مجمع الإهلاك') },
+          { key: 'book', label: t('القيمة الدفترية') },
+          { key: 'monthly', label: t('القسط الشهري') },
+          { key: 'actions', label: t('الإجراءات') },
+        ]}
+        footer={!isLoading && assets.length > 0 ? <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} /> : null}
+      >
         {isLoading ? (
-          <Loader2 className="mx-auto my-6 h-6 w-6 animate-spin text-slate-400" />
+          <RegisterSkeleton cols={COLS} />
+        ) : assets.length === 0 ? (
+          <EmptyState title={t('لا توجد أصول')} icon={Package} colSpan={COLS} />
         ) : (
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>
-                <th className="p-2 text-start">{t('الرقم')}</th>
-                <th className="p-2 text-start">{t('الأصل')}</th>
-                <th className="p-2 text-start">{t('الفئة')}</th>
-                <th className="p-2 text-start">{t('المركبة')}</th>
-                <th className="p-2 text-start">{t('بداية الاستخدام')}</th>
-                <th className="p-2 text-start">{t('التكلفة')}</th>
-                <th className="p-2 text-start">{t('مجمع الإهلاك')}</th>
-                <th className="p-2 text-start">{t('القيمة الدفترية')}</th>
-                <th className="p-2 text-start">{t('القسط الشهري')}</th>
-                <th className="p-2 text-start" />
-              </tr>
-            </thead>
-            <tbody>
-              {assets.length === 0 ? (
-                <tr><td colSpan={10} className="p-4 text-center text-slate-400">{t('لا توجد أصول')}</td></tr>
-              ) : (
-                assets.map((asset) => (
-                  <tr key={asset.id} className={cn('border-t border-slate-100', asset.status === 'cancelled' && 'text-slate-400 line-through', asset.status === 'disposed' && 'text-slate-500')}>
-                    <td className="p-2 font-mono" dir="ltr">{asset.number}</td>
-                    <td className="p-2">
-                      {asset.name}
-                      {asset.purchase_invoice ? (
-                        <Link to={`/accounting/purchase-invoices/${asset.purchase_invoice.id}`} className="block text-xs text-navy-700 hover:underline">
-                          {t('فاتورة')} <span dir="ltr" className="font-mono">{asset.purchase_invoice.number}</span>
-                        </Link>
-                      ) : (
-                        <span className="block text-xs text-slate-500">{t('رصيد افتتاحي')}</span>
-                      )}
-                      {asset.disposal ? (
-                        <span className="mt-0.5 inline-block rounded bg-amber-50 px-1.5 text-xs text-amber-800">
-                          {asset.disposal.type === 'sale' ? t('مُباع') : t('مُكهَّن')} <span dir="ltr" className="font-mono">{asset.disposal.number}</span> · <span dir="ltr" className="font-mono">{asset.disposal.disposal_date}</span>
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="p-2">{asset.category ? localizedName(asset.category) : '—'}</td>
-                    <td className="p-2" dir="ltr">{asset.vehicle?.plate_number ?? '—'}</td>
-                    <td className="p-2 font-mono" dir="ltr">{asset.in_service_date}</td>
-                    <td className="p-2"><Money value={asset.cost} /></td>
-                    <td className="p-2"><Money value={asset.accumulated_depreciation} /></td>
-                    <td className="p-2"><Money value={asset.book_value} bold /></td>
-                    <td className="p-2"><Money value={asset.monthly_depreciation} /></td>
-                    <td className="p-2">
-                      <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="ghost" aria-label={`${t('عرض')} ${asset.number}`} onClick={() => setViewing(asset.id)}>
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        {asset.status === 'active' && hasPermission(FIXED_ASSETS_UPDATE) ? (
-                          <Button size="sm" variant="ghost" aria-label={`${t('تعديل')} ${asset.number}`} onClick={() => setEditing(asset)}>
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                        ) : null}
-                        {asset.status === 'active' && hasPermission(FIXED_ASSETS_DISPOSE) ? (
-                          <Button size="sm" variant="ghost" aria-label={`${t('بيع أو تكهين')} ${asset.number}`} onClick={() => setDisposing(asset)}>
-                            <HandCoins className="h-4 w-4" />
-                          </Button>
-                        ) : null}
-                        {asset.status === 'active' && asset.source === 'opening' && hasPermission(FIXED_ASSETS_CANCEL) ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-red-600 hover:bg-red-50"
-                            aria-label={`${t('إلغاء')} ${asset.number}`}
-                            disabled={cancel.isPending}
-                            onClick={() => {
-                              if (window.confirm(t('إلغاء الأصل وقيد رصيده الافتتاحي؟'))) cancel.mutate(asset.id)
-                            }}
-                          >
-                            <Ban className="h-4 w-4" />
-                          </Button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          assets.map((asset) => {
+            const cancelled = asset.status === 'cancelled'
+            const disposed = asset.status === 'disposed'
+            return (
+              <RegisterRow key={asset.id} className={cn((cancelled || disposed) && 'opacity-70')}>
+                <RegisterCell>
+                  <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')} dir="ltr">{asset.number}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{asset.in_service_date}</span>
+                </RegisterCell>
+                <RegisterCell>
+                  <span className={cn('font-medium', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{asset.name}</span>
+                  {asset.purchase_invoice ? (
+                    <Link to={`/accounting/purchase-invoices/${asset.purchase_invoice.id}`} className="block text-[11px] text-navy-700 hover:underline">
+                      {t('فاتورة')} <span dir="ltr" className="font-mono">{asset.purchase_invoice.number}</span>
+                    </Link>
+                  ) : (
+                    <span className="block text-[11px] text-slate-500">{t('رصيد افتتاحي')}</span>
+                  )}
+                  {asset.disposal ? (
+                    <span className="mt-0.5 inline-block rounded bg-amber-50 px-1.5 text-[11px] text-amber-800">
+                      {asset.disposal.type === 'sale' ? t('مُباع') : t('مُكهَّن')} <span dir="ltr" className="font-mono">{asset.disposal.number}</span> · <span dir="ltr" className="font-mono">{asset.disposal.disposal_date}</span>
+                    </span>
+                  ) : null}
+                </RegisterCell>
+                <RegisterCell>{asset.category ? localizedName(asset.category) : '—'}</RegisterCell>
+                <RegisterCell>
+                  <span dir="ltr" className="font-mono text-xs">{asset.vehicle?.plate_number ?? '—'}</span>
+                </RegisterCell>
+                <RegisterCell><AmountText value={asset.cost} size="sm" muted={cancelled} /></RegisterCell>
+                <RegisterCell><AmountText value={asset.accumulated_depreciation} size="sm" muted={cancelled} /></RegisterCell>
+                <RegisterCell><AmountText value={asset.book_value} muted={cancelled} /></RegisterCell>
+                <RegisterCell><AmountText value={asset.monthly_depreciation} size="sm" muted={cancelled} /></RegisterCell>
+                <RegisterCell actions>
+                  <div className="flex items-center gap-0.5">
+                    <button type="button" className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')} aria-label={`${t('عرض')} ${asset.number}`} onClick={() => setViewing(asset.id)}>
+                      <Eye className="h-4 w-4" />
+                    </button>
+                    {asset.status === 'active' && hasPermission(FIXED_ASSETS_UPDATE) ? (
+                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')} aria-label={`${t('تعديل')} ${asset.number}`} onClick={() => setEditing(asset)}>
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    {asset.status === 'active' && hasPermission(FIXED_ASSETS_DISPOSE) ? (
+                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-amber-50 hover:text-amber-700')} aria-label={`${t('بيع أو تكهين')} ${asset.number}`} onClick={() => setDisposing(asset)}>
+                        <HandCoins className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                    {asset.status === 'active' && asset.source === 'opening' && hasPermission(FIXED_ASSETS_CANCEL) ? (
+                      <button
+                        type="button"
+                        className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}
+                        aria-label={`${t('إلغاء')} ${asset.number}`}
+                        disabled={cancel.isPending}
+                        onClick={() => {
+                          if (window.confirm(t('إلغاء الأصل وقيد رصيده الافتتاحي؟'))) cancel.mutate(asset.id)
+                        }}
+                      >
+                        <Ban className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                  </div>
+                </RegisterCell>
+              </RegisterRow>
+            )
+          })
         )}
-        {!isLoading && assets.length > 0 ? <TransportTablePaginationFooter meta={data?.meta} onPageChange={setPage} /> : null}
-      </div>
+      </RegisterTable>
 
       {adding ? <OpeningAssetDialog onClose={() => setAdding(false)} /> : null}
       {viewing !== null ? <AssetDialog id={viewing} onClose={() => setViewing(null)} /> : null}
@@ -268,26 +288,29 @@ function OpeningAssetDialog({ onClose }: { onClose: () => void }) {
         </DialogHeader>
         <form onSubmit={submit} className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <Field label={t('الفئة')} error={errors.fixed_asset_category_id}>
-            <select className="input w-full" aria-label={t('الفئة')} value={categoryId ?? ''} onChange={(event) => set({ categoryId: Number(event.target.value) })}>
-              {(categories ?? []).filter((item) => item.is_active).map((item) => (
-                <option key={item.id} value={item.id}>{localizedName(item)}</option>
-              ))}
-            </select>
+            <SelectField
+              aria-label={t('الفئة')}
+              options={(categories ?? []).filter((item) => item.is_active).map((item) => ({ value: item.id, label: localizedName(item) }))}
+              value={categoryId}
+              onChange={(next) => {
+                if (next) set({ categoryId: next })
+              }}
+            />
           </Field>
           <Field label={t('اسم الأصل')} error={errors.name}>
-            <Input aria-label={t('اسم الأصل')} value={form.name} onChange={(event) => set({ name: event.target.value })} required />
+            <FieldInput aria-label={t('اسم الأصل')} value={form.name} onChange={(event) => set({ name: event.target.value })} required />
           </Field>
           <Field label={t('المركبة (اختياري)')} error={errors.vehicle_id}>
             <TransportVehicleSelect value={form.vehicleId} onChange={(id) => set({ vehicleId: id })} activeOnly={false} placeholder={t('— بدون مركبة —')} />
           </Field>
           <Field label={t('تاريخ الشراء')} error={errors.acquisition_date}>
-            <Input type="date" max={today()} aria-label={t('تاريخ الشراء')} value={form.acquisitionDate} onChange={(event) => set({ acquisitionDate: event.target.value })} required />
+            <FieldInput type="date" max={today()} aria-label={t('تاريخ الشراء')} value={form.acquisitionDate} onChange={(event) => set({ acquisitionDate: event.target.value })} required />
           </Field>
           <Field label={t('بداية الاستخدام (فارغ = تاريخ الشراء)')} error={errors.in_service_date}>
-            <Input type="date" aria-label={t('بداية الاستخدام')} value={form.inServiceDate} onChange={(event) => set({ inServiceDate: event.target.value })} />
+            <FieldInput type="date" aria-label={t('بداية الاستخدام')} value={form.inServiceDate} onChange={(event) => set({ inServiceDate: event.target.value })} />
           </Field>
           <Field label={t('تاريخ الرصيد الافتتاحي')} error={errors.opening_date}>
-            <Input type="date" max={today()} aria-label={t('تاريخ الرصيد الافتتاحي')} value={form.openingDate} onChange={(event) => set({ openingDate: event.target.value })} required />
+            <FieldInput type="date" max={today()} aria-label={t('تاريخ الرصيد الافتتاحي')} value={form.openingDate} onChange={(event) => set({ openingDate: event.target.value })} required />
           </Field>
           <Field label={t('التكلفة الأصلية')} error={errors.cost}>
             <NumberInput aria-label={t('التكلفة الأصلية')} value={form.cost} onValueChange={(value) => set({ cost: value })} />
@@ -349,13 +372,13 @@ function EditAssetDialog({ asset, onClose }: { asset: FixedAsset; onClose: () =>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <Field label={t('اسم الأصل')} error={errors.name}>
-            <Input aria-label={t('اسم الأصل')} value={form.name} onChange={(event) => set({ name: event.target.value })} required />
+            <FieldInput aria-label={t('اسم الأصل')} value={form.name} onChange={(event) => set({ name: event.target.value })} required />
           </Field>
           <Field label={t('المركبة (اختياري)')} error={errors.vehicle_id}>
             <TransportVehicleSelect value={form.vehicleId} onChange={(id) => set({ vehicleId: id })} activeOnly={false} placeholder={t('— بدون مركبة —')} />
           </Field>
           <Field label={t('بداية الاستخدام (لا تتغير بعد أول إهلاك)')} error={errors.in_service_date}>
-            <Input type="date" aria-label={t('بداية الاستخدام')} value={form.inServiceDate} onChange={(event) => set({ inServiceDate: event.target.value })} />
+            <FieldInput type="date" aria-label={t('بداية الاستخدام')} value={form.inServiceDate} onChange={(event) => set({ inServiceDate: event.target.value })} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t('العمر الإنتاجي (بالأشهر)')} error={errors.useful_life_months}>

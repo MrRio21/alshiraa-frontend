@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { formatAmount } from '../shared/formatAmount'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
@@ -16,7 +16,7 @@ import type { DepreciationRun } from '../../types/fixedAsset.type'
 function Money({ value, bold }: { value: string; bold?: boolean }) {
   return (
     <span dir="ltr" className={cn('font-mono', bold && 'font-semibold')}>
-      {formatMoney(value)}
+      {formatAmount(value)}
     </span>
   )
 }
@@ -31,7 +31,7 @@ export function DepreciationPage() {
   const latestPosted = (runs ?? []).find((item) => item.status === 'posted')
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to="/accounting/fixed-assets" className="text-sm text-slate-500 hover:text-navy-700">{t('الأصول الثابتة')}</Link>
         <h1 className="text-xl font-bold text-slate-800">{t('الإهلاك الشهري')}</h1>

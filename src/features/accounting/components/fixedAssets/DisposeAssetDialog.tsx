@@ -6,16 +6,18 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
 import { getErrorMessage } from '@/lib/axios'
 import { t } from '@/i18n/t'
 import { cashKindLabel } from '../shared/cashKindLabels'
+import { formatAmount } from '../shared/formatAmount'
 import { useDisposalPreview, useDisposeAsset } from '../../hooks/useFixedAssets'
 import type { FixedAsset, FixedAssetDisposalType } from '../../types/fixedAsset.type'
 import { fieldErrors, fromCents, toCents, today } from '../expenses/expenseFormUtils'
 
 
-const money = (value: string | number) => <span dir="ltr" className="font-mono">{formatMoney(String(value))}</span>
+const money = (value: string | number) => <span dir="ltr" className="font-mono tabular-nums">{formatAmount(value)}</span>
 
 /**
  * Selling or scrapping an asset. Shows its cost, depreciation and book value
@@ -100,19 +102,21 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: FixedAsset; onCl
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="fad-date">{sale ? t('تاريخ البيع') : t('تاريخ التكهين')}</Label>
-              <input id="fad-date" type="date" className="input w-full" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+              <FieldInput id="fad-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
               {errors.disposal_date ? <p className="text-xs text-red-500">{errors.disposal_date}</p> : null}
             </div>
             {sale ? (
               <>
                 <div className="space-y-1">
                   <Label htmlFor="fad-cash">{t('استُلم في')}</Label>
-                  <select id="fad-cash" className="input w-full" value={cashId ?? ''} onChange={(event) => setCashId(event.target.value ? Number(event.target.value) : null)}>
-                    <option value="">{t('— اختر —')}</option>
-                    {(preview?.cash_accounts ?? []).map((account) => (
-                      <option key={account.id} value={account.id}>{account.name} ({cashKindLabel(account.kind)})</option>
-                    ))}
-                  </select>
+                  <SelectField
+                    id="fad-cash"
+                    allowEmpty
+                    placeholder={t('— اختر —')}
+                    options={(preview?.cash_accounts ?? []).map((account) => ({ value: account.id, label: `${account.name} (${cashKindLabel(account.kind)})` }))}
+                    value={cashId}
+                    onChange={setCashId}
+                  />
                   {errors.cash_account_id ? <p className="text-xs text-red-500">{errors.cash_account_id}</p> : null}
                 </div>
                 <div className="space-y-1">
@@ -122,7 +126,7 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: FixedAsset; onCl
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="fad-buyer">{t('المشتري (اختياري)')}</Label>
-                  <input id="fad-buyer" className="input w-full" value={buyer} onChange={(event) => setBuyer(event.target.value)} />
+                  <FieldInput id="fad-buyer" value={buyer} onChange={(event) => setBuyer(event.target.value)} />
                 </div>
                 {preview?.vat_registered ? (
                   <label className="flex items-center gap-2 md:col-span-2">
@@ -134,15 +138,15 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: FixedAsset; onCl
             ) : null}
             <div className="space-y-1">
               <Label htmlFor="fad-reference">{t('رقم مرجعي (اختياري)')}</Label>
-              <input id="fad-reference" className="input w-full" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} />
+              <FieldInput id="fad-reference" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="fad-description">{t('البيان (اختياري)')}</Label>
-              <input id="fad-description" className="input w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+              <FieldInput id="fad-description" value={description} onChange={(event) => setDescription(event.target.value)} />
             </div>
             <div className="space-y-1 md:col-span-2">
               <Label htmlFor="fad-attachment">{t('مرفق (اختياري)')}</Label>
-              <input id="fad-attachment" type="file" className="text-sm" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
+              <FieldInput id="fad-attachment" type="file" onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} />
             </div>
           </div>
 

@@ -5238,5 +5238,9 @@
   "شاملة الضريبة": "VAT included",
   "إيداعات الشركاء": "Partner deposits",
   "الضريبة المحصلة": "VAT collected",
-  "عدد السندات السارية": "Active receipts"
+  "عدد السندات السارية": "Active receipts",
+  "تكلفة الأصول": "Assets cost",
+  "الأصول النشطة": "Active assets",
+  "عدد الأصول النشطة": "Active assets count",
+  "الرقم / بداية الاستخدام": "Number / in service"
 }

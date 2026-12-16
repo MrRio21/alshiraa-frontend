@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
+import { extractListSummary, normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
 import type {
   DepreciationPreview,
@@ -10,6 +10,7 @@ import type {
   FixedAssetDisposalInput,
   FixedAssetDisposalPreview,
   FixedAssetListParams,
+  FixedAssetSummary,
   FixedAssetUpdateInput,
   OpeningAssetInput,
 } from '../types/fixedAsset.type'
@@ -42,9 +43,9 @@ export const fixedAssetsService = {
     return res.data
   },
 
-  list: async (params?: FixedAssetListParams): Promise<PaginatedResponse<FixedAsset>> => {
+  list: async (params?: FixedAssetListParams): Promise<PaginatedResponse<FixedAsset> & { summary: FixedAssetSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<FixedAsset>>(BASE, { params })
-    return normalizePaginatedResponse(res.data)
+    return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<FixedAssetSummary>(res.data) }
   },
 
   get: async (id: number): Promise<FixedAsset> => {

@@ -90,6 +90,32 @@ describe('SelectField in a dialog', () => {
     await user.click(screen.getByRole('option', { name: /مؤسسة الإطارات/ }))
     expect(screen.getByTestId('value')).toHaveTextContent('9')
   })
+
+  it('Escape closes the open list but leaves the dialog open', async () => {
+    const user = userEvent.setup()
+    function ClosableDialog() {
+      const [open, setOpen] = useState(true)
+      return (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogTitle>نافذة</DialogTitle>
+            <DialogDescription>وصف</DialogDescription>
+            <Harness options={few} />
+          </DialogContent>
+        </Dialog>
+      )
+    }
+    render(<ClosableDialog />)
+    await user.click(screen.getByLabelText('الحساب'))
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByLabelText('الحساب')).toHaveFocus()
+    // with the list closed, Escape closes the dialog as usual
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })
 
 describe('FieldInput', () => {
