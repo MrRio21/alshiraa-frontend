@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { formatAmount } from '../shared/formatAmount'
 import { clientDepositsService } from '../../api/clientDepositsService'
 import { accountsService } from '../../api/accountsService'
 import type { ClientDeposit } from '../../types/clientDeposit.type'
@@ -76,6 +76,20 @@ describe('client deposits', () => {
     expect(screen.getByRole('button', { name: /سند قبض أمانة/ })).toBeInTheDocument()
   })
 
+  it('shows the summary of the filtered active deposits above the list', async () => {
+    vi.spyOn(clientDepositsService, 'list').mockResolvedValue({
+      data: [receipt],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+      summary: { active_count: 3, received: '700.00', refunded: '150.00', net: '550.00' },
+    } as never)
+    renderAt('/accounting/client-deposits', ['client-deposits.index', 'prices.view'])
+
+    expect(await screen.findByTestId('summary-received')).toHaveTextContent('700.00')
+    expect(screen.getByTestId('summary-refunded')).toHaveTextContent('150.00')
+    expect(screen.getByTestId('summary-net')).toHaveTextContent('550.00')
+    expect(screen.getByTestId('summary-count')).toHaveTextContent('3')
+  })
+
   it('hides actions without their permissions', async () => {
     renderAt('/accounting/client-deposits', ['client-deposits.index'])
 
@@ -90,7 +104,7 @@ describe('client deposits', () => {
     renderAt('/accounting/client-deposits/new?type=receipt', ['client-deposits.index', 'client-deposits.store', 'prices.view'])
 
     await user.selectOptions(screen.getByTestId('client-select'), '1')
-    expect(await screen.findByTestId('deposit-balance')).toHaveTextContent(formatMoney('1000.00'))
+    expect(await screen.findByTestId('deposit-balance')).toHaveTextContent(formatAmount('1000.00'))
     await waitFor(() => expect(screen.getByLabelText(/استُلم في/)).not.toBeDisabled())
     await pickOption(user, await screen.findByLabelText(/استُلم في/), '11')
     await user.type(screen.getByLabelText(/المبلغ/), '500')

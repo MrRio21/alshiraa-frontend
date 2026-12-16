@@ -5227,5 +5227,9 @@
   "إجمالي المشتريات": "Total purchases",
   "النشطة بعد الإشعارات": "Active, after notes",
   "المستحق للموردين والناقلين": "Owed to suppliers and carriers",
-  "عدد الفواتير النشطة": "Active invoices"
+  "عدد الفواتير النشطة": "Active invoices",
+  "المقبوض أمانات": "Deposits received",
+  "المردود للعملاء": "Refunded to clients",
+  "صافي الأمانات": "Net deposits",
+  "المقبوض ناقص المردود": "Received minus refunded"
 }

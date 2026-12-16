@@ -10,6 +10,14 @@ interface NamedRef {
 }
 
 /** A client deposit (أمانة عميل): receipt or refund. `amount` is null without prices.view. */
+/** Totals of the active deposits the list filters match; amounts are null without prices.view. */
+export interface ClientDepositSummary {
+  active_count: number
+  received: string | null
+  refunded: string | null
+  net: string | null
+}
+
 export interface ClientDeposit {
   id: number
   number: string

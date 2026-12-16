@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, ArrowUpRight, Paperclip, Pencil, PiggyBank, Plus, Undo2, XCircle } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, FileText, Paperclip, Pencil, PiggyBank, Plus, Scale, Undo2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { SelectField } from '@/components/ui/select-field'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import {
   RegisterCell,
   RegisterRow,
@@ -22,14 +23,17 @@ import {
   TransportFilterField,
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
-import { ACCOUNTING_FILTER_SELECT } from '../shared/filterControls'
 import { t } from '@/i18n/t'
 import { clientDepositsService } from '../../api/clientDepositsService'
 import { CLIENT_DEPOSITS_CANCEL, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE } from '../../constants/permissions'
 import { useCancelClientDeposit, useClientDeposits } from '../../hooks/useClientDeposits'
 import type { ClientDeposit, ClientDepositType } from '../../types/clientDeposit.type'
+import { AmountText } from '../shared/AmountText'
+import { DocStatusBadge } from '../shared/DocStatusBadge'
+import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
+const CARD_AMOUNT = 'text-base sm:text-lg'
 
 async function openAttachment(deposit: ClientDeposit) {
   try {
@@ -49,11 +53,20 @@ export function ClientDepositsListPage() {
   const { data, isLoading, error } = useClientDeposits({ page, per_page: 15, search: search || undefined, type: type || undefined })
   const cancel = useCancelClientDeposit()
   const deposits = getPaginatedItems(data)
-  const cols = 8
+  const cols = 7
+  const summary = data?.summary ?? null
+  const summaryCards: SummaryCardItem[] = summary
+    ? [
+        { key: 'received', label: t('المقبوض أمانات'), value: <AmountText value={summary.received} className={CARD_AMOUNT} />, icon: ArrowDownLeft, tone: 'bg-emerald-50 text-emerald-600' },
+        { key: 'refunded', label: t('المردود للعملاء'), value: <AmountText value={summary.refunded} className={CARD_AMOUNT} />, icon: ArrowUpRight, tone: 'bg-amber-50 text-amber-600' },
+        { key: 'net', label: t('صافي الأمانات'), value: <AmountText value={summary.net} className={CARD_AMOUNT} />, hint: t('المقبوض ناقص المردود'), icon: Scale, tone: 'bg-navy-50 text-navy-700' },
+        { key: 'count', label: t('عدد السندات النشطة'), value: summary.active_count.toLocaleString('en-US'), icon: FileText, tone: 'bg-slate-100 text-slate-600' },
+      ]
+    : []
   const canStore = hasPermission(CLIENT_DEPOSITS_STORE)
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('أمانات العملاء')}</h1>
@@ -85,28 +98,32 @@ export function ClientDepositsListPage() {
         panelId="client-deposits-filters"
       >
         <TransportFilterField label={t('النوع')}>
-          <select
+          <SelectField
+            size="sm"
             aria-label={t('النوع')}
-            className={ACCOUNTING_FILTER_SELECT}
+            className="lg:w-36"
+            placeholder={t('الكل')}
+            options={[
+              { value: 'receipt', label: t('قبض') },
+              { value: 'refund', label: t('رد') },
+            ]}
             value={type}
-            onChange={(event) => {
-              setType(event.target.value as ClientDepositType | '')
+            onChange={(next) => {
+              setType((next ?? '') as ClientDepositType | '')
               setPage(1)
             }}
-          >
-            <option value="">{t('الكل')}</option>
-            <option value="receipt">{t('قبض')}</option>
-            <option value="refund">{t('رد')}</option>
-          </select>
+          />
         </TransportFilterField>
       </TransportListFilters>
+
+      <SummaryCards items={summaryCards} loading={isLoading && !data} />
 
       {error ? <p className="text-sm text-red-500">{t('تعذر تحميل الأمانات')}</p> : null}
 
       <RegisterTable
+        tableClassName={hideCols({ 3: 'lg', 5: 'xl' })}
         columns={[
-          { key: 'number', label: t('الرقم') },
-          { key: 'date', label: t('التاريخ') },
+          { key: 'number', label: t('الرقم / التاريخ') },
           { key: 'client', label: t('العميل') },
           { key: 'account', label: t('الخزينة / البنك') },
           { key: 'amount', label: t('المبلغ') },
@@ -124,30 +141,27 @@ export function ClientDepositsListPage() {
           deposits.map((deposit) => {
             const cancelled = deposit.status === 'cancelled'
             return (
-              <RegisterRow key={deposit.id}>
+              <RegisterRow key={deposit.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <span className={cn('inline-flex items-center gap-1.5 font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>
                     {deposit.type === 'receipt' ? <ArrowDownLeft className="h-4 w-4 text-emerald-600" aria-hidden /> : <ArrowUpRight className="h-4 w-4 text-amber-600" aria-hidden />}
                     {deposit.number}
                   </span>
-                </RegisterCell>
-                <RegisterCell>
-                  <span className="text-xs text-slate-600">{deposit.deposit_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{deposit.deposit_date}</span>
                 </RegisterCell>
                 <RegisterCell>{deposit.client ? localizedName(deposit.client) : '—'}</RegisterCell>
                 <RegisterCell>{deposit.cash_account ? localizedName(deposit.cash_account) : '—'}</RegisterCell>
                 <RegisterCell>
-                  <span dir="ltr" className={cn('font-mono font-semibold', deposit.type === 'refund' && 'text-amber-700')}>
-                    {deposit.amount === null ? '—' : `${deposit.type === 'refund' ? '-' : ''}${formatMoney(deposit.amount)}`}
+                  <span dir="ltr" className="inline-flex items-center">
+                    {deposit.type === 'refund' && deposit.amount !== null ? <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400' : 'text-amber-700')}>-</span> : null}
+                    <AmountText value={deposit.amount} muted={cancelled} className={cn(!cancelled && deposit.type === 'refund' && 'text-amber-700')} />
                   </span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span className="text-xs text-slate-600">{deposit.description ?? '—'}</span>
+                  <span className="block max-w-[16rem] truncate text-xs text-slate-600" title={deposit.description ?? undefined}>{deposit.description ?? '—'}</span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span className={cn('rounded-full px-2 py-0.5 text-[11px]', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>
-                    {cancelled ? t('ملغى') : t('نشط')}
-                  </span>
+                  <DocStatusBadge tone={cancelled ? 'cancelled' : 'active'} label={cancelled ? t('ملغى') : t('نشط')} />
                 </RegisterCell>
                 <RegisterCell actions>
                   <div className="flex items-center gap-0.5">

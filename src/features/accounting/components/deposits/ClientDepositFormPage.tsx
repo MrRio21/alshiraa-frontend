@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
@@ -15,6 +14,7 @@ import type { ClientDeposit, ClientDepositInput, ClientDepositType } from '../..
 import { AccountSelect } from '../expenses/AccountSelect'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
+import { formatAmount } from '../shared/formatAmount'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 
@@ -88,7 +88,7 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
   const title = type === 'receipt' ? t('سند قبض أمانة') : t('رد أمانة للعميل')
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to={back} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
           <ArrowRight className="h-4 w-4" />
@@ -115,14 +115,14 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
             )}
             {clientId && balance !== undefined && balance !== null ? (
               <p className="text-sm text-slate-600" data-testid="deposit-balance">
-                {t('رصيد أمانات العميل')}: <span dir="ltr" className="font-mono font-semibold">{formatMoney(balance)}</span>
+                {t('رصيد أمانات العميل')}: <span dir="ltr" className="font-mono font-semibold">{formatAmount(balance)}</span>
               </p>
             ) : null}
             {error('client_id')}
           </div>
           <div className="space-y-2">
             <Label htmlFor="cd-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
-            <Input id="cd-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+            <FieldInput id="cd-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
             {error('deposit_date')}
           </div>
           <div className="space-y-2">
@@ -151,7 +151,7 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
               {t('حذف المرفق الحالي')} ({deposit.attachment_name})
             </label>
           ) : null}
-          <Input id="cd-file" type="file" accept={ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+          <FieldInput id="cd-file" type="file" accept={ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
           {error('attachment')}
         </div>
         <div className="flex justify-end gap-2">

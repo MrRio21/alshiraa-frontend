@@ -1,7 +1,7 @@
 import { axiosInstance } from '@/lib/axios'
-import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
+import { extractListSummary, normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
-import type { ClientDeposit, ClientDepositInput, ClientDepositListParams, ClientDepositType } from '../types/clientDeposit.type'
+import type { ClientDeposit, ClientDepositInput, ClientDepositListParams, ClientDepositSummary, ClientDepositType } from '../types/clientDeposit.type'
 
 const BASE = '/accounting/client-deposits'
 
@@ -20,9 +20,9 @@ function toForm(data: ClientDepositInput): FormData {
 
 /** Client deposits (أمانات العملاء): receipts and refunds. */
 export const clientDepositsService = {
-  list: async (params?: ClientDepositListParams): Promise<PaginatedResponse<ClientDeposit>> => {
+  list: async (params?: ClientDepositListParams): Promise<PaginatedResponse<ClientDeposit> & { summary: ClientDepositSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<ClientDeposit>>(BASE, { params })
-    return normalizePaginatedResponse(res.data)
+    return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<ClientDepositSummary>(res.data) }
   },
 
   get: async (id: number): Promise<ClientDeposit> => {
