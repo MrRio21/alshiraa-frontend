@@ -5281,5 +5281,18 @@
   "تم خصم المبلغ من الدفعة المقدمة": "Applied from the advance payment",
   "تعذر خصم المبلغ من الدفعة المقدمة": "Could not apply the advance payment",
   "المبلغ = مجموع الفواتير المختارة": "Amount = selected invoices",
-  "لهذه الجهة دفعات مقدمة لم تُخصم من فواتير بقيمة {{amount}}؛ تُخصم من صفحة الفاتورة.": "This party has {{amount}} paid in advance and not applied to invoices yet; apply it from the invoice page."
+  "لهذه الجهة دفعات مقدمة لم تُخصم من فواتير بقيمة {{amount}}؛ تُخصم من صفحة الفاتورة.": "This party has {{amount}} paid in advance and not applied to invoices yet; apply it from the invoice page.",
+  "تفاصيل المستحق": "Pay details",
+  "الراتب الأساسي": "Basic salary",
+  "لا يوجد عقد ساري في هذا الشهر": "No contract in force this month",
+  "لا توجد إضافات أو خصومات من الموارد البشرية لهذا الشهر": "No HR additions or deductions this month",
+  "رد السائق غير المصروف": "Driver allowance not paid yet",
+  "لا يوجد رد مستحق للسائق": "Nothing is owed to the driver",
+  "له": "Credit",
+  "عليه": "Debit",
+  "يُصرف مع المرتب": "Paid with the salary",
+  "المستحق حتى هذا الشهر": "Due up to this month",
+  "يُخصم الآن": "Deducted now",
+  "يُرحَّل للشهر القادم": "Carried to next month",
+  "لا يوجد عقد ساري للموظف في هذا الشهر، فلا يُصرف له مرتب. أضف عقداً من الموارد البشرية.": "The employee has no contract in force this month, so no salary is paid. Add a contract in HR."
 }

@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { ListTree } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { formatAmount } from '../shared/formatAmount'
@@ -15,6 +16,7 @@ import type { PayableAdvance, PaymentVoucher, VoucherPartyOption } from '../../t
 import { AccountSelect } from '../expenses/AccountSelect'
 import { fromCents, toCents } from '../expenses/expenseFormUtils'
 import { LineLinkFields } from '../purchases/LineLinkFields'
+import { PayrollDetailsDialog } from './PayrollDetailsDialog'
 
 type Errors = Record<string, string>
 
@@ -195,6 +197,7 @@ export function SalarySection({ employeeId, onEmployeeChange, fixedName, month, 
       ? { salary: line.salary, allowance: line.allowance, deduction: line.advance_deduction, net: line.net, carried: line.advance_carried, paid: line.paid_voucher }
       : null
   const net = breakdown?.net ?? ''
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   useEffect(() => {
     if (voucher === null) onNetChange(line && line.payable ? line.net : '')
@@ -239,9 +242,27 @@ export function SalarySection({ employeeId, onEmployeeChange, fixedName, month, 
           {breakdown.paid ? (
             <p className="col-span-full text-xs text-red-600">{t('صُرف مرتب هذا الشهر بسند')} <span dir="ltr" className="font-mono">{breakdown.paid.number}</span></p>
           ) : null}
+          {line?.missing_contract ? (
+            <p className="col-span-full text-xs text-red-600">{t('لا يوجد عقد ساري للموظف في هذا الشهر، فلا يُصرف له مرتب. أضف عقداً من الموارد البشرية.')}</p>
+          ) : null}
+          {voucher === null && line ? (
+            <div className="col-span-full flex justify-end border-t border-slate-100 pt-2">
+              <button
+                type="button"
+                className="inline-flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium text-navy-700 hover:bg-navy-50"
+                onClick={() => setDetailsOpen(true)}
+              >
+                <ListTree className="h-3.5 w-3.5" aria-hidden />
+                {t('عرض التفاصيل')}
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : employeeId && !isFetching && voucher === null ? (
         <p className="text-sm text-slate-500">{t('لا يوجد مستحق للموظف عن هذا الشهر.')}</p>
+      ) : null}
+      {employeeId && line ? (
+        <PayrollDetailsDialog employeeId={employeeId} month={month} line={line} open={detailsOpen} onClose={() => setDetailsOpen(false)} />
       ) : null}
     </div>
   )

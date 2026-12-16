@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -188,6 +188,38 @@ describe('payment vouchers', () => {
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][0]).toMatchObject({ type: 'salary', employee_id: 9, cash_account_id: 11 })
+  })
+
+  it('the salary details show the contract, every HR line and the driver allowances not paid yet', async () => {
+    vi.spyOn(paymentVouchersService, 'parties').mockResolvedValue([{ id: 9, name: 'DRV-001 — أحمد' }])
+    vi.spyOn(payrollService, 'line').mockResolvedValue({
+      employee_id: 9, employee_number: 'DRV-001', name: 'أحمد', driver_id: 4, compensation_type: 'salary_and_trip_allowance',
+      basic: '1000.00', additions: '150.00', deductions: '40.00', salary: '1110.00', allowance: '200.00',
+      advance_due: '0.00', advance_deduction: '0.00', advance_carried: '0.00', net: '1310.00', paid_voucher: null, payable: true,
+    })
+    const details = vi.spyOn(payrollService, 'lineDetails').mockResolvedValue({
+      contract: { id: 3, number: 'CT-3', start_date: '2026-01-01', end_date: null, basic_salary: '1000.00' },
+      adjustments: [
+        { id: 1, kind: 'addition', title: 'بدل سكن', amount: '150.00', notes: null },
+        { id: 2, kind: 'deduction', title: 'غياب', amount: '40.00', notes: null },
+      ],
+      allowance: {
+        balance: '200.00',
+        lines: [{ date: '2026-12-03', document: 'فاتورة عميل', number: 'CI-000007', shipment: 'TXN-7', description: null, debit: '0.00', credit: '200.00', balance: '200.00' }],
+      },
+    })
+    const user = userEvent.setup()
+    renderAt('/accounting/payment-vouchers/new?type=salary', ['payment-vouchers.index', 'payment-vouchers.salary', 'prices.view'])
+    await pickOption(user, await screen.findByLabelText(/الموظف/), '9')
+
+    await user.click(await screen.findByRole('button', { name: 'عرض التفاصيل' }))
+    const panel = await screen.findByTestId('payroll-details')
+    expect(details).toHaveBeenCalledWith(9, expect.stringMatching(/^\d{4}-\d{2}$/))
+    expect(within(panel).getByText('CT-3')).toBeInTheDocument()
+    expect(within(panel).getByText(/بدل سكن/)).toBeInTheDocument()
+    expect(within(panel).getByText(/غياب/)).toBeInTheDocument()
+    expect(within(panel).getByText('CI-000007')).toBeInTheDocument()
+    expect(within(panel).getByText('TXN-7')).toBeInTheDocument()
   })
 
   it('salary and driver allowance are one entry; the switch shows only when allowances are paid on their own', async () => {

@@ -29,6 +29,15 @@ export function usePayrollLine(employeeId: number | null, month: string, enabled
   })
 }
 
+/** What makes up one employee's pay, loaded when the details are opened. */
+export function usePayrollLineDetails(employeeId: number | null, month: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...payrollKeys.line(employeeId ?? 0, month), 'details'] as const,
+    queryFn: () => payrollService.lineDetails(employeeId as number, month),
+    enabled: enabled && (employeeId ?? 0) > 0 && /^\d{4}-\d{2}$/.test(month),
+  })
+}
+
 /** The month's payroll runs, to print them. */
 export function usePayrollRuns(month: string, enabled = true) {
   return useQuery({

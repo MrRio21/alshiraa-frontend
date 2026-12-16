@@ -20,6 +20,14 @@ export interface PayrollLine {
   payable: boolean
 }
 
+/** What makes up one employee's pay: contract, HR lines, trip allowances not paid yet. */
+export interface PayrollLineDetails {
+  contract: { id: number; number: string | null; start_date: string | null; end_date: string | null; basic_salary: string } | null
+  adjustments: { id: number; kind: 'addition' | 'deduction'; title: string; amount: string; notes: string | null }[]
+  /** null when the allowances are not paid with the salary */
+  allowance: { lines: import('./financialReport.type').StatementLine[]; balance: string } | null
+}
+
 export interface PayrollPreview {
   month: string
   allowance_with_salary: boolean

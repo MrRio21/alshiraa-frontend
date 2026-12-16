@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import type { PayrollLine, PayrollPayInput, PayrollPreview, PayrollRunResult } from '../types/payroll.type'
+import type { PayrollLine, PayrollLineDetails, PayrollPayInput, PayrollPreview, PayrollRunResult } from '../types/payroll.type'
 import type { PayrollRunRef } from '../types/paySlip.type'
 
 const BASE = '/accounting/payroll'
@@ -12,6 +12,11 @@ export const payrollService = {
   },
   line: async (employeeId: number, month: string): Promise<PayrollLine | null> => {
     const res = await axiosInstance.get<PayrollLine | null>(`${BASE}/line`, { params: { employee_id: employeeId, month } })
+    return res.data
+  },
+  /** What makes up one employee's pay of the month. */
+  lineDetails: async (employeeId: number, month: string): Promise<PayrollLineDetails | null> => {
+    const res = await axiosInstance.get<PayrollLineDetails | null>(`${BASE}/line/details`, { params: { employee_id: employeeId, month } })
     return res.data
   },
   /** The month's payroll runs (paid together). */
