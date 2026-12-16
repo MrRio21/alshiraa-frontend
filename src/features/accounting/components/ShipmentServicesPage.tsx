@@ -1,16 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Controller, useForm, useWatch } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertTriangle, ArrowRight, Loader2, Package, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Package, Pencil, Plus, Trash2, Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Can } from '@/components/shared/Can'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { NumberInput } from '@/components/ui/number-input'
-import { getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
@@ -25,11 +18,8 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { ShipmentProfitCard } from './reports/ShipmentProfitabilityResults'
 import {
   useAccountingShipment,
-  useAddShipmentService,
   useDeleteShipmentService,
-  useServiceContractPrice,
   useShipmentServiceItems,
-  useUpdateShipmentService,
 } from '../hooks/useShipmentServices'
 import {
   PRICES_VIEW,
@@ -39,34 +29,14 @@ import {
   SHIPMENT_SERVICES_UPDATE,
   SHIPMENT_PROFITABILITY,
 } from '../constants/permissions'
-import { shipmentServiceSchema, type ShipmentServiceFormInput } from '../schemas/shipmentService.schema'
-import type { ShipmentServiceItem, ShipmentServiceItemInput } from '../types/shipmentService.type'
+import type { ShipmentServiceItem } from '../types/shipmentService.type'
 import { ShipmentLifecycleBadge } from './ShipmentLifecycleBadge'
 import { ServiceExpensesDialog } from './expenses/ServiceExpensesDialog'
 import { tripLabel } from './tripLabel'
+import { ShipmentServiceFormDialog } from './ShipmentServiceFormDialog'
 import { t } from '@/i18n/t'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
-
-const DEFAULTS: ShipmentServiceFormInput = {
-  service_id: 0,
-  transport_trip_id: null,
-  quantity: '1',
-  unit_label: '',
-  price: '',
-  notes: '',
-}
-
-function toPayload(form: ShipmentServiceFormInput, canSeePrices: boolean, isEdit: boolean): ShipmentServiceItemInput {
-  return {
-    ...(isEdit ? {} : { service_id: form.service_id }),
-    transport_trip_id: form.transport_trip_id,
-    quantity: Number(form.quantity),
-    unit_label: form.unit_label?.trim() || null,
-    ...(canSeePrices ? { price: form.price === '' ? null : Number(form.price) } : {}),
-    notes: form.notes?.trim() || null,
-  }
-}
 
 /** Services billed on one shipment: contract price copied in, raise only, optional trip. */
 export function ShipmentServicesPage() {
@@ -79,67 +49,20 @@ export function ShipmentServicesPage() {
 
   const { data: detail, isLoading: detailLoading } = useAccountingShipment(shipmentId)
   const { data: items = [], isLoading } = useShipmentServiceItems(shipmentId)
-  const add = useAddShipmentService(shipmentId)
-  const update = useUpdateShipmentService(shipmentId)
   const remove = useDeleteShipmentService(shipmentId)
-  const isPending = add.isPending || update.isPending
 
   const shipment = detail?.shipment
   const isCancelled = shipment?.lifecycle_status === 'cancelled'
-  const liveTrips = (detail?.trips ?? []).filter((trip) => trip.status !== 'cancelled')
   const canWrite = !isCancelled && detail?.contract != null
-
-  const {
-    handleSubmit,
-    reset,
-    control,
-    register,
-    setError,
-    formState: { errors },
-  } = useForm<ShipmentServiceFormInput>({
-    resolver: zodResolver(shipmentServiceSchema),
-    defaultValues: DEFAULTS,
-  })
-  const serviceId = useWatch({ control, name: 'service_id' })
-  const contractPriceQuery = useServiceContractPrice(shipmentId, editing ? 0 : serviceId)
-  const contractPrice = editing ? editing.contract_price : (contractPriceQuery.data ?? null)
 
   const openCreate = () => {
     setEditing(null)
-    reset(DEFAULTS)
     setOpen(true)
   }
 
   const openEdit = (item: ShipmentServiceItem) => {
     setEditing(item)
-    reset({
-      service_id: item.service_id,
-      transport_trip_id: item.transport_trip_id,
-      quantity: String(Number(item.quantity)),
-      unit_label: item.unit_label ?? '',
-      price: item.price === null ? '' : String(Number(item.price)),
-      notes: item.notes ?? '',
-    })
     setOpen(true)
-  }
-
-  const onSubmit = (form: ShipmentServiceFormInput) => {
-    if (canSeePrices && contractPrice !== null && form.price !== '' && Number(form.price) < Number(contractPrice)) {
-      setError('price', { type: 'min', message: t('لا يمكن أن يقل السعر عن سعر العقد') })
-      return
-    }
-
-    const payload = toPayload(form, canSeePrices, editing !== null)
-    const done = {
-      onSuccess: () => setOpen(false),
-      onError: (err: unknown) => {
-        for (const [field, messages] of Object.entries(getValidationErrors(err) ?? {})) {
-          setError(field as keyof ShipmentServiceFormInput, { type: 'server', message: messages[0] })
-        }
-      },
-    }
-    if (editing) update.mutate({ id: editing.id, data: payload }, done)
-    else add.mutate(payload, done)
   }
 
   const grandTotal = items.reduce((sum, item) => sum + Number(item.total ?? 0), 0)
@@ -305,133 +228,7 @@ export function ShipmentServicesPage() {
       />
 
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="card max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto bg-white p-6"
-            data-testid="shipment-service-form"
-          >
-            <h3 className="font-semibold text-slate-800">{editing ? t('تعديل خدمة') : t('إضافة خدمة على الشحنة')}</h3>
-
-            <div className="space-y-2">
-              <Label>
-                {t('الخدمة')} <span className="text-red-500">*</span>
-              </Label>
-              <Controller
-                name="service_id"
-                control={control}
-                render={({ field }) => (
-                  <ResourceOptionSelect
-                    resourcePath="services"
-                    value={field.value || null}
-                    onChange={(id) => field.onChange(id ?? 0)}
-                    disabled={editing !== null}
-                    emptyLabel={t('— اختر الخدمة —')}
-                    selectedFallback={editing?.service ? { id: editing.service.id, name: localizedName(editing.service) } : null}
-                  />
-                )}
-              />
-              {errors.service_id ? <p className="text-sm text-red-500">{errors.service_id.message}</p> : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="shipment-service-trip">{t('الرحلة / المركبة')}</Label>
-              <Controller
-                name="transport_trip_id"
-                control={control}
-                render={({ field }) => (
-                  <select
-                    id="shipment-service-trip"
-                    className="input w-full"
-                    value={field.value ?? ''}
-                    onChange={(event) => field.onChange(event.target.value ? Number(event.target.value) : null)}
-                  >
-                    <option value="">{t('على الشحنة كلها (بدون رحلة)')}</option>
-                    {liveTrips.map((trip) => (
-                      <option key={trip.id} value={trip.id}>
-                        {tripLabel(trip)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              />
-              <p className="text-xs text-slate-500">
-                {t('اربط الخدمة بالرحلة إذا نُفذت على نقلة محددة، لتظهر في تقارير الرحلة والمركبة والسائق')}
-              </p>
-              {errors.transport_trip_id ? <p className="text-sm text-red-500">{errors.transport_trip_id.message}</p> : null}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="shipment-service-quantity">
-                  {t('الكمية')} <span className="text-red-500">*</span>
-                </Label>
-                <Controller
-                  name="quantity"
-                  control={control}
-                  render={({ field }) => (
-                    <NumberInput id="shipment-service-quantity" value={field.value} onValueChange={field.onChange} />
-                  )}
-                />
-                {errors.quantity ? <p className="text-sm text-red-500">{errors.quantity.message}</p> : null}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="shipment-service-unit">{t('الوحدة')}</Label>
-                <input
-                  id="shipment-service-unit"
-                  className="input w-full"
-                  placeholder={t('يوم، ملف، وحدة...')}
-                  {...register('unit_label')}
-                />
-              </div>
-            </div>
-
-            {canSeePrices ? (
-              <div className="space-y-2">
-                <Label htmlFor="shipment-service-price">{t('السعر')}</Label>
-                <Controller
-                  name="price"
-                  control={control}
-                  render={({ field }) => (
-                    <NumberInput
-                      id="shipment-service-price"
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      unit={t('ر.س')}
-                      className="pr-12"
-                      placeholder={contractPrice !== null ? String(Number(contractPrice)) : undefined}
-                    />
-                  )}
-                />
-                <p className="text-xs text-slate-500">
-                  {contractPriceQuery.isFetching
-                    ? t('جارٍ جلب سعر العقد...')
-                    : contractPrice !== null
-                      ? `${t('سعر العقد')}: ${formatMoney(contractPrice)} — ${t('اتركه فارغاً لسعر العقد، ويمكن الزيادة فقط')}`
-                      : contractPriceQuery.isError
-                        ? t('الخدمة غير مسعّرة في عقد العميل')
-                        : t('اختر الخدمة لعرض سعر العقد')}
-                </p>
-                {errors.price ? <p className="text-sm text-red-500">{errors.price.message}</p> : null}
-              </div>
-            ) : null}
-
-            <div className="space-y-2">
-              <Label htmlFor="shipment-service-notes">{t('ملاحظات')}</Label>
-              <textarea id="shipment-service-notes" className="input min-h-[64px]" {...register('notes')} />
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                {t('إلغاء')}
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
-                {t('حفظ')}
-              </Button>
-            </div>
-          </form>
-        </div>
+        <ShipmentServiceFormDialog key={editing?.id ?? 'new'} shipmentId={shipmentId} editing={editing} onClose={() => setOpen(false)} />
       ) : null}
     </TransportListPageLayout>
   )

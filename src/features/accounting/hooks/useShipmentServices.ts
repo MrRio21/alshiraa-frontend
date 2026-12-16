@@ -54,6 +54,7 @@ function useInvalidateShipment(shipmentId: number) {
     void queryClient.invalidateQueries({ queryKey: accountingKeys.services(shipmentId) })
     void queryClient.invalidateQueries({ queryKey: accountingKeys.shipment(shipmentId) })
     void queryClient.invalidateQueries({ queryKey: [...accountingKeys.all, 'shipments'] })
+    void queryClient.invalidateQueries({ queryKey: [...accountingKeys.all, 'services'] })
   }
 }
 

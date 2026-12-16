@@ -29,6 +29,7 @@ import { useAccountingServices } from '../hooks/useServiceExpenses'
 import type { ShipmentServiceItem } from '../types/shipmentService.type'
 import { ServiceExpensesDialog } from './expenses/ServiceExpensesDialog'
 import { tripLabel } from './tripLabel'
+import { ShipmentServiceFormDialog } from './ShipmentServiceFormDialog'
 import { AmountText } from './shared/AmountText'
 import { DocStatusBadge } from './shared/DocStatusBadge'
 import { formatAmount } from './shared/formatAmount'
@@ -48,6 +49,7 @@ export function AccountingServicesPage() {
   const [search, setSearch] = useState('')
   const [withDeleted, setWithDeleted] = useState(false)
   const [expensesOf, setExpensesOf] = useState<ShipmentServiceItem | null>(null)
+  const [adding, setAdding] = useState(false)
   const { data, isLoading, error } = useAccountingServices({ page, per_page: 15, search: search || undefined, with_deleted: withDeleted || undefined })
   const items = getPaginatedItems(data)
   const cols = canSeePrices ? 6 : 4
@@ -62,7 +64,7 @@ export function AccountingServicesPage() {
           </p>
         </div>
         {hasPermission(SHIPMENT_SERVICES_STORE) ? (
-          <Button type="button" onClick={() => navigate('/accounting/shipments/select')}>
+          <Button type="button" onClick={() => setAdding(true)}>
             <Plus className="h-4 w-4" />
             {t('إضافة خدمة')}
           </Button>
@@ -180,6 +182,8 @@ export function AccountingServicesPage() {
           ))
         )}
       </RegisterTable>
+
+      {adding ? <ShipmentServiceFormDialog shipmentId={null} editing={null} onClose={() => setAdding(false)} /> : null}
 
       <ServiceExpensesDialog
         item={expensesOf ? (items.find((row) => row.id === expensesOf.id) ?? expensesOf) : null}

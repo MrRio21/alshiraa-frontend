@@ -13,6 +13,15 @@ import type { ShipmentServiceItem } from '../types/shipmentService.type'
 import type { ServiceExpense } from '../types/serviceExpense.type'
 import { AccountingServicesPage } from './AccountingServicesPage'
 
+vi.mock('@/components/shared/ResourceOptionSelect', () => ({
+  ResourceOptionSelect: ({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) => (
+    <select data-testid="service-select" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+      <option value="">—</option>
+      <option value="7">تخزين</option>
+    </select>
+  ),
+}))
+
 const item: ShipmentServiceItem = {
   id: 5,
   shipment_id: 3,
@@ -143,5 +152,30 @@ describe('AccountingServicesPage', () => {
         lines: [{ description: 'نقل', quantity: 1, unit_price: 200 }],
       }))
     )
+  })
+
+  it('adds a service from the list: the shipment is picked inside the form', async () => {
+    const user = userEvent.setup()
+    const shipment = { id: 3, transaction_number: 'TR-0003', transaction_date: null, lifecycle_status: 'open', client: { id: 1, name_ar: 'عميل', name_en: null }, services_count: 0, services_total: '0.00' }
+    const shipments = vi.spyOn(shipmentServicesService, 'shipments').mockResolvedValue({
+      data: [shipment],
+      meta: { current_page: 1, last_page: 1, per_page: 8, total: 1, from: 1, to: 1 },
+    } as never)
+    vi.spyOn(shipmentServicesService, 'shipment').mockResolvedValue({ shipment, contract: { id: 9, contract_number: 'CTR-9' }, contract_error: null, trips: [] } as never)
+    vi.spyOn(shipmentServicesService, 'contractPrice').mockResolvedValue('80.00')
+    const add = vi.spyOn(shipmentServicesService, 'add').mockResolvedValue(item)
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: /إضافة خدمة/ }))
+    const form = screen.getByTestId('shipment-service-form')
+    expect(within(form).getByRole('button', { name: 'حفظ' })).toBeDisabled()
+    await user.type(within(form).getByLabelText(/الشحنة/), 'TR-3')
+    await waitFor(() => expect(shipments).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'TR-3' })))
+    await user.click(await within(form).findByRole('option', { name: /TR-0003/ }))
+    expect(await within(form).findByTestId('picked-shipment')).toHaveTextContent('TR-0003')
+
+    await user.selectOptions(within(form).getByTestId('service-select'), '7')
+    await user.click(within(form).getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => expect(add).toHaveBeenCalledWith(3, expect.objectContaining({ service_id: 7 })))
   })
 })
