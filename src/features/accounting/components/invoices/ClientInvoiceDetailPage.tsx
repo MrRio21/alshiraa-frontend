@@ -201,49 +201,65 @@ export function ClientInvoiceDetailPage() {
         <Totals invoice={invoice} />
       </div>
 
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5" data-testid="invoice-receipts">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-semibold text-slate-800">{t('التحصيلات')}</h2>
-          <p className="text-sm text-slate-600">
-            {t('المحصّل')}: <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.collected_amount)}</span>
-            {' · '}
-            {t('المتبقي')}: <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.remaining_amount)}</span>
-          </p>
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4" data-testid="invoice-receipts">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-slate-800">
+            {t('سندات القبض')}
+            <span className="ms-1.5 text-xs font-normal text-slate-400">({(invoice.receipts ?? []).length})</span>
+          </h2>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+            <span>{t('المحصّل')}: <AmountText value={invoice.collected_amount} className="text-emerald-700" /></span>
+            <span>{t('المتبقي')}: <AmountText value={invoice.remaining_amount} className={Number(invoice.remaining_amount ?? 0) > 0 ? 'text-amber-700' : undefined} /></span>
+          </div>
         </div>
         {(invoice.receipts ?? []).length === 0 ? (
-          <p className="text-sm text-slate-500">{t('لا توجد تحصيلات على الفاتورة.')}</p>
+          <p className="text-sm text-slate-500">{t('لا توجد سندات قبض على الفاتورة.')}</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-slate-500">
-              <tr>
-                <th className="p-2 text-start">{t('رقم السند')}</th>
-                <th className="p-2 text-start">{t('التاريخ')}</th>
-                <th className="p-2 text-start">{t('استُلم في')}</th>
-                <th className="p-2 text-start">{t('المبلغ')}</th>
-                <th className="p-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {(invoice.receipts ?? []).map((receipt) => (
-                <tr key={receipt.id} className="border-t border-slate-100">
-                  <td className="p-2 font-mono">{receipt.number}</td>
-                  <td className="p-2 text-xs">{receipt.receipt_date}</td>
-                  <td className="p-2">{receipt.source === 'deposits' ? t('من الأمانات') : (receipt.cash_account ?? '—')}</td>
-                  <td className="p-2 font-mono" dir="ltr">{formatMoney(receipt.amount)}</td>
-                  <td className="p-2">
-                    <button
-                      type="button"
-                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-                      onClick={() => void printClientReceipt(receipt.id)}
-                      aria-label={`${t('طباعة')} ${receipt.number}`}
-                    >
-                      <Printer className="h-4 w-4" />
-                    </button>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-500">
+                <tr>
+                  <th className="px-2 py-1.5 text-start font-medium">{t('رقم السند / التاريخ')}</th>
+                  <th className="px-2 py-1.5 text-start font-medium">{t('استُلم في')}</th>
+                  <th className="px-2 py-1.5 text-start font-medium">{t('المبلغ المخصص للفاتورة')}</th>
+                  <th className="px-2 py-1.5" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {(invoice.receipts ?? []).map((receipt) => (
+                  <tr key={receipt.id} className="border-t border-slate-100">
+                    <td className="px-2 py-1.5">
+                      <button
+                        type="button"
+                        className="font-mono font-semibold text-navy-700 hover:underline"
+                        onClick={() => void printClientReceipt(receipt.id)}
+                        title={t('عرض السند')}
+                      >
+                        {receipt.number}
+                      </button>
+                      <span className="block text-[11px] tabular-nums text-slate-500">{receipt.receipt_date}</span>
+                    </td>
+                    <td className="px-2 py-1.5">
+                      {receipt.source === 'deposits' ? (
+                        <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700">{t('من الأمانات')}</span>
+                      ) : (receipt.cash_account ?? '—')}
+                    </td>
+                    <td className="px-2 py-1.5"><AmountText value={receipt.amount} /></td>
+                    <td className="px-2 py-1.5 text-end">
+                      <button
+                        type="button"
+                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                        onClick={() => void printClientReceipt(receipt.id)}
+                        aria-label={`${t('طباعة')} ${receipt.number}`}
+                      >
+                        <Printer className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 

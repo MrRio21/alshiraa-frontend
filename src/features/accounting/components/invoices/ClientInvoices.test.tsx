@@ -81,6 +81,37 @@ describe('client invoices', () => {
     expect(screen.getByText('CI-000005')).toBeInTheDocument()
   })
 
+  it('the ready tab lists shipments to invoice and opens the form straight on one', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(clientInvoicesService, 'list').mockResolvedValue({ data: [], meta: { current_page: 1, last_page: 1, per_page: 15, total: 0, from: null, to: null } } as never)
+    const ready = vi.spyOn(clientInvoicesService, 'ready').mockResolvedValue({
+      data: [{ id: 40, transaction_number: 'GST40', bl_number: 'BL-9', client: { id: 7, code: 'C7', name_ar: 'عميل', name_en: null }, billable_trips: 1, billable_services: 1, last_completed_at: '2026-12-10 10:00:00' }],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+    } as never)
+    renderAt('/accounting/client-invoices', ALL)
+
+    await user.click(await screen.findByRole('tab', { name: 'جاهزة للفوترة' }))
+    expect(await screen.findByText('GST40')).toBeInTheDocument()
+    expect(screen.getByText('BL-9')).toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText(/اسم العميل/), 'عميل')
+    await waitFor(() => expect(ready).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'عميل' })))
+
+    await user.click(screen.getByRole('link', { name: /إصدار فاتورة GST40/ }))
+    // the form opens on the shipment with its lines; no client or shipment to pick
+    expect(await screen.findByTestId('price-changed-1')).toBeInTheDocument()
+  })
+
+  it('without the issue permission there is no ready tab', async () => {
+    vi.spyOn(clientInvoicesService, 'list').mockResolvedValue({
+      data: [invoice],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+      links: { first: null, last: null, prev: null, next: null },
+    } as never)
+    renderAt('/accounting/client-invoices', ['client-invoices.index'])
+    expect(await screen.findByText('CI-000005')).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'جاهزة للفوترة' })).not.toBeInTheDocument()
+  })
+
   it('issues one shipment: the accountant takes the new contract price, may raise but not lower a price', async () => {
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)

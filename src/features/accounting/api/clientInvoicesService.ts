@@ -10,6 +10,8 @@ import type {
   ClientInvoiceNoteInput,
   ClientInvoiceSummary,
   ShipmentToInvoice,
+  ReadyToInvoiceParams,
+  ReadyToInvoiceShipment,
 } from '../types/clientInvoice.type'
 
 const BASE = '/accounting/client-invoices'
@@ -42,6 +44,12 @@ export const clientInvoicesService = {
   shipments: async (clientId: number): Promise<ShipmentToInvoice[]> => {
     const res = await axiosInstance.get<ShipmentToInvoice[]>(`${BASE}/shipments`, { params: { client_id: clientId } })
     return res.data
+  },
+
+  /** Every client's shipments with something to invoice, newest first. */
+  ready: async (params: ReadyToInvoiceParams): Promise<PaginatedResponse<ReadyToInvoiceShipment>> => {
+    const res = await axiosInstance.get<LaravelPaginatedPayload<ReadyToInvoiceShipment>>(`${BASE}/ready`, { params })
+    return normalizePaginatedResponse(res.data)
   },
 
   billable: async (shipmentId: number): Promise<BillableClientItems> => {

@@ -5,8 +5,8 @@ import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { clientInvoicesService } from '../api/clientInvoicesService'
-import { CLIENT_INVOICES_INDEX } from '../constants/permissions'
-import type { ClientInvoiceInput, ClientInvoiceListParams, ClientInvoiceNoteInput } from '../types/clientInvoice.type'
+import { CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE } from '../constants/permissions'
+import type { ClientInvoiceInput, ClientInvoiceListParams, ClientInvoiceNoteInput, ReadyToInvoiceParams } from '../types/clientInvoice.type'
 
 const invoiceKeys = {
   all: [...accountingKeys.all, 'client-invoices'] as const,
@@ -14,6 +14,7 @@ const invoiceKeys = {
   detail: (id: number) => [...invoiceKeys.all, 'detail', id] as const,
   shipments: (clientId: number) => [...invoiceKeys.all, 'shipments', clientId] as const,
   billable: (shipmentId: number) => [...invoiceKeys.all, 'billable', shipmentId] as const,
+  ready: (params: ReadyToInvoiceParams) => [...invoiceKeys.all, 'ready', params] as const,
 }
 
 export function useClientInvoices(params: ClientInvoiceListParams) {
@@ -41,6 +42,18 @@ export function useShipmentsToInvoice(clientId: number | null) {
     queryKey: invoiceKeys.shipments(clientId ?? 0),
     queryFn: () => clientInvoicesService.shipments(clientId ?? 0),
     enabled: (clientId ?? 0) > 0,
+  })
+}
+
+/** Every client's shipments ready to invoice (needs client-invoices.store). */
+export function useReadyToInvoice(params: ReadyToInvoiceParams, enabled = true) {
+  const canIssue = useAuthStore((state) => state.hasPermission(CLIENT_INVOICES_STORE))
+
+  return useQuery({
+    queryKey: invoiceKeys.ready(params),
+    queryFn: () => clientInvoicesService.ready(params),
+    enabled: enabled && canIssue,
+    placeholderData: keepPreviousData,
   })
 }
 

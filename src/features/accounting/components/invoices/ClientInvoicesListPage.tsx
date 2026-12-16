@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleDollarSign, Eye, FileText, Hourglass, Plus, Printer, ReceiptText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { SelectField } from '@/components/ui/select-field'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { hideCols } from '@/components/shared/listTableVisibility'
-import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
+import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
 import {
@@ -29,6 +29,7 @@ import { printClientInvoice } from '../vouchers/printPdf'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
 import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
+import { ReadyToInvoiceTab } from './ReadyToInvoiceTab'
 
 const PAYMENT_LABELS = { get unpaid() { return t('غير محصّلة') }, get partial() { return t('محصّلة جزئياً') }, get paid() { return t('محصّلة') } } as const
 const PAYMENT_TONES: Record<keyof typeof PAYMENT_LABELS, DocStatusTone> = { unpaid: 'pending', partial: 'done', paid: 'active' }
@@ -36,10 +37,62 @@ const PAYMENT_TONES: Record<keyof typeof PAYMENT_LABELS, DocStatusTone> = { unpa
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 const CARD_AMOUNT = 'text-base sm:text-lg'
 
-/** Client invoices, newest first. */
+type InvoicesTab = 'issued' | 'ready'
+
+/** Client invoices: the issued ones, and the shipments ready to invoice (?tab=ready). */
 export function ClientInvoicesListPage() {
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
+  const canIssue = hasPermission(CLIENT_INVOICES_STORE)
+  const [params, setParams] = useSearchParams()
+  const tab: InvoicesTab = canIssue && params.get('tab') === 'ready' ? 'ready' : 'issued'
+  const tabs: { key: InvoicesTab; label: string }[] = [
+    { key: 'issued', label: t('الفواتير المصدرة') },
+    ...(canIssue ? [{ key: 'ready' as const, label: t('جاهزة للفوترة') }] : []),
+  ]
+
+  return (
+    <TransportListPageLayout contentClassName="space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">{t('فواتير العملاء')}</h1>
+          <p className="mt-0.5 text-sm text-slate-500">{t('فاتورة لكل شحنة؛ التعديل بإشعار تخفيض أو إضافة فقط')}</p>
+        </div>
+        {canIssue ? (
+          <Button onClick={() => navigate('/accounting/client-invoices/new')}>
+            <Plus className="ms-1 h-4 w-4" />
+            {t('فاتورة جديدة')}
+          </Button>
+        ) : null}
+      </div>
+
+      {tabs.length > 1 ? (
+        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="tablist" aria-label={t('فواتير العملاء')}>
+          {tabs.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              className={cn(
+                'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                tab === item.key ? 'bg-white text-navy-800 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+              )}
+              onClick={() => setParams(item.key === 'issued' ? {} : { tab: item.key }, { replace: true })}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {tab === 'ready' ? <ReadyToInvoiceTab /> : <IssuedInvoicesTab />}
+    </TransportListPageLayout>
+  )
+}
+
+/** Issued client invoices, newest first, with a summary of the filtered ones. */
+function IssuedInvoicesTab() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<ClientInvoiceStatus | ''>('')
@@ -57,21 +110,7 @@ export function ClientInvoicesListPage() {
     : []
 
   return (
-    <TransportListPageLayout contentClassName="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('فواتير العملاء')}</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {t('فاتورة لكل شحنة؛ التعديل بإشعار تخفيض أو إضافة فقط')} — {getTotalCount(data)} {t('فاتورة')}
-          </p>
-        </div>
-        {hasPermission(CLIENT_INVOICES_STORE) ? (
-          <Button onClick={() => navigate('/accounting/client-invoices/new')}>
-            <Plus className="ms-1 h-4 w-4" />
-            {t('فاتورة جديدة')}
-          </Button>
-        ) : null}
-      </div>
+    <div className="space-y-3">
 
       <TransportListFilters
         search={search}
@@ -190,6 +229,6 @@ export function ClientInvoicesListPage() {
           })
         )}
       </RegisterTable>
-    </TransportListPageLayout>
+    </div>
   )
 }

@@ -5254,5 +5254,17 @@
   "تغيير": "Change",
   "أول {{shown}} نتيجة من {{total}} — زِد البحث لتضييق النتائج": "First {{shown}} of {{total}} results — type more to narrow them",
   "أحدث {{shown}} شحنات من {{total}} — ابحث للوصول لأي شحنة": "Latest {{shown}} of {{total}} shipments — search to reach any shipment",
-  "ابحث برقم المعاملة أو البوليصة أو الحاوية أو اسم العميل...": "Search by transaction, B/L, container or client name..."
+  "ابحث برقم المعاملة أو البوليصة أو الحاوية أو اسم العميل...": "Search by transaction, B/L, container or client name...",
+  "لا توجد سندات قبض على الفاتورة.": "No receipts on this invoice.",
+  "رقم السند / التاريخ": "Receipt no. / date",
+  "المبلغ المخصص للفاتورة": "Amount applied to invoice",
+  "عرض السند": "View receipt",
+  "الفواتير المصدرة": "Issued invoices",
+  "جاهزة للفوترة": "Ready to invoice",
+  "تعذر تحميل الشحنات الجاهزة للفوترة": "Could not load shipments ready to invoice",
+  "آخر رحلة مكتملة": "Last trip completed",
+  "لا توجد شحنات مطابقة": "No matching shipments",
+  "لا توجد شحنات جاهزة للفوترة": "No shipments ready to invoice",
+  "تظهر هنا الشحنات التي فيها رحلات مكتملة أو خدمات لم تُفوتر بعد": "Shipments with completed trips or services not yet invoiced appear here",
+  "إصدار فاتورة": "Issue invoice"
 }

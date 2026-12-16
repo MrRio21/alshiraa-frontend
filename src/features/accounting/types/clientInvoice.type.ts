@@ -105,6 +105,23 @@ export interface ClientInvoiceListParams extends PaginationParams {
   status?: ClientInvoiceStatus
 }
 
+/** A shipment of any client with completed trips or services not yet invoiced. */
+export interface ReadyToInvoiceShipment {
+  id: number
+  transaction_number: string
+  bl_number: string | null
+  client: { id: number; code: string | null; name_ar: string; name_en: string | null } | null
+  billable_trips: number
+  billable_services: number
+  last_completed_at: string | null
+}
+
+export interface ReadyToInvoiceParams {
+  page?: number
+  per_page?: number
+  search?: string
+}
+
 export interface ShipmentToInvoice {
   id: number
   transaction_number: string

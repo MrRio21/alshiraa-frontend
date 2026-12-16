@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Eye, Loader2, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -46,10 +46,16 @@ function initialLines(items: BillableClientItems): Lines {
 
 /** New client invoice: client → shipment → its trips and services not yet invoiced → preview → issue. */
 export function ClientInvoiceFormPage() {
-  const [clientId, setClientId] = useState<number | null>(null)
-  const [shipmentId, setShipmentId] = useState<number | null>(null)
-  const { data: shipments, isLoading: shipmentsLoading } = useShipmentsToInvoice(clientId)
+  // From the ready-to-invoice list: ?shipment_id= opens straight on that shipment and its client.
+  const [params] = useSearchParams()
+  const presetShipment = Number(params.get('shipment_id')) || null
+  const [pickedClient, setPickedClient] = useState<number | null>(null)
+  const [shipmentId, setShipmentId] = useState<number | null>(presetShipment)
   const { data: items, isLoading: itemsLoading } = useBillableClientItems(shipmentId)
+  const presetClient = presetShipment !== null && shipmentId === presetShipment ? (items?.shipment.client?.id ?? null) : null
+  const clientId = pickedClient ?? presetClient
+  const setClientId = setPickedClient
+  const { data: shipments, isLoading: shipmentsLoading } = useShipmentsToInvoice(clientId)
 
   return (
     <TransportListPageLayout contentClassName="space-y-6">
