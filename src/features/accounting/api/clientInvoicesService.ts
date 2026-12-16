@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
+import { extractListSummary, normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
 import type {
   BillableClientItems,
@@ -8,6 +8,7 @@ import type {
   ClientInvoiceListParams,
   ClientInvoiceNote,
   ClientInvoiceNoteInput,
+  ClientInvoiceSummary,
   ShipmentToInvoice,
 } from '../types/clientInvoice.type'
 
@@ -28,9 +29,9 @@ async function withJsonBody(error: unknown): Promise<unknown> {
 
 /** Client invoices (one shipment each), their notes and PDFs. */
 export const clientInvoicesService = {
-  list: async (params?: ClientInvoiceListParams): Promise<PaginatedResponse<ClientInvoice>> => {
+  list: async (params?: ClientInvoiceListParams): Promise<PaginatedResponse<ClientInvoice> & { summary: ClientInvoiceSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<ClientInvoice>>(BASE, { params })
-    return normalizePaginatedResponse(res.data)
+    return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<ClientInvoiceSummary>(res.data) }
   },
 
   get: async (id: number): Promise<ClientInvoice> => {

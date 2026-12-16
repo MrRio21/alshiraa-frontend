@@ -8,6 +8,8 @@ import { clientInvoicesService } from '../../api/clientInvoicesService'
 import type { BillableClientItems, ClientInvoice } from '../../types/clientInvoice.type'
 import { ClientInvoiceFormPage } from './ClientInvoiceFormPage'
 import { ClientInvoiceDetailPage } from './ClientInvoiceDetailPage'
+import { ClientInvoicesListPage } from './ClientInvoicesListPage'
+import { pickOption } from '@/test/pickOption'
 
 vi.mock('@/features/clients/components/ClientSelect', () => ({
   ClientSelect: ({ onChange }: { onChange: (id: number | null) => void }) => (
@@ -44,6 +46,7 @@ function renderAt(path: string, permissions: string[]) {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
+          <Route path="/accounting/client-invoices" element={<ClientInvoicesListPage />} />
           <Route path="/accounting/client-invoices/new" element={<ClientInvoiceFormPage />} />
           <Route path="/accounting/client-invoices/:invoiceId" element={<ClientInvoiceDetailPage />} />
         </Routes>
@@ -62,6 +65,22 @@ describe('client invoices', () => {
     vi.spyOn(clientInvoicesService, 'get').mockResolvedValue(invoice)
   })
 
+  it('the list shows the summary of the filtered issued invoices above the table', async () => {
+    vi.spyOn(clientInvoicesService, 'list').mockResolvedValue({
+      data: [invoice],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+      links: { first: null, last: null, prev: null, next: null },
+      summary: { issued_count: 4, balance_total: '5000.00', collected: '3200.50', remaining: '1799.50' },
+    })
+    renderAt('/accounting/client-invoices', ALL)
+
+    expect(await screen.findByTestId('summary-balance')).toHaveTextContent('5,000.00')
+    expect(screen.getByTestId('summary-collected')).toHaveTextContent('3,200.50')
+    expect(screen.getByTestId('summary-remaining')).toHaveTextContent('1,799.50')
+    expect(screen.getByTestId('summary-count')).toHaveTextContent('4')
+    expect(screen.getByText('CI-000005')).toBeInTheDocument()
+  })
+
   it('issues one shipment: the accountant takes the new contract price, may raise but not lower a price', async () => {
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -69,8 +88,7 @@ describe('client invoices', () => {
     renderAt('/accounting/client-invoices/new', ALL)
 
     await user.click(screen.getByText('pick-client'))
-    await waitFor(() => expect(screen.getByRole('option', { name: /GST40/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/الشحنة/), '40')
+    await pickOption(user, await screen.findByLabelText(/الشحنة/), '40')
 
     expect(await screen.findByTestId('price-changed-1')).toBeInTheDocument()
     // The due date follows the contract's payment terms; the accountant may change it.
@@ -109,8 +127,7 @@ describe('client invoices', () => {
     renderAt('/accounting/client-invoices/new', [...ALL, 'client-receipts.store'])
 
     await user.click(screen.getByText('pick-client'))
-    await waitFor(() => expect(screen.getByRole('option', { name: /GST40/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/الشحنة/), '40')
+    await pickOption(user, await screen.findByLabelText(/الشحنة/), '40')
 
     const option = within(await screen.findByTestId('ci-apply-deposits')).getByRole('checkbox')
     expect(option).toBeChecked()

@@ -57,6 +57,14 @@ export interface ClientInvoiceLine {
 }
 
 /** One shipment's invoice. Never edited after issue: notes change it. */
+/** Totals of the issued invoices the list filters match. */
+export interface ClientInvoiceSummary {
+  issued_count: number
+  balance_total: string
+  collected: string
+  remaining: string
+}
+
 export interface ClientInvoice {
   id: number
   number: string

@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, FileText, Plus, Printer } from 'lucide-react'
+import { CircleDollarSign, Eye, FileText, Hourglass, Plus, Printer, ReceiptText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { SelectField } from '@/components/ui/select-field'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import {
   RegisterCell,
   RegisterRow,
@@ -20,17 +21,20 @@ import {
   TransportFilterField,
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
-import { ACCOUNTING_FILTER_SELECT } from '../shared/filterControls'
 import { t } from '@/i18n/t'
 import { CLIENT_INVOICES_STORE } from '../../constants/permissions'
 import { useClientInvoices } from '../../hooks/useClientInvoices'
 import type { ClientInvoiceStatus } from '../../types/clientInvoice.type'
 import { printClientInvoice } from '../vouchers/printPdf'
+import { AmountText } from '../shared/AmountText'
+import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
+import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
 
 const PAYMENT_LABELS = { get unpaid() { return t('غير محصّلة') }, get partial() { return t('محصّلة جزئياً') }, get paid() { return t('محصّلة') } } as const
-const PAYMENT_STYLES = { unpaid: 'bg-amber-50 text-amber-700', partial: 'bg-sky-50 text-sky-700', paid: 'bg-emerald-50 text-emerald-700' } as const
+const PAYMENT_TONES: Record<keyof typeof PAYMENT_LABELS, DocStatusTone> = { unpaid: 'pending', partial: 'done', paid: 'active' }
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
+const CARD_AMOUNT = 'text-base sm:text-lg'
 
 /** Client invoices, newest first. */
 export function ClientInvoicesListPage() {
@@ -41,10 +45,19 @@ export function ClientInvoicesListPage() {
   const [status, setStatus] = useState<ClientInvoiceStatus | ''>('')
   const { data, isLoading, error } = useClientInvoices({ page, per_page: 15, search: search || undefined, status: status || undefined })
   const invoices = getPaginatedItems(data)
-  const cols = 9
+  const cols = 8
+  const summary = data?.summary ?? null
+  const summaryCards: SummaryCardItem[] = summary
+    ? [
+        { key: 'balance', label: t('إجمالي الفواتير'), value: <AmountText value={summary.balance_total} className={CARD_AMOUNT} />, hint: t('المصدرة بعد الإشعارات'), icon: ReceiptText, tone: 'bg-navy-50 text-navy-700' },
+        { key: 'collected', label: t('المحصّل'), value: <AmountText value={summary.collected} className={CARD_AMOUNT} />, icon: CircleDollarSign, tone: 'bg-emerald-50 text-emerald-600' },
+        { key: 'remaining', label: t('المتبقي على العملاء'), value: <AmountText value={summary.remaining} className={CARD_AMOUNT} />, icon: Hourglass, tone: 'bg-amber-50 text-amber-600' },
+        { key: 'count', label: t('عدد الفواتير المصدرة'), value: summary.issued_count.toLocaleString('en-US'), icon: FileText, tone: 'bg-slate-100 text-slate-600' },
+      ]
+    : []
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('فواتير العملاء')}</h1>
@@ -70,28 +83,32 @@ export function ClientInvoicesListPage() {
         panelId="client-invoices-filters"
       >
         <TransportFilterField label={t('الحالة')}>
-          <select
+          <SelectField
+            size="sm"
             aria-label={t('الحالة')}
-            className={ACCOUNTING_FILTER_SELECT}
+            className="lg:w-40"
+            placeholder={t('الكل')}
+            options={[
+              { value: 'issued', label: t('مصدرة') },
+              { value: 'cancelled', label: t('ملغاة') },
+            ]}
             value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as ClientInvoiceStatus | '')
+            onChange={(next) => {
+              setStatus((next ?? '') as ClientInvoiceStatus | '')
               setPage(1)
             }}
-          >
-            <option value="">{t('الكل')}</option>
-            <option value="issued">{t('مصدرة')}</option>
-            <option value="cancelled">{t('ملغاة')}</option>
-          </select>
+          />
         </TransportFilterField>
       </TransportListFilters>
+
+      <SummaryCards items={summaryCards} loading={isLoading && !data} />
 
       {error ? <p className="text-sm text-red-500">{t('تعذر تحميل فواتير العملاء')}</p> : null}
 
       <RegisterTable
+        tableClassName={hideCols({ 3: 'lg', 4: 'xl' })}
         columns={[
-          { key: 'number', label: t('الرقم') },
-          { key: 'date', label: t('التاريخ') },
+          { key: 'number', label: t('الرقم / التاريخ') },
           { key: 'client', label: t('العميل') },
           { key: 'shipment', label: t('الشحنة') },
           { key: 'total', label: t('الإجمالي') },
@@ -110,7 +127,7 @@ export function ClientInvoicesListPage() {
           invoices.map((invoice) => {
             const cancelled = invoice.status === 'cancelled'
             return (
-              <RegisterRow key={invoice.id}>
+              <RegisterRow key={invoice.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <Link
                     to={`/accounting/client-invoices/${invoice.id}`}
@@ -118,38 +135,34 @@ export function ClientInvoicesListPage() {
                   >
                     {invoice.number}
                   </Link>
-                </RegisterCell>
-                <RegisterCell>
-                  <span className="text-xs text-slate-600">{invoice.invoice_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{invoice.invoice_date}</span>
                 </RegisterCell>
                 <RegisterCell>{invoice.client ? localizedName(invoice.client) : '—'}</RegisterCell>
                 <RegisterCell>
                   <span className="font-mono text-xs">{invoice.shipment?.transaction_number ?? '—'}</span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.total)}</span>
+                  <AmountText value={invoice.total} muted={cancelled} className="font-medium text-slate-500" />
                 </RegisterCell>
                 <RegisterCell>
-                  <span dir="ltr" className={cn('font-mono', invoice.balance_total !== invoice.total ? 'text-amber-700' : 'text-slate-500')}>
-                    {formatMoney(invoice.balance_total)}
-                  </span>
+                  <AmountText value={invoice.balance_total} muted={cancelled} className={cn(!cancelled && invoice.balance_total !== invoice.total && 'text-amber-700')} />
                 </RegisterCell>
                 <RegisterCell>
                   {!cancelled && invoice.payment_status ? (
-                    <>
-                      <span className={cn('rounded-full px-2 py-0.5 text-[11px]', PAYMENT_STYLES[invoice.payment_status])}>{PAYMENT_LABELS[invoice.payment_status]}</span>
+                    <div className="space-y-0.5">
+                      <DocStatusBadge tone={PAYMENT_TONES[invoice.payment_status]} label={PAYMENT_LABELS[invoice.payment_status]} />
                       {invoice.payment_status === 'partial' && invoice.remaining_amount !== null ? (
-                        <span dir="ltr" className="ms-1 font-mono text-xs text-slate-500">{formatMoney(invoice.remaining_amount)}</span>
+                        <span className="block text-[11px] text-slate-500">
+                          {t('المتبقي')} <AmountText value={invoice.remaining_amount} size="sm" className="font-medium text-slate-600" />
+                        </span>
                       ) : null}
-                    </>
+                    </div>
                   ) : (
                     '—'
                   )}
                 </RegisterCell>
                 <RegisterCell>
-                  <span className={cn('rounded-full px-2 py-0.5 text-[11px]', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>
-                    {cancelled ? t('ملغاة') : t('مصدرة')}
-                  </span>
+                  <DocStatusBadge tone={cancelled ? 'cancelled' : 'active'} label={cancelled ? t('ملغاة') : t('مصدرة')} />
                 </RegisterCell>
                 <RegisterCell actions>
                   <div className="flex items-center gap-0.5">

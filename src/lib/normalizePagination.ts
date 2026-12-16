@@ -141,3 +141,9 @@ export function normalizeListResponse<T>(
 ): T[] {
   return normalizePaginatedResponse(raw).data
 }
+
+/** The `summary` ApiResponse::paginated puts beside items (sometimes still nested under data), or null. */
+export function extractListSummary<S>(raw: unknown): S | null {
+  const payload = raw as { summary?: S; data?: { summary?: S } } | null | undefined
+  return payload?.summary ?? payload?.data?.summary ?? null
+}

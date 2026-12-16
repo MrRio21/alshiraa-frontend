@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Eye, Loader2, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
@@ -75,20 +76,20 @@ export function ClientInvoiceFormPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="ci-shipment">{t('الشحنة')} <span className="text-red-500">*</span></Label>
-            <select
+            <SelectField
               id="ci-shipment"
-              className="input w-full"
-              value={shipmentId ?? ''}
-              disabled={!clientId || shipmentsLoading}
-              onChange={(event) => setShipmentId(event.target.value ? Number(event.target.value) : null)}
-            >
-              <option value="">{shipmentsLoading ? t('جارٍ التحميل...') : t('اختر الشحنة')}</option>
-              {(shipments ?? []).map((shipment) => (
-                <option key={shipment.id} value={shipment.id}>
-                  {shipment.transaction_number} — {shipment.billable_trips} {t('رحلة')} · {shipment.billable_services} {t('خدمة')}
-                </option>
-              ))}
-            </select>
+              options={(shipments ?? []).map((shipment) => ({
+                value: shipment.id,
+                label: shipment.transaction_number,
+                hint: `${shipment.billable_trips} ${t('رحلة')} · ${shipment.billable_services} ${t('خدمة')}`,
+              }))}
+              value={shipmentId}
+              disabled={!clientId}
+              loading={shipmentsLoading}
+              placeholder={t('اختر الشحنة')}
+              searchPlaceholder={t('ابحث برقم المعاملة...')}
+              onChange={setShipmentId}
+            />
             {clientId && shipments && shipments.length === 0 ? (
               <p className="text-sm text-slate-500">{t('لا توجد شحنات لهذا العميل فيها بنود لم تُفوتر.')}</p>
             ) : null}
@@ -310,7 +311,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
       <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
         <div className="space-y-2">
           <Label htmlFor="ci-date">{t('تاريخ الفاتورة')} <span className="text-red-500">*</span></Label>
-          <Input
+          <FieldInput
             id="ci-date"
             type="date"
             max={today()}
@@ -324,7 +325,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
         </div>
         <div className="space-y-2">
           <Label htmlFor="ci-due">{t('تاريخ الاستحقاق')} <span className="text-red-500">*</span></Label>
-          <Input
+          <FieldInput
             id="ci-due"
             type="date"
             min={date}
@@ -347,7 +348,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
         </div>
         <div className="space-y-2 md:col-span-2">
           <Label htmlFor="ci-notes">{t('ملاحظات (تظهر على الفاتورة)')}</Label>
-          <Input id="ci-notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
+          <FieldInput id="ci-notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
+import { extractListSummary, normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
 import type { PartyType } from '../types/serviceExpense.type'
 import type {
@@ -37,10 +37,7 @@ function toForm(data: PaymentVoucherInput): FormData {
 export const paymentVouchersService = {
   list: async (params?: PaymentVoucherListParams): Promise<PaginatedResponse<PaymentVoucher> & { summary: PaymentVoucherSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<PaymentVoucher>>(BASE, { params })
-    // ApiResponse::paginated puts the summary beside items (sometimes still nested under data).
-    const raw = res.data as unknown as { summary?: PaymentVoucherSummary; data?: { summary?: PaymentVoucherSummary } } | null
-    const summary = raw?.summary ?? raw?.data?.summary ?? null
-    return { ...normalizePaginatedResponse(res.data), summary }
+    return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<PaymentVoucherSummary>(res.data) }
   },
 
   types: async (): Promise<PaymentVoucherType[]> => {

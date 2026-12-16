@@ -5217,5 +5217,10 @@
   "السندات النشطة فقط": "Active vouchers only",
   "عدد السندات النشطة": "Active vouchers",
   "القيد": "Journal entry",
-  "ابحث...": "Search..."
+  "ابحث...": "Search...",
+  "إجمالي الفواتير": "Total invoiced",
+  "المصدرة بعد الإشعارات": "Issued, after notes",
+  "المتبقي على العملاء": "Owed by clients",
+  "عدد الفواتير المصدرة": "Issued invoices",
+  "ابحث برقم المعاملة...": "Search by transaction number..."
 }
