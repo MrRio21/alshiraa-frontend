@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { t } from '@/i18n/t'
@@ -62,7 +62,7 @@ export function PaymentVoucherForm({ itemId, expense, onDone }: PaymentVoucherFo
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="pv-date">{t('تاريخ السند')} <span className="text-red-500">*</span></Label>
-          <Input id="pv-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+          <FieldInput id="pv-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
           {error('expense_date')}
         </div>
         <div className="space-y-2">

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useAuthStore } from '@/store/authStore'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { formatAmount } from '../shared/formatAmount'
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { SERVICE_EXPENSES_CANCEL, SERVICE_EXPENSES_STORE, SERVICE_EXPENSES_UPDATE } from '../../constants/permissions'
@@ -55,10 +55,10 @@ export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogPr
 
         {item ? (
           <dl className="grid grid-cols-4 gap-2 rounded-xl bg-slate-50 p-3 text-sm" data-testid="service-spend">
-            <div><dt className="text-slate-500">{t('مبلغ الخدمة')}</dt><dd className="font-mono font-semibold" dir="ltr">{formatMoney(item.total ?? '0')}</dd></div>
-            <div><dt className="text-slate-500">{t('مبلغ السائق')}</dt><dd className="font-mono" dir="ltr">{formatMoney(item.driver_amount ?? '0')}</dd></div>
-            <div><dt className="text-slate-500">{t('المصروفات')}</dt><dd className="font-mono" dir="ltr">{formatMoney(item.expenses_total ?? '0')}</dd></div>
-            <div><dt className="text-slate-500">{t('المتاح')}</dt><dd className="font-mono font-bold text-emerald-700" dir="ltr">{formatMoney(item.available_amount ?? '0')}</dd></div>
+            <div><dt className="text-slate-500">{t('مبلغ الخدمة')}</dt><dd className="font-mono font-semibold" dir="ltr">{formatAmount(item.total ?? '0')}</dd></div>
+            <div><dt className="text-slate-500">{t('مبلغ السائق')}</dt><dd className="font-mono" dir="ltr">{formatAmount(item.driver_amount ?? '0')}</dd></div>
+            <div><dt className="text-slate-500">{t('المصروفات')}</dt><dd className="font-mono" dir="ltr">{formatAmount(item.expenses_total ?? '0')}</dd></div>
+            <div><dt className="text-slate-500">{t('المتاح')}</dt><dd className="font-mono font-bold text-emerald-700" dir="ltr">{formatAmount(item.available_amount ?? '0')}</dd></div>
           </dl>
         ) : null}
 
@@ -105,7 +105,7 @@ export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogPr
                   </span>
                   <span className="text-xs text-slate-500">{expense.expense_date}</span>
                   {expense.journal_entry ? <span className="font-mono text-xs text-slate-400">{expense.journal_entry.entry_number}</span> : null}
-                  <span className="ms-auto font-mono font-semibold" dir="ltr">{formatMoney(expense.total ?? '0')}</span>
+                  <span className="ms-auto font-mono font-semibold" dir="ltr">{formatAmount(expense.total ?? '0')}</span>
                   {expense.purchase_invoice ? (
                     <Link
                       to={`/accounting/purchase-invoices/${expense.purchase_invoice.id}`}

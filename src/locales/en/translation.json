@@ -5231,5 +5231,7 @@
   "المقبوض أمانات": "Deposits received",
   "المردود للعملاء": "Refunded to clients",
   "صافي الأمانات": "Net deposits",
-  "المقبوض ناقص المردود": "Received minus refunded"
+  "المقبوض ناقص المردود": "Received minus refunded",
+  "إجمالي المصروفات": "Total expenses",
+  "عدد المصروفات": "Expenses count"
 }

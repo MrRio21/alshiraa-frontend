@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { formatAmount } from '../shared/formatAmount'
 import { serviceExpensesService } from '../../api/serviceExpensesService'
 import { accountsService } from '../../api/accountsService'
 import type { ServiceExpense } from '../../types/serviceExpense.type'
@@ -69,6 +69,20 @@ describe('ServiceExpensesListPage', () => {
     ])
   })
 
+  it('shows the summary of the filtered active expenses above the list', async () => {
+    vi.spyOn(serviceExpensesService, 'all').mockResolvedValue({
+      data: [],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 0, from: 0, to: 0 },
+      summary: { active_count: 2, total: '90.00', purchase_invoices_total: '70.00', payment_vouchers_total: '20.00' },
+    } as never)
+    renderPage(['service-expenses.index', 'prices.view'])
+
+    expect(await screen.findByTestId('summary-total')).toHaveTextContent('90.00')
+    expect(screen.getByTestId('summary-invoices')).toHaveTextContent('70.00')
+    expect(screen.getByTestId('summary-vouchers')).toHaveTextContent('20.00')
+    expect(screen.getByTestId('summary-count')).toHaveTextContent('2')
+  })
+
   it('lists expenses with their shipment and service and edits a voucher', async () => {
     const user = userEvent.setup()
     const update = vi.spyOn(serviceExpensesService, 'update').mockResolvedValue(voucher)
@@ -76,7 +90,7 @@ describe('ServiceExpensesListPage', () => {
 
     expect(await screen.findByText('PV-000001')).toBeInTheDocument()
     expect(screen.getByText('GST0003')).toBeInTheDocument()
-    expect(screen.getByText(formatMoney('70.00'))).toBeInTheDocument()
+    expect(screen.getByText(formatAmount('70.00'))).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'تعديل PV-000001' }))
     const amount = await screen.findByLabelText(/المبلغ/)
