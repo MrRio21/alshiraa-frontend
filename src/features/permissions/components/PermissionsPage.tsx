@@ -4,7 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus, Search, Trash2, ShieldQuestion, Loader2, AlertTriangle } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
 import { usePermissions, useCreatePermission, useDeletePermission } from '../hooks/usePermissions'
-import { getPermissionAction, getPermissionActionLabel } from '../utils/permissionGrouping'
+import { filterPermissionGroups, getPermissionActionDisplay, getPermissionGroupLabel } from '../utils/permissionGrouping'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
 import { createPermissionSchema, type CreatePermissionFormData } from '../schemas/permission.schema'
 import {
   Dialog,
@@ -30,23 +32,14 @@ export function PermissionsPage() {
   const { mutate: createPermission, isPending: isCreating } = useCreatePermission()
   const { mutate: deletePermission } = useDeletePermission()
 
-  const resources = useMemo(() => (groups ?? []).map((g) => g.resource), [groups])
+  const resourceOptions = useMemo(
+    () => (groups ?? []).map((group) => ({ value: group.resource, label: getPermissionGroupLabel(group), hint: group.resource })),
+    [groups],
+  )
 
   const filteredGroups = useMemo(() => {
-    let list = groups ?? []
-    if (resource) {
-      list = list.filter((g) => g.resource === resource)
-    }
-    if (search.trim()) {
-      const term = search.trim().toLowerCase()
-      list = list
-        .map((g) => ({
-          resource: g.resource,
-          permissions: g.permissions.filter((p) => p.name.toLowerCase().includes(term)),
-        }))
-        .filter((g) => g.permissions.length > 0)
-    }
-    return list
+    const list = resource ? (groups ?? []).filter((group) => group.resource === resource) : groups ?? []
+    return filterPermissionGroups(list, search)
   }, [groups, search, resource])
 
   const {
@@ -85,7 +78,7 @@ export function PermissionsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-slide-up">
+    <div className="space-y-4 animate-slide-up">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('الصلاحيات')}</h1>
@@ -103,28 +96,28 @@ export function PermissionsPage() {
         </Can>
       </div>
 
-      <div className="card px-4 py-3 flex flex-wrap items-center gap-3">
-        <div className="list-filter-search">
-          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            className="input pe-9"
-            placeholder={t('البحث في الصلاحيات...')}
+      <div className="card px-3 py-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="w-full sm:max-w-xs">
+          <FieldInput
+            size="sm"
+            startIcon={Search}
+            aria-label={t('البحث في الصلاحيات...')}
+            placeholder={t('ابحث باسم الصلاحية أو القسم...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <select
-          className="input w-full min-w-0 sm:max-w-[200px]"
-          value={resource}
-          onChange={(e) => setResource(e.target.value)}
-        >
-          <option value="">{t('جميع الموديولات')}</option>
-          {resources.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
+        <div className="w-full sm:w-56">
+          <SelectField
+            id="permissions-resource"
+            size="sm"
+            options={resourceOptions}
+            value={resource || null}
+            onChange={(value) => setResource(value ?? '')}
+            placeholder={t('جميع الموديولات')}
+            searchPlaceholder={t('ابحث باسم القسم...')}
+          />
+        </div>
       </div>
 
       {isLoading ? (
@@ -139,22 +132,22 @@ export function PermissionsPage() {
           <p>{t('لا توجد صلاحيات مطابقة')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {filteredGroups.map((group) => (
             <div key={group.resource} className="card overflow-hidden">
-              <div className="bg-slate-50 px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                <span className="font-semibold text-slate-800">{group.resource}</span>
+              <div className="bg-slate-50 px-3 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate font-semibold text-slate-800" title={group.resource}>{getPermissionGroupLabel(group)}</span>
                 <span className="text-xs text-slate-400">{group.permissions.length}  {t('صلاحية')}</span>
               </div>
-              <div className="p-3 space-y-1">
+              <div className="p-2 space-y-0.5">
                 {group.permissions.map((permission) => (
                   <div
                     key={permission.id}
-                    className="flex items-center justify-between gap-2 text-sm px-2 py-1.5 rounded-md hover:bg-slate-50"
+                    className="flex items-center justify-between gap-2 text-sm px-2 py-1 rounded-md hover:bg-slate-50"
                   >
                     <div className="min-w-0">
                       <p className="text-slate-700">
-                        {getPermissionActionLabel(getPermissionAction(permission))}
+                        {getPermissionActionDisplay(permission)}
                       </p>
                       <p className="text-xs text-slate-400 truncate" dir="ltr">
                         {permission.name}

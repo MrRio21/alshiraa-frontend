@@ -7,6 +7,7 @@ import {
   getPermissionResourceLabel,
 } from '../../utils/accessControlLabels'
 import { t } from '@/i18n/t'
+import { normalizeSearchText } from '@/lib/searchText'
 import { getDateLocale } from '@/i18n/locale'
 
 interface PermissionGroupsProps {
@@ -22,14 +23,17 @@ export function PermissionGroups({
   const [openGroups, setOpenGroups] = useState<string[]>([])
 
   const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    if (!query) return groups
+    const words = normalizeSearchText(search).split(' ').filter(Boolean)
+    if (words.length === 0) return groups
     return groups
       .map((group) => ({
         ...group,
         permissions: group.permissions.filter((permission) => {
-          const label = getPermissionLabel(permission.name, permission.label_ar).toLowerCase()
-          return permission.name.toLowerCase().includes(query) || label.includes(query)
+          const text = normalizeSearchText([
+            permission.name, permission.label_ar, permission.label_en, group.resource, group.label_ar, group.label_en,
+            getPermissionLabel(permission.name, permission.label_ar, permission.label_en),
+          ].filter(Boolean).join(' '))
+          return words.every((word) => text.includes(word))
         }),
       }))
       .filter((group) => group.permissions.length > 0)
@@ -66,7 +70,7 @@ export function PermissionGroups({
               }
             >
               <span className="font-medium text-slate-800">
-                {getPermissionResourceLabel(group.resource, group.label_ar)}
+                {getPermissionResourceLabel(group.resource, group.label_ar, group.label_en)}
               </span>
               <span className="text-xs text-slate-400">
                 {group.permissions.length.toLocaleString(getDateLocale())}
@@ -78,7 +82,7 @@ export function PermissionGroups({
                   <li key={permission.name} className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="text-sm text-slate-800">
-                        {getPermissionLabel(permission.name, permission.label_ar)}
+                        {getPermissionLabel(permission.name, permission.label_ar, permission.label_en)}
                       </p>
                       <p className="text-[11px] text-slate-400" dir="ltr">
                         {permission.name}

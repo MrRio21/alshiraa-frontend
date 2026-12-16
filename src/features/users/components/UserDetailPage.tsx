@@ -252,7 +252,7 @@ export function UserDetailPage() {
               {roleNames.length > 0 ? (
                 <UserRoleBadges roles={access?.roles ?? user.roles} />
               ) : (
-                <p className="text-sm text-slate-400 text-right">{t('لا توجد أدوار معينة لهذا المستخدم')}</p>
+                <p className="text-sm text-slate-400 text-start">{t('لا توجد أدوار معينة لهذا المستخدم')}</p>
               )}
             </DetailCard>
 

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Search, ShieldCheck } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
+import { FieldInput } from '@/components/ui/field-input'
 import {
-  getPermissionAction,
-  getPermissionActionLabel,
+  filterPermissionGroups,
+  getPermissionActionDisplay,
+  getPermissionGroupLabel,
 } from '@/features/permissions/utils/permissionGrouping'
 import type { PermissionGroup } from '@/features/permissions/types/permission.types'
 import { t } from '@/i18n/t'
@@ -29,18 +31,7 @@ export function PermissionsGroupSelector({
   const [search, setSearch] = useState('')
   const selectedSet = useMemo(() => new Set(selected), [selected])
 
-  const filteredGroups = useMemo(() => {
-    if (!search.trim()) return groups
-    const term = search.trim().toLowerCase()
-    return groups
-      .map((group) => ({
-        resource: group.resource,
-        permissions: group.permissions.filter(
-          (p) => p.name.toLowerCase().includes(term) || group.resource.toLowerCase().includes(term)
-        ),
-      }))
-      .filter((group) => group.permissions.length > 0)
-  }, [groups, search])
+  const filteredGroups = useMemo(() => filterPermissionGroups(groups, search), [groups, search])
 
   const toggleOne = (name: string) => {
     if (disabled) return
@@ -81,14 +72,15 @@ export function PermissionsGroupSelector({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {searchable && (
-          <div className="relative max-w-xs w-full">
-            <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              className="input pe-9"
-              placeholder={t('البحث في الصلاحيات...')}
+          <div className="w-full sm:max-w-xs">
+            <FieldInput
+              size="sm"
+              startIcon={Search}
+              aria-label={t('البحث في الصلاحيات...')}
+              placeholder={t('ابحث باسم الصلاحية أو القسم...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -100,7 +92,11 @@ export function PermissionsGroupSelector({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[28rem] overflow-y-auto pe-1">
+      {filteredGroups.length === 0 ? (
+        <p className="py-6 text-center text-sm text-slate-400">{t('لا توجد صلاحيات مطابقة')}</p>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 max-h-[32rem] overflow-y-auto pe-1">
         {filteredGroups.map((group) => {
           const names = group.permissions.map((p) => p.name)
           const allSelected = names.length > 0 && names.every((n) => selectedSet.has(n))
@@ -108,8 +104,8 @@ export function PermissionsGroupSelector({
 
           return (
             <div key={group.resource} className="card overflow-hidden">
-              <div className="flex items-center justify-between gap-2 bg-slate-50 px-4 py-2.5 border-b border-slate-100">
-                <span className="font-semibold text-slate-800 text-sm">{group.resource}</span>
+              <div className="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 border-b border-slate-100">
+                <span className="min-w-0 truncate font-semibold text-slate-800 text-sm" title={group.resource}>{getPermissionGroupLabel(group)}</span>
                 <div className="flex items-center gap-1">
                   <span className="text-xs text-slate-400">
                     {names.filter((n) => selectedSet.has(n)).length}/{names.length}
@@ -134,22 +130,20 @@ export function PermissionsGroupSelector({
                   </button>
                 </div>
               </div>
-              <div className="p-3 space-y-1.5">
+              <div className="p-2 space-y-0.5">
                 {group.permissions.map((permission) => (
                   <label
                     key={permission.name}
-                    className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50 cursor-pointer text-sm"
+                    className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-slate-50 cursor-pointer text-sm"
                   >
                     <Checkbox
                       checked={selectedSet.has(permission.name)}
                       disabled={disabled}
                       onChange={() => toggleOne(permission.name)}
                     />
-                    <span className="text-slate-700">
-                      {getPermissionActionLabel(getPermissionAction(permission))}
-                    </span>
-                    <span className="text-slate-400 text-xs" dir="ltr">
-                      {permission.name}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-slate-700">{getPermissionActionDisplay(permission)}</span>
+                      <span className="block truncate text-[11px] text-slate-400" dir="ltr">{permission.name}</span>
                     </span>
                   </label>
                 ))}

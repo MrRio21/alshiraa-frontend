@@ -12,6 +12,9 @@ export interface Permission extends BaseEntity {
   label_en?: string
   action_label_ar?: string
   action_label_en?: string
+  /** The label of the permission's resource (its group), from the backend. */
+  resource_label_ar?: string
+  resource_label_en?: string
 }
 
 export interface PermissionGroup {

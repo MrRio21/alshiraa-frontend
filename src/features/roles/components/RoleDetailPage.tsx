@@ -2,7 +2,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Pencil, Trash2, ShieldCheck, Calendar } from 'lucide-react'
 import { useRole, useDeleteRole } from '../hooks/useRoles'
 import { isSystemRole } from '../types/role.types'
-import { groupPermissionsByResource, getPermissionAction, getPermissionActionLabel } from '@/features/permissions/utils/permissionGrouping'
+import { groupPermissionsByResource, getPermissionActionDisplay, getPermissionGroupLabel } from '@/features/permissions/utils/permissionGrouping'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { t } from '@/i18n/t'
@@ -104,16 +104,14 @@ export function RoleDetailPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {groups.map((group) => (
               <div key={group.resource} className="border border-slate-100 rounded-xl overflow-hidden">
-                <div className="bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700">
-                  {group.resource}
+                <div className="truncate bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700" title={group.resource}>
+                  {getPermissionGroupLabel(group)}
                 </div>
-                <div className="p-3 space-y-1">
+                <div className="p-2 space-y-0.5">
                   {group.permissions.map((p) => (
-                    <div key={p.id} className="flex items-center justify-between text-sm py-0.5">
-                      <span className="text-slate-600">
-                        {getPermissionActionLabel(getPermissionAction(p))}
-                      </span>
-                      <span className="text-slate-400 text-xs" dir="ltr">
+                    <div key={p.id} className="flex items-center justify-between gap-2 px-1 text-sm py-0.5">
+                      <span className="min-w-0 text-slate-600">{getPermissionActionDisplay(p)}</span>
+                      <span className="min-w-0 truncate text-slate-400 text-xs" dir="ltr">
                         {p.name}
                       </span>
                     </div>

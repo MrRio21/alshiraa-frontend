@@ -13,6 +13,7 @@ import {
   type AccessWarningSeverity,
 } from '../types/accessControl.type'
 import { t } from '@/i18n/t'
+import { getLocale } from '@/i18n/locale'
 
 export const ROLE_LABELS: Record<AccessKnownRole, string> = {
   developer: 'مطور النظام',
@@ -188,8 +189,14 @@ export function getAccessWarningSeverityLabel(severity: string | null | undefine
   return labelFromRecord(ACCESS_WARNING_SEVERITY_LABELS, severity)
 }
 
-export function getPermissionResourceLabel(resource: string | null | undefined, fallbackAr?: string | null): string {
-  if (fallbackAr) return fallbackAr
+/** The backend label in the current language, if it sent one. */
+function backendLabel(labelAr?: string | null, labelEn?: string | null): string | null {
+  return (getLocale() === 'en' ? labelEn : labelAr) || null
+}
+
+export function getPermissionResourceLabel(resource: string | null | undefined, fallbackAr?: string | null, fallbackEn?: string | null): string {
+  const label = backendLabel(fallbackAr, fallbackEn)
+  if (label) return label
   if (!resource) return t('أخرى')
   return t(PERMISSION_RESOURCE_LABELS[resource]) ?? resource.replace(/-/g, ' ')
 }
@@ -200,8 +207,9 @@ export function getPermissionSlugParts(slug: string): { resource: string; action
   return { resource: slug.slice(0, dot), action: slug.slice(dot + 1) }
 }
 
-export function getPermissionLabel(slug: string, labelAr?: string | null): string {
-  if (labelAr) return labelAr
+export function getPermissionLabel(slug: string, labelAr?: string | null, labelEn?: string | null): string {
+  const label = backendLabel(labelAr, labelEn)
+  if (label) return label
   const { resource, action } = getPermissionSlugParts(slug)
   const resourceLabel = getPermissionResourceLabel(resource)
   const actionLabel = action ? (t(PERMISSION_ACTION_LABELS[action]) ?? action) : ''

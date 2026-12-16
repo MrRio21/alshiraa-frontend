@@ -35,7 +35,7 @@ export function DirectPermissionsSection({ analysis, groups }: DirectPermissions
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="text-sm font-medium text-slate-800">
-                  {getPermissionLabel(item.permission, grouped?.label_ar)}
+                  {getPermissionLabel(item.permission, grouped?.label_ar, grouped?.label_en)}
                 </p>
                 <p className="text-[11px] text-slate-400" dir="ltr">
                   {item.permission}

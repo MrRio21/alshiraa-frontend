@@ -1,3 +1,6 @@
+import { getLocale } from '@/i18n/locale'
+import { t } from '@/i18n/t'
+import { normalizeSearchText } from '@/lib/searchText'
 import type { Permission, PermissionGroup } from '../types/permission.types'
 
 /** `shipments.index` → `shipments`. Falls back to the full name if there's no dot. */
@@ -33,9 +36,44 @@ const ACTION_LABELS_AR: Record<string, string> = {
   'set-expected-departure': 'تحديد موعد المغادرة المتوقع',
 }
 
-/** Best-effort Arabic label for a permission action suffix; falls back to the raw slug. */
+/** Best-effort label for a permission action suffix in the current language; falls back to the raw slug. */
 export function getPermissionActionLabel(action: string): string {
-  return ACTION_LABELS_AR[action] ?? action
+  const label = ACTION_LABELS_AR[action]
+  return label ? t(label) : action
+}
+
+const isEnglish = () => getLocale() === 'en'
+
+/** The action's label in the current language (backend label first). */
+export function getPermissionActionDisplay(permission: Permission): string {
+  const label = isEnglish() ? permission.action_label_en : permission.action_label_ar
+  return label || getPermissionActionLabel(getPermissionAction(permission))
+}
+
+/** The group's (resource's) label in the current language, else the raw resource. */
+export function getPermissionGroupLabel(group: Pick<PermissionGroup, 'resource' | 'label_ar' | 'label_en'>): string {
+  return (isEnglish() ? group.label_en : group.label_ar) || group.resource
+}
+
+/** Every word typed must appear in one of the permission's names, in either language. */
+function permissionMatches(permission: Permission, group: PermissionGroup, words: string[]): boolean {
+  const text = normalizeSearchText([
+    permission.name,
+    permission.label_ar, permission.label_en,
+    permission.action_label_ar, permission.action_label_en,
+    group.resource, group.label_ar, group.label_en,
+    getPermissionActionDisplay(permission),
+  ].filter(Boolean).join(' '))
+  return words.every((word) => text.includes(word))
+}
+
+/** Groups keeping only the permissions that match the search (Arabic, English or code). */
+export function filterPermissionGroups(groups: PermissionGroup[], search: string): PermissionGroup[] {
+  const words = normalizeSearchText(search).split(' ').filter(Boolean)
+  if (words.length === 0) return groups
+  return groups
+    .map((group) => ({ ...group, permissions: group.permissions.filter((permission) => permissionMatches(permission, group, words)) }))
+    .filter((group) => group.permissions.length > 0)
 }
 
 /**
@@ -44,7 +82,9 @@ export function getPermissionActionLabel(action: string): string {
  * Use this instead of rendering a `Permission` object directly.
  */
 export function getPermissionDisplayLabel(permission: Permission): string {
-  return permission.label_ar || permission.action_label_ar || permission.name
+  return isEnglish()
+    ? permission.label_en || permission.action_label_en || permission.name
+    : permission.label_ar || permission.action_label_ar || permission.name
 }
 
 /**
@@ -60,7 +100,14 @@ export function extractFlatPermissions(raw: unknown): Permission[] {
   if (Array.isArray(raw)) {
     // Already-grouped array: [{ resource: 'shipments', permissions: [...] }, ...]
     if (raw.every((item) => item && typeof item === 'object' && Array.isArray((item as { permissions?: unknown }).permissions))) {
-      return raw.flatMap((item) => extractFlatPermissions((item as { permissions: unknown }).permissions))
+      return raw.flatMap((item) => {
+        const group = item as { permissions: unknown; label_ar?: string; label_en?: string }
+        return extractFlatPermissions(group.permissions).map((permission) => ({
+          ...permission,
+          resource_label_ar: permission.resource_label_ar ?? group.label_ar,
+          resource_label_en: permission.resource_label_en ?? group.label_en,
+        }))
+      })
     }
 
     return raw.filter(
@@ -103,9 +150,11 @@ export function groupPermissionsByResource(permissions: Permission[]): Permissio
   return Array.from(map.entries())
     .map(([resource, perms]) => ({
       resource,
+      label_ar: perms.find((permission) => permission.resource_label_ar)?.resource_label_ar,
+      label_en: perms.find((permission) => permission.resource_label_en)?.resource_label_en,
       permissions: [...perms].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')),
     }))
-    .sort((a, b) => a.resource.localeCompare(b.resource))
+    .sort((a, b) => getPermissionGroupLabel(a).localeCompare(getPermissionGroupLabel(b), getLocale()))
 }
 
 /** Convenience: raw API payload (any shape) → grouped, UI-ready structure. */

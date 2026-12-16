@@ -5245,5 +5245,7 @@
   "الرقم / بداية الاستخدام": "Number / in service",
   "ابحث باسم التقرير...": "Search by report name...",
   "— اختر السائق —": "— Choose driver —",
-  "كشف حساب سائق": "Driver statement"
+  "كشف حساب سائق": "Driver statement",
+  "ابحث باسم الصلاحية أو القسم...": "Search by permission or section name...",
+  "ابحث باسم القسم...": "Search by section name..."
 }
