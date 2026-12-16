@@ -79,7 +79,7 @@ function ShipmentPicker({ value, onChange }: { value: number | null; onChange: (
       <FieldInput
         id="service-shipment-search"
         startIcon={Search}
-        placeholder={t('ابحث برقم المعاملة أو البوليصة أو البيان أو الحاوية...')}
+        placeholder={t('ابحث برقم المعاملة أو البوليصة أو الحاوية أو اسم العميل...')}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
