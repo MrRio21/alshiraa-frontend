@@ -166,7 +166,7 @@ function PayrollSwitch({ value, creatable }: { value: PaymentVoucherType; creata
 /** Step one: nothing chosen yet. */
 function VoucherTypePicker({ creatable }: { creatable: PaymentVoucherType[] }) {
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
           <ArrowRight className="h-4 w-4" />
@@ -278,7 +278,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
   const error = (field: string) => (errors[field] ? <p className="text-sm text-red-500">{errors[field]}</p> : null)
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
           <ArrowRight className="h-4 w-4" />
@@ -288,146 +288,154 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
         <p className="text-sm text-slate-500">{meta.journal}</p>
       </div>
 
-      <form onSubmit={submit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5" data-testid="payment-voucher-form">
-        {voucher ? null : (
-          <div className="space-y-4 border-b border-slate-100 pb-4">
-            <VoucherTypeSelect value={type} creatable={creatable} />
-            {isPayrollType(type) ? <PayrollSwitch value={type} creatable={creatable} /> : null}
-          </div>
-        )}
-        {partyType ? (
-          <PartyPaymentSection
-            partyType={partyType}
-            partyId={partyId}
-            onPartyChange={setPartyId}
-            fixedName={fixedName}
-            voucherId={voucher?.id ?? null}
-            amount={amount}
-            allocations={allocations}
-            onAllocationsChange={setAllocations}
-            errors={errors}
-          />
-        ) : null}
-        {type === 'salary' ? (
-          <SalarySection
-            employeeId={partyId}
-            onEmployeeChange={setPartyId}
-            fixedName={fixedName}
-            month={month}
-            onMonthChange={setMonth}
-            voucher={voucher}
-            onNetChange={setAmount}
-            errors={errors}
-          />
-        ) : null}
-        {type === 'employee_advance' ? (
-          <EmployeeAdvanceSection
-            advanceId={advanceId}
-            onAdvanceChange={(advance) => {
-              setAdvanceId(advance?.id ?? null)
-              setAmount(advance?.amount ?? '')
-            }}
-            voucher={voucher}
-            errors={errors}
-          />
-        ) : null}
-        {type === 'driver_settlement' ? (
-          <DriverSection
-            settlement
-            driverId={partyId}
-            onDriverChange={setPartyId}
-            fixedName={fixedName}
-            voucherId={voucher?.id ?? null}
-            onPayBalance={setAmount}
-            errors={errors}
-          />
-        ) : null}
-        {type === 'general_expense' ? (
-          <GeneralExpenseSection
-            accountId={expenseAccountId}
-            onAccountChange={setExpenseAccountId}
-            link={link}
-            onLinkChange={setLink}
-            vehicleId={vehicleId}
-            onVehicleChange={setVehicleId}
-            errors={errors}
-          />
-        ) : null}
-        {type === 'service_expense' ? (
-          <ServiceExpenseSection
-            shipment={serviceShipment}
-            onShipmentChange={setServiceShipment}
-            itemId={serviceItemId}
-            onItemChange={setServiceItemId}
-            fixedService={fixedService}
-            accountId={expenseAccountId}
-            onAccountChange={setExpenseAccountId}
-            vehicleId={vehicleId}
-            onVehicleChange={setVehicleId}
-            errors={errors}
-          />
-        ) : null}
-        {type === 'partner_withdrawal' ? (
-          <PartnerWithdrawalSection
-            partnerId={partnerAccountId}
-            onPartnerChange={setPartnerAccountId}
-            fixed={voucher !== null}
-            amount={amount}
-            voucherAmount={voucher?.amount ?? null}
-            error={errors.partner_account_id}
-          />
-        ) : null}
-        {type === 'vat_payment' ? <VatPaymentSection voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
-        {type === 'zakat_payment' || type === 'income_tax_payment' ? <ZakatTaxPaymentSection kind={type} voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
-        {error('party')}
-
-        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 md:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="pv-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
-            <FieldInput id="pv-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
-            {error('voucher_date')}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pv-amount">{t('المبلغ')} <span className="text-red-500">*</span></Label>
-            <NumberInput
-              id="pv-amount"
-              value={amount}
-              onValueChange={setAmount}
-              unit={t('ر.س')}
-              className="pr-12"
-              readOnly={type === 'employee_advance' || type === 'salary'}
-              title={type === 'employee_advance' ? t('مبلغ السند هو مبلغ طلب السلفة') : type === 'salary' ? t('تُحسب صافي المرتب من الموارد البشرية') : undefined}
+      <form onSubmit={submit} className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start" data-testid="payment-voucher-form">
+        {/* what is paid: the type and its section, on the wide side */}
+        <div className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+          {voucher ? null : (
+            <div className="space-y-4 border-b border-slate-100 pb-4">
+              <VoucherTypeSelect value={type} creatable={creatable} />
+              {isPayrollType(type) ? <PayrollSwitch value={type} creatable={creatable} /> : null}
+            </div>
+          )}
+          {partyType ? (
+            <PartyPaymentSection
+              partyType={partyType}
+              partyId={partyId}
+              onPartyChange={setPartyId}
+              fixedName={fixedName}
+              voucherId={voucher?.id ?? null}
+              amount={amount}
+              allocations={allocations}
+              onAllocationsChange={setAllocations}
+              errors={errors}
             />
-            {error('amount')}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pv-cash">{t('دُفع من')} <span className="text-red-500">*</span></Label>
-            <AccountSelect id="pv-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
-            {error('cash_account_id')}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="pv-description">{t('البيان')}</Label>
-          <textarea id="pv-description" className="input min-h-[56px] w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
-          {error('description')}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="pv-file">{t('المرفق (اختياري)')}</Label>
-          {voucher?.has_attachment && !file ? (
-            <label className="flex items-center gap-2 text-sm text-slate-600">
-              <input type="checkbox" checked={removeAttachment} onChange={(event) => setRemoveAttachment(event.target.checked)} />
-              {t('حذف المرفق الحالي')} ({voucher.attachment_name})
-            </label>
           ) : null}
-          <FieldInput id="pv-file" type="file" className="py-2 file:me-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium file:text-slate-700" accept={ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-          {error('attachment')}
+          {type === 'salary' ? (
+            <SalarySection
+              employeeId={partyId}
+              onEmployeeChange={setPartyId}
+              fixedName={fixedName}
+              month={month}
+              onMonthChange={setMonth}
+              voucher={voucher}
+              onNetChange={setAmount}
+              errors={errors}
+            />
+          ) : null}
+          {type === 'employee_advance' ? (
+            <EmployeeAdvanceSection
+              advanceId={advanceId}
+              onAdvanceChange={(advance) => {
+                setAdvanceId(advance?.id ?? null)
+                setAmount(advance?.amount ?? '')
+              }}
+              voucher={voucher}
+              errors={errors}
+            />
+          ) : null}
+          {type === 'driver_settlement' ? (
+            <DriverSection
+              settlement
+              driverId={partyId}
+              onDriverChange={setPartyId}
+              fixedName={fixedName}
+              voucherId={voucher?.id ?? null}
+              onPayBalance={setAmount}
+              errors={errors}
+            />
+          ) : null}
+          {type === 'general_expense' ? (
+            <GeneralExpenseSection
+              accountId={expenseAccountId}
+              onAccountChange={setExpenseAccountId}
+              link={link}
+              onLinkChange={setLink}
+              vehicleId={vehicleId}
+              onVehicleChange={setVehicleId}
+              errors={errors}
+            />
+          ) : null}
+          {type === 'service_expense' ? (
+            <ServiceExpenseSection
+              shipment={serviceShipment}
+              onShipmentChange={setServiceShipment}
+              itemId={serviceItemId}
+              onItemChange={setServiceItemId}
+              fixedService={fixedService}
+              accountId={expenseAccountId}
+              onAccountChange={setExpenseAccountId}
+              vehicleId={vehicleId}
+              onVehicleChange={setVehicleId}
+              errors={errors}
+            />
+          ) : null}
+          {type === 'partner_withdrawal' ? (
+            <PartnerWithdrawalSection
+              partnerId={partnerAccountId}
+              onPartnerChange={setPartnerAccountId}
+              fixed={voucher !== null}
+              amount={amount}
+              voucherAmount={voucher?.amount ?? null}
+              error={errors.partner_account_id}
+            />
+          ) : null}
+          {type === 'vat_payment' ? <VatPaymentSection voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
+          {type === 'zakat_payment' || type === 'income_tax_payment' ? <ZakatTaxPaymentSection kind={type} voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}
+          {error('party')}
         </div>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => navigate(LIST)}>{t('إلغاء')}</Button>
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
-            {t('حفظ السند')}
-          </Button>
+
+        {/* how it is paid: beside the section on wide screens, under it otherwise */}
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 xl:sticky xl:top-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-1">
+            <div className="space-y-2">
+              <Label htmlFor="pv-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
+              <FieldInput id="pv-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+              {error('voucher_date')}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pv-amount">{t('المبلغ')} <span className="text-red-500">*</span></Label>
+              <NumberInput
+                id="pv-amount"
+                value={amount}
+                onValueChange={setAmount}
+                unit={t('ر.س')}
+                className="pr-12"
+                readOnly={type === 'employee_advance' || type === 'salary'}
+                title={type === 'employee_advance' ? t('مبلغ السند هو مبلغ طلب السلفة') : type === 'salary' ? t('تُحسب صافي المرتب من الموارد البشرية') : undefined}
+              />
+              {error('amount')}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pv-cash">{t('دُفع من')} <span className="text-red-500">*</span></Label>
+              <AccountSelect id="pv-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
+              {error('cash_account_id')}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-1">
+            <div className="space-y-2">
+              <Label htmlFor="pv-description">{t('البيان')}</Label>
+              <textarea id="pv-description" className="input min-h-[56px] w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+              {error('description')}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pv-file">{t('المرفق (اختياري)')}</Label>
+              {voucher?.has_attachment && !file ? (
+                <label className="flex items-center gap-2 text-sm text-slate-600">
+                  <input type="checkbox" checked={removeAttachment} onChange={(event) => setRemoveAttachment(event.target.checked)} />
+                  {t('حذف المرفق الحالي')} ({voucher.attachment_name})
+                </label>
+              ) : null}
+              <FieldInput id="pv-file" type="file" className="py-2 file:me-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium file:text-slate-700" accept={ACCEPT} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+              {error('attachment')}
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3 xl:[&>button]:flex-1">
+            <Button type="button" variant="outline" onClick={() => navigate(LIST)}>{t('إلغاء')}</Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+              {t('حفظ السند')}
+            </Button>
+          </div>
         </div>
       </form>
     </TransportListPageLayout>
