@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
+import { formatAmount } from './shared/formatAmount'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { shipmentServicesService } from '../api/shipmentServicesService'
 import { serviceExpensesService } from '../api/serviceExpensesService'
@@ -101,9 +102,9 @@ describe('AccountingServicesPage', () => {
     renderPage()
 
     expect(await screen.findByText('GST0003')).toBeInTheDocument()
-    expect(screen.getByText(formatMoney('60.00'))).toBeInTheDocument()
-    expect(screen.getAllByText(formatMoney('115.00')).length).toBeGreaterThan(0)
-    expect(screen.getByText(formatMoney('125.00'))).toBeInTheDocument()
+    expect(screen.getByText(formatAmount('60.00'))).toBeInTheDocument()
+    expect(screen.getAllByText(formatAmount('115.00')).length).toBeGreaterThan(0)
+    expect(screen.getByText(formatAmount('125.00'))).toBeInTheDocument()
     expect(screen.queryByText('عرض الخدمات الملغاة')).not.toBeInTheDocument()
   })
 

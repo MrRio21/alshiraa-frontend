@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { Checkbox } from '@/components/ui/checkbox'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import {
   EmptyValue,
   RegisterCell,
@@ -28,12 +29,15 @@ import { useAccountingServices } from '../hooks/useServiceExpenses'
 import type { ShipmentServiceItem } from '../types/shipmentService.type'
 import { ServiceExpensesDialog } from './expenses/ServiceExpensesDialog'
 import { tripLabel } from './tripLabel'
+import { AmountText } from './shared/AmountText'
+import { DocStatusBadge } from './shared/DocStatusBadge'
+import { formatAmount } from './shared/formatAmount'
 
-const money = (value: string | null | undefined) => (
-  <span dir="ltr" className="font-mono">
-    {formatMoney(value ?? '0')}
-  </span>
-)
+function ServiceStatus({ item }: { item: ShipmentServiceItem }) {
+  if (item.is_cancelled) return <DocStatusBadge tone="cancelled" label={t('ملغاة')} />
+  if (item.invoiced_at) return <DocStatusBadge tone="done" label={t('مفوترة')} />
+  return <DocStatusBadge tone="pending" label={t('غير مفوترة')} />
+}
 
 /** Accounting: services added on shipments, newest first; expenses are added from here. */
 export function AccountingServicesPage() {
@@ -46,10 +50,10 @@ export function AccountingServicesPage() {
   const [expensesOf, setExpensesOf] = useState<ShipmentServiceItem | null>(null)
   const { data, isLoading, error } = useAccountingServices({ page, per_page: 15, search: search || undefined, with_deleted: withDeleted || undefined })
   const items = getPaginatedItems(data)
-  const cols = canSeePrices ? 10 : 6
+  const cols = canSeePrices ? 6 : 4
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('خدمات الشحنات')}</h1>
@@ -73,35 +77,32 @@ export function AccountingServicesPage() {
         }}
         searchPlaceholder={t('ابحث برقم المعاملة أو العميل أو الخدمة...')}
         panelId="accounting-services-filters"
-      />
-      {hasPermission(SHIPMENT_SERVICES_VIEW_DELETED) ? (
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input
-            type="checkbox"
-            checked={withDeleted}
-            onChange={(event) => {
-              setWithDeleted(event.target.checked)
-              setPage(1)
-            }}
-          />
-          {t('عرض الخدمات الملغاة')}
-        </label>
-      ) : null}
+      >
+        {hasPermission(SHIPMENT_SERVICES_VIEW_DELETED) ? (
+          <label className="flex h-9 items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+            <Checkbox
+              checked={withDeleted}
+              onChange={(event) => {
+                setWithDeleted(event.target.checked)
+                setPage(1)
+              }}
+            />
+            {t('عرض الخدمات الملغاة')}
+          </label>
+        ) : null}
+      </TransportListFilters>
 
       {error ? <p className="text-sm text-red-500">{t('تعذر تحميل الخدمات')}</p> : null}
 
       <RegisterTable
+        tableClassName={canSeePrices ? hideCols({ 3: 'lg' }) : undefined}
         columns={[
-          { key: 'date', label: t('التاريخ') },
-          { key: 'shipment', label: t('الشحنة') },
+          { key: 'shipment', label: t('الشحنة / التاريخ') },
           { key: 'service', label: t('الخدمة') },
-          { key: 'quantity', label: t('الكمية') },
           ...(canSeePrices
             ? [
-                { key: 'total', label: t('مبلغ الخدمة') },
-                { key: 'driver', label: t('مبلغ السائق') },
-                { key: 'expenses', label: t('المصروفات') },
-                { key: 'available', label: t('المتاح') },
+                { key: 'total', label: t('مبلغ الخدمة / السائق') },
+                { key: 'available', label: t('المتاح / المصروفات') },
               ]
             : []),
           { key: 'status', label: t('الحالة') },
@@ -115,62 +116,62 @@ export function AccountingServicesPage() {
           <EmptyState title={t('لا توجد خدمات')} description={t('أضف خدمة على شحنة لتظهر هنا')} icon={Receipt} colSpan={cols} />
         ) : (
           items.map((item) => (
-            <RegisterRow key={item.id}>
-              <RegisterCell>
-                <span className="text-xs text-slate-500">{item.created_at.slice(0, 10)}</span>
-              </RegisterCell>
+            <RegisterRow key={item.id} className={item.is_cancelled ? 'opacity-60' : undefined}>
               <RegisterCell>
                 <span className="block font-mono font-semibold text-slate-800">{item.shipment?.transaction_number ?? '—'}</span>
-                <span className="text-xs text-slate-500">{item.shipment?.client ? localizedName(item.shipment.client) : ''}</span>
+                <span className="block text-xs text-slate-500">
+                  {item.created_at.slice(0, 10)}
+                  {item.shipment?.client ? ` · ${localizedName(item.shipment.client)}` : ''}
+                </span>
               </RegisterCell>
               <RegisterCell>
-                <span className="block text-slate-800">{item.service ? localizedName(item.service) : <EmptyValue />}</span>
-                {item.trip ? <span className="text-xs text-slate-500">{tripLabel(item.trip)}</span> : null}
-              </RegisterCell>
-              <RegisterCell>
-                {Number(item.quantity)} {item.unit_label ?? ''}
+                <span className="block text-slate-800">
+                  {item.service ? localizedName(item.service) : <EmptyValue />}
+                  <span className="ms-1.5 text-xs text-slate-500">× {Number(item.quantity)} {item.unit_label ?? ''}</span>
+                </span>
+                {item.trip ? <span className="block text-xs text-slate-500">{tripLabel(item.trip)}</span> : null}
               </RegisterCell>
               {canSeePrices ? (
                 <>
-                  <RegisterCell>{money(item.total)}</RegisterCell>
-                  <RegisterCell>{money(item.driver_amount)}</RegisterCell>
-                  <RegisterCell>{money(item.expenses_total)}</RegisterCell>
                   <RegisterCell>
-                    <span className="font-semibold text-emerald-700">{money(item.available_amount)}</span>
+                    <AmountText value={item.total} muted={item.is_cancelled} />
+                    <span className="block text-xs text-slate-500">
+                      {t('السائق:')} <span dir="ltr" className="font-mono tabular-nums">{formatAmount(item.driver_amount ?? '0')}</span>
+                    </span>
+                  </RegisterCell>
+                  <RegisterCell>
+                    <AmountText value={item.available_amount} muted={item.is_cancelled} className={item.is_cancelled ? undefined : 'text-emerald-700'} />
+                    <span className="block text-xs text-slate-500">
+                      {t('المصروفات:')} <span dir="ltr" className="font-mono tabular-nums">{formatAmount(item.expenses_total ?? '0')}</span>
+                    </span>
                   </RegisterCell>
                 </>
               ) : null}
               <RegisterCell>
-                {item.is_cancelled ? (
-                  <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-600">{t('ملغاة')}</span>
-                ) : item.invoiced_at ? (
-                  <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-700">{t('مفوترة')}</span>
-                ) : (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t('غير مفوترة')}</span>
-                )}
+                <ServiceStatus item={item} />
               </RegisterCell>
               <RegisterCell actions>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5">
                   {hasPermission(SERVICE_EXPENSES_INDEX) && !item.is_cancelled ? (
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-teal-700 hover:bg-teal-50"
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
                       onClick={() => setExpensesOf(item)}
                       aria-label={`${t('المصروفات')} ${item.id}`}
                     >
-                      <Wallet className="h-4 w-4" />
+                      <Wallet className="h-3.5 w-3.5" />
                       {t('المصروفات')}
                     </button>
                   ) : null}
                   {!item.is_cancelled ? (
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-navy-700 hover:bg-navy-50"
+                      className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-xs font-medium text-navy-700 hover:bg-navy-50"
                       onClick={() => navigate(`/accounting/shipments/${item.shipment_id}`)}
                       aria-label={`${t('خدمات الشحنة')} ${item.shipment?.transaction_number ?? ''}`}
                     >
                       {t('الشحنة')}
-                      <ChevronLeft className="h-4 w-4" />
+                      <ChevronLeft className="h-3.5 w-3.5 ltr:rotate-180" />
                     </button>
                   ) : null}
                 </div>

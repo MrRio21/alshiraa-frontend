@@ -5247,5 +5247,8 @@
   "— اختر السائق —": "— Choose driver —",
   "كشف حساب سائق": "Driver statement",
   "ابحث باسم الصلاحية أو القسم...": "Search by permission or section name...",
-  "ابحث باسم القسم...": "Search by section name..."
+  "ابحث باسم القسم...": "Search by section name...",
+  "الشحنة / التاريخ": "Shipment / date",
+  "مبلغ الخدمة / السائق": "Service amount / driver",
+  "المتاح / المصروفات": "Available / expenses"
 }
