@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
+import { extractListSummary, normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
 import type { PartyType } from '../types/serviceExpense.type'
 import type {
@@ -10,6 +10,7 @@ import type {
   PurchaseInvoiceInput,
   PurchaseInvoiceListParams,
   PurchaseInvoiceNoteInput,
+  PurchaseInvoiceSummary,
   PurchasePaymentTerms,
 } from '../types/purchaseInvoice.type'
 
@@ -17,9 +18,9 @@ const BASE = '/accounting/purchase-invoices'
 
 /** Purchase invoices from carriers (trip lines) and general suppliers. */
 export const purchaseInvoicesService = {
-  list: async (params?: PurchaseInvoiceListParams): Promise<PaginatedResponse<PurchaseInvoice>> => {
+  list: async (params?: PurchaseInvoiceListParams): Promise<PaginatedResponse<PurchaseInvoice> & { summary: PurchaseInvoiceSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<PurchaseInvoice>>(BASE, { params })
-    return normalizePaginatedResponse(res.data)
+    return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<PurchaseInvoiceSummary>(res.data) }
   },
 
   get: async (id: number): Promise<PurchaseInvoice> => {

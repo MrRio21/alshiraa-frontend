@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Loader2, Plus, Trash2, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldInput } from '@/components/ui/field-input'
+import { SelectField } from '@/components/ui/select-field'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { formatAmount } from '../shared/formatAmount'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { localizedName } from '@/i18n/locale'
@@ -183,7 +184,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
   const error = (field: string) => (errors[field] ? <p className="text-sm text-red-500">{errors[field]}</p> : null)
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to="/accounting/purchase-invoices" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
           <ArrowRight className="h-4 w-4" />
@@ -198,34 +199,39 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="space-y-2">
             <Label htmlFor="pi-party">{party === 'carrier' ? t('الناقل') : t('المورد العمومي')} <span className="text-red-500">*</span></Label>
-            <select
+            <SelectField
               id="pi-party"
-              className="input w-full"
-              value={partyId ?? ''}
+              allowEmpty
+              placeholder={t('— اختر —')}
+              options={parties.map((option) => ({ value: option.id, label: option.name }))}
+              value={partyId}
+              loading={partiesLoading}
               disabled={partiesLoading}
-              onChange={(event) => {
-                setPartyId(event.target.value ? Number(event.target.value) : null)
+              onChange={(next) => {
+                setPartyId(next)
                 setTripLines([])
               }}
-            >
-              <option value="">{t('— اختر —')}</option>
-              {parties.map((option) => (
-                <option key={option.id} value={option.id}>{option.name}</option>
-              ))}
-            </select>
+            />
             {error('party_id')}
           </div>
           <div className="space-y-2">
             <Label htmlFor="pi-date">{t('تاريخ الفاتورة')} <span className="text-red-500">*</span></Label>
-            <Input id="pi-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+            <FieldInput id="pi-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
             {error('invoice_date')}
           </div>
           <div className="space-y-2">
             <Label htmlFor="pi-method">{t('طريقة الدفع')}</Label>
-            <select id="pi-method" className="input w-full" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod)}>
-              <option value="credit">{t('آجل (ذمم)')}</option>
-              <option value="cash">{t('مدفوعة فوراً')}</option>
-            </select>
+            <SelectField<PaymentMethod>
+              id="pi-method"
+              options={[
+                { value: 'credit', label: t('آجل (ذمم)') },
+                { value: 'cash', label: t('مدفوعة فوراً') },
+              ]}
+              value={method}
+              onChange={(next) => {
+                if (next) setMethod(next)
+              }}
+            />
           </div>
           {method === 'cash' ? (
             <div className="space-y-2">
@@ -237,7 +243,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
           {method === 'credit' ? (
             <div className="space-y-2">
               <Label htmlFor="pi-due">{t('تاريخ الاستحقاق')}</Label>
-              <Input
+              <FieldInput
                 id="pi-due"
                 type="date"
                 min={date}
@@ -253,11 +259,11 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
           ) : null}
           <div className="space-y-2">
             <Label htmlFor="pi-sup-number">{t('رقم فاتورة المورد')}</Label>
-            <Input id="pi-sup-number" value={supplierNumber} onChange={(event) => setSupplierNumber(event.target.value)} />
+            <FieldInput id="pi-sup-number" value={supplierNumber} onChange={(event) => setSupplierNumber(event.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="pi-sup-date">{t('تاريخ فاتورة المورد')}</Label>
-            <Input id="pi-sup-date" type="date" value={supplierDate} onChange={(event) => setSupplierDate(event.target.value)} />
+            <FieldInput id="pi-sup-date" type="date" value={supplierDate} onChange={(event) => setSupplierDate(event.target.value)} />
           </div>
         </div>
 
@@ -297,10 +303,10 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                         {line.client ? <span className="block text-xs text-slate-500">{line.client}</span> : null}
                       </td>
                       <td className="p-2" dir="ltr">
-                        <span className="font-mono">{line.storedCost === null ? '—' : formatMoney(line.storedCost)}</span>
+                        <span className="font-mono">{line.storedCost === null ? '—' : formatAmount(line.storedCost)}</span>
                         {line.currentCost ? (
                           <div className="mt-1 rounded bg-amber-50 p-1.5 text-[11px] text-amber-800" dir="rtl">
-                            {t('سعر العقد الحالي')} {formatMoney(line.currentCost)}
+                            {t('سعر العقد الحالي')} {formatAmount(line.currentCost)}
                             <div className="mt-1 flex gap-2">
                               <label className="flex items-center gap-1">
                                 <input
@@ -328,7 +334,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                         {canEditTripPrice || line.storedCost === null ? (
                           <NumberInput aria-label={`${t('السعر')} ${line.tripNumber}`} value={line.price} onValueChange={(value) => setTripLine(index, { price: value })} />
                         ) : (
-                          <span dir="ltr" className="font-mono font-semibold">{line.price === '' ? '—' : formatMoney(line.price)}</span>
+                          <span dir="ltr" className="font-mono font-semibold">{line.price === '' ? '—' : formatAmount(line.price)}</span>
                         )}
                       </td>
                       <td className="p-2">
@@ -359,21 +365,19 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
             {freeLines.map((line, index) => (
               <div key={index} className="space-y-2 rounded-lg border border-slate-200 p-3">
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-12">
-                  <Input className="md:col-span-4" aria-label={t('الوصف')} placeholder={t('الوصف')} value={line.description} onChange={(event) => setFreeLine(index, { description: event.target.value })} />
+                  <FieldInput className="md:col-span-4" aria-label={t('الوصف')} placeholder={t('الوصف')} value={line.description} onChange={(event) => setFreeLine(index, { description: event.target.value })} />
                   <NumberInput className="md:col-span-2" aria-label={t('الكمية')} value={line.quantity} onValueChange={(value) => setFreeLine(index, { quantity: value })} />
                   <NumberInput className="md:col-span-2" aria-label={t('سعر الوحدة')} value={line.unitPrice} onValueChange={(value) => setFreeLine(index, { unitPrice: value })} />
                   <div className="md:col-span-3">
                     {line.assetCategoryId ? (
-                      <select
-                        className="input w-full"
+                      <SelectField
                         aria-label={`${t('فئة الأصل')} ${index + 1}`}
+                        options={(categories ?? []).filter((category) => category.is_active).map((category) => ({ value: category.id, label: localizedName(category) }))}
                         value={line.assetCategoryId}
-                        onChange={(event) => setFreeLine(index, { assetCategoryId: Number(event.target.value) })}
-                      >
-                        {(categories ?? []).filter((category) => category.is_active).map((category) => (
-                          <option key={category.id} value={category.id}>{localizedName(category)}</option>
-                        ))}
-                      </select>
+                        onChange={(next) => {
+                          if (next) setFreeLine(index, { assetCategoryId: next })
+                        }}
+                      />
                     ) : (
                       <AccountSelect id={`pi-line-account-${index}`} kinds={['expense']} value={line.expenseAccountId} onChange={(id) => setFreeLine(index, { expenseAccountId: id })} placeholder={t('— حساب الصرف —')} />
                     )}
@@ -411,7 +415,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
                         <div className="space-y-1">
                           <Label className="text-xs text-slate-500">{t('بداية الاستخدام')}</Label>
-                          <Input type="date" aria-label={`${t('بداية الاستخدام')} ${index + 1}`} value={line.assetInService} placeholder={date} onChange={(event) => setFreeLine(index, { assetInService: event.target.value })} />
+                          <FieldInput type="date" aria-label={`${t('بداية الاستخدام')} ${index + 1}`} value={line.assetInService} placeholder={date} onChange={(event) => setFreeLine(index, { assetInService: event.target.value })} />
                         </div>
                         <div className="space-y-1">
                           <Label className="text-xs text-slate-500">{t('العمر الإنتاجي (بالأشهر)')}</Label>
@@ -458,9 +462,9 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
               <input type="checkbox" checked={taxable} onChange={(event) => setTaxable(event.target.checked)} />
               {t('خاضعة للضريبة')} ({rate}%)
             </label>
-            <p className="flex justify-between"><span>{t('الإجمالي قبل الضريبة')}</span><span dir="ltr" className="font-mono">{formatMoney(fromCents(subtotal))}</span></p>
-            <p className="flex justify-between"><span>{t('الضريبة')}</span><span dir="ltr" className="font-mono">{formatMoney(fromCents(tax))}</span></p>
-            <p className="flex justify-between font-semibold"><span>{t('الإجمالي')}</span><span dir="ltr" className="font-mono" data-testid="pi-total">{formatMoney(fromCents(subtotal + tax))}</span></p>
+            <p className="flex justify-between"><span>{t('الإجمالي قبل الضريبة')}</span><span dir="ltr" className="font-mono">{formatAmount(fromCents(subtotal))}</span></p>
+            <p className="flex justify-between"><span>{t('الضريبة')}</span><span dir="ltr" className="font-mono">{formatAmount(fromCents(tax))}</span></p>
+            <p className="flex justify-between font-semibold"><span>{t('الإجمالي')}</span><span dir="ltr" className="font-mono" data-testid="pi-total">{formatAmount(fromCents(subtotal + tax))}</span></p>
           </div>
         </div>
 

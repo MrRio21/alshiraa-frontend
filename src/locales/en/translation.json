@@ -5222,5 +5222,10 @@
   "المصدرة بعد الإشعارات": "Issued, after notes",
   "المتبقي على العملاء": "Owed by clients",
   "عدد الفواتير المصدرة": "Issued invoices",
-  "ابحث برقم المعاملة...": "Search by transaction number..."
+  "ابحث برقم المعاملة...": "Search by transaction number...",
+  "غير مسددة": "Unpaid",
+  "إجمالي المشتريات": "Total purchases",
+  "النشطة بعد الإشعارات": "Active, after notes",
+  "المستحق للموردين والناقلين": "Owed to suppliers and carriers",
+  "عدد الفواتير النشطة": "Active invoices"
 }

@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, FileText, Plus, Truck } from 'lucide-react'
+import { Banknote, CircleDollarSign, Eye, FileText, Hourglass, Plus, Truck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { SelectField } from '@/components/ui/select-field'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { hideCols } from '@/components/shared/listTableVisibility'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import {
   RegisterCell,
   RegisterRow,
@@ -20,14 +21,17 @@ import {
   TransportFilterField,
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
-import { ACCOUNTING_FILTER_SELECT } from '../shared/filterControls'
 import { t } from '@/i18n/t'
 import { PURCHASE_INVOICES_STORE } from '../../constants/permissions'
 import { usePurchaseInvoices } from '../../hooks/usePurchaseInvoices'
 import type { PartyType } from '../../types/serviceExpense.type'
+import { AmountText } from '../shared/AmountText'
+import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
+import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
 
 const PAYMENT_STATUS_LABELS = { get unpaid() { return t('غير مدفوعة') }, get partial() { return t('مدفوعة جزئياً') }, get paid() { return t('مدفوعة') } } as const
-const PAYMENT_STATUS_STYLES = { unpaid: 'bg-amber-50 text-amber-700', partial: 'bg-sky-50 text-sky-700', paid: 'bg-emerald-50 text-emerald-700' } as const
+const PAYMENT_STATUS_TONES: Record<keyof typeof PAYMENT_STATUS_LABELS, DocStatusTone> = { unpaid: 'pending', partial: 'done', paid: 'active' }
+const CARD_AMOUNT = 'text-base sm:text-lg'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
@@ -40,10 +44,19 @@ export function PurchaseInvoicesListPage() {
   const [partyType, setPartyType] = useState<PartyType | ''>('')
   const { data, isLoading, error } = usePurchaseInvoices({ page, per_page: 15, search: search || undefined, party_type: partyType || undefined })
   const invoices = getPaginatedItems(data)
-  const cols = 9
+  const cols = 8
+  const summary = data?.summary ?? null
+  const summaryCards: SummaryCardItem[] = summary
+    ? [
+        { key: 'balance', label: t('إجمالي المشتريات'), value: <AmountText value={summary.balance_total} className={CARD_AMOUNT} />, hint: t('النشطة بعد الإشعارات'), icon: Banknote, tone: 'bg-navy-50 text-navy-700' },
+        { key: 'paid', label: t('المدفوع'), value: <AmountText value={summary.paid} className={CARD_AMOUNT} />, icon: CircleDollarSign, tone: 'bg-emerald-50 text-emerald-600' },
+        { key: 'remaining', label: t('المستحق للموردين والناقلين'), value: <AmountText value={summary.remaining} className={CARD_AMOUNT} />, icon: Hourglass, tone: 'bg-amber-50 text-amber-600' },
+        { key: 'count', label: t('عدد الفواتير النشطة'), value: summary.active_count.toLocaleString('en-US'), icon: FileText, tone: 'bg-slate-100 text-slate-600' },
+      ]
+    : []
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('فواتير المشتريات')}</h1>
@@ -75,33 +88,37 @@ export function PurchaseInvoicesListPage() {
         panelId="purchase-invoices-filters"
       >
         <TransportFilterField label={t('الجهة')}>
-          <select
+          <SelectField
+            size="sm"
             aria-label={t('الجهة')}
-            className={ACCOUNTING_FILTER_SELECT}
+            className="lg:w-40"
+            placeholder={t('الكل')}
+            options={[
+              { value: 'carrier', label: t('ناقل') },
+              { value: 'supplier', label: t('مورد عمومي') },
+            ]}
             value={partyType}
-            onChange={(event) => {
-              setPartyType(event.target.value as PartyType | '')
+            onChange={(next) => {
+              setPartyType((next ?? '') as PartyType | '')
               setPage(1)
             }}
-          >
-            <option value="">{t('الكل')}</option>
-            <option value="carrier">{t('ناقل')}</option>
-            <option value="supplier">{t('مورد عمومي')}</option>
-          </select>
+          />
         </TransportFilterField>
       </TransportListFilters>
+
+      <SummaryCards items={summaryCards} loading={isLoading && !data} />
 
       {error ? <p className="text-sm text-red-500">{t('تعذر تحميل فواتير المشتريات')}</p> : null}
 
       <RegisterTable
+        tableClassName={hideCols({ 3: 'xl', 4: 'lg' })}
         columns={[
-          { key: 'number', label: t('الرقم') },
-          { key: 'date', label: t('التاريخ') },
+          { key: 'number', label: t('الرقم / التاريخ') },
           { key: 'party', label: t('الجهة') },
           { key: 'lines', label: t('البنود') },
-          { key: 'payment', label: t('الدفع') },
+          { key: 'method', label: t('الدفع') },
           { key: 'total', label: t('الإجمالي') },
-          { key: 'payment', label: t('السداد') },
+          { key: 'settlement', label: t('السداد') },
           { key: 'status', label: t('الحالة') },
           { key: 'actions', label: t('الإجراءات') },
         ]}
@@ -115,16 +132,16 @@ export function PurchaseInvoicesListPage() {
           invoices.map((invoice) => {
             const cancelled = invoice.status === 'cancelled'
             return (
-              <RegisterRow key={invoice.id}>
+              <RegisterRow key={invoice.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <span className={cn('inline-flex items-center gap-1.5 font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>
                     {invoice.party_type === 'carrier' ? <Truck className="h-4 w-4 text-sky-600" aria-hidden /> : <FileText className="h-4 w-4 text-amber-600" aria-hidden />}
                     <Link to={`/accounting/purchase-invoices/${invoice.id}`} className="hover:underline">{invoice.number}</Link>
                   </span>
-                  {invoice.supplier_invoice_number ? <span className="block text-xs text-slate-500">{invoice.supplier_invoice_number}</span> : null}
-                </RegisterCell>
-                <RegisterCell>
-                  <span className="text-xs text-slate-600">{invoice.invoice_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">
+                    {invoice.invoice_date}
+                    {invoice.supplier_invoice_number ? <span className="ms-1.5 text-slate-400">· {invoice.supplier_invoice_number}</span> : null}
+                  </span>
                 </RegisterCell>
                 <RegisterCell>
                   {invoice.party ? localizedName(invoice.party) : '—'}
@@ -132,25 +149,29 @@ export function PurchaseInvoicesListPage() {
                 </RegisterCell>
                 <RegisterCell>{invoice.lines_count ?? '—'}</RegisterCell>
                 <RegisterCell>
-                  <span className={cn('rounded-full px-2 py-0.5 text-[11px]', invoice.payment_method === 'credit' ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700')}>
+                  <span className={cn('inline-block max-w-[11rem] truncate rounded-md px-2 py-0.5 text-[11px] font-medium', invoice.payment_method === 'credit' ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700')}>
                     {invoice.payment_method === 'credit' ? t('آجل') : invoice.cash_account ? localizedName(invoice.cash_account) : t('نقداً')}
                   </span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span dir="ltr" className="font-mono font-semibold">{invoice.balance_total === null ? '—' : formatMoney(invoice.balance_total)}</span>
+                  <AmountText value={invoice.balance_total} muted={cancelled} />
                 </RegisterCell>
                 <RegisterCell>
-                  <span className={cn('rounded-full px-2 py-0.5 text-[11px]', PAYMENT_STATUS_STYLES[invoice.payment_status])}>
-                    {PAYMENT_STATUS_LABELS[invoice.payment_status]}
-                  </span>
-                  {invoice.payment_status === 'partial' && invoice.remaining_amount !== null ? (
-                    <span dir="ltr" className="ms-1 font-mono text-xs text-slate-500">{formatMoney(invoice.remaining_amount)}</span>
-                  ) : null}
+                  {cancelled ? (
+                    '—'
+                  ) : (
+                    <div className="space-y-0.5">
+                      <DocStatusBadge tone={PAYMENT_STATUS_TONES[invoice.payment_status]} label={PAYMENT_STATUS_LABELS[invoice.payment_status]} />
+                      {invoice.payment_status === 'partial' && invoice.remaining_amount !== null ? (
+                        <span className="block text-[11px] text-slate-500">
+                          {t('المتبقي')} <AmountText value={invoice.remaining_amount} size="sm" className="font-medium text-slate-600" />
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
                 </RegisterCell>
                 <RegisterCell>
-                  <span className={cn('rounded-full px-2 py-0.5 text-[11px]', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>
-                    {cancelled ? t('ملغاة') : t('نشطة')}
-                  </span>
+                  <DocStatusBadge tone={cancelled ? 'cancelled' : 'active'} label={cancelled ? t('ملغاة') : t('نشطة')} />
                 </RegisterCell>
                 <RegisterCell actions>
                   <div className="flex items-center gap-0.5">

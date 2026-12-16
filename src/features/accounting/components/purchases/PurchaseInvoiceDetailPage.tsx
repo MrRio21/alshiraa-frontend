@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowRight, FileMinus, FilePlus, Loader2, Pencil, XCircle } from 'lucide-react'
+import { ArrowRight, FileMinus, FilePlus, FileText, Loader2, Pencil, Truck, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { PURCHASE_INVOICES_CANCEL, PURCHASE_INVOICES_EDIT_DETAILS, PURCHASE_INVOICES_NOTES } from '../../constants/permissions'
@@ -16,9 +15,18 @@ import { useAddPurchaseInvoiceNote, useCancelPurchaseInvoice, usePurchaseInvoice
 import type { PurchaseInvoice, PurchaseInvoiceNoteType } from '../../types/purchaseInvoice.type'
 import { fieldErrors, fromCents, today } from '../expenses/expenseFormUtils'
 import { NoteLinesTable } from '../invoices/NoteLinesTable'
+import { AmountText } from '../shared/AmountText'
+import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
+import { formatAmount } from '../shared/formatAmount'
 import { draftNoteLines, lineErrors, type NoteLineRow } from '../invoices/noteLines'
 
 const LIST = '/accounting/purchase-invoices'
+
+const PAYMENT_BADGE: Record<'unpaid' | 'partial' | 'paid', { tone: DocStatusTone; label: () => string }> = {
+  unpaid: { tone: 'pending', label: () => t('غير مسددة') },
+  partial: { tone: 'done', label: () => t('مسددة جزئياً') },
+  paid: { tone: 'active', label: () => t('مسددة') },
+}
 
 /** Same plain names as on sales; the formal purchase name underneath. */
 const NOTE_TYPE_META: Record<PurchaseInvoiceNoteType, { label: string; formal: string; hint: string }> = {
@@ -29,8 +37,8 @@ const NOTE_TYPE_META: Record<PurchaseInvoiceNoteType, { label: string; formal: s
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-xs text-slate-500">{label}</p>
-      <div className="mt-0.5 text-sm font-medium text-slate-800">{children}</div>
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-slate-800">{children}</dd>
     </div>
   )
 }
@@ -59,20 +67,14 @@ export function PurchaseInvoiceDetailPage() {
   const paid = invoice.payment_method === 'credit' && Number(invoice.paid_amount ?? 0) > 0
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
             <ArrowRight className="h-4 w-4" />
             {t('فواتير المشتريات')}
           </Link>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-800">
-            {t('فاتورة مشتريات')} <span className="font-mono">{invoice.number}</span>
-            <span className={cn('rounded-full px-2 py-0.5 text-xs font-normal', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>
-              {cancelled ? t('ملغاة') : t('نشطة')}
-            </span>
-            {opening ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-normal text-amber-700">{t('رصيد افتتاحي')}</span> : null}
-          </h1>
+          <h1 className="sr-only">{t('فاتورة مشتريات')} {invoice.number}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {!cancelled && hasPermission(PURCHASE_INVOICES_EDIT_DETAILS) ? (
@@ -108,18 +110,55 @@ export function PurchaseInvoiceDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-white p-5 md:grid-cols-4">
-        <Info label={invoice.party_type === 'carrier' ? t('الناقل') : t('المورد العمومي')}>{invoice.party ? localizedName(invoice.party) : '—'}</Info>
-        <Info label={t('تاريخ الفاتورة')}>{invoice.invoice_date}</Info>
-        <Info label={t('تاريخ الاستحقاق')}>
-          {invoice.due_date ?? '—'}{' '}
-          <span className="text-xs text-slate-500">({invoice.payment_method === 'credit' ? t('آجل') : t('نقدي')})</span>
-        </Info>
-        <Info label={t('طريقة الدفع')}>{invoice.payment_method === 'credit' ? t('آجل (ذمم)') : invoice.cash_account ? localizedName(invoice.cash_account) : t('نقداً')}</Info>
-        <Info label={t('رقم فاتورة المورد')}>{invoice.supplier_invoice_number ?? '—'}</Info>
-        <Info label={t('تاريخ فاتورة المورد')}>{invoice.supplier_invoice_date ?? '—'}</Info>
-        {invoice.description ? <div className="col-span-2"><Info label={t('البيان')}>{invoice.description}</Info></div> : null}
-      </div>
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 bg-gradient-to-l from-slate-50 to-white p-4 sm:p-5">
+          <div className="flex items-center gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-navy-700">
+              {invoice.party_type === 'carrier' ? <Truck className="h-6 w-6" aria-hidden /> : <FileText className="h-6 w-6" aria-hidden />}
+            </span>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={cn('font-mono text-xl font-bold', cancelled ? 'text-slate-400 line-through' : 'text-slate-900')}>{invoice.number}</span>
+                <DocStatusBadge tone={cancelled ? 'cancelled' : 'active'} label={cancelled ? t('ملغاة') : t('نشطة')} />
+                {!cancelled && invoice.payment_status ? (
+                  <DocStatusBadge tone={PAYMENT_BADGE[invoice.payment_status].tone} label={PAYMENT_BADGE[invoice.payment_status].label()} />
+                ) : null}
+                {opening ? <DocStatusBadge tone="pending" label={t('رصيد افتتاحي')} /> : null}
+              </div>
+              <p className="text-sm font-medium text-slate-600">
+                <span className="text-xs font-normal text-slate-400">{invoice.party_type === 'carrier' ? t('الناقل') : t('المورد العمومي')}: </span>
+                {invoice.party ? localizedName(invoice.party) : '—'}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-end gap-6">
+            <div className="text-end">
+              <p className="text-xs text-slate-500">{t('صافي الفاتورة بعد الإشعارات')}</p>
+              <AmountText value={invoice.balance_total} muted={cancelled} size="lg" />
+            </div>
+            {!cancelled && invoice.remaining_amount !== null && invoice.remaining_amount !== undefined ? (
+              <div className="text-end">
+                <p className="text-xs text-slate-500">{t('المتبقي')}</p>
+                <AmountText value={invoice.remaining_amount} className={cn('text-lg', Number(invoice.remaining_amount) > 0 ? 'text-amber-700' : 'text-emerald-700')} />
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+          <Info label={t('تاريخ الفاتورة')}><span className="tabular-nums">{invoice.invoice_date}</span></Info>
+          <Info label={t('تاريخ الاستحقاق')}>
+            <span className="tabular-nums">{invoice.due_date ?? '—'}</span>{' '}
+            <span className="text-xs text-slate-500">({invoice.payment_method === 'credit' ? t('آجل') : t('نقدي')})</span>
+          </Info>
+          <Info label={t('طريقة الدفع')}>{invoice.payment_method === 'credit' ? t('آجل (ذمم)') : invoice.cash_account ? localizedName(invoice.cash_account) : t('نقداً')}</Info>
+          <Info label={t('رقم فاتورة المورد')}>
+            <span className="font-mono">{invoice.supplier_invoice_number ?? '—'}</span>
+            {invoice.supplier_invoice_date ? <span className="ms-1.5 text-xs tabular-nums text-slate-500">({invoice.supplier_invoice_date})</span> : null}
+          </Info>
+          {invoice.description ? <div className="col-span-full rounded-lg bg-slate-50 px-4 py-3"><Info label={t('البيان')}>{invoice.description}</Info></div> : null}
+        </dl>
+      </section>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm">
@@ -145,8 +184,8 @@ export function PurchaseInvoiceDetailPage() {
                 </td>
                 <td className="p-2 text-xs">{line.expense_account ? `${line.expense_account.code} ${localizedName(line.expense_account)}` : '—'}</td>
                 <td className="p-2 font-mono">{Number(line.quantity)}</td>
-                <td className="p-2 font-mono" dir="ltr">{formatMoney(line.unit_price)}</td>
-                <td className="p-2 font-mono" dir="ltr">{formatMoney(line.total)}</td>
+                <td className="p-2"><AmountText value={line.unit_price} size="sm" /></td>
+                <td className="p-2"><AmountText value={line.total} size="sm" className="font-semibold" /></td>
               </tr>
             ))}
           </tbody>
@@ -181,7 +220,7 @@ export function PurchaseInvoiceDetailPage() {
                   <td className="p-2 text-xs">{note.note_date}</td>
                   <td className="p-2 text-xs">{note.lines.length ? note.lines.map((line) => line.description).join('، ') : '—'}</td>
                   <td className="p-2">{note.reason}</td>
-                  <td className="p-2 font-mono" dir="ltr">{note.type === 'reduction' ? '−' : '+'}{formatMoney(note.total)}</td>
+                  <td className="p-2 font-mono" dir="ltr">{note.type === 'reduction' ? '−' : '+'}{formatAmount(note.total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -200,7 +239,7 @@ function Totals({ invoice }: { invoice: PurchaseInvoice }) {
   const row = (label: string, value: string | null, strong = false) => (
     <div className={cn('flex justify-between gap-6 px-4 py-1.5 text-sm', strong && 'bg-navy-900 font-bold text-white')}>
       <span>{label}</span>
-      <span dir="ltr" className="font-mono">{formatMoney(value)}</span>
+      <span dir="ltr" className="font-mono tabular-nums">{formatAmount(value)}</span>
     </div>
   )
   const changed = invoice.balance_total !== invoice.total
@@ -266,16 +305,16 @@ function NoteDialog({ invoice, type, onClose }: { invoice: PurchaseInvoice; type
           />
           {draft.subtotalCents > 0 ? (
             <p className="text-sm text-slate-600" data-testid="note-total">
-              {t('الفرق قبل الضريبة')}: <span dir="ltr" className="font-mono">{formatMoney(fromCents(draft.subtotalCents))}</span>
-              {rate > 0 ? <> + {t('ضريبة')} {rate}% = <span dir="ltr" className="font-mono">{formatMoney(fromCents(vatCents))}</span></> : null}
-              {' · '}{t('الإجمالي')} <span dir="ltr" className="font-mono font-semibold">{formatMoney(fromCents(draft.subtotalCents + vatCents))}</span>
+              {t('الفرق قبل الضريبة')}: <span dir="ltr" className="font-mono">{formatAmount(fromCents(draft.subtotalCents))}</span>
+              {rate > 0 ? <> + {t('ضريبة')} {rate}% = <span dir="ltr" className="font-mono">{formatAmount(fromCents(vatCents))}</span></> : null}
+              {' · '}{t('الإجمالي')} <span dir="ltr" className="font-mono font-semibold">{formatAmount(fromCents(draft.subtotalCents + vatCents))}</span>
             </p>
           ) : null}
           {errors.lines ? <p className="text-sm text-red-500">{errors.lines}</p> : null}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="pnote-date">{t('التاريخ')} <span className="text-red-500">*</span></Label>
-              <Input id="pnote-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+              <FieldInput id="pnote-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
               {errors.note_date ? <p className="text-sm text-red-500">{errors.note_date}</p> : null}
             </div>
             <div className="space-y-2">
@@ -308,7 +347,7 @@ function CancelDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose:
           <DialogTitle>{t('إلغاء الفاتورة')} {invoice.number}</DialogTitle>
           <DialogDescription>
             {t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود رحلات الناقل متاحة للفوترة.')}{' '}
-            <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.balance_total)}</span>
+            <span dir="ltr" className="font-mono font-semibold">{formatAmount(invoice.balance_total)}</span>
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
@@ -372,19 +411,19 @@ function DetailsDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="pdet-number">{t('رقم فاتورة المورد')}</Label>
-              <Input id="pdet-number" value={number} onChange={(event) => setNumber(event.target.value)} />
+              <FieldInput id="pdet-number" value={number} onChange={(event) => setNumber(event.target.value)} />
               {errors.supplier_invoice_number ? <p className="text-sm text-red-500">{errors.supplier_invoice_number}</p> : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="pdet-sdate">{t('تاريخ فاتورة المورد')}</Label>
-              <Input id="pdet-sdate" type="date" value={supplierDate} onChange={(event) => setSupplierDate(event.target.value)} />
+              <FieldInput id="pdet-sdate" type="date" value={supplierDate} onChange={(event) => setSupplierDate(event.target.value)} />
               {errors.supplier_invoice_date ? <p className="text-sm text-red-500">{errors.supplier_invoice_date}</p> : null}
             </div>
           </div>
           {credit ? (
             <div className="space-y-2">
               <Label htmlFor="pdet-due">{t('تاريخ الاستحقاق')}</Label>
-              <Input id="pdet-due" type="date" min={invoice.invoice_date} value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+              <FieldInput id="pdet-due" type="date" min={invoice.invoice_date} value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
               {errors.due_date ? <p className="text-sm text-red-500">{errors.due_date}</p> : null}
             </div>
           ) : null}

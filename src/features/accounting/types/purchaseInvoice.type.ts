@@ -61,6 +61,14 @@ export interface PurchasePaymentTerms {
 }
 
 /** A purchase invoice from a carrier (trip lines) or a general supplier. Amounts are null without prices.view. */
+/** Totals of the active invoices the list filters match; amounts are null without prices.view. */
+export interface PurchaseInvoiceSummary {
+  active_count: number
+  balance_total: string | null
+  paid: string | null
+  remaining: string | null
+}
+
 export interface PurchaseInvoice {
   id: number
   number: string

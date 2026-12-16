@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
+import { pickOption } from '@/test/pickOption'
 import { purchaseInvoicesService } from '../../api/purchaseInvoicesService'
 import { serviceExpensesService } from '../../api/serviceExpensesService'
 import { fixedAssetsService } from '../../api/fixedAssetsService'
@@ -99,6 +100,20 @@ describe('purchase invoices', () => {
     expect(screen.getByRole('button', { name: /فاتورة ناقل/ })).toBeInTheDocument()
   })
 
+  it('shows the summary of the filtered active invoices above the list', async () => {
+    vi.spyOn(purchaseInvoicesService, 'list').mockResolvedValue({
+      data: [invoice],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1 },
+      summary: { active_count: 2, balance_total: '900.00', paid: '550.00', remaining: '350.00' },
+    } as never)
+    renderAt('/accounting/purchase-invoices', ALL)
+
+    expect(await screen.findByTestId('summary-balance')).toHaveTextContent('900.00')
+    expect(screen.getByTestId('summary-paid')).toHaveTextContent('550.00')
+    expect(screen.getByTestId('summary-remaining')).toHaveTextContent('350.00')
+    expect(screen.getByTestId('summary-count')).toHaveTextContent('2')
+  })
+
   it('picks all carrier trips across shipments and chooses the current contract price', async () => {
     vi.spyOn(purchaseInvoicesService, 'billableTrips').mockResolvedValue([trip(1, '1000.00', '1100.00'), trip(2, '500.00')])
     const add = vi.spyOn(purchaseInvoicesService, 'add').mockResolvedValue(invoice)
@@ -106,7 +121,7 @@ describe('purchase invoices', () => {
     renderAt('/accounting/purchase-invoices/new?party=carrier', ALL)
 
     await waitFor(() => expect(screen.getByLabelText(/الناقل/)).not.toBeDisabled())
-    await user.selectOptions(screen.getByLabelText(/الناقل/), '5')
+    await pickOption(user, screen.getByLabelText(/الناقل/), '5')
     await user.click(screen.getByRole('button', { name: /اختيار الرحلات/ }))
     const dialog = await screen.findByRole('dialog')
     await user.click(await within(dialog).findByLabelText('تحديد الكل'))
@@ -138,7 +153,7 @@ describe('purchase invoices', () => {
     renderAt('/accounting/purchase-invoices/new?party=carrier', ALL)
 
     await waitFor(() => expect(screen.getByLabelText(/الناقل/)).not.toBeDisabled())
-    await user.selectOptions(screen.getByLabelText(/الناقل/), '5')
+    await pickOption(user, screen.getByLabelText(/الناقل/), '5')
     fireEvent.change(screen.getByLabelText(/تاريخ الفاتورة/), { target: { value: '2026-12-10' } })
     expect(await screen.findByTestId('pi-due-source')).toHaveTextContent('مدة السداد من عقد الناقل: 30')
     expect(screen.getByLabelText('تاريخ الاستحقاق')).toHaveValue('2027-01-09')
@@ -162,7 +177,7 @@ describe('purchase invoices', () => {
     renderAt('/accounting/purchase-invoices/new?party=supplier', [...ALL, 'fixed-assets.index'])
 
     await waitFor(() => expect(screen.getByLabelText(/المورد العمومي/)).not.toBeDisabled())
-    await user.selectOptions(screen.getByLabelText(/المورد العمومي/), '5')
+    await pickOption(user, screen.getByLabelText(/المورد العمومي/), '5')
     await user.type(screen.getByLabelText('الوصف'), 'شاحنة')
     fireEvent.change(screen.getByLabelText('سعر الوحدة'), { target: { value: '120000' } })
     await user.click(await screen.findByLabelText(/هذا البند أصل ثابت/))
