@@ -20,7 +20,7 @@ function thisMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
-const SOURCE_LABELS = { both: 'المرتب والردود', salary: 'المرتب بس', allowance: 'الردود بس' } as const
+const SOURCE_LABELS = { both: 'المرتب والردود', salary: 'المرتب فقط', allowance: 'الردود فقط' } as const
 
 /** مسير المرتبات: the month's pay of every employee from HR; pay all or some at once, one voucher each. */
 export function PayrollPage() {
@@ -42,7 +42,7 @@ export function PayrollPage() {
     setSelected((current) => (current.includes(employeeId) ? current.filter((id) => id !== employeeId) : [...current, employeeId]))
 
   const submit = () => {
-    if (chosen.length === 0) return setError(t('اختار موظف واحد على الأقل'))
+    if (chosen.length === 0) return setError(t('اختر موظفاً واحداً على الأقل'))
     if (!cashAccountId) return setError(t('اختر الخزينة أو البنك أو المحفظة'))
     setError(null)
     if (!confirm(`${t('صرف مرتبات')} ${chosen.length} ${t('موظف بإجمالي')} ${formatMoney(String(chosenTotal))}؟`)) return
@@ -58,7 +58,7 @@ export function PayrollPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('مسير المرتبات')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('الأرقام بتتحسب من HR. كل موظف بياخد سند صرف لوحده، وتقدر تصرف للكل أو لموظفين محددين.')}
+            {t('تُحسب الأرقام من الموارد البشرية. لكل موظف سند صرف مستقل، ويمكنك الصرف للجميع أو لموظفين محددين.')}
           </p>
           {data ? (
             <p className="mt-1 text-xs text-slate-500">
@@ -111,7 +111,7 @@ export function PayrollPage() {
         {isLoading ? (
           <RegisterSkeleton cols={9} />
         ) : lines.length === 0 ? (
-          <EmptyState title={t('مفيش مرتبات مستحقة عن الشهر ده')} icon={CalendarCheck} colSpan={9} />
+          <EmptyState title={t('لا توجد مرتبات مستحقة عن هذا الشهر')} icon={CalendarCheck} colSpan={9} />
         ) : (
           lines.map((line) => (
             <RegisterRow key={line.employee_id}>
@@ -135,7 +135,7 @@ export function PayrollPage() {
               <RegisterCell>
                 <Money value={line.advance_deduction} tone="text-amber-700" />
                 {Number(line.advance_carried) > 0 ? (
-                  <p className="text-xs text-amber-700">{t('يترحّل')} <span dir="ltr" className="font-mono">{formatMoney(line.advance_carried)}</span></p>
+                  <p className="text-xs text-amber-700">{t('يُرحَّل')} <span dir="ltr" className="font-mono">{formatMoney(line.advance_carried)}</span></p>
                 ) : null}
               </RegisterCell>
               <RegisterCell><Money value={line.net} tone="font-bold text-slate-800" /></RegisterCell>
@@ -175,7 +175,7 @@ export function PayrollPage() {
               <input id="payroll-date" type="date" max={today()} className="input w-full" value={voucherDate} onChange={(event) => setVoucherDate(event.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="payroll-cash">{t('اتدفع من')}</Label>
+              <Label htmlFor="payroll-cash">{t('دُفع من')}</Label>
               <AccountSelect id="payroll-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
             </div>
             <div className="space-y-1">

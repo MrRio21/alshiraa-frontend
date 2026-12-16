@@ -111,7 +111,7 @@ describe('ShipmentServicesPage', () => {
     await user.click(await screen.findByRole('button', { name: /إضافة خدمة/ }))
     const form = screen.getByTestId('shipment-service-form')
     await user.selectOptions(within(form).getByTestId('service-select'), '7')
-    await user.selectOptions(within(form).getByLabelText('الرحلة / العربية'), '41')
+    await user.selectOptions(within(form).getByLabelText('الرحلة / المركبة'), '41')
     await user.clear(within(form).getByLabelText(/الكمية/))
     await user.type(within(form).getByLabelText(/الكمية/), '٣')
     await user.type(within(form).getByLabelText('الوحدة'), 'يوم')

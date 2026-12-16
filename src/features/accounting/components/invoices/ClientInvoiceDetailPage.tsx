@@ -23,8 +23,8 @@ const LIST = '/accounting/client-invoices'
 
 /** Plain names anyone understands; the formal name underneath. */
 const NOTE_TYPE_META: Record<ClientInvoiceNoteType, { label: string; formal: string; hint: string }> = {
-  reduction: { label: t('إشعار تخفيض'), formal: t('إشعار دائن'), hint: t('يقلل قيمة الفاتورة: خصم، مرتجع، أو خطأ في السعر') },
-  addition: { label: t('إشعار إضافة'), formal: t('إشعار مدين'), hint: t('يزود قيمة الفاتورة: فرق سعر أو بند منسي') },
+  reduction: { get label() { return t('إشعار تخفيض') }, get formal() { return t('إشعار دائن') }, get hint() { return t('يقلل قيمة الفاتورة: خصم، مرتجع، أو خطأ في السعر') } },
+  addition: { get label() { return t('إشعار إضافة') }, get formal() { return t('إشعار مدين') }, get hint() { return t('يزيد قيمة الفاتورة: فرق سعر أو بند لم يُدرج') } },
 }
 
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
@@ -113,7 +113,7 @@ export function ClientInvoiceDetailPage() {
               className="text-red-600 hover:bg-red-50"
               onClick={() => setCancelOpen(true)}
               disabled={collected}
-              title={collected ? t('الفاتورة عليها تحصيل؛ اعمل إشعار تخفيض بدل الإلغاء') : undefined}
+              title={collected ? t('على الفاتورة تحصيل؛ أصدر إشعار تخفيض بدلاً من الإلغاء') : undefined}
             >
               <XCircle className="ms-1 h-4 w-4" />
               {t('إلغاء الفاتورة')}
@@ -299,7 +299,7 @@ function NoteDialog({ invoice, type, onClose }: { invoice: ClientInvoice; type: 
     event.preventDefault()
     const missing: Record<string, string> = {}
     if (draft.payload.length === 0) missing.lines = t('اكتب سعر الوحدة الجديد لبند واحد على الأقل')
-    if (Object.keys(draft.invalid).length > 0) missing.lines = t('صحّح الأسعار اللي باللون الأحمر')
+    if (Object.keys(draft.invalid).length > 0) missing.lines = t('صحّح الأسعار المظللة باللون الأحمر')
     if (!reason.trim()) missing.reason = t('اكتب السبب')
     if (Object.keys(missing).length) return setErrors(missing)
     setSent(draft.payload)
@@ -368,7 +368,7 @@ function CancelDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: (
         <DialogHeader>
           <DialogTitle>{t('إلغاء الفاتورة')} {invoice.number}</DialogTitle>
           <DialogDescription>
-            {t('هيتعمل إشعار تخفيض تلقائي بالمتبقي من الفاتورة، والبنود ترجع متاحة للفوترة، ورد السائق يتعكس.')}{' '}
+            {t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود البنود متاحة للفوترة، ويُعكس رد السائق.')}{' '}
             <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.balance_total)}</span>
           </DialogDescription>
         </DialogHeader>
@@ -411,7 +411,7 @@ function DueDateDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: 
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{t('تعديل البيانات')} — {invoice.number}</DialogTitle>
-            <DialogDescription>{t('تاريخ الاستحقاق بس. أي تغيير في المبالغ أو البنود بيتعمل بإشعار.')}</DialogDescription>
+            <DialogDescription>{t('تاريخ الاستحقاق فقط. أي تغيير في المبالغ أو البنود يكون بإشعار.')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="cdet-due">{t('تاريخ الاستحقاق')}</Label>

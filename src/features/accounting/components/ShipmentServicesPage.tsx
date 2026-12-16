@@ -145,7 +145,7 @@ export function ShipmentServicesPage() {
   const grandTotal = items.reduce((sum, item) => sum + Number(item.total ?? 0), 0)
   const columns = [
     { key: 'service', label: t('الخدمة') },
-    { key: 'trip', label: t('الرحلة / العربية') },
+    { key: 'trip', label: t('الرحلة / المركبة') },
     { key: 'quantity', label: t('الكمية') },
     ...(canSeePrices
       ? [
@@ -335,7 +335,7 @@ export function ShipmentServicesPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="shipment-service-trip">{t('الرحلة / العربية')}</Label>
+              <Label htmlFor="shipment-service-trip">{t('الرحلة / المركبة')}</Label>
               <Controller
                 name="transport_trip_id"
                 control={control}
@@ -356,7 +356,7 @@ export function ShipmentServicesPage() {
                 )}
               />
               <p className="text-xs text-slate-500">
-                {t('اربط الخدمة بالرحلة لو اتنفذت على نقلة معينة، عشان تظهر في تقارير الرحلة والعربية والسائق')}
+                {t('اربط الخدمة بالرحلة إذا نُفذت على نقلة محددة، لتظهر في تقارير الرحلة والمركبة والسائق')}
               </p>
               {errors.transport_trip_id ? <p className="text-sm text-red-500">{errors.transport_trip_id.message}</p> : null}
             </div>

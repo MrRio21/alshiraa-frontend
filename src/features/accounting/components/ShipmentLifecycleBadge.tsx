@@ -4,7 +4,7 @@ import type { AccountingShipment } from '../types/shipmentService.type'
 
 const STYLES: Record<string, { label: string; className: string }> = {
   open: { label: 'مفتوحة', className: 'bg-emerald-50 text-emerald-700' },
-  closed: { label: 'مقفولة', className: 'bg-slate-100 text-slate-600' },
+  closed: { label: 'مغلقة', className: 'bg-slate-100 text-slate-600' },
   cancelled: { label: 'ملغاة', className: 'bg-red-50 text-red-600' },
 }
 

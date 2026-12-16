@@ -52,14 +52,14 @@ describe('PayrollPage', () => {
 
     expect(await screen.findByText('PV-000040')).toBeInTheDocument()
     expect(screen.getByLabelText('خالد')).toBeDisabled()
-    expect(screen.getByText(/يترحّل/)).toBeInTheDocument()
+    expect(screen.getByText(/يُرحَّل/)).toBeInTheDocument()
     // Paid a salary without a contract in force: flagged and cannot be chosen.
     expect(screen.getByTestId('no-contract-4')).toHaveTextContent('لا يوجد عقد ساري')
     expect(screen.getByLabelText('منى')).toBeDisabled()
 
     await user.click(screen.getByLabelText('تحديد الكل'))
     await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText('اتدفع من'), '11')
+    await user.selectOptions(screen.getByLabelText('دُفع من'), '11')
     await user.click(screen.getByRole('button', { name: 'صرف المحدد' }))
 
     await waitFor(() => expect(pay).toHaveBeenCalled())

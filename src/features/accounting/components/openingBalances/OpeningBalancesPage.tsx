@@ -72,7 +72,7 @@ export function OpeningBalancesPage() {
       <div className="space-y-1">
         <h1 className="text-xl font-bold text-slate-800">{t('الأرصدة الافتتاحية')}</h1>
         <p className="text-sm text-slate-500">
-          {t('أرصدة الشركة وقت ما بدأت تشتغل على السيستم. كلها بتتسجل بتاريخ واحد، هو يوم ما بتسجل أول رصيد، والفرق بيروح على حساب «أرصدة افتتاحية».')}
+          {t('أرصدة الشركة عند بدء العمل على النظام. تُسجل جميعها بتاريخ واحد هو يوم تسجيل أول رصيد، ويُرحَّل الفرق إلى حساب «أرصدة افتتاحية».')}
         </p>
         <p className="text-sm font-medium text-slate-700" data-testid="opening-date">
           {data?.opening_date ? (
@@ -80,7 +80,7 @@ export function OpeningBalancesPage() {
               {t('تاريخ الأرصدة الافتتاحية:')} <span dir="ltr" className="font-mono">{data.opening_date}</span>
             </>
           ) : (
-            t('التاريخ هيتحدد مع أول رصيد تسجله.')
+            t('سيُحدد التاريخ مع أول رصيد تسجله.')
           )}
         </p>
       </div>
@@ -95,7 +95,7 @@ export function OpeningBalancesPage() {
           <DepositsSection data={data} canManage={canManage} onCancel={setCancelling} />
           {hasPermission(FIXED_ASSETS_INDEX) ? (
             <p className="text-sm text-slate-600">
-              {t('الأصول الثابتة اللي الشركة كانت شارياها قبل كده بتتسجل برصيدها الافتتاحي من')}{' '}
+              {t('الأصول الثابتة التي اشترتها الشركة سابقاً تُسجل برصيدها الافتتاحي من')}{' '}
               <Link to="/accounting/fixed-assets" className="font-medium text-navy-700 underline">
                 {t('صفحة الأصول الثابتة')}
               </Link>
@@ -148,7 +148,7 @@ function AccountsSection({ lines, canManage }: { lines: OpeningAccountLine[]; ca
   return (
     <Section
       title={t('أرصدة الحسابات')}
-      hint={t('الخزائن والبنوك والمحافظ وجاري الشركاء وأي حساب أصول أو خصوم أو حقوق ملكية. كل حساب مدين أو دائن. أرصدة العملاء والموردين والناقلين والأمانات بتتسجل في أجزائها تحت.')}
+      hint={t('الخزائن والبنوك والمحافظ وجاري الشركاء وأي حساب أصول أو خصوم أو حقوق ملكية. كل حساب مدين أو دائن. تُسجل أرصدة العملاء والموردين والناقلين والأمانات في أقسامها أدناه.')}
     >
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -279,7 +279,7 @@ function InvoiceFieldsForm({ id, fields, onChange, maxDate, referenceLabel }: {
       <div className="flex flex-wrap gap-2 md:col-span-2" role="radiogroup" aria-label={t('طريقة التسجيل')}>
         {(
           [
-            ['invoice', t('فواتير مفتوحة'), t('كل فاتورة لوحدها برقمها وتاريخها وتاريخ استحقاقها')],
+            ['invoice', t('فواتير مفتوحة'), t('كل فاتورة على حدة برقمها وتاريخها وتاريخ استحقاقها')],
             ['balance', t('رصيد واحد'), t('المبلغ كله رقم واحد بتاريخ الأرصدة الافتتاحية')],
           ] as const
         ).map(([mode, label, description]) => (
@@ -353,7 +353,7 @@ function ClientsSection({ data, canManage, onCancel }: ListSectionProps) {
   return (
     <Section
       title={t('أرصدة العملاء')}
-      hint={t('اللي على العملاء وقت البداية. سجّل فواتيرهم المفتوحة واحدة واحدة عشان أعمار الديون تطلع صح، أو رصيد واحد لكل عميل. بتتحصّل بسند القبض زي أي فاتورة.')}
+      hint={t('المستحق على العملاء عند البداية. سجّل فواتيرهم المفتوحة واحدة تلو الأخرى لتظهر أعمار الديون بشكل صحيح، أو رصيداً واحداً لكل عميل. تُحصَّل بسند القبض مثل أي فاتورة.')}
     >
       {canManage ? (
         <div className="grid gap-3 md:grid-cols-2" data-testid="opening-client-form">
@@ -370,8 +370,8 @@ function ClientsSection({ data, canManage, onCancel }: ListSectionProps) {
         </div>
       ) : null}
       <ItemsTable
-        empty={t('مفيش أرصدة عملاء')}
-        heads={[t('الرقم'), t('العميل'), t('رقم الفاتورة'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('اتحصّل'), t('الحالة')]}
+        empty={t('لا توجد أرصدة عملاء')}
+        heads={[t('الرقم'), t('العميل'), t('رقم الفاتورة'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('تم التحصيل'), t('الحالة')]}
         canManage={canManage}
         rows={data.client_invoices.map((invoice) => ({
           id: invoice.id,
@@ -412,7 +412,7 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
   return (
     <Section
       title={t('أرصدة الموردين والناقلين')}
-      hint={t('اللي على الشركة للموردين والناقلين وقت البداية: فواتيرهم المفتوحة واحدة واحدة، أو رصيد واحد لكل جهة. بتتسدد بسند الصرف زي أي فاتورة مشتريات.')}
+      hint={t('المستحق على الشركة للموردين والناقلين عند البداية: فواتيرهم المفتوحة واحدة تلو الأخرى، أو رصيد واحد لكل جهة. تُسدَّد بسند الصرف مثل أي فاتورة مشتريات.')}
     >
       {canManage ? (
         <div className="grid gap-3 md:grid-cols-2" data-testid="opening-party-form">
@@ -454,8 +454,8 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
         </div>
       ) : null}
       <ItemsTable
-        empty={t('مفيش أرصدة موردين أو ناقلين')}
-        heads={[t('الرقم'), t('الجهة'), t('رقم فاتورة المورد'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('اتدفع'), t('الحالة')]}
+        empty={t('لا توجد أرصدة موردين أو ناقلين')}
+        heads={[t('الرقم'), t('الجهة'), t('رقم فاتورة المورد'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('تم الدفع'), t('الحالة')]}
         canManage={canManage}
         rows={data.party_invoices.map((invoice) => ({
           id: invoice.id,
@@ -500,7 +500,7 @@ function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
   return (
     <Section
       title={t('أمانات العملاء')}
-      hint={t('فلوس العملاء اللي كانت عند الشركة كأمانة وقت البداية. بتتخصم من فواتيرهم أو بترجعلهم زي أي أمانة.')}
+      hint={t('أموال العملاء التي كانت لدى الشركة كأمانة عند البداية. تُخصم من فواتيرهم أو تُرد إليهم مثل أي أمانة.')}
     >
       {canManage ? (
         <div className="grid gap-3 md:grid-cols-2" data-testid="opening-deposit-form">
@@ -524,7 +524,7 @@ function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
         </div>
       ) : null}
       <ItemsTable
-        empty={t('مفيش أمانات افتتاحية')}
+        empty={t('لا توجد أمانات افتتاحية')}
         heads={[t('الرقم'), t('العميل'), t('المبلغ'), t('البيان'), t('الحالة')]}
         canManage={canManage}
         rows={data.deposits.map((deposit) => ({
@@ -584,7 +584,7 @@ function CancelDialog({ item, onClose }: { item: { kind: OpeningCancelKind; id: 
         <DialogHeader>
           <DialogTitle>{t('إلغاء الرصيد الافتتاحي')}</DialogTitle>
           <DialogDescription>
-            {t('هيتلغي الرصيد')} <span dir="ltr" className="font-mono">{item.number}</span> {t('وقيده. الإلغاء مسموح بس لو ماتحصّلش أو ماتدفعش منه حاجة.')}
+            {t('سيُلغى الرصيد')} <span dir="ltr" className="font-mono">{item.number}</span> {t('وقيده. يُسمح بالإلغاء فقط إذا لم يُحصَّل أو يُدفع منه شيء.')}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

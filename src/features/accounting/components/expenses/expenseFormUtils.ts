@@ -39,5 +39,5 @@ export function paymentTermsLabel(source: 'contract' | 'supplier' | 'cash', days
 
 /** What cancelling a service expense does (an invoice issues an automatic reduction note). */
 export function cancelHint(expense: { purchase_invoice?: { id: number } | null }): string {
-  return expense.purchase_invoice ? t('هيتعمل إشعار تخفيض تلقائي بصافي الفاتورة.') : t('سيُلغى قيده أيضاً.')
+  return expense.purchase_invoice ? t('سيُصدر إشعار دائن تلقائياً بصافي الفاتورة.') : t('سيُلغى قيده أيضاً.')
 }

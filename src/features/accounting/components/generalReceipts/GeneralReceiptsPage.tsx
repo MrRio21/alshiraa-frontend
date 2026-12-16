@@ -50,7 +50,7 @@ export function GeneralReceiptsPage() {
             {t('سندات القبض العامة')}
           </h1>
           <p className="text-sm text-slate-500">
-            {t('فلوس داخلة مش تحصيل فواتير عملاء: إيراد آخر (زي فوائد البنك أو بيع خردة) أو إيداع شريك. السند مبيتعدلش، وبيتلغي بسبب.')}
+            {t('مبالغ واردة ليست تحصيلاً لفواتير العملاء: إيراد آخر (مثل فوائد البنك أو بيع الخردة) أو إيداع شريك. لا يُعدَّل السند، ويُلغى مع ذكر السبب.')}
           </p>
         </div>
         <div className="flex gap-2">
@@ -121,7 +121,7 @@ export function GeneralReceiptsPage() {
             </thead>
             <tbody>
               {(data?.data ?? []).length === 0 ? (
-                <tr><td colSpan={10} className="p-4 text-center text-slate-400">{t('مفيش سندات قبض عامة')}</td></tr>
+                <tr><td colSpan={10} className="p-4 text-center text-slate-400">{t('لا توجد سندات قبض عامة')}</td></tr>
               ) : data?.data.map((receipt) => (
                 <tr key={receipt.id} className="border-t border-slate-100">
                   <td className="p-2 font-mono">{receipt.number}</td>
@@ -194,7 +194,7 @@ function CancelDialog({ receipt, onClose }: { receipt: GeneralReceipt; onClose: 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('إلغاء سند القبض')} <span dir="ltr" className="font-mono">{receipt.number}</span></DialogTitle>
-          <DialogDescription>{t('القيد هيتلغي. لو الخزينة أو المحفظة صرفت الفلوس، الإلغاء هيترفض.')}</DialogDescription>
+          <DialogDescription>{t('سيُلغى القيد. إذا صُرف المبلغ من الخزينة أو المحفظة، سيُرفض الإلغاء.')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1">
           <Label htmlFor="gr-cancel-reason">{t('سبب الإلغاء')}</Label>

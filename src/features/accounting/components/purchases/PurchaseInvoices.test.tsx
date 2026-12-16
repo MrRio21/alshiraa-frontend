@@ -165,8 +165,8 @@ describe('purchase invoices', () => {
     await user.selectOptions(screen.getByLabelText(/المورد العمومي/), '5')
     await user.type(screen.getByLabelText('الوصف'), 'شاحنة')
     fireEvent.change(screen.getByLabelText('سعر الوحدة'), { target: { value: '120000' } })
-    await user.click(await screen.findByLabelText(/البند ده أصل ثابت/))
-    await user.type(screen.getByLabelText('العمر الإنتاجي (شهور) 1'), '48')
+    await user.click(await screen.findByLabelText(/هذا البند أصل ثابت/))
+    await user.type(screen.getByLabelText('العمر الإنتاجي (بالأشهر) 1'), '48')
     await user.click(screen.getByRole('button', { name: 'حفظ الفاتورة' }))
 
     await waitFor(() => expect(add).toHaveBeenCalled())

@@ -6,9 +6,9 @@ import { t } from '@/i18n/t'
 
 
 const STRING_VARIANTS: Record<OperationType, { label: string; variant: 'navy' | 'info' | 'warning' }> = {
-  import: { label: t(OPERATION_TYPE_LABELS.import), variant: 'navy' },
-  export: { label: t(OPERATION_TYPE_LABELS.export), variant: 'info' },
-  transit: { label: t(OPERATION_TYPE_LABELS.transit), variant: 'warning' },
+  import: { get label() { return t(OPERATION_TYPE_LABELS.import) }, variant: 'navy' },
+  export: { get label() { return t(OPERATION_TYPE_LABELS.export) }, variant: 'info' },
+  transit: { get label() { return t(OPERATION_TYPE_LABELS.transit) }, variant: 'warning' },
 }
 
 const LEGACY_MAP: Record<number, OperationType> = {

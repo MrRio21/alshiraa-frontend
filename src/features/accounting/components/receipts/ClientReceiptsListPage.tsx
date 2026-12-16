@@ -130,7 +130,7 @@ export function ClientReceiptsListPage() {
                         type="button"
                         className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}
                         onClick={() => {
-                          if (confirm(`${t('إلغاء السند')} ${receipt.number}؟ ${t('فواتيره هترجع عليها المبالغ دي.')}`)) cancel.mutate(receipt.id)
+                          if (confirm(`${t('إلغاء السند')} ${receipt.number}؟ ${t('ستعود هذه المبالغ مستحقة على فواتيره.')}`)) cancel.mutate(receipt.id)
                         }}
                         aria-label={`${t('إلغاء')} ${receipt.number}`}
                       >

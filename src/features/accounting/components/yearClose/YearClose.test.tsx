@@ -55,8 +55,8 @@ describe('yearly close', () => {
     const panel = await screen.findByTestId('year-2026')
     expect(within(panel).getByText('إيرادات النقل')).toBeInTheDocument()
     expect(within(panel).getAllByText(/6,000/).length).toBeGreaterThan(0)
-    await user.click(within(panel).getByRole('button', { name: /قفل السنة/ }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'تأكيد القفل' }))
+    await user.click(within(panel).getByRole('button', { name: /إقفال السنة/ }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'تأكيد الإقفال' }))
     await waitFor(() => expect(close).toHaveBeenCalledWith(2026))
   })
 
@@ -74,7 +74,7 @@ describe('yearly close', () => {
 
     expect(await screen.findByText('الشهر الجاي في الإهلاك هو 2026-11.')).toBeInTheDocument()
     expect(screen.getByText(/لازم تسجل الزكاة/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /قفل السنة/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /إقفال السنة/ })).toBeDisabled()
   })
 
   it('reopening the latest closed year needs its own permission', async () => {

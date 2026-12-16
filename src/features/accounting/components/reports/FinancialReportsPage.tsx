@@ -39,7 +39,7 @@ const PARTY_LABELS: Record<NonNullable<FinancialReportOption['party']>, string> 
   client: 'العميل',
   supplier: 'المورد',
   carrier: 'الناقل',
-  vehicle: 'السيارة',
+  vehicle: 'المركبة',
   account: 'الحساب',
 }
 
@@ -186,7 +186,7 @@ function PartyPicker({ report, value, onChange }: { report: FinancialReportOptio
     return <AccountSelect id="fr-account" kinds={ALL_ACCOUNT_KINDS} value={value} onChange={onChange} />
   }
   if (report.party === 'vehicle') {
-    return <TransportVehicleSelect value={value} onChange={(id) => onChange(id)} activeOnly={false} placeholder={t('— اختر السيارة —')} />
+    return <TransportVehicleSelect value={value} onChange={(id) => onChange(id)} activeOnly={false} placeholder={t('— اختر المركبة —')} />
   }
   return (
     <SearchableOptionSelect
@@ -300,7 +300,7 @@ function AgingTable({ data }: { data: AgingReport }) {
 
   return (
     <div className="space-y-2" data-testid="aging-result">
-      <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{data.as_of}</span> · {t('عمر الدين بيتحسب من تاريخ استحقاق الفاتورة.')}</p>
+      <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{data.as_of}</span> · {t('يُحسب عمر الدين من تاريخ استحقاق الفاتورة.')}</p>
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-600">

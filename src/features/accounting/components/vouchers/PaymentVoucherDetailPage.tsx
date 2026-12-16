@@ -103,11 +103,11 @@ export function PaymentVoucherDetailPage() {
           {target(voucher)}
           {voucher.salary_month ? <span className="ms-1 text-xs text-slate-500">({voucher.salary_month})</span> : null}
         </Info>
-        <Info label={t('اتدفع من')}>{voucher.cash_account ? localizedName(voucher.cash_account) : '—'}</Info>
+        <Info label={t('دُفع من')}>{voucher.cash_account ? localizedName(voucher.cash_account) : '—'}</Info>
         <Info label={t('المبلغ')}><span dir="ltr" className="font-mono">{voucher.amount === null ? '—' : formatMoney(voucher.amount)}</span></Info>
         {voucher.shipment ? <Info label={t('الشحنة')}><span className="font-mono">{voucher.shipment.transaction_number}</span></Info> : null}
         {voucher.transport_trip ? <Info label={t('الرحلة')}><span className="font-mono">{voucher.transport_trip.trip_number}</span></Info> : null}
-        {voucher.vehicle ? <Info label={t('العربية')}>{voucher.vehicle.plate_number}</Info> : null}
+        {voucher.vehicle ? <Info label={t('المركبة')}>{voucher.vehicle.plate_number}</Info> : null}
         {voucher.employee_advance ? <Info label={t('طلب السلفة')}><span className="font-mono">{voucher.employee_advance.number}</span></Info> : null}
         <div className="col-span-full"><Info label={t('البيان')}>{voucher.description ?? '—'}</Info></div>
       </div>

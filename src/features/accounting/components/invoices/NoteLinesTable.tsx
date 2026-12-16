@@ -25,8 +25,8 @@ export function NoteLinesTable({
     <div className="space-y-2">
       <p className="text-sm text-slate-600" data-testid="note-lines-hint">
         {type === 'reduction'
-          ? t('اكتب سعر الوحدة الجديد (مش إجمالي البند) قدام البنود اللي هتقلّلها بس، وسيب الباقي فاضي.')
-          : t('اكتب سعر الوحدة الجديد (مش إجمالي البند) قدام البنود اللي هتزوّدها بس، وسيب الباقي فاضي.')}
+          ? t('اكتب سعر الوحدة الجديد (وليس إجمالي البند) أمام البنود التي ستخفضها فقط، واترك الباقي فارغاً.')
+          : t('اكتب سعر الوحدة الجديد (وليس إجمالي البند) أمام البنود التي ستزيدها فقط، واترك الباقي فارغاً.')}
       </p>
       <div className="max-h-80 overflow-y-auto rounded-lg border border-slate-200">
         <table className="w-full text-sm">

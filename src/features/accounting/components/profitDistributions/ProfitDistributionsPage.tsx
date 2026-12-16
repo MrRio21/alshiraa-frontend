@@ -44,7 +44,7 @@ export function ProfitDistributionsPage() {
             {t('توزيع الأرباح')}
           </h1>
           <p className="text-sm text-slate-500">
-            {t('التوزيع بيكون من الأرباح المرحلة، يعني بعد قفل السنة. نصيب كل شريك بيتحط في جاري الشريك، وبيسحبه بسند صرف «سحب شريك».')}
+            {t('يتم التوزيع من الأرباح المرحلة، أي بعد إقفال السنة. يُضاف نصيب كل شريك إلى جاري الشريك، ويسحبه بسند صرف «سحب شريك».')}
           </p>
         </div>
         {canAdd ? (
@@ -99,7 +99,7 @@ export function ProfitDistributionsPage() {
             </thead>
             <tbody>
               {(data?.data ?? []).length === 0 ? (
-                <tr><td colSpan={7} className="p-4 text-center text-slate-400">{t('مفيش توزيعات أرباح')}</td></tr>
+                <tr><td colSpan={7} className="p-4 text-center text-slate-400">{t('لا توجد توزيعات أرباح')}</td></tr>
               ) : data?.data.map((distribution) => (
                 <tr key={distribution.id} className="border-t border-slate-100">
                   <td className="p-2 font-mono">{distribution.number}</td>
@@ -152,9 +152,9 @@ function PartnersSummary({ retained, partners }: { retained: string | null; part
         <p className="mt-1 text-xl font-bold text-emerald-900">{retained === null ? <Loader2 className="h-5 w-5 animate-spin" /> : money(retained)}</p>
       </div>
       <div className="rounded-xl border border-slate-200 bg-white p-4 md:col-span-2">
-        <p className="mb-2 text-sm text-slate-600">{t('رصيد الشركاء النهارده')}</p>
+        <p className="mb-2 text-sm text-slate-600">{t('رصيد الشركاء اليوم')}</p>
         {partners.length === 0 ? (
-          <p className="text-sm text-slate-400">{t('مفيش حسابات شركاء. افتح حساب لكل شريك تحت «جاري الشركاء» في دليل الحسابات.')}</p>
+          <p className="text-sm text-slate-400">{t('لا توجد حسابات شركاء. أنشئ حساباً لكل شريك تحت «جاري الشركاء» في دليل الحسابات.')}</p>
         ) : (
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {partners.map((partner) => (
@@ -165,7 +165,7 @@ function PartnersSummary({ retained, partners }: { retained: string | null; part
             ))}
           </ul>
         )}
-        <p className="mt-2 text-xs text-slate-400">{t('الرصيد بالسالب معناه إن الشريك سحب أكتر من نصيبه.')}</p>
+        <p className="mt-2 text-xs text-slate-400">{t('الرصيد السالب يعني أن الشريك سحب أكثر من نصيبه.')}</p>
       </div>
     </div>
   )
@@ -346,7 +346,7 @@ function CancelDialog({ distribution, onClose }: { distribution: ProfitDistribut
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('إلغاء توزيع الأرباح')} <span dir="ltr" className="font-mono">{distribution.number}</span></DialogTitle>
-          <DialogDescription>{t('أنصبة الشركاء هترجع للأرباح المرحلة.')}</DialogDescription>
+          <DialogDescription>{t('ستعود أنصبة الشركاء إلى الأرباح المرحلة.')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1">
           <Label htmlFor="pd-cancel-reason">{t('سبب الإلغاء')}</Label>

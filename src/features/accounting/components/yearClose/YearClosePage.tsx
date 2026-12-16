@@ -21,9 +21,9 @@ function Money({ value, bold }: { value: string; bold?: boolean }) {
 }
 
 const CHECK_LABELS: Record<YearCloseCheck['key'], string> = {
-  depreciation: 'الإهلاك اتعمل لكل شهور السنة',
-  vat: 'كل الفترات الضريبية في السنة اتسوّت',
-  zakat: 'الزكاة وضريبة الدخل اتسجلوا',
+  depreciation: 'تم تسجيل الإهلاك لجميع أشهر السنة',
+  vat: 'تمت تسوية جميع الفترات الضريبية في السنة',
+  zakat: 'تم تسجيل الزكاة وضريبة الدخل',
 }
 
 /**
@@ -43,7 +43,7 @@ export function YearClosePage() {
       <div className="space-y-1">
         <h1 className="text-xl font-bold text-slate-800">{t('القفل السنوي')}</h1>
         <p className="text-sm text-slate-500">
-          {t('في آخر السنة الإيرادات والمصروفات بتتقفل في «الأرباح المرحلة» بقيد بتاريخ 31 ديسمبر، والسنة بتتقفل فمفيش قيد يتعمل أو يتعدل أو يتلغي بتاريخ جواها. الأصول والخصوم أرصدتها بتكمل للسنة الجديدة. السنين بتتقفل بالترتيب.')}
+          {t('في نهاية السنة تُقفل الإيرادات والمصروفات في «الأرباح المرحلة» بقيد بتاريخ 31 ديسمبر، وتُقفل السنة فلا يمكن إنشاء أو تعديل أو إلغاء أي قيد بتاريخ داخلها. تنتقل أرصدة الأصول والخصوم إلى السنة الجديدة. تُقفل السنوات بالترتيب.')}
         </p>
       </div>
 
@@ -65,7 +65,7 @@ export function YearClosePage() {
                 )}
               >
                 <span dir="ltr" className="font-mono">{item.year}</span>
-                {item.closing ? <Lock className="h-3.5 w-3.5 text-emerald-600" aria-label={t('مقفولة')} /> : null}
+                {item.closing ? <Lock className="h-3.5 w-3.5 text-emerald-600" aria-label={t('مغلقة')} /> : null}
               </button>
             ))}
           </div>
@@ -95,7 +95,7 @@ function YearPanel({ row }: { row: YearCloseRow }) {
           <h2 className="font-semibold text-slate-800">{t('قائمة الدخل')} — <span dir="ltr" className="font-mono">{row.year}</span></h2>
           {row.closing ? (
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
-              {t('مقفولة')} · <span dir="ltr" className="font-mono">{row.closing.number}</span>
+              {t('مغلقة')} · <span dir="ltr" className="font-mono">{row.closing.number}</span>
               {row.closing.created_by ? ` · ${row.closing.created_by}` : ''}
             </span>
           ) : null}
@@ -120,10 +120,10 @@ function YearPanel({ row }: { row: YearCloseRow }) {
           </div>
         ) : null
       ) : !row.finished ? (
-        <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-700">{t('السنة لسه مخلصتش؛ القفل بيتعمل بعد 31 ديسمبر.')}</p>
+        <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-700">{t('لم تنتهِ السنة بعد؛ يتم الإقفال بعد 31 ديسمبر.')}</p>
       ) : (
         <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-          <h3 className="font-semibold text-slate-800">{t('قبل القفل')}</h3>
+          <h3 className="font-semibold text-slate-800">{t('قبل الإقفال')}</h3>
           <ul className="space-y-2">
             {preview.checks.map((check) => (
               <li key={check.key} className="flex items-start gap-2 text-sm" data-testid={`check-${check.key}`}>
@@ -135,12 +135,12 @@ function YearPanel({ row }: { row: YearCloseRow }) {
               </li>
             ))}
           </ul>
-          {!row.is_next ? <p className="text-sm text-amber-700">{t('السنين بتتقفل بالترتيب؛ اقفل السنة اللي قبلها الأول.')}</p> : null}
+          {!row.is_next ? <p className="text-sm text-amber-700">{t('تُقفل السنوات بالترتيب؛ أقفل السنة السابقة أولاً.')}</p> : null}
           {hasPermission(YEAR_CLOSE_CLOSE) ? (
             <div className="flex justify-end">
               <Button onClick={() => setConfirming(true)} disabled={!preview.can_close || close.isPending}>
                 <Lock className="ms-1 h-4 w-4" />
-                {t('قفل السنة')}
+                {t('إقفال السنة')}
               </Button>
             </div>
           ) : null}
@@ -150,9 +150,9 @@ function YearPanel({ row }: { row: YearCloseRow }) {
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('قفل سنة')} <span dir="ltr" className="font-mono">{row.year}</span></DialogTitle>
+            <DialogTitle>{t('إقفال سنة')} <span dir="ltr" className="font-mono">{row.year}</span></DialogTitle>
             <DialogDescription>
-              {t('الإيرادات والمصروفات هتتقفل في «الأرباح المرحلة» بقيد بتاريخ 31 ديسمبر، ومفيش قيد هيتعمل أو يتعدل أو يتلغي بتاريخ جوه السنة بعد كده. إعادة الفتح للأدمن بس.')}
+              {t('ستُقفل الإيرادات والمصروفات في «الأرباح المرحلة» بقيد بتاريخ 31 ديسمبر، ولن يمكن بعدها إنشاء أو تعديل أو إلغاء أي قيد بتاريخ داخل السنة. إعادة الفتح للمسؤول فقط.')}
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-between text-sm">
@@ -162,7 +162,7 @@ function YearPanel({ row }: { row: YearCloseRow }) {
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirming(false)}>{t('رجوع')}</Button>
             <Button disabled={close.isPending} onClick={() => close.mutate(row.year, { onSuccess: () => setConfirming(false) })}>
-              {t('تأكيد القفل')}
+              {t('تأكيد الإقفال')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -185,7 +185,7 @@ function StatementSide({ title, lines, total }: { title: string; lines: IncomeSt
         </thead>
         <tbody>
           {lines.length === 0 ? (
-            <tr><td colSpan={2} className="p-3 text-center text-slate-400">{t('مفيش حركة')}</td></tr>
+            <tr><td colSpan={2} className="p-3 text-center text-slate-400">{t('لا توجد حركة')}</td></tr>
           ) : (
             lines.map((line) => (
               <tr key={line.account_id} className="border-t border-slate-100">
@@ -216,7 +216,7 @@ function ReopenDialog({ closing, onClose }: { closing: YearClosing; onClose: () 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('إعادة فتح سنة')} <span dir="ltr" className="font-mono">{closing.year}</span></DialogTitle>
-          <DialogDescription>{t('قيد القفل بيتلغي والسنة ترجع مفتوحة. لآخر سنة مقفولة بس.')}</DialogDescription>
+          <DialogDescription>{t('يُلغى قيد الإقفال وتعود السنة مفتوحة. لآخر سنة مُقفلة فقط.')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1">
           <Label htmlFor="year-reopen-reason">{t('السبب')}</Label>

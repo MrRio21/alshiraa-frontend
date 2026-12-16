@@ -2,12 +2,12 @@ import { t } from '@/i18n/t'
 import type { AccountKind } from '../../types/account.type'
 
 export const ACCOUNT_KIND_LABELS: Record<AccountKind, string> = {
-  general: t('عام'),
-  cash_box: t('خزينة'),
-  bank: t('بنك'),
-  wallet: t('محفظة'),
-  partner_current: t('جاري شريك'),
-  expense: t('حساب صرف'),
+  get general() { return t('عام') },
+  get cash_box() { return t('خزينة') },
+  get bank() { return t('بنك') },
+  get wallet() { return t('محفظة') },
+  get partner_current() { return t('جاري شريك') },
+  get expense() { return t('حساب صرف') },
 }
 
 export const ACCOUNT_KIND_STYLES: Record<AccountKind, string> = {

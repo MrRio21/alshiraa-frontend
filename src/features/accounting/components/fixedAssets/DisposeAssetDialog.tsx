@@ -76,7 +76,7 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: FixedAsset; onCl
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t('بيع أو تكهين أصل')} <span dir="ltr" className="font-mono text-sm">{asset.number}</span></DialogTitle>
+          <DialogTitle>{t('بيع أصل أو تكهينه')} <span dir="ltr" className="font-mono text-sm">{asset.number}</span></DialogTitle>
           <DialogDescription>
             {asset.name}
             {asset.vehicle ? <> · <span dir="ltr">{asset.vehicle.plate_number}</span></> : null}
@@ -93,8 +93,8 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: FixedAsset; onCl
           </div>
           <p className="text-slate-500">
             {sale
-              ? t('الفلوس بتدخل الخزينة أو البنك، والفرق بين السعر والقيمة الدفترية بيتسجل ربح أو خسارة.')
-              : t('لعربية اتكهّنت أو اتسرقت: مفيش سعر، والقيمة الدفترية كلها بتتسجل خسارة.')}
+              ? t('يدخل المبلغ إلى الخزينة أو البنك، ويُسجل الفرق بين السعر والقيمة الدفترية ربحاً أو خسارة.')
+              : t('لمركبة كُهّنت أو سُرقت: لا يوجد سعر، وتُسجل القيمة الدفترية كاملة خسارة.')}
           </p>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

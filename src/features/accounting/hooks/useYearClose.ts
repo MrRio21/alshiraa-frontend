@@ -29,9 +29,9 @@ export function useCloseYear() {
     mutationFn: (year: number) => yearCloseService.close(year),
     onSuccess: () => {
       invalidate()
-      toast.success(t('تم قفل السنة'))
+      toast.success(t('تم إقفال السنة'))
     },
-    onError: (error: unknown) => toast.error(getErrorMessage(error, t('تعذر قفل السنة'))),
+    onError: (error: unknown) => toast.error(getErrorMessage(error, t('تعذر إقفال السنة'))),
   })
 }
 

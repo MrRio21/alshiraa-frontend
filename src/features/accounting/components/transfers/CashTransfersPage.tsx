@@ -55,7 +55,7 @@ export function CashTransfersPage() {
             {t('التحويل بين الخزائن والبنوك')}
           </h1>
           <p className="text-sm text-slate-500">
-            {t('نقل فلوس من خزينة أو بنك أو محفظة لحساب تاني. التحويل مبيتعدلش، وبيتلغي بسبب. الخزينة والمحفظة مينفعش رصيدهم يبقى بالسالب.')}
+            {t('نقل أموال من خزينة أو بنك أو محفظة إلى حساب آخر. لا يُعدَّل التحويل، ويُلغى مع ذكر السبب. لا يجوز أن يصبح رصيد الخزينة أو المحفظة سالباً.')}
           </p>
         </div>
         {canAdd ? (
@@ -122,7 +122,7 @@ export function CashTransfersPage() {
             </thead>
             <tbody>
               {(data?.data ?? []).length === 0 ? (
-                <tr><td colSpan={9} className="p-4 text-center text-slate-400">{t('مفيش تحويلات')}</td></tr>
+                <tr><td colSpan={9} className="p-4 text-center text-slate-400">{t('لا توجد تحويلات')}</td></tr>
               ) : data?.data.map((transfer) => (
                 <tr key={transfer.id} className="border-t border-slate-100">
                   <td className="p-2 font-mono">{transfer.number}</td>
@@ -262,10 +262,10 @@ function TransferDialog({ accounts, onClose }: { accounts: TransferAccountOption
         </div>
         {total > 0 ? (
           <p className="text-sm text-slate-600">
-            {t('هيتخصم من الحساب المحوَّل منه')}: {money(total)}
+            {t('سيُخصم من الحساب المحوَّل منه')}: {money(total)}
           </p>
         ) : null}
-        {short ? <p className="text-sm text-red-600">{t('رصيد الحساب المحوَّل منه مش مكفّي.')}</p> : null}
+        {short ? <p className="text-sm text-red-600">{t('رصيد الحساب المحوَّل منه غير كافٍ.')}</p> : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('رجوع')}</Button>
           <Button type="button" onClick={submit} disabled={fromId === null || toId === null || !Number(amount) || short || add.isPending}>
@@ -286,7 +286,7 @@ function CancelDialog({ transfer, onClose }: { transfer: CashTransfer; onClose: 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('إلغاء التحويل')} <span dir="ltr" className="font-mono">{transfer.number}</span></DialogTitle>
-          <DialogDescription>{t('القيد هيتلغي والفلوس ترجع للحساب المحوَّل منه.')}</DialogDescription>
+          <DialogDescription>{t('سيُلغى القيد وتعود الأموال إلى الحساب المحوَّل منه.')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1">
           <Label htmlFor="tr-cancel-reason">{t('سبب الإلغاء')}</Label>

@@ -2,13 +2,13 @@ import { z } from 'zod'
 import { t } from '@/i18n/t'
 
 export const brokerSchema = z.object({
-  name_ar: z.string().trim().min(1, t('الاسم بالعربية مطلوب')).max(255),
-  name_en: z.string().trim().min(1, t('الاسم بالإنجليزية مطلوب')).max(255),
-  phone: z.string().trim().min(1, t('رقم الهاتف مطلوب')).max(50),
+  name_ar: z.string().trim().min(1, { error: () => t('الاسم بالعربية مطلوب') }).max(255),
+  name_en: z.string().trim().min(1, { error: () => t('الاسم بالإنجليزية مطلوب') }).max(255),
+  phone: z.string().trim().min(1, { error: () => t('رقم الهاتف مطلوب') }).max(50),
   percentage: z
-    .number({ error: t('النسبة مطلوبة') })
-    .min(0, t('النسبة لا يمكن أن تكون سالبة'))
-    .max(100, t('النسبة لا يمكن أن تتجاوز 100')),
+    .number({ error: () => t('النسبة مطلوبة') })
+    .min(0, { error: () => t('النسبة لا يمكن أن تكون سالبة') })
+    .max(100, { error: () => t('النسبة لا يمكن أن تتجاوز 100') }),
   address: z.string().trim().max(500).optional().or(z.literal('')),
   is_active: z.boolean(),
 })

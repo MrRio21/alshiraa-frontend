@@ -135,11 +135,11 @@ describe('client invoices', () => {
     await user.click(await screen.findByRole('button', { name: /إشعار تخفيض/ }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('(إشعار دائن)')).toBeInTheDocument()
-    expect(within(dialog).getByTestId('note-lines-hint')).toHaveTextContent('سعر الوحدة الجديد (مش إجمالي البند)')
+    expect(within(dialog).getByTestId('note-lines-hint')).toHaveTextContent('سعر الوحدة الجديد (وليس إجمالي البند)')
     // The current price (after earlier notes) is where the note starts; a higher price is refused on a reduction.
     expect(within(dialog).getByText(/^550/)).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('سعر الوحدة الجديد 2'), '700')
-    expect(within(dialog).getByText('لازم يكون أقل من السعر الحالي')).toBeInTheDocument()
+    expect(within(dialog).getByText('يجب أن يكون أقل من السعر الحالي')).toBeInTheDocument()
     await user.clear(within(dialog).getByLabelText('سعر الوحدة الجديد 2'))
     await user.type(within(dialog).getByLabelText('سعر الوحدة الجديد 1'), '500')
     expect(within(dialog).getByTestId('note-total')).toHaveTextContent(/100/)

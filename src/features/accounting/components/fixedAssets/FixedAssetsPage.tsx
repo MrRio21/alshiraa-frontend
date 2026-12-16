@@ -53,7 +53,7 @@ export function FixedAssetsPage() {
         <div className="space-y-1">
           <h1 className="text-xl font-bold text-slate-800">{t('الأصول الثابتة')}</h1>
           <p className="text-sm text-slate-500">
-            {t('الأصل بيتسجل من فاتورة مشتريات (بند «أصل ثابت») أو كرصيد افتتاحي لو كان موجود قبل السيستم. الإهلاك قسط ثابت كل شهر من صفحة «الإهلاك».')}
+            {t('يُسجل الأصل من فاتورة مشتريات (بند «أصل ثابت») أو كرصيد افتتاحي إذا كان موجوداً قبل النظام. الإهلاك قسط ثابت شهرياً من صفحة «الإهلاك».')}
           </p>
         </div>
         <div className="flex gap-2">
@@ -120,7 +120,7 @@ export function FixedAssetsPage() {
                 <th className="p-2 text-start">{t('الرقم')}</th>
                 <th className="p-2 text-start">{t('الأصل')}</th>
                 <th className="p-2 text-start">{t('الفئة')}</th>
-                <th className="p-2 text-start">{t('السيارة')}</th>
+                <th className="p-2 text-start">{t('المركبة')}</th>
                 <th className="p-2 text-start">{t('بداية الاستخدام')}</th>
                 <th className="p-2 text-start">{t('التكلفة')}</th>
                 <th className="p-2 text-start">{t('مجمع الإهلاك')}</th>
@@ -263,7 +263,7 @@ function OpeningAssetDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader>
           <DialogTitle>{t('أصل قديم (رصيد افتتاحي)')}</DialogTitle>
           <DialogDescription>
-            {t('لأصل كان عند الشركة قبل السيستم: التكلفة الأصلية والإهلاك اللي اتعمل عليه لحد تاريخ الرصيد الافتتاحي. الإهلاك الشهري بيبدأ من شهر الرصيد الافتتاحي.')}
+            {t('لأصل كان لدى الشركة قبل النظام: التكلفة الأصلية والإهلاك المسجل عليه حتى تاريخ الرصيد الافتتاحي. يبدأ الإهلاك الشهري من شهر الرصيد الافتتاحي.')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -277,13 +277,13 @@ function OpeningAssetDialog({ onClose }: { onClose: () => void }) {
           <Field label={t('اسم الأصل')} error={errors.name}>
             <Input aria-label={t('اسم الأصل')} value={form.name} onChange={(event) => set({ name: event.target.value })} required />
           </Field>
-          <Field label={t('السيارة (اختياري)')} error={errors.vehicle_id}>
-            <TransportVehicleSelect value={form.vehicleId} onChange={(id) => set({ vehicleId: id })} activeOnly={false} placeholder={t('— بدون سيارة —')} />
+          <Field label={t('المركبة (اختياري)')} error={errors.vehicle_id}>
+            <TransportVehicleSelect value={form.vehicleId} onChange={(id) => set({ vehicleId: id })} activeOnly={false} placeholder={t('— بدون مركبة —')} />
           </Field>
           <Field label={t('تاريخ الشراء')} error={errors.acquisition_date}>
             <Input type="date" max={today()} aria-label={t('تاريخ الشراء')} value={form.acquisitionDate} onChange={(event) => set({ acquisitionDate: event.target.value })} required />
           </Field>
-          <Field label={t('بداية الاستخدام (فاضي = تاريخ الشراء)')} error={errors.in_service_date}>
+          <Field label={t('بداية الاستخدام (فارغ = تاريخ الشراء)')} error={errors.in_service_date}>
             <Input type="date" aria-label={t('بداية الاستخدام')} value={form.inServiceDate} onChange={(event) => set({ inServiceDate: event.target.value })} />
           </Field>
           <Field label={t('تاريخ الرصيد الافتتاحي')} error={errors.opening_date}>
@@ -292,13 +292,13 @@ function OpeningAssetDialog({ onClose }: { onClose: () => void }) {
           <Field label={t('التكلفة الأصلية')} error={errors.cost}>
             <NumberInput aria-label={t('التكلفة الأصلية')} value={form.cost} onValueChange={(value) => set({ cost: value })} />
           </Field>
-          <Field label={t('الإهلاك المتراكم لحد الرصيد الافتتاحي')} error={errors.accumulated_depreciation}>
+          <Field label={t('الإهلاك المتراكم حتى الرصيد الافتتاحي')} error={errors.accumulated_depreciation}>
             <NumberInput aria-label={t('الإهلاك المتراكم')} value={form.accumulated} placeholder="0" onValueChange={(value) => set({ accumulated: value })} />
           </Field>
-          <Field label={t('العمر الإنتاجي (شهور)')} error={errors.useful_life_months}>
-            <NumberInput aria-label={t('العمر الإنتاجي (شهور)')} value={form.life} placeholder={String(category?.useful_life_months ?? '')} onValueChange={(value) => set({ life: value })} />
+          <Field label={t('العمر الإنتاجي (بالأشهر)')} error={errors.useful_life_months}>
+            <NumberInput aria-label={t('العمر الإنتاجي (بالأشهر)')} value={form.life} placeholder={String(category?.useful_life_months ?? '')} onValueChange={(value) => set({ life: value })} />
           </Field>
-          <Field label={t('القيمة المتبقية في الآخر (اختياري)')} error={errors.salvage_value}>
+          <Field label={t('القيمة المتبقية في نهاية العمر (اختياري)')} error={errors.salvage_value}>
             <NumberInput aria-label={t('القيمة المتبقية')} value={form.salvage} placeholder="0" onValueChange={(value) => set({ salvage: value })} />
           </Field>
           <DialogFooter className="md:col-span-2">
@@ -345,21 +345,21 @@ function EditAssetDialog({ asset, onClose }: { asset: FixedAsset; onClose: () =>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('تعديل بيانات الأصل')} <span dir="ltr" className="font-mono">{asset.number}</span></DialogTitle>
-          <DialogDescription>{t('التكلفة بتتغير بإشعار على فاتورة الشراء بس. العمر والقيمة المتبقية الجديدة بيتطبقوا على الشهور الجاية.')}</DialogDescription>
+          <DialogDescription>{t('تتغير التكلفة فقط بإشعار على فاتورة الشراء. يُطبَّق العمر والقيمة المتبقية الجديدان على الأشهر القادمة.')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <Field label={t('اسم الأصل')} error={errors.name}>
             <Input aria-label={t('اسم الأصل')} value={form.name} onChange={(event) => set({ name: event.target.value })} required />
           </Field>
-          <Field label={t('السيارة (اختياري)')} error={errors.vehicle_id}>
-            <TransportVehicleSelect value={form.vehicleId} onChange={(id) => set({ vehicleId: id })} activeOnly={false} placeholder={t('— بدون سيارة —')} />
+          <Field label={t('المركبة (اختياري)')} error={errors.vehicle_id}>
+            <TransportVehicleSelect value={form.vehicleId} onChange={(id) => set({ vehicleId: id })} activeOnly={false} placeholder={t('— بدون مركبة —')} />
           </Field>
           <Field label={t('بداية الاستخدام (لا تتغير بعد أول إهلاك)')} error={errors.in_service_date}>
             <Input type="date" aria-label={t('بداية الاستخدام')} value={form.inServiceDate} onChange={(event) => set({ inServiceDate: event.target.value })} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={t('العمر الإنتاجي (شهور)')} error={errors.useful_life_months}>
-              <NumberInput aria-label={t('العمر الإنتاجي (شهور)')} value={form.life} onValueChange={(value) => set({ life: value })} />
+            <Field label={t('العمر الإنتاجي (بالأشهر)')} error={errors.useful_life_months}>
+              <NumberInput aria-label={t('العمر الإنتاجي (بالأشهر)')} value={form.life} onValueChange={(value) => set({ life: value })} />
             </Field>
             <Field label={t('القيمة المتبقية')} error={errors.salvage_value}>
               <NumberInput aria-label={t('القيمة المتبقية')} value={form.salvage} onValueChange={(value) => set({ salvage: value })} />
@@ -412,7 +412,7 @@ function AssetDialog({ id, onClose }: { id: number; onClose: () => void }) {
                   </thead>
                   <tbody>
                     {(asset.depreciation_history ?? []).length === 0 ? (
-                      <tr><td colSpan={2} className="p-3 text-center text-slate-400">{t('لسه مفيش إهلاك')}</td></tr>
+                      <tr><td colSpan={2} className="p-3 text-center text-slate-400">{t('لا يوجد إهلاك بعد')}</td></tr>
                     ) : (
                       (asset.depreciation_history ?? []).map((row) => (
                         <tr key={row.month} className="border-t border-slate-100">
@@ -444,7 +444,7 @@ function DisposalBlock({ disposal }: { disposal: NonNullable<FixedAsset['disposa
     <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3" data-testid="asset-disposal">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-amber-900">
-          {disposal.type === 'sale' ? t('اتباع') : t('اتكهّن')} <span dir="ltr" className="font-mono">{disposal.number}</span> · <span dir="ltr" className="font-mono">{disposal.disposal_date}</span>
+          {disposal.type === 'sale' ? t('بِيع') : t('كُهِّن')} <span dir="ltr" className="font-mono">{disposal.number}</span> · <span dir="ltr" className="font-mono">{disposal.disposal_date}</span>
         </p>
         <div className="flex gap-1">
           <Button size="sm" variant="outline" onClick={() => void printAssetDisposal(disposal.id)}>
@@ -467,7 +467,7 @@ function DisposalBlock({ disposal }: { disposal: NonNullable<FixedAsset['disposa
         <div className="space-y-2">
           <Label htmlFor="fad-cancel-reason">{t('سبب الإلغاء')}</Label>
           <textarea id="fad-cancel-reason" className="input min-h-16 w-full" value={reason} onChange={(event) => setReason(event.target.value)} />
-          <p className="text-xs text-slate-600">{t('القيد هيتلغي والأصل هيرجع نشط. بيترفض لو إهلاك شهر البيع اتسجّل، أو الخزينة صرفت الفلوس.')}</p>
+          <p className="text-xs text-slate-600">{t('سيُلغى القيد ويعود الأصل نشطاً. يُرفض الإلغاء إذا سُجل إهلاك شهر البيع، أو صُرف المبلغ من الخزينة.')}</p>
           <div className="flex justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => setCancelling(false)}>{t('رجوع')}</Button>
             <Button

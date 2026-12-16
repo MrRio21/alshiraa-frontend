@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Menu, Search } from 'lucide-react'
@@ -98,11 +98,23 @@ export function AppShell() {
         </header>
 
         <main className="min-w-0 p-4 animate-fade-in sm:p-6">
-          <Outlet key={i18n.language} />
+          <Suspense fallback={<PageLoadingFallback />}>
+            <Outlet key={i18n.language} />
+          </Suspense>
         </main>
       </div>
 
       <PrintableReceipt />
+    </div>
+  )
+}
+
+/** Shown while a lazily loaded page's code downloads. */
+function PageLoadingFallback() {
+  return (
+    <div className="space-y-4" aria-busy="true">
+      <div className="h-7 w-48 animate-pulse rounded-lg bg-slate-100" />
+      <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
     </div>
   )
 }

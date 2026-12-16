@@ -405,7 +405,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                           setFreeLine(index, { assetCategoryId: event.target.checked ? (first?.id ?? null) : null })
                         }}
                       />
-                      {t('البند ده أصل ثابت (سيارة / أثاث / أجهزة) — بيتسجل على حساب الأصل ويتهلك شهرياً')}
+                      {t('هذا البند أصل ثابت (مركبة / أثاث / أجهزة) — يُسجل على حساب الأصل ويُهلَك شهرياً')}
                     </label>
                     {line.assetCategoryId ? (
                       <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
@@ -414,16 +414,16 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                           <Input type="date" aria-label={`${t('بداية الاستخدام')} ${index + 1}`} value={line.assetInService} placeholder={date} onChange={(event) => setFreeLine(index, { assetInService: event.target.value })} />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs text-slate-500">{t('العمر الإنتاجي (شهور)')}</Label>
+                          <Label className="text-xs text-slate-500">{t('العمر الإنتاجي (بالأشهر)')}</Label>
                           <NumberInput
-                            aria-label={`${t('العمر الإنتاجي (شهور)')} ${index + 1}`}
+                            aria-label={`${t('العمر الإنتاجي (بالأشهر)')} ${index + 1}`}
                             value={line.assetLife}
                             placeholder={String(categories?.find((category) => category.id === line.assetCategoryId)?.useful_life_months ?? '')}
                             onValueChange={(value) => setFreeLine(index, { assetLife: value })}
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-xs text-slate-500">{t('القيمة المتبقية في الآخر (اختياري)')}</Label>
+                          <Label className="text-xs text-slate-500">{t('القيمة المتبقية في نهاية العمر (اختياري)')}</Label>
                           <NumberInput aria-label={`${t('القيمة المتبقية')} ${index + 1}`} value={line.assetSalvage} placeholder="0" onValueChange={(value) => setFreeLine(index, { assetSalvage: value })} />
                         </div>
                       </div>
@@ -431,12 +431,12 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                   </div>
                 ) : null}
                 <div className="max-w-sm space-y-1">
-                  <Label className="text-xs text-slate-500">{t('السيارة (اختياري)')}</Label>
+                  <Label className="text-xs text-slate-500">{t('المركبة (اختياري)')}</Label>
                   <TransportVehicleSelect
                     value={line.vehicleId}
                     onChange={(id) => setFreeLine(index, { vehicleId: id })}
                     activeOnly={false}
-                    placeholder={t('— بدون سيارة (أو سيارة الرحلة) —')}
+                    placeholder={t('— بدون مركبة (أو مركبة الرحلة) —')}
                   />
                 </div>
               </div>

@@ -161,7 +161,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
       payload.push({ type: 'service', shipment_service_item_id: service.id, unit_price: Number(line.price) })
     })
     if (payload.length === 0) missing.lines = t('اختر بندًا واحدًا على الأقل')
-    if (dueDate < date) missing.due_date = t('تاريخ الاستحقاق لازم يكون في يوم الفاتورة أو بعده')
+    if (dueDate < date) missing.due_date = t('يجب أن يكون تاريخ الاستحقاق في يوم الفاتورة أو بعده')
     setErrors(missing)
     if (Object.keys(missing).length) return null
     return { client_id: clientId, shipment_id: items.shipment.id, invoice_date: date, due_date: dueDate, notes: notes.trim() || null, apply_deposits: applyDeposits, lines: payload }
@@ -204,7 +204,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
           {t('بنود الشحنة')} {items.shipment.transaction_number}
           {items.shipment.client ? <span className="ms-2 text-sm font-normal text-slate-500">{localizedName(items.shipment.client)}</span> : null}
         </h2>
-        <p className="text-xs text-slate-500">{t('تظهر الرحلات المكتملة فقط (ومعها إثبات التسليم لو كانت للعميل). يمكن زيادة السعر ولا يمكن تقليله.')}</p>
+        <p className="text-xs text-slate-500">{t('تظهر الرحلات المكتملة فقط (مع إثبات التسليم إذا كانت للعميل). يمكن زيادة السعر ولا يمكن تقليله.')}</p>
       </div>
 
       {items.trips.length + items.services.length === 0 ? (
@@ -244,7 +244,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                         <div className="space-y-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-800" data-testid={`price-changed-${trip.id}`}>
                           <p className="flex items-center gap-1 font-medium">
                             <AlertTriangle className="h-3.5 w-3.5" />
-                            {t('سعر العقد اتغير بعد إنشاء الرحلة. اختر السعر:')}
+                            {t('تغيّر سعر العقد بعد إنشاء الرحلة. اختر السعر:')}
                           </p>
                           <label className="flex items-center gap-1.5">
                             <input
@@ -263,7 +263,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                               onChange={() => setLine(key, { useCurrent: true, price: trip.current_contract_price ?? trip.client_price })}
                             />
                             {t('سعر العقد الحالي')} <span dir="ltr" className="font-mono">{formatMoney(trip.current_contract_price)}</span>
-                            <span className="text-amber-700">({t('سعر الرحلة نفسها هيتحدّث')})</span>
+                            <span className="text-amber-700">({t('سيُحدَّث سعر الرحلة نفسها')})</span>
                           </label>
                         </div>
                       ) : null}
@@ -359,7 +359,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
             <span className="block text-xs text-emerald-800">
               {t('رصيد الأمانات')}: <span dir="ltr" className="font-mono">{formatMoney(items.deposit_balance)}</span>
               {' · '}
-              {t('بيتخصم منه قد قيمة الفاتورة، والباقي يفضل على العميل')}
+              {t('يُخصم منه بقدر قيمة الفاتورة، ويبقى الباقي للعميل')}
             </span>
           </span>
         </label>

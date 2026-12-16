@@ -285,7 +285,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
           <p className="text-sm text-slate-600">
             {t('إجمالي السند')}: <span dir="ltr" className="font-mono text-base font-bold text-slate-800">{formatMoney(fromCents(totalCents))}</span>
           </p>
-          <p className="text-xs text-slate-500">{t('لو العميل دفع أكتر من فواتيره، سجّل الزيادة سند قبض أمانة وتتخصم من فواتيره الجاية.')}</p>
+          <p className="text-xs text-slate-500">{t('إذا دفع العميل أكثر من قيمة فواتيره، سجّل الزيادة في سند قبض أمانة لتُخصم من فواتيره القادمة.')}</p>
         </div>
 
         <div className="space-y-2">

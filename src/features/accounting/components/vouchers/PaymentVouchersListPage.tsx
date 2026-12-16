@@ -68,7 +68,7 @@ export function PaymentVouchersListPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('سندات الصرف')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('كل الفلوس اللي خرجت من الخزن والبنوك والمحافظ')} — {getTotalCount(data)} {t('سند')}
+            {t('كل الأموال التي خرجت من الخزائن والبنوك والمحافظ')} — {getTotalCount(data)} {t('سند')}
           </p>
         </div>
         {allowedTypes.length > 0 ? (
@@ -120,7 +120,7 @@ export function PaymentVouchersListPage() {
           { key: 'date', label: t('التاريخ') },
           { key: 'type', label: t('نوع الصرف') },
           { key: 'target', label: t('الجهة / الحساب') },
-          { key: 'account', label: t('اتدفع من') },
+          { key: 'account', label: t('دُفع من') },
           { key: 'amount', label: t('المبلغ') },
           { key: 'description', label: t('البيان') },
           { key: 'status', label: t('الحالة') },

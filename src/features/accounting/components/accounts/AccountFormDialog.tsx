@@ -82,7 +82,7 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
     const names = { name_ar: form.name_ar.trim(), name_en: form.name_en?.trim() || null }
     const iban = form.iban?.trim() ? normalizeIban(form.iban) : ''
     if (isBank && logo instanceof File && !iban) {
-      setError('iban', { type: 'manual', message: t('سجّل الآيبان الأول عشان ترفع اللوجو') })
+      setError('iban', { type: 'manual', message: t('سجّل رقم الآيبان أولاً لتتمكن من رفع الشعار') })
       return
     }
     try {
@@ -169,14 +169,14 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
-                  {logoPreview ? <img src={logoPreview} alt={t('لوجو البنك')} className="h-full w-full object-contain" /> : <Landmark className="h-5 w-5 text-slate-300" />}
+                  {logoPreview ? <img src={logoPreview} alt={t('شعار البنك')} className="h-full w-full object-contain" /> : <Landmark className="h-5 w-5 text-slate-300" />}
                 </div>
                 <input
                   ref={logoInput}
                   type="file"
                   accept="image/png,image/jpeg"
                   className="hidden"
-                  aria-label={t('لوجو البنك')}
+                  aria-label={t('شعار البنك')}
                   onChange={(event) => {
                     const file = event.target.files?.[0]
                     if (file) setLogo(file)
@@ -185,10 +185,10 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
                 />
                 <Button type="button" size="sm" variant="outline" onClick={() => logoInput.current?.click()}>
                   <ImagePlus className="ms-1 h-4 w-4" />
-                  {t('لوجو البنك (اختياري)')}
+                  {t('شعار البنك (اختياري)')}
                 </Button>
                 {logoPreview ? (
-                  <Button type="button" size="sm" variant="outline" className="text-red-600" onClick={() => setLogo(editing?.bank?.has_logo ? 'remove' : null)} aria-label={t('حذف لوجو البنك')}>
+                  <Button type="button" size="sm" variant="outline" className="text-red-600" onClick={() => setLogo(editing?.bank?.has_logo ? 'remove' : null)} aria-label={t('حذف شعار البنك')}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 ) : null}

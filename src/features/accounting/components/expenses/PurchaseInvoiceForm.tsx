@@ -172,8 +172,8 @@ export function PurchaseInvoiceForm({ itemId, taxRate, onDone }: PurchaseInvoice
           </div>
         )}
         <div className="space-y-2">
-          <Label>{t('السيارة (اختياري)')}</Label>
-          <TransportVehicleSelect value={vehicleId} onChange={(id) => setVehicleId(id)} activeOnly={false} placeholder={t('— بدون سيارة (أو سيارة الرحلة) —')} />
+          <Label>{t('المركبة (اختياري)')}</Label>
+          <TransportVehicleSelect value={vehicleId} onChange={(id) => setVehicleId(id)} activeOnly={false} placeholder={t('— بدون مركبة (أو مركبة الرحلة) —')} />
           {error('vehicle_id')}
         </div>
       </div>

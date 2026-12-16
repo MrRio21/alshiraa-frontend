@@ -79,7 +79,7 @@ export function TripPickerDialog({ open, carrierId, excludeIds, onClose, onPick 
                   <th className="p-2 text-start">{t('التاريخ')}</th>
                   <th className="p-2 text-start">{t('الشحنة')}</th>
                   <th className="p-2 text-start">{t('من ← إلى')}</th>
-                  <th className="p-2 text-start">{t('العربية / السائق')}</th>
+                  <th className="p-2 text-start">{t('المركبة / السائق')}</th>
                   <th className="p-2 text-start">{t('التكلفة')}</th>
                 </tr>
               </thead>

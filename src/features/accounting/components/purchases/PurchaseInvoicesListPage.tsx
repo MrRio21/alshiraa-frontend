@@ -26,7 +26,7 @@ import { PURCHASE_INVOICES_STORE } from '../../constants/permissions'
 import { usePurchaseInvoices } from '../../hooks/usePurchaseInvoices'
 import type { PartyType } from '../../types/serviceExpense.type'
 
-const PAYMENT_STATUS_LABELS = { unpaid: t('غير مدفوعة'), partial: t('مدفوعة جزئياً'), paid: t('مدفوعة') } as const
+const PAYMENT_STATUS_LABELS = { get unpaid() { return t('غير مدفوعة') }, get partial() { return t('مدفوعة جزئياً') }, get paid() { return t('مدفوعة') } } as const
 const PAYMENT_STATUS_STYLES = { unpaid: 'bg-amber-50 text-amber-700', partial: 'bg-sky-50 text-sky-700', paid: 'bg-emerald-50 text-emerald-700' } as const
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'

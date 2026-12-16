@@ -130,7 +130,7 @@ export function useCancelDisposal() {
     mutationFn: ({ id, reason }: { id: number; reason: string }) => fixedAssetsService.cancelDisposal(id, reason),
     onSuccess: () => {
       invalidate()
-      toast.success(t('تم إلغاء البيع ورجع الأصل نشط'))
+      toast.success(t('تم إلغاء البيع وعاد الأصل نشطاً'))
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error, t('تعذر إلغاء البيع'))),
   })

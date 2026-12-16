@@ -49,7 +49,7 @@ describe('zakat and income tax', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'تأكيد التسجيل' }))
 
     await waitFor(() => expect(post).toHaveBeenCalledWith({ year: 2026, zakat_amount: 0, tax_amount: 5000, notes: 'حصة أجنبية 40%' }))
-    expect(within(screen.getByTestId('zakat-year-2027')).getByText(/لسه مخلصتش/)).toBeInTheDocument()
+    expect(within(screen.getByTestId('zakat-year-2027')).getByText(/لم تنتهِ السنة بعد/)).toBeInTheDocument()
   })
 
   it('shows a posted year with its notes; cancelling needs its own permission', async () => {

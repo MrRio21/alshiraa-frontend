@@ -22,8 +22,8 @@ const LIST = '/accounting/purchase-invoices'
 
 /** Same plain names as on sales; the formal purchase name underneath. */
 const NOTE_TYPE_META: Record<PurchaseInvoiceNoteType, { label: string; formal: string; hint: string }> = {
-  reduction: { label: t('إشعار تخفيض'), formal: t('إشعار مدين'), hint: t('يقلل قيمة الفاتورة: خصم من المورد، مرتجع، أو خطأ في السعر') },
-  addition: { label: t('إشعار إضافة'), formal: t('إشعار دائن'), hint: t('يزود قيمة الفاتورة: فرق سعر أو بند منسي') },
+  reduction: { get label() { return t('إشعار تخفيض') }, get formal() { return t('إشعار مدين') }, get hint() { return t('يقلل قيمة الفاتورة: خصم من المورد، مرتجع، أو خطأ في السعر') } },
+  addition: { get label() { return t('إشعار إضافة') }, get formal() { return t('إشعار دائن') }, get hint() { return t('يزيد قيمة الفاتورة: فرق سعر أو بند لم يُدرج') } },
 }
 
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
@@ -99,7 +99,7 @@ export function PurchaseInvoiceDetailPage() {
               className="text-red-600 hover:bg-red-50"
               onClick={() => setCancelOpen(true)}
               disabled={paid}
-              title={paid ? t('الفاتورة عليها سداد؛ اعمل إشعار تخفيض بدل الإلغاء') : undefined}
+              title={paid ? t('على الفاتورة سداد؛ أصدر إشعار تخفيض بدلاً من الإلغاء') : undefined}
             >
               <XCircle className="ms-1 h-4 w-4" />
               {t('إلغاء الفاتورة')}
@@ -140,7 +140,7 @@ export function PurchaseInvoiceDetailPage() {
                 <td className="p-2">
                   {line.description}
                   {line.shipment ? <span className="block font-mono text-xs text-slate-500">{line.shipment.transaction_number}</span> : null}
-                  {line.vehicle ? <span className="block text-xs text-slate-500">{t('السيارة')}: <span dir="ltr">{line.vehicle.plate_number}</span></span> : null}
+                  {line.vehicle ? <span className="block text-xs text-slate-500">{t('المركبة')}: <span dir="ltr">{line.vehicle.plate_number}</span></span> : null}
                   {line.fixed_asset ? <span className="block text-xs text-slate-500">{t('أصل ثابت')}: <span dir="ltr" className="font-mono">{line.fixed_asset.number}</span></span> : null}
                 </td>
                 <td className="p-2 text-xs">{line.expense_account ? `${line.expense_account.code} ${localizedName(line.expense_account)}` : '—'}</td>
@@ -238,7 +238,7 @@ function NoteDialog({ invoice, type, onClose }: { invoice: PurchaseInvoice; type
     event.preventDefault()
     const missing: Record<string, string> = {}
     if (draft.payload.length === 0) missing.lines = t('اكتب سعر الوحدة الجديد لبند واحد على الأقل')
-    if (Object.keys(draft.invalid).length > 0) missing.lines = t('صحّح الأسعار اللي باللون الأحمر')
+    if (Object.keys(draft.invalid).length > 0) missing.lines = t('صحّح الأسعار المظللة باللون الأحمر')
     if (!reason.trim()) missing.reason = t('اكتب السبب')
     if (Object.keys(missing).length) return setErrors(missing)
     setSent(draft.payload)
@@ -307,7 +307,7 @@ function CancelDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose:
         <DialogHeader>
           <DialogTitle>{t('إلغاء الفاتورة')} {invoice.number}</DialogTitle>
           <DialogDescription>
-            {t('هيتعمل إشعار تخفيض تلقائي بالمتبقي من الفاتورة، ورحلات الناقل ترجع متاحة للفوترة.')}{' '}
+            {t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود رحلات الناقل متاحة للفوترة.')}{' '}
             <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.balance_total)}</span>
           </DialogDescription>
         </DialogHeader>
@@ -367,7 +367,7 @@ function DetailsDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{t('تعديل البيانات')} — {invoice.number}</DialogTitle>
-            <DialogDescription>{t('البيانات دي مش بتغيّر القيد. المبالغ والبنود والتواريخ اللي بتأثر على القيد بتتغير بإشعار.')}</DialogDescription>
+            <DialogDescription>{t('هذه البيانات لا تغيّر القيد. المبالغ والبنود والتواريخ المؤثرة في القيد تتغير بإشعار.')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">

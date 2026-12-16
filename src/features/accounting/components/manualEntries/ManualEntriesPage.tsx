@@ -47,7 +47,7 @@ export function ManualEntriesPage() {
             {t('القيود اليدوية')}
           </h1>
           <p className="text-sm text-slate-500">
-            {t('للتسويات اللي ملهاش مستند. حسابات العملاء والموردين والأمانات والسلف والضريبة وغيرها مش متاحة هنا، بتتعدل من مستنداتها. القيد مبيتعدلش، وبيتلغي بسبب.')}
+            {t('للتسويات التي ليس لها مستند. حسابات العملاء والموردين والأمانات والسلف والضريبة وغيرها غير متاحة هنا، وتُعدَّل من مستنداتها. لا يُعدَّل القيد، ويُلغى مع ذكر السبب.')}
           </p>
         </div>
         {canAdd ? (
@@ -112,7 +112,7 @@ export function ManualEntriesPage() {
             </thead>
             <tbody>
               {(data?.data ?? []).length === 0 ? (
-                <tr><td colSpan={7} className="p-4 text-center text-slate-400">{t('مفيش قيود يدوية')}</td></tr>
+                <tr><td colSpan={7} className="p-4 text-center text-slate-400">{t('لا توجد قيود يدوية')}</td></tr>
               ) : data?.data.map((entry) => (
                 <tr key={entry.id} className="border-t border-slate-100">
                   <td className="p-2 font-mono">{entry.number}</td>
@@ -221,7 +221,7 @@ function EntryDialog({ accounts, onClose }: { accounts: ManualEntryAccountOption
       <DialogContent className="max-w-5xl">
         <DialogHeader>
           <DialogTitle>{t('قيد يدوي جديد')}</DialogTitle>
-          <DialogDescription>{t('كل سطر يا مدين يا دائن، وإجمالي المدين لازم يساوي إجمالي الدائن.')}</DialogDescription>
+          <DialogDescription>{t('كل سطر إما مدين أو دائن، ويجب أن يساوي إجمالي المدين إجمالي الدائن.')}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="space-y-1">
@@ -250,7 +250,7 @@ function EntryDialog({ accounts, onClose }: { accounts: ManualEntryAccountOption
                 <th className="w-32 p-2 text-start">{t('مدين')}</th>
                 <th className="w-32 p-2 text-start">{t('دائن')}</th>
                 <th className="p-2 text-start">{t('بيان السطر')}</th>
-                <th className="w-52 p-2 text-start">{t('السيارة')}</th>
+                <th className="w-52 p-2 text-start">{t('المركبة')}</th>
                 <th className="w-10 p-2" />
               </tr>
             </thead>
@@ -304,7 +304,7 @@ function EntryDialog({ accounts, onClose }: { accounts: ManualEntryAccountOption
             {t('إضافة سطر')}
           </Button>
         </div>
-        {bothSides ? <p className="text-sm text-red-600">{t('كل سطر يا مدين يا دائن، مش الاتنين.')}</p> : null}
+        {bothSides ? <p className="text-sm text-red-600">{t('كل سطر إما مدين أو دائن، وليس الاثنين.')}</p> : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('رجوع')}</Button>
           <Button type="button" onClick={submit} disabled={!ready || add.isPending}>
@@ -334,7 +334,7 @@ function ViewDialog({ id, onClose }: { id: number; onClose: () => void }) {
               <tr>
                 <th className="p-2 text-start">{t('الحساب')}</th>
                 <th className="p-2 text-start">{t('البيان')}</th>
-                <th className="p-2 text-start">{t('السيارة')}</th>
+                <th className="p-2 text-start">{t('المركبة')}</th>
                 <th className="p-2 text-start">{t('مدين')}</th>
                 <th className="p-2 text-start">{t('دائن')}</th>
               </tr>
@@ -368,7 +368,7 @@ function CancelDialog({ entry, onClose }: { entry: ManualEntry; onClose: () => v
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('إلغاء القيد اليدوي')} <span dir="ltr" className="font-mono">{entry.number}</span></DialogTitle>
-          <DialogDescription>{t('القيد هيتلغي وأرصدة حساباته ترجع زي ما كانت.')}</DialogDescription>
+          <DialogDescription>{t('سيُلغى القيد وتعود أرصدة حساباته كما كانت.')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1">
           <Label htmlFor="me-cancel-reason">{t('سبب الإلغاء')}</Label>

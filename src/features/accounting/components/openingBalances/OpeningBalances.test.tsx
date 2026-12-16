@@ -45,7 +45,7 @@ describe('opening balances', () => {
     const user = userEvent.setup()
     renderPage(['opening-balances.index', 'opening-balances.manage'])
 
-    expect(await screen.findByTestId('opening-date')).toHaveTextContent('هيتحدد مع أول رصيد')
+    expect(await screen.findByTestId('opening-date')).toHaveTextContent('سيُحدد التاريخ مع أول رصيد')
     await waitFor(() => expect(accountsService.options).toHaveBeenCalledWith(
       ['general', 'cash_box', 'bank', 'wallet', 'partner_current'],
       ['asset', 'liability', 'equity'],

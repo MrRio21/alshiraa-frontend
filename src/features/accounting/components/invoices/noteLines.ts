@@ -32,7 +32,7 @@ export function draftNoteLines(rows: NoteLineRow[], prices: Record<number, strin
     const newCents = toCents(typed)
     const ok = type === 'reduction' ? newCents >= 0 && newCents < oldCents : newCents > oldCents
     if (!ok) {
-      draft.invalid[row.id] = type === 'reduction' ? t('لازم يكون أقل من السعر الحالي') : t('لازم يكون أكبر من السعر الحالي')
+      draft.invalid[row.id] = type === 'reduction' ? t('يجب أن يكون أقل من السعر الحالي') : t('يجب أن يكون أكبر من السعر الحالي')
       continue
     }
     const difference = Math.round(Math.abs(oldCents - newCents) * Number(row.quantity))

@@ -98,14 +98,14 @@ describe('ChartOfAccountsPage', () => {
 
     await user.type(screen.getByLabelText(/الآيبان/), 'SA12')
     await user.click(screen.getByRole('button', { name: 'حفظ' }))
-    expect(await screen.findByText('الآيبان السعودي: SA و 22 رقم')).toBeInTheDocument()
+    expect(await screen.findByText('الآيبان السعودي: SA و 22 رقماً')).toBeInTheDocument()
     expect(create).not.toHaveBeenCalled()
 
     await user.clear(screen.getByLabelText(/الآيبان/))
     await user.type(screen.getByLabelText(/الآيبان/), 'sa03 8000 0000 6080 1016 7519')
     await user.type(screen.getByLabelText(/السويفت/), 'rjhisari')
     const logo = new File(['png'], 'rajhi.png', { type: 'image/png' })
-    await user.upload(screen.getByLabelText('لوجو البنك'), logo)
+    await user.upload(screen.getByLabelText('شعار البنك'), logo)
     await user.click(screen.getByRole('button', { name: 'حفظ' }))
 
     await waitFor(() => expect(uploadLogo).toHaveBeenCalledWith(12, logo))

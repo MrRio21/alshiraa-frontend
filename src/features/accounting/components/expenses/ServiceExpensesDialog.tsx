@@ -111,7 +111,7 @@ export function ServiceExpensesDialog({ item, onClose }: ServiceExpensesDialogPr
                       to={`/accounting/purchase-invoices/${expense.purchase_invoice.id}`}
                       className="rounded-lg p-1.5 text-slate-500 hover:bg-sky-50 hover:text-sky-700"
                       aria-label={`${t('عرض الفاتورة')} ${expense.number}`}
-                      title={t('الفاتورة لا تُعدَّل؛ من صفحتها تعمل إشعار تخفيض أو إضافة')}
+                      title={t('الفاتورة لا تُعدَّل؛ يمكنك من صفحتها إصدار إشعار دائن أو مدين')}
                     >
                       <Eye className="h-4 w-4" />
                     </Link>

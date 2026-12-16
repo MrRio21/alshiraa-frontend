@@ -96,7 +96,7 @@ export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedNa
           {isLoading ? (
             <p className="text-sm text-slate-400">{t('جاري التحميل...')}</p>
           ) : invoices.length === 0 ? (
-            <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">{t('لا توجد فواتير مفتوحة؛ المبلغ هيتسجل دفعة تحت الحساب.')}</p>
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">{t('لا توجد فواتير مفتوحة؛ سيُسجل المبلغ دفعة تحت الحساب.')}</p>
           ) : (
             <table className="w-full text-sm" data-testid="open-invoices">
               <thead className="text-xs text-slate-500">
@@ -197,7 +197,7 @@ export function SalarySection({ employeeId, onEmployeeChange, fixedName, month, 
       {employeeId && breakdown ? (
         <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 p-3 text-sm md:grid-cols-4" data-testid="salary-breakdown">
           <div>
-            <p className="text-xs text-slate-500">{t('المرتب (بعد إضافات وخصومات HR)')}</p>
+            <p className="text-xs text-slate-500">{t('المرتب (بعد إضافات وخصومات الموارد البشرية)')}</p>
             <p dir="ltr" className="font-mono font-semibold">{formatMoney(breakdown.salary ?? '0')}</p>
           </div>
           <div>
@@ -214,15 +214,15 @@ export function SalarySection({ employeeId, onEmployeeChange, fixedName, month, 
           </div>
           {breakdown.carried && Number(breakdown.carried) > 0 ? (
             <p className="col-span-full text-xs text-amber-700">
-              {t('متبقي من الأقساط هيترحّل للشهر الجاي:')} <span dir="ltr" className="font-mono">{formatMoney(breakdown.carried)}</span>
+              {t('المتبقي من الأقساط سيُرحَّل للشهر القادم:')} <span dir="ltr" className="font-mono">{formatMoney(breakdown.carried)}</span>
             </p>
           ) : null}
           {breakdown.paid ? (
-            <p className="col-span-full text-xs text-red-600">{t('مرتب الشهر ده اتصرف بسند')} <span dir="ltr" className="font-mono">{breakdown.paid.number}</span></p>
+            <p className="col-span-full text-xs text-red-600">{t('صُرف مرتب هذا الشهر بسند')} <span dir="ltr" className="font-mono">{breakdown.paid.number}</span></p>
           ) : null}
         </div>
       ) : employeeId && !isFetching && voucher === null ? (
-        <p className="text-sm text-slate-500">{t('مفيش مستحق للموظف عن الشهر ده.')}</p>
+        <p className="text-sm text-slate-500">{t('لا يوجد مستحق للموظف عن هذا الشهر.')}</p>
       ) : null}
     </div>
   )
@@ -250,11 +250,11 @@ export function DriverSection({ settlement, driverId, onDriverChange, fixedName,
       {statement ? (
         <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 p-3 text-sm" data-testid="driver-statement">
           <div>
-            <p className="text-xs text-slate-500">{t('ليه (رد السائق)')}</p>
+            <p className="text-xs text-slate-500">{t('له (رد السائق)')}</p>
             <p dir="ltr" className="font-mono font-semibold text-emerald-700">{formatMoney(statement.owed)}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">{t('عليه (سلف ومصروف له)')}</p>
+            <p className="text-xs text-slate-500">{t('عليه (سلف ومصروفات له)')}</p>
             <p dir="ltr" className="font-mono font-semibold text-amber-700">{formatMoney(statement.taken)}</p>
           </div>
           <div>
@@ -267,7 +267,7 @@ export function DriverSection({ settlement, driverId, onDriverChange, fixedName,
             </button>
           ) : null}
           {settlement && balance <= 0 ? (
-            <p className="col-span-3 text-xs text-slate-500">{t('مفيش مستحقات للسائق حالياً. رد السائق بيتسجل لما فاتورة العميل تتصدر.')}</p>
+            <p className="col-span-3 text-xs text-slate-500">{t('لا توجد مستحقات للسائق حالياً. يُسجل رد السائق عند إصدار فاتورة العميل.')}</p>
           ) : null}
         </div>
       ) : null}
@@ -313,7 +313,7 @@ export function EmployeeAdvanceSection({ advanceId, onAdvanceChange, voucher, er
         )}
         <FieldError errors={errors} field="employee_advance_id" />
         {!fixed && !isLoading && advances.length === 0 ? (
-          <p className="text-xs text-slate-500">{t('لا توجد طلبات سلف مستنية الصرف. الطلب بيتعمل من الموارد البشرية.')}</p>
+          <p className="text-xs text-slate-500">{t('لا توجد طلبات سلف بانتظار الصرف. يُنشأ الطلب من الموارد البشرية.')}</p>
         ) : null}
       </div>
       {selected ? (
@@ -370,8 +370,8 @@ export function GeneralExpenseSection({ accountId, onAccountChange, link, onLink
         <FieldError errors={errors} field="transport_trip_id" />
       </div>
       <div className="space-y-2 md:col-span-2">
-        <Label>{t('العربية (اختياري)')}</Label>
-        <TransportVehicleSelect value={vehicleId} onChange={(id) => onVehicleChange(id)} placeholder={t('— بدون عربية (أو عربية الرحلة) —')} />
+        <Label>{t('المركبة (اختياري)')}</Label>
+        <TransportVehicleSelect value={vehicleId} onChange={(id) => onVehicleChange(id)} placeholder={t('— بدون مركبة (أو مركبة الرحلة) —')} />
         <FieldError errors={errors} field="vehicle_id" />
       </div>
     </div>
@@ -431,7 +431,7 @@ export function ServiceExpenseSection({ shipment, onShipmentChange, itemId, onIt
               disabled={!shipment || isLoading}
               onChange={(event) => onItemChange(event.target.value ? Number(event.target.value) : null)}
             >
-              <option value="">{shipment ? t('— اختار الخدمة —') : t('— اختار الشحنة الأول —')}</option>
+              <option value="">{shipment ? t('— اختر الخدمة —') : t('— اختر الشحنة أولاً —')}</option>
               {services.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.service ? localizedName(item.service) : `#${item.id}`}
@@ -439,7 +439,7 @@ export function ServiceExpenseSection({ shipment, onShipmentChange, itemId, onIt
                 </option>
               ))}
             </select>
-            {shipment && !isLoading && services.length === 0 ? <p className="text-xs text-slate-500">{t('الشحنة دي مفيهاش خدمات')}</p> : null}
+            {shipment && !isLoading && services.length === 0 ? <p className="text-xs text-slate-500">{t('هذه الشحنة ليس عليها خدمات')}</p> : null}
             <FieldError errors={errors} field="shipment_service_item_id" />
           </div>
         </>
@@ -450,8 +450,8 @@ export function ServiceExpenseSection({ shipment, onShipmentChange, itemId, onIt
         <FieldError errors={errors} field="expense_account_id" />
       </div>
       <div className="space-y-2 md:col-span-2">
-        <Label>{t('العربية (اختياري)')}</Label>
-        <TransportVehicleSelect value={vehicleId} onChange={(id) => onVehicleChange(id)} placeholder={t('— عربية رحلة الخدمة —')} />
+        <Label>{t('المركبة (اختياري)')}</Label>
+        <TransportVehicleSelect value={vehicleId} onChange={(id) => onVehicleChange(id)} placeholder={t('— مركبة رحلة الخدمة —')} />
         <FieldError errors={errors} field="vehicle_id" />
       </div>
     </div>

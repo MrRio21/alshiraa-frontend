@@ -27,7 +27,7 @@ import { useClientInvoices } from '../../hooks/useClientInvoices'
 import type { ClientInvoiceStatus } from '../../types/clientInvoice.type'
 import { printClientInvoice } from '../vouchers/printPdf'
 
-const PAYMENT_LABELS = { unpaid: t('غير محصّلة'), partial: t('محصّلة جزئياً'), paid: t('محصّلة') } as const
+const PAYMENT_LABELS = { get unpaid() { return t('غير محصّلة') }, get partial() { return t('محصّلة جزئياً') }, get paid() { return t('محصّلة') } } as const
 const PAYMENT_STYLES = { unpaid: 'bg-amber-50 text-amber-700', partial: 'bg-sky-50 text-sky-700', paid: 'bg-emerald-50 text-emerald-700' } as const
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'

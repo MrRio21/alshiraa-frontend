@@ -99,7 +99,7 @@ describe('payment vouchers', () => {
     await user.click(await screen.findByLabelText('سداد PI-000021'))
     await user.type(screen.getByLabelText(/^المبلغ/), '1000')
     await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/اتدفع من/), '11')
+    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
 
     expect(screen.getByTestId('allocation-summary')).toHaveTextContent(formatMoney('400.00'))
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
@@ -138,7 +138,7 @@ describe('payment vouchers', () => {
     expect(screen.getByLabelText(/^المبلغ/)).toHaveAttribute('readonly')
 
     await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/اتدفع من/), '11')
+    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
 
     await waitFor(() => expect(add).toHaveBeenCalled())
@@ -164,7 +164,7 @@ describe('payment vouchers', () => {
     expect(screen.getByLabelText(/^المبلغ/)).toHaveAttribute('readonly')
 
     await waitFor(() => expect(screen.getByRole('option', { name: /الخزينة الرئيسية/ })).toBeInTheDocument())
-    await user.selectOptions(screen.getByLabelText(/اتدفع من/), '11')
+    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][0]).toMatchObject({ type: 'salary', employee_id: 9, cash_account_id: 11 })
@@ -231,7 +231,7 @@ describe('payment vouchers', () => {
     await user.selectOptions(screen.getByLabelText(/^الخدمة/), '12')
     await user.selectOptions(screen.getByLabelText(/حساب الصرف/), '31')
     await user.type(screen.getByLabelText(/^المبلغ/), '40')
-    await user.selectOptions(screen.getByLabelText(/اتدفع من/), '11')
+    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
 
     await waitFor(() => expect(add).toHaveBeenCalled())
@@ -253,7 +253,7 @@ describe('payment vouchers', () => {
     expect(await screen.findByTestId('partner-balance')).toHaveTextContent('500')
     await user.type(screen.getByLabelText(/^المبلغ/), '800')
     expect(screen.getByText(/أكبر من رصيد الشريك/)).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText(/اتدفع من/), '11')
+    await user.selectOptions(screen.getByLabelText(/دُفع من/), '11')
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
 
     await waitFor(() => expect(add).toHaveBeenCalled())

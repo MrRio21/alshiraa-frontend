@@ -62,7 +62,7 @@ export function ShipmentProfitabilityTable({ data }: { data: ShipmentProfitabili
           </thead>
           <tbody>
             {data.rows.length === 0 ? (
-              <tr><td colSpan={13} className="p-4 text-center text-slate-400">{t('مفيش إيرادات ولا تكاليف على شحنات في الفترة دي')}</td></tr>
+              <tr><td colSpan={13} className="p-4 text-center text-slate-400">{t('لا توجد إيرادات أو تكاليف على شحنات في هذه الفترة')}</td></tr>
             ) : data.rows.map((row) => (
               <tr key={row.shipment_id} className="border-t border-slate-100">
                 <td className="p-2">
@@ -88,7 +88,7 @@ export function ShipmentProfitabilityTable({ data }: { data: ShipmentProfitabili
           </tfoot>
         </table>
       </div>
-      <p className="text-xs text-slate-500">{t('المبالغ من غير ضريبة القيمة المضافة، ومن القيود المرحّلة في الفترة. اضغط على رقم المعاملة لتفاصيل الشحنة.')}</p>
+      <p className="text-xs text-slate-500">{t('المبالغ بدون ضريبة القيمة المضافة، ومن القيود المرحّلة في الفترة. اضغط على رقم المعاملة لعرض تفاصيل الشحنة.')}</p>
       {opened ? <ShipmentProfitDialog shipmentId={opened.id} period={{ from: opened.from, to: opened.to }} onClose={() => setOpened(null)} /> : null}
     </div>
   )
@@ -103,7 +103,7 @@ export function ShipmentProfitDialog({ shipmentId, period, onClose }: { shipment
         <DialogHeader>
           <DialogTitle>{t('ربحية الشحنة')} <span dir="ltr" className="font-mono">{data?.shipment.transaction_number}</span></DialogTitle>
           <DialogDescription>
-            {period?.from ? `${t('من')} ${period.from} ${t('إلى')} ${period.to}` : t('لحد النهارده')}
+            {period?.from ? `${t('من')} ${period.from} ${t('إلى')} ${period.to}` : t('حتى اليوم')}
           </DialogDescription>
         </DialogHeader>
         {isLoading || !data ? (
@@ -159,7 +159,7 @@ export function ShipmentProfitCard({ shipmentId }: { shipmentId: number }) {
     <div className="flex flex-wrap items-center gap-6 rounded-xl border border-slate-200 bg-white p-4" data-testid="shipment-profit-card">
       <div className="flex items-center gap-2 font-semibold text-slate-800">
         <TrendingUp className="h-5 w-5 text-slate-500" />
-        {t('ربحية الشحنة لحد النهارده')}
+        {t('ربحية الشحنة حتى اليوم')}
       </div>
       {isLoading || !data ? (
         <Loader2 className="h-5 w-5 animate-spin text-slate-400" />

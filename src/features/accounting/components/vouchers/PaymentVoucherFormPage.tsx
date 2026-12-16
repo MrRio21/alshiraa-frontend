@@ -123,7 +123,7 @@ function VoucherTypeSelect({ value, creatable }: { value: PaymentVoucherType | n
         options={options}
         value={selected ? selectedIndex + 1 : null}
         allowEmpty={false}
-        placeholder={t('— اختار هتصرف إيه —')}
+        placeholder={t('— اختر ما ستصرفه —')}
         searchPlaceholder={t('ابحث بنوع الصرف...')}
         onChange={(id) => {
           const next = id === null ? null : entries[id - 1]
@@ -141,8 +141,8 @@ function PayrollSwitch({ value, creatable }: { value: PaymentVoucherType; creata
   if (!PAYROLL_TYPES.every((type) => creatable.includes(type))) return null
 
   return (
-    <div className="space-y-2" role="group" aria-label={t('هتصرف إيه')}>
-      <Label>{t('هتصرف إيه')}</Label>
+    <div className="space-y-2" role="group" aria-label={t('ماذا ستصرف')}>
+      <Label>{t('ماذا ستصرف')}</Label>
       <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
         {PAYROLL_TYPES.map((type) => (
           <button
@@ -223,7 +223,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     event.preventDefault()
     const missing: Record<string, string> = {}
     if (!cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك أو المحفظة')
-    if (!(Number(amount) > 0)) missing.amount = type === 'salary' ? t('مفيش صافي مستحق للموظف عن الشهر ده') : t('أدخل المبلغ')
+    if (!(Number(amount) > 0)) missing.amount = type === 'salary' ? t('لا يوجد صافي مستحق للموظف عن هذا الشهر') : t('أدخل المبلغ')
     if (type === 'employee_advance' && !advanceId) missing.employee_advance_id = t('اختر طلب السلفة')
     if (type !== 'general_expense' && type !== 'service_expense' && type !== 'employee_advance' && type !== 'vat_payment' && type !== 'zakat_payment' && type !== 'income_tax_payment' && type !== 'partner_withdrawal' && !partyId) missing.party = t('اختر الجهة')
     if ((type === 'general_expense' || type === 'service_expense') && !expenseAccountId) missing.expense_account_id = t('اختر حساب الصرف')
@@ -396,12 +396,12 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
               unit={t('ر.س')}
               className="pr-12"
               readOnly={type === 'employee_advance' || type === 'salary'}
-              title={type === 'employee_advance' ? t('مبلغ السند هو مبلغ طلب السلفة') : type === 'salary' ? t('صافي المرتب بيتحسب من HR') : undefined}
+              title={type === 'employee_advance' ? t('مبلغ السند هو مبلغ طلب السلفة') : type === 'salary' ? t('تُحسب صافي المرتب من الموارد البشرية') : undefined}
             />
             {error('amount')}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="pv-cash">{t('اتدفع من')} <span className="text-red-500">*</span></Label>
+            <Label htmlFor="pv-cash">{t('دُفع من')} <span className="text-red-500">*</span></Label>
             <AccountSelect id="pv-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
             {error('cash_account_id')}
           </div>
@@ -443,7 +443,7 @@ function VatPaymentSection({ voucherAmount, onPayAll }: { voucherAmount: string 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm">
       <p>
-        {t('الضريبة المستحقة للهيئة من الفترات اللي اتسوّت')}:{' '}
+        {t('الضريبة المستحقة للهيئة من الفترات التي تمت تسويتها')}:{' '}
         {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatMoney(due ?? '0')}</span>}
       </p>
       {due !== null && Number(due) > 0 ? (
@@ -463,7 +463,7 @@ function ZakatTaxPaymentSection({ kind, voucherAmount, onPayAll }: { kind: 'zaka
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm">
       <p>
-        {kind === 'zakat_payment' ? t('الزكاة المستحقة من السنين المسجلة') : t('ضريبة الدخل المستحقة من السنين المسجلة')}:{' '}
+        {kind === 'zakat_payment' ? t('الزكاة المستحقة من السنوات المسجلة') : t('ضريبة الدخل المستحقة من السنوات المسجلة')}:{' '}
         {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatMoney(due ?? '0')}</span>}
       </p>
       {due !== null && Number(due) > 0 ? (
@@ -509,13 +509,13 @@ function PartnerWithdrawalSection({ partnerId, onPartnerChange, fixed, amount, v
         )}
         {error ? <p className="text-sm text-red-500">{error}</p> : null}
         {!isLoading && partners.length === 0 ? (
-          <p className="text-sm text-slate-500">{t('مفيش حسابات شركاء. افتح حساب لكل شريك تحت «جاري الشركاء» في دليل الحسابات.')}</p>
+          <p className="text-sm text-slate-500">{t('لا توجد حسابات شركاء. أنشئ حساباً لكل شريك تحت «جاري الشركاء» في دليل الحسابات.')}</p>
         ) : null}
       </div>
       {balance !== null ? (
         <div className="rounded-lg bg-slate-50 p-3 text-sm" data-testid="partner-balance">
           {t('رصيد الشريك')}: <span dir="ltr" className={balance < 0 ? 'font-mono font-semibold text-red-600' : 'font-mono font-semibold'}>{formatMoney(balance.toFixed(2))}</span>
-          {above ? <p className="mt-1 text-amber-700">{t('المبلغ أكبر من رصيد الشريك، فحسابه هيبقى مدين عليه.')}</p> : null}
+          {above ? <p className="mt-1 text-amber-700">{t('المبلغ أكبر من رصيد الشريك، فسيصبح حسابه مديناً.')}</p> : null}
         </div>
       ) : null}
     </div>

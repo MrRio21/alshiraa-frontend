@@ -13,17 +13,17 @@ import type { VatPeriodRow, VatReturnLine, VatReturnSide } from '../../types/vat
 import { printVatReturn } from '../vouchers/printPdf'
 
 const KIND_LABELS: Record<string, string> = {
-  client_invoice: t('فاتورة عميل'),
-  client_invoice_note: t('إشعار على فاتورة عميل'),
-  purchase_invoice: t('فاتورة مشتريات'),
-  purchase_invoice_note: t('إشعار على فاتورة مشتريات'),
-  payment_voucher: t('سند صرف'),
-  service_expense: t('مصروف خدمة'),
-  general_receipt: t('سند قبض عام'),
-  fixed_asset_disposal: t('بيع أصل ثابت'),
-  journal_entry: t('قيد'),
+  get client_invoice() { return t('فاتورة عميل') },
+  get client_invoice_note() { return t('إشعار على فاتورة عميل') },
+  get purchase_invoice() { return t('فاتورة مشتريات') },
+  get purchase_invoice_note() { return t('إشعار على فاتورة مشتريات') },
+  get payment_voucher() { return t('سند صرف') },
+  get service_expense() { return t('مصروف خدمة') },
+  get general_receipt() { return t('سند قبض عام') },
+  get fixed_asset_disposal() { return t('بيع أصل ثابت') },
+  get journal_entry() { return t('قيد') },
 }
-const NOTE_TYPES: Record<string, string> = { reduction: t('تخفيض'), addition: t('إضافة') }
+const NOTE_TYPES: Record<string, string> = { get reduction() { return t('تخفيض') }, get addition() { return t('إضافة') } }
 
 function Money({ value, bold }: { value: string | null; bold?: boolean }) {
   return (
@@ -50,7 +50,7 @@ export function VatReturnPanel() {
       <div className="space-y-1">
         <h2 className="text-lg font-semibold text-slate-800">{t('الإقرار الضريبي')}</h2>
         <p className="text-sm text-slate-500">
-          {t('الفترة الضريبية')}: {data?.mode === 'monthly' ? t('شهري') : t('ربع سنوي')} · {t('الفترات بتتسوّى بالترتيب، وبعد التسوية مفيش تغيير في ضريبة الفترة إلا بإشعار بتاريخ الفترة الجديدة.')}
+          {t('الفترة الضريبية')}: {data?.mode === 'monthly' ? t('شهري') : t('ربع سنوي')} · {t('تُسوّى الفترات بالترتيب، وبعد التسوية لا يتغير ضريبة الفترة إلا بإشعار بتاريخ في فترة جديدة.')}
         </p>
       </div>
 
@@ -213,7 +213,7 @@ function SettleDialog({ row, onClose }: { row: VatPeriodRow; onClose: () => void
         <DialogHeader>
           <DialogTitle>{t('تسوية الفترة')} <span className="font-mono text-sm" dir="ltr">{periodLabel(row)}</span></DialogTitle>
           <DialogDescription>
-            {t('هيتعمل قيد التسوية بتاريخ آخر يوم في الفترة: ضريبة المبيعات وضريبة المشتريات تتقفل على «ضريبة القيمة المضافة المستحقة». بعدها مفيش أي مستند عليه ضريبة يتعمل أو يتعدل أو يتلغي بتاريخ جوه الفترة.')}
+            {t('سيُسجل قيد التسوية بتاريخ آخر يوم في الفترة: تُقفل ضريبة المبيعات وضريبة المشتريات على «ضريبة القيمة المضافة المستحقة». بعدها لا يمكن إنشاء أو تعديل أو إلغاء أي مستند عليه ضريبة بتاريخ داخل الفترة.')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-1 text-sm">
@@ -242,7 +242,7 @@ function CancelDialog({ row, onClose }: { row: VatPeriodRow; onClose: () => void
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('إلغاء التسوية')} {row.number}</DialogTitle>
-          <DialogDescription>{t('قيد التسوية هيتلغي والفترة هتتفتح تاني. استخدمه بس لو الإقرار لسه ماتقدمش للهيئة.')}</DialogDescription>
+          <DialogDescription>{t('سيُلغى قيد التسوية ويُعاد فتح الفترة. استخدمه فقط إذا لم يُقدَّم الإقرار للهيئة بعد.')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
           <Label htmlFor="vat-cancel-reason">{t('السبب')} <span className="text-red-500">*</span></Label>

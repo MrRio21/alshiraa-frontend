@@ -83,7 +83,7 @@ export function GeneralReceiptForm({ type, onDone, onCancel }: { type: GeneralRe
             {credits.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.code}</option>)}
           </select>
           {credits.length === 0 ? (
-            <p className="text-xs text-amber-700">{partner ? t('مفيش حسابات جاري شركاء. افتح حساب للشريك تحت «جاري الشركاء» في دليل الحسابات.') : t('مفيش حسابات إيراد.')}</p>
+            <p className="text-xs text-amber-700">{partner ? t('لا توجد حسابات جاري شركاء. أنشئ حساباً للشريك تحت «جاري الشركاء» في دليل الحسابات.') : t('لا توجد حسابات إيراد.')}</p>
           ) : null}
         </div>
         <div className="space-y-1">

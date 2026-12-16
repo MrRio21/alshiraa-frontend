@@ -60,7 +60,7 @@ describe('cash transfers', () => {
 
     await user.type(within(dialog).getByLabelText('المبلغ'), '1000')
     await user.type(within(dialog).getByLabelText('عمولة بنكية (اختياري)'), '5')
-    expect(within(dialog).getByText('رصيد الحساب المحوَّل منه مش مكفّي.')).toBeInTheDocument()
+    expect(within(dialog).getByText('رصيد الحساب المحوَّل منه غير كافٍ.')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'تسجيل التحويل' })).toBeDisabled()
 
     await user.clear(within(dialog).getByLabelText('المبلغ'))

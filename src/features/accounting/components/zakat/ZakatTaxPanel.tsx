@@ -33,7 +33,7 @@ export function ZakatTaxPanel() {
       <div className="space-y-1">
         <h2 className="text-lg font-semibold text-slate-800">{t('الزكاة وضريبة الدخل')}</h2>
         <p className="text-sm text-slate-500">
-          {t('اكتب مبلغ الزكاة أو ضريبة الدخل أو الاتنين للسنة، واكتب تفاصيل الحساب في الملاحظات. القيد بيتعمل بتاريخ 31 ديسمبر بعد ما السنة تخلص، مرة واحدة في السنة: مدين مصروف الزكاة / الضريبة، دائن الزكاة / الضريبة المستحقة. والسداد بسند صرف.')}
+          {t('اكتب مبلغ الزكاة أو ضريبة الدخل أو كليهما للسنة، واكتب تفاصيل الحساب في الملاحظات. يُسجل القيد بتاريخ 31 ديسمبر بعد انتهاء السنة، مرة واحدة في السنة: مدين مصروف الزكاة / الضريبة، دائن الزكاة / الضريبة المستحقة. ويكون السداد بسند صرف.')}
         </p>
       </div>
 
@@ -58,7 +58,7 @@ function YearCard({ row }: { row: ZakatYearRow }) {
         <PostForm year={row.year} />
       ) : (
         <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-700">
-          {t('السنة لسه مخلصتش؛ الزكاة والضريبة بيتسجلوا بعد 31 ديسمبر.')}
+          {t('لم تنتهِ السنة بعد؛ تُسجل الزكاة والضريبة بعد 31 ديسمبر.')}
         </p>
       )}
     </div>
@@ -77,7 +77,7 @@ function PostForm({ year }: { year: number }) {
   const canPost = Number(zakat || 0) > 0 || Number(tax || 0) > 0 || notes.trim() !== ''
 
   if (!hasPermission(ZAKAT_TAX_POST)) {
-    return <p className="text-sm text-slate-400">{t('لسه متسجلش')}</p>
+    return <p className="text-sm text-slate-400">{t('لم تُسجل بعد')}</p>
   }
 
   return (
@@ -105,7 +105,7 @@ function PostForm({ year }: { year: number }) {
           className="input min-h-[96px] w-full"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          placeholder={t('مثلاً: الوعاء الزكوي، نسب الملاك، رقم الإقرار… ولو مفيش زكاة أو ضريبة السنة دي سيب المبلغين صفر واكتب السبب هنا.')}
+          placeholder={t('مثلاً: الوعاء الزكوي، نسب الملاك، رقم الإقرار… وإذا لم يكن هناك زكاة أو ضريبة هذه السنة فاترك المبلغين صفراً واكتب السبب هنا.')}
         />
       </div>
       <div className="flex justify-end">
@@ -119,7 +119,7 @@ function PostForm({ year }: { year: number }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('تسجيل الزكاة وضريبة الدخل')} <span dir="ltr" className="font-mono">{year}</span></DialogTitle>
-            <DialogDescription>{t('هيتعمل القيد بتاريخ 31 ديسمبر. السنة بتتسجل مرة واحدة، ولو فيه غلط الأدمن بس يقدر يلغيها.')}</DialogDescription>
+            <DialogDescription>{t('سيُسجل القيد بتاريخ 31 ديسمبر. تُسجل السنة مرة واحدة، وفي حال وجود خطأ يمكن للمسؤول فقط إلغاؤها.')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1 text-sm">
             <div className="flex justify-between"><span>{t('الزكاة')}</span><Money value={Number(zakat || 0).toFixed(2)} /></div>
@@ -187,7 +187,7 @@ function CancelDialog({ assessment, onClose }: { assessment: ZakatTaxAssessment;
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('إلغاء تسجيل سنة')} <span dir="ltr" className="font-mono">{assessment.year}</span></DialogTitle>
-          <DialogDescription>{t('القيد بيتلغي والسنة ترجع تتسجل تاني.')}</DialogDescription>
+          <DialogDescription>{t('يُلغى القيد ويمكن تسجيل السنة مرة أخرى.')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1">
           <Label htmlFor="zakat-cancel-reason">{t('السبب')}</Label>
