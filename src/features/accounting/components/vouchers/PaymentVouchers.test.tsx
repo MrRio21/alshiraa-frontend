@@ -247,6 +247,19 @@ describe('payment vouchers', () => {
     expect(screen.queryByLabelText(/^السائق/)).not.toBeInTheDocument()
   })
 
+  it('a general expense offers its own list of everyday expense accounts', async () => {
+    const accounts = vi.spyOn(paymentVouchersService, 'expenseAccounts').mockResolvedValue([
+      { id: 61, code: '5002007', name: '5002007 — إيجارات', name_ar: 'إيجارات', name_en: 'Rent', kind: 'expense' },
+    ])
+    const user = userEvent.setup()
+    renderAt('/accounting/payment-vouchers/new?type=general_expense', ['payment-vouchers.index', 'payment-vouchers.general-expense', 'prices.view'])
+
+    await user.click(await screen.findByLabelText(/حساب الصرف/))
+    expect(await screen.findByRole('option', { name: /إيجارات/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /المرتبات/ })).not.toBeInTheDocument()
+    expect(accounts).toHaveBeenCalled()
+  })
+
   it('a shipment service expense and a deposit refund are offered by their own permissions', async () => {
     vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['general_expense', 'service_expense'])
     const user = userEvent.setup()

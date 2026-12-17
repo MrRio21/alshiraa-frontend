@@ -1,4 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
+import type { AccountOption } from '../types/account.type'
 import { extractListSummary, normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
 import type { PartyType } from '../types/serviceExpense.type'
@@ -86,6 +87,12 @@ export const paymentVouchersService = {
     const fixed = ['type', 'carrier_id', 'supplier_id', 'employee_id', 'driver_id', 'employee_advance_id']
     const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !fixed.includes(key))) as PaymentVoucherInput
     const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}`, toForm(rest), { timeout: 60_000 })
+    return res.data
+  },
+
+  /** Expense accounts a general expense may debit (the ones with their own screen left out). */
+  expenseAccounts: async (): Promise<AccountOption[]> => {
+    const res = await axiosInstance.get<AccountOption[]>(`${BASE}/expense-accounts`)
     return res.data
   },
 

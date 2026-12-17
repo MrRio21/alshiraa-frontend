@@ -8,7 +8,7 @@ import { localizedName } from '@/i18n/locale'
 import { SelectField } from '@/components/ui/select-field'
 import { t } from '@/i18n/t'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
-import { useDriverStatement, useOpenInvoices, usePartyAdvances, usePayableAdvances, useVoucherParties } from '../../hooks/usePaymentVouchers'
+import { useDriverStatement, useGeneralExpenseAccounts, useOpenInvoices, usePartyAdvances, usePayableAdvances, useVoucherParties } from '../../hooks/usePaymentVouchers'
 import { usePayrollLine } from '../../hooks/usePayroll'
 import { useShipmentServiceItems } from '../../hooks/useShipmentServices'
 import type { PartyType } from '../../types/serviceExpense.type'
@@ -401,7 +401,7 @@ export function GeneralExpenseSection({ accountId, onAccountChange, link, onLink
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <div className="space-y-2 md:col-span-2">
         <Label htmlFor="pv-expense-account">{t('حساب الصرف')} <span className="text-red-500">*</span></Label>
-        <AccountSelect id="pv-expense-account" kinds={['expense']} value={accountId} onChange={onAccountChange} />
+        <GeneralExpenseAccountSelect value={accountId} onChange={onAccountChange} />
         <FieldError errors={errors} field="expense_account_id" />
       </div>
       <div className="space-y-2 md:col-span-2">
@@ -496,5 +496,22 @@ export function ServiceExpenseSection({ shipment, onShipmentChange, itemId, onIt
         <FieldError errors={errors} field="vehicle_id" />
       </div>
     </div>
+  )
+}
+
+/** Everyday expense accounts; the ones with a screen of their own are not offered. */
+function GeneralExpenseAccountSelect({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) {
+  const { data: options = [], isLoading } = useGeneralExpenseAccounts()
+
+  return (
+    <SelectField
+      id="pv-expense-account"
+      options={options.map((option) => ({ value: option.id, label: option.name }))}
+      value={value}
+      loading={isLoading}
+      onChange={onChange}
+      placeholder={t('— اختر الحساب —')}
+      searchPlaceholder={t('ابحث برقم الحساب أو اسمه...')}
+    />
   )
 }

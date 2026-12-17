@@ -112,6 +112,15 @@ export function useSavePaymentVoucher() {
   })
 }
 
+/** The general expense form's accounts. */
+export function useGeneralExpenseAccounts() {
+  return useQuery({
+    queryKey: [...voucherKeys.all, 'expense-accounts'] as const,
+    queryFn: () => paymentVouchersService.expenseAccounts(),
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
 /** The party's payments with money on account (needs the payment type permission and prices). */
 export function usePartyAdvances(partyType: PartyType | null, partyId: number | null, enabled = true) {
   return useQuery({
