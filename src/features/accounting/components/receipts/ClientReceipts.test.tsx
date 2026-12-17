@@ -32,7 +32,6 @@ function renderAt(path: string, extra: string[] = []) {
         <Routes>
           <Route path="/accounting/client-receipts/new" element={<ClientReceiptFormPage />} />
           <Route path="/accounting/client-receipts" element={<p>receipts-list</p>} />
-          <Route path="/accounting/client-deposits" element={<p>deposits-list</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -117,7 +116,7 @@ describe('client receipts', () => {
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][0]).toBe('receipt')
     expect(add.mock.calls[0][1]).toMatchObject({ client_id: 7, amount: 250, cash_account_id: 3 })
-    expect(await screen.findByText('deposits-list')).toBeInTheDocument()
+    expect(await screen.findByText('receipts-list')).toBeInTheDocument()
   })
 
   it('no deposit type without the permission', () => {

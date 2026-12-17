@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { HandCoins, Pencil, Plus, Printer, XCircle } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { HandCoins, Pencil, PiggyBank, Plus, Printer, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
+import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
@@ -18,15 +18,79 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import { TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
-import { CLIENT_RECEIPTS_CANCEL, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE } from '../../constants/permissions'
+import { CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_RECEIPTS_CANCEL, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE } from '../../constants/permissions'
+import { ClientDepositsPanel } from '../deposits/ClientDepositsPanel'
 import { useCancelClientReceipt, useClientReceipts } from '../../hooks/useClientReceipts'
 import { printClientReceipt } from '../vouchers/printPdf'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
-/** Client receipts (سندات القبض) on client invoices, newest first. */
+type ReceiptsTab = 'invoices' | 'deposits'
+
+/**
+ * Client receipts (سندات القبض), newest first, in two tabs: collecting client
+ * invoices, and client deposits (?tab=deposits) — the old deposits page.
+ */
 export function ClientReceiptsListPage() {
   const navigate = useNavigate()
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabs: ReceiptsTab[] = [
+    ...(hasPermission(CLIENT_RECEIPTS_INDEX) ? (['invoices'] as const) : []),
+    ...(hasPermission(CLIENT_DEPOSITS_INDEX) ? (['deposits'] as const) : []),
+  ]
+  const asked = searchParams.get('tab') as ReceiptsTab | null
+  const tab: ReceiptsTab = asked && tabs.includes(asked) ? asked : (tabs[0] ?? 'invoices')
+  const canAdd = tab === 'deposits' ? hasPermission(CLIENT_DEPOSITS_STORE) : hasPermission(CLIENT_RECEIPTS_STORE)
+
+  return (
+    <TransportListPageLayout contentClassName="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">{t('سندات القبض')}</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            {tab === 'deposits' ? t('مبالغ مقدمة من العملاء تُخصم من فواتيرهم القادمة') : t('تحصيل فواتير العملاء من الخزينة أو البنك أو من رصيد الأمانات')}
+          </p>
+        </div>
+        {canAdd ? (
+          <Button onClick={() => navigate(tab === 'deposits' ? '/accounting/client-receipts/new?kind=deposit' : '/accounting/client-receipts/new')}>
+            <Plus className="ms-1 h-4 w-4" />
+            {tab === 'deposits' ? t('سند قبض أمانة') : t('سند قبض جديد')}
+          </Button>
+        ) : null}
+      </div>
+
+      {tabs.length > 1 ? (
+        <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label={t('سندات القبض')}>
+          {tabs.map((key) => {
+            const Icon = key === 'deposits' ? PiggyBank : HandCoins
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                onClick={() => setSearchParams(key === 'invoices' ? {} : { tab: key }, { replace: true })}
+                className={cn(
+                  '-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors',
+                  tab === key ? 'border-navy-700 font-semibold text-navy-800' : 'border-transparent text-slate-500 hover:text-navy-700',
+                )}
+              >
+                <Icon className="h-4 w-4" aria-hidden />
+                {key === 'deposits' ? t('أمانات العملاء') : t('تحصيل الفواتير')}
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+
+      {tab === 'deposits' ? <ClientDepositsPanel /> : <InvoiceReceiptsPanel />}
+    </TransportListPageLayout>
+  )
+}
+
+/** The receipts that collect client invoices. */
+function InvoiceReceiptsPanel() {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -36,22 +100,7 @@ export function ClientReceiptsListPage() {
   const cols = 7
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('سندات القبض')}</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {t('تحصيل فواتير العملاء من الخزينة أو البنك أو من رصيد الأمانات')} — {getTotalCount(data)} {t('سند')}
-          </p>
-        </div>
-        {hasPermission(CLIENT_RECEIPTS_STORE) ? (
-          <Button onClick={() => navigate('/accounting/client-receipts/new')}>
-            <Plus className="ms-1 h-4 w-4" />
-            {t('سند قبض جديد')}
-          </Button>
-        ) : null}
-      </div>
-
+    <div className="space-y-4">
       <TransportListFilters
         search={search}
         onSearchChange={(value) => {
@@ -144,6 +193,6 @@ export function ClientReceiptsListPage() {
           })
         )}
       </RegisterTable>
-    </TransportListPageLayout>
+    </div>
   )
 }

@@ -1,16 +1,14 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { NumberInput } from '@/components/ui/number-input'
 import { ClientSearchSelect } from '../shared/ClientSearchSelect'
-import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
-import { useAddClientDeposit, useClientDeposit, useClientDepositBalance, useUpdateClientDeposit } from '../../hooks/useClientDeposits'
+import { useAddClientDeposit, useClientDepositBalance, useUpdateClientDeposit } from '../../hooks/useClientDeposits'
 import type { ClientDeposit, ClientDepositInput, ClientDepositType } from '../../types/clientDeposit.type'
 import { AccountSelect } from '../expenses/AccountSelect'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
@@ -18,54 +16,6 @@ import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import { formatAmount } from '../shared/formatAmount'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
-
-/**
- * New receipt or edit (/:id/edit) as a page. A new refund is a payment
- * voucher (رد أمانة عميل) now: ?type=refund goes there. The client is fixed on edit.
- */
-export function ClientDepositFormPage() {
-  const params = useParams()
-  const [searchParams] = useSearchParams()
-  const editId = params.depositId ? Number(params.depositId) : null
-  const { data: deposit, isLoading } = useClientDeposit(editId)
-
-  if (!editId && searchParams.get('type') === 'refund') {
-    return <Navigate to="/accounting/payment-vouchers/new?type=deposit_refund" replace />
-  }
-
-  if (editId && (isLoading || !deposit)) {
-    return (
-      <TransportListPageLayout>
-        <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
-      </TransportListPageLayout>
-    )
-  }
-
-  return <ClientDepositPage key={deposit?.id ?? 'new'} deposit={deposit ?? null} />
-}
-
-const LIST = '/accounting/client-deposits'
-
-function ClientDepositPage({ deposit }: { deposit: ClientDeposit | null }) {
-  const navigate = useNavigate()
-  const type: ClientDepositType = deposit?.type ?? 'receipt'
-
-  return (
-    <TransportListPageLayout contentClassName="space-y-4">
-      <div className="space-y-1">
-        <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
-          <ArrowRight className="h-4 w-4 ltr:rotate-180" />
-          {t('أمانات العملاء')}
-        </Link>
-        <h1 className="text-xl font-bold text-slate-800">{deposit ? `${t('تعديل')} ${deposit.number}` : t('سند قبض أمانة')}</h1>
-        <p className="text-sm text-slate-500">{journalHint(type)}</p>
-      </div>
-      <div className="max-w-3xl rounded-xl border border-slate-200 bg-white p-5">
-        <ClientDepositForm deposit={deposit} onDone={() => navigate(LIST)} />
-      </div>
-    </TransportListPageLayout>
-  )
-}
 
 /** A deposit receipt (new, or an edit) in a popup over the deposits list. */
 export function ClientDepositDialog({ deposit, onClose }: { deposit: ClientDeposit | null; onClose: () => void }) {

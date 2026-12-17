@@ -19,13 +19,13 @@ import { GeneralReceiptForm } from '../generalReceipts/GeneralReceiptForm'
 import { GENERAL_RECEIPT_TYPE_LABELS, useAllowedGeneralReceiptTypes } from '../generalReceipts/generalReceiptTypes'
 import type { GeneralReceiptType } from '../../types/generalReceipt.type'
 import { fieldErrors, fromCents, toCents, today } from '../expenses/expenseFormUtils'
-import { ClientDepositForm } from '../deposits/ClientDepositFormPage'
+import { ClientDepositForm } from '../deposits/ClientDepositForm'
 import { ClientSearchSelect } from '../shared/ClientSearchSelect'
-import { CLIENT_DEPOSITS_STORE } from '../../constants/permissions'
+import { CLIENT_DEPOSITS_STORE, CLIENT_RECEIPTS_STORE } from '../../constants/permissions'
 
 const LIST = '/accounting/client-receipts'
 const GENERAL_LIST = '/accounting/general-receipts'
-const DEPOSITS_LIST = '/accounting/client-deposits'
+const DEPOSITS_LIST = '/accounting/client-receipts?tab=deposits'
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 
 type ReceiptKind = 'client' | 'deposit' | GeneralReceiptType
@@ -39,12 +39,18 @@ type ReceiptKind = 'client' | 'deposit' | GeneralReceiptType
 export function ClientReceiptFormPage() {
   const params = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const editId = params.receiptId ? Number(params.receiptId) : null
   const { data: receipt, isLoading } = useClientReceipt(editId)
   const general = useAllowedGeneralReceiptTypes()
-  const canDeposit = useAuthStore((state) => state.hasPermission(CLIENT_DEPOSITS_STORE))
-  const others: ReceiptKind[] = [...(canDeposit ? (['deposit'] as const) : []), ...general]
-  const [kind, setKind] = useState<ReceiptKind>('client')
+  const hasPermission = useAuthStore((state) => state.hasPermission)
+  const kinds: ReceiptKind[] = [
+    ...(hasPermission(CLIENT_RECEIPTS_STORE) ? (['client'] as const) : []),
+    ...(hasPermission(CLIENT_DEPOSITS_STORE) ? (['deposit'] as const) : []),
+    ...general,
+  ]
+  const asked = searchParams.get('kind') as ReceiptKind | null
+  const [kind, setKind] = useState<ReceiptKind>(editId ? 'client' : asked && kinds.includes(asked) ? asked : (kinds[0] ?? 'client'))
 
   if (editId && (isLoading || !receipt)) {
     return (
@@ -54,7 +60,7 @@ export function ClientReceiptFormPage() {
     )
   }
 
-  const chooser = !editId && others.length > 0 ? <ReceiptKindChoice value={kind} kinds={['client', ...others]} onChange={setKind} /> : null
+  const chooser = !editId && kinds.length > 1 ? <ReceiptKindChoice value={kind} kinds={kinds} onChange={setKind} /> : null
 
   if (kind !== 'client') {
     const deposit = kind === 'deposit'
@@ -63,16 +69,19 @@ export function ClientReceiptFormPage() {
         <ReceiptHeader
           back={deposit ? DEPOSITS_LIST : GENERAL_LIST}
           backLabel={deposit ? t('أمانات العملاء') : t('سندات القبض العامة')}
-          title={t('سند قبض جديد')}
-          hint={deposit ? t('مدين: الخزينة أو البنك — دائن: أمانات العملاء') : null}
+          title={deposit ? t('سند قبض أمانة') : t('سند قبض جديد')}
+          hint={null}
         />
         {chooser}
-        <div className="max-w-3xl rounded-xl border border-slate-200 bg-white p-4">
-          {deposit ? (
-            <ClientDepositForm deposit={null} onDone={() => navigate(DEPOSITS_LIST)} />
-          ) : (
-            <GeneralReceiptForm key={kind} type={kind} onDone={() => navigate(GENERAL_LIST)} onCancel={() => navigate(LIST)} />
-          )}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            {deposit ? (
+              <ClientDepositForm deposit={null} onDone={() => navigate(DEPOSITS_LIST)} />
+            ) : (
+              <GeneralReceiptForm key={kind} type={kind} onDone={() => navigate(GENERAL_LIST)} onCancel={() => navigate(LIST)} />
+            )}
+          </section>
+          <KindNote kind={kind} />
         </div>
       </TransportListPageLayout>
     )
@@ -102,17 +111,21 @@ function ReceiptHeader({ back, backLabel, title, hint }: { back: string; backLab
   )
 }
 
-const KIND_ICONS: Record<ReceiptKind, LucideIcon> = { client: FileCheck2, deposit: PiggyBank, other_income: HandCoins, partner_deposit: Landmark }
+/** Each receipt type: its icon, colour, one line on what it is for, and its journal entry. */
+const KINDS: Record<ReceiptKind, { icon: LucideIcon; tone: string; label: string; help: string; debit: string; credit: string }> = {
+  client: { icon: FileCheck2, tone: 'bg-emerald-50 text-emerald-700', label: 'تحصيل فواتير عميل', help: 'سداد فواتير العميل المستحقة', debit: 'الخزينة أو البنك', credit: 'العملاء' },
+  deposit: { icon: PiggyBank, tone: 'bg-violet-50 text-violet-700', label: 'أمانة عميل', help: 'مبلغ مقدم يُخصم من فواتيره القادمة', debit: 'الخزينة أو البنك', credit: 'أمانات العملاء' },
+  other_income: { icon: HandCoins, tone: 'bg-amber-50 text-amber-700', label: GENERAL_RECEIPT_TYPE_LABELS.other_income, help: 'دخل من خارج فواتير العملاء', debit: 'الخزينة أو البنك', credit: 'حساب الإيراد' },
+  partner_deposit: { icon: Landmark, tone: 'bg-sky-50 text-sky-700', label: GENERAL_RECEIPT_TYPE_LABELS.partner_deposit, help: 'مبلغ يودعه شريك في الشركة', debit: 'الخزينة أو البنك', credit: 'جاري الشريك' },
+}
 
-/** نوع السند: تحصيل فواتير عميل، أو أمانة عميل، أو إيراد آخر، أو إيداع شريك. */
+/** نوع السند: كروت صغيرة، لكل نوع سطر يشرح استخدامه. */
 function ReceiptKindChoice({ value, kinds, onChange }: { value: ReceiptKind; kinds: ReceiptKind[]; onChange: (kind: ReceiptKind) => void }) {
-  const label = (kind: ReceiptKind) =>
-    kind === 'client' ? t('تحصيل فواتير عميل') : kind === 'deposit' ? t('أمانة عميل') : t(GENERAL_RECEIPT_TYPE_LABELS[kind])
   return (
-    <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t('نوع السند')}>
-      <span className="text-sm font-medium text-slate-600">{t('نوع السند')}:</span>
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label={t('نوع السند')}>
       {kinds.map((kind) => {
-        const Icon = KIND_ICONS[kind]
+        const meta = KINDS[kind]
+        const Icon = meta.icon
         const active = value === kind
         return (
           <button
@@ -120,18 +133,46 @@ function ReceiptKindChoice({ value, kinds, onChange }: { value: ReceiptKind; kin
             type="button"
             role="radio"
             aria-checked={active}
+            aria-label={t(meta.label)}
+            aria-describedby={`receipt-kind-${kind}`}
             onClick={() => onChange(kind)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors',
-              active ? 'border-navy-600 bg-navy-700 font-medium text-white shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-navy-300 hover:bg-navy-50',
+              'flex items-center gap-2.5 rounded-xl border bg-white p-2.5 text-start transition-colors',
+              active ? 'border-navy-600 ring-1 ring-navy-600' : 'border-slate-200 hover:border-navy-300 hover:bg-slate-50',
             )}
           >
-            <Icon className="h-4 w-4" aria-hidden />
-            {label(kind)}
+            <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', meta.tone)}>
+              <Icon className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="min-w-0">
+              <span className={cn('block text-sm', active ? 'font-semibold text-navy-800' : 'font-medium text-slate-700')}>{t(meta.label)}</span>
+              <span id={`receipt-kind-${kind}`} className="block truncate text-xs text-slate-500">{t(meta.help)}</span>
+            </span>
           </button>
         )
       })}
     </div>
+  )
+}
+
+/** Beside a deposit or general receipt: the entry it posts. */
+function KindNote({ kind }: { kind: ReceiptKind }) {
+  const meta = KINDS[kind]
+  return (
+    <aside className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 xl:sticky xl:top-4" data-testid="receipt-kind-note">
+      <p className="text-sm font-semibold text-slate-700">{t('القيد')}</p>
+      <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
+        <p className="flex items-center justify-between gap-2 px-3 py-2">
+          <span className="text-slate-500">{t('مدين')}</span>
+          <span className="font-medium text-slate-800">{t(meta.debit)}</span>
+        </p>
+        <p className="flex items-center justify-between gap-2 px-3 py-2">
+          <span className="text-slate-500">{t('دائن')}</span>
+          <span className="font-medium text-slate-800">{t(meta.credit)}</span>
+        </p>
+      </div>
+      {kind === 'deposit' ? <p className="text-xs text-slate-500">{t('يظهر الرصيد عند تحصيل فواتير العميل، ويُرد له بسند صرف «رد أمانة عميل».')}</p> : null}
+    </aside>
   )
 }
 

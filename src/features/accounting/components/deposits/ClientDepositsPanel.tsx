@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowDownLeft, ArrowUpRight, FileText, Paperclip, Pencil, PiggyBank, Plus, Scale, Undo2, XCircle } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, FileText, Paperclip, Pencil, PiggyBank, Scale, Undo2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { SelectField } from '@/components/ui/select-field'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { hideCols } from '@/components/shared/listTableVisibility'
-import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
+import { getPaginatedItems } from '@/lib/normalizePagination'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
@@ -17,7 +17,6 @@ import {
   RegisterSkeleton,
   RegisterTable,
 } from '@/features/transport/components/shared/TransportRegisterTable'
-import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import {
   TransportFilterField,
@@ -25,8 +24,8 @@ import {
 } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
 import { clientDepositsService } from '../../api/clientDepositsService'
-import { CLIENT_DEPOSITS_CANCEL, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, PAYMENT_VOUCHERS_DEPOSIT_REFUND, PAYMENT_VOUCHERS_INDEX } from '../../constants/permissions'
-import { ClientDepositDialog } from './ClientDepositFormPage'
+import { CLIENT_DEPOSITS_CANCEL, CLIENT_DEPOSITS_UPDATE, PAYMENT_VOUCHERS_DEPOSIT_REFUND, PAYMENT_VOUCHERS_INDEX } from '../../constants/permissions'
+import { ClientDepositDialog } from './ClientDepositForm'
 import { useCancelClientDeposit, useClientDeposits } from '../../hooks/useClientDeposits'
 import type { ClientDeposit, ClientDepositType } from '../../types/clientDeposit.type'
 import { AmountText } from '../shared/AmountText'
@@ -44,8 +43,8 @@ async function openAttachment(deposit: ClientDeposit) {
   }
 }
 
-/** Client deposits (أمانات العملاء): every receipt and refund, newest first. */
-export function ClientDepositsListPage() {
+/** Client deposits (أمانات العملاء), a tab of the receipts page: every receipt and old refund, newest first. */
+export function ClientDepositsPanel() {
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [page, setPage] = useState(1)
@@ -53,8 +52,8 @@ export function ClientDepositsListPage() {
   const [type, setType] = useState<ClientDepositType | ''>('')
   const { data, isLoading, error } = useClientDeposits({ page, per_page: 15, search: search || undefined, type: type || undefined })
   const cancel = useCancelClientDeposit()
-  // A receipt opens in a popup: null = a new one, a deposit = editing it.
-  const [dialog, setDialog] = useState<{ deposit: ClientDeposit | null } | null>(null)
+  // Editing a receipt opens it in a popup.
+  const [dialog, setDialog] = useState<{ deposit: ClientDeposit } | null>(null)
   const deposits = getPaginatedItems(data)
   const cols = 7
   const summary = data?.summary ?? null
@@ -66,39 +65,26 @@ export function ClientDepositsListPage() {
         { key: 'count', label: t('عدد السندات النشطة'), value: summary.active_count.toLocaleString('en-US'), icon: FileText, tone: 'bg-slate-100 text-slate-600' },
       ]
     : []
-  const canStore = hasPermission(CLIENT_DEPOSITS_STORE)
   const canRefund = hasPermission(PAYMENT_VOUCHERS_DEPOSIT_REFUND)
 
   return (
-    <TransportListPageLayout contentClassName="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('أمانات العملاء')}</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {t('سندات قبض الأمانات وردها للعملاء')} — {getTotalCount(data)} {t('سند')}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canStore ? (
-            <Button onClick={() => setDialog({ deposit: null })}>
-              <Plus className="ms-1 h-4 w-4" />
-              {t('سند قبض أمانة')}
-            </Button>
-          ) : null}
-          {/* A refund is money out: a payment voucher «رد أمانة عميل». */}
-          {canRefund ? (
-            <Button variant="outline" onClick={() => navigate('/accounting/payment-vouchers/new?type=deposit_refund')}>
-              <Undo2 className="ms-1 h-4 w-4" />
-              {t('رد أمانة')}
-            </Button>
-          ) : null}
+    <div className="space-y-4">
+      {/* A refund is money out: a payment voucher «رد أمانة عميل». */}
+      {canRefund || hasPermission(PAYMENT_VOUCHERS_INDEX) ? (
+        <div className="flex flex-wrap items-center justify-end gap-3">
           {hasPermission(PAYMENT_VOUCHERS_INDEX) ? (
             <Link to="/accounting/payment-vouchers?type=deposit_refund" className="text-sm font-medium text-navy-700 hover:underline">
               {t('ردود الأمانات في سندات الصرف')}
             </Link>
           ) : null}
+          {canRefund ? (
+            <Button variant="outline" size="sm" onClick={() => navigate('/accounting/payment-vouchers/new?type=deposit_refund')}>
+              <Undo2 className="ms-1 h-4 w-4" />
+              {t('رد أمانة')}
+            </Button>
+          ) : null}
         </div>
-      </div>
+      ) : null}
 
       <TransportListFilters
         search={search}
@@ -217,7 +203,7 @@ export function ClientDepositsListPage() {
           })
         )}
       </RegisterTable>
-      {dialog ? <ClientDepositDialog key={dialog.deposit?.id ?? 'new'} deposit={dialog.deposit} onClose={() => setDialog(null)} /> : null}
-    </TransportListPageLayout>
+      {dialog ? <ClientDepositDialog key={dialog.deposit.id} deposit={dialog.deposit} onClose={() => setDialog(null)} /> : null}
+    </div>
   )
 }

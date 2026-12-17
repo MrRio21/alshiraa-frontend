@@ -5311,5 +5311,8 @@
   "أمانة عميل": "Client deposit",
   "الفواتير المستحقة": "Open invoices",
   "تحصيل كل المتبقي": "Collect all remaining",
-  "المتبقي على العميل": "Client's remaining balance"
+  "المتبقي على العميل": "Client's remaining balance",
+  "يظهر الرصيد عند تحصيل فواتير العميل، ويُرد له بسند صرف «رد أمانة عميل».": "The balance shows when collecting the client's invoices, and is refunded with a payment voucher «Client deposit refund».",
+  "مبالغ مقدمة من العملاء تُخصم من فواتيرهم القادمة": "Advance payments from clients, taken off their next invoices",
+  "تحصيل الفواتير": "Invoice collection"
 }
