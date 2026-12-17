@@ -12,6 +12,7 @@ export type PaymentVoucherType =
   | 'income_tax_payment'
   | 'service_expense'
   | 'partner_withdrawal'
+  | 'deposit_refund'
 
 export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'carrier_payment',
@@ -25,6 +26,7 @@ export const PAYMENT_VOUCHER_TYPES: PaymentVoucherType[] = [
   'income_tax_payment',
   'service_expense',
   'partner_withdrawal',
+  'deposit_refund',
 ]
 
 /** Totals of the active vouchers the list filters match; amounts are null without prices.view. */
@@ -83,6 +85,7 @@ export interface PaymentVoucher {
   supplier_id: number | null
   employee_id: number | null
   driver_id: number | null
+  client_id?: number | null
   salary_month: string | null
   salary_amount?: string | null
   allowance_amount?: string | null
@@ -116,6 +119,7 @@ export interface PaymentVoucherInput {
   supplier_id?: number
   employee_id?: number
   driver_id?: number
+  client_id?: number
   salary_month?: string
   employee_advance_id?: number
   expense_account_id?: number

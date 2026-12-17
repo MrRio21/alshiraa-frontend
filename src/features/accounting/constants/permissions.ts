@@ -81,6 +81,7 @@ export const PROFIT_DISTRIBUTIONS_INDEX = 'profit-distributions.index'
 export const PROFIT_DISTRIBUTIONS_STORE = 'profit-distributions.store'
 export const PROFIT_DISTRIBUTIONS_CANCEL = 'profit-distributions.cancel'
 export const PAYMENT_VOUCHERS_PARTNER_WITHDRAWAL = 'payment-vouchers.partner-withdrawal'
+export const PAYMENT_VOUCHERS_DEPOSIT_REFUND = 'payment-vouchers.deposit-refund'
 export const PAYMENT_VOUCHERS_INDEX = 'payment-vouchers.index'
 export const PAYMENT_VOUCHERS_CANCEL = 'payment-vouchers.cancel'
 /** Salaries: the single salary voucher and the payroll (مسير المرتبات). */

@@ -77,19 +77,12 @@ export const VOUCHER_TYPE_META: Record<PaymentVoucherType, VoucherTypeMeta> = {
     get journal() { return t('مدين: جاري الشريك — دائن: الخزينة / البنك') },
     icon: Wallet,
   },
-}
-
-/**
- * A client deposit refund is money out too, but it stays a deposit document
- * (its balance lives with the deposits): the picker opens the deposits' own
- * refund form, which saves through its own API and comes back here.
- */
-export const DEPOSIT_REFUND_ENTRY = {
-  get label() { return t('رد أمانة عميل') },
-  get description() { return t('رد مبلغ للعميل من رصيد أمانته') },
-  permission: 'client-deposits.store',
-  path: '/accounting/client-deposits/new?type=refund&back=payment-vouchers',
-  icon: UndoDot,
+  deposit_refund: {
+    get label() { return t('رد أمانة عميل') },
+    get description() { return t('رد مبلغ للعميل من رصيد أمانته') },
+    get journal() { return t('مدين: أمانات العملاء — دائن: الخزينة / البنك') },
+    icon: UndoDot,
+  },
 }
 
 /** Icon tile colours by family: parties, payroll, taxes, expenses, partners. */
@@ -105,6 +98,7 @@ export const VOUCHER_TYPE_TONE: Record<PaymentVoucherType, string> = {
   general_expense: 'bg-rose-50 text-rose-600',
   service_expense: 'bg-rose-50 text-rose-600',
   partner_withdrawal: 'bg-emerald-50 text-emerald-600',
+  deposit_refund: 'bg-emerald-50 text-emerald-600',
 }
 
 /** Salary and driver settlement share one entry in the type picker. */

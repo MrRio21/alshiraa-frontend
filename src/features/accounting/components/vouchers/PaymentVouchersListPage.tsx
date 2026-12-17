@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Banknote, FileStack, Paperclip, Pencil, Plus, Printer, Wallet, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -52,7 +52,12 @@ export function PaymentVouchersListPage() {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [type, setType] = useState<PaymentVoucherType | ''>('')
+  // ?type= opens the list on one type (e.g. the deposits page's «refunds» link).
+  const [searchParams] = useSearchParams()
+  const [type, setType] = useState<PaymentVoucherType | ''>(() => {
+    const initial = searchParams.get('type') as PaymentVoucherType | null
+    return initial && PAYMENT_VOUCHER_TYPES.includes(initial) ? initial : ''
+  })
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const { data, isLoading, error } = usePaymentVouchers({

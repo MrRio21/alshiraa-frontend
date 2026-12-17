@@ -25,7 +25,8 @@ import {
 } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
 import { clientDepositsService } from '../../api/clientDepositsService'
-import { CLIENT_DEPOSITS_CANCEL, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE } from '../../constants/permissions'
+import { CLIENT_DEPOSITS_CANCEL, CLIENT_DEPOSITS_STORE, CLIENT_DEPOSITS_UPDATE, PAYMENT_VOUCHERS_DEPOSIT_REFUND, PAYMENT_VOUCHERS_INDEX } from '../../constants/permissions'
+import { ClientDepositDialog } from './ClientDepositFormPage'
 import { useCancelClientDeposit, useClientDeposits } from '../../hooks/useClientDeposits'
 import type { ClientDeposit, ClientDepositType } from '../../types/clientDeposit.type'
 import { AmountText } from '../shared/AmountText'
@@ -52,6 +53,8 @@ export function ClientDepositsListPage() {
   const [type, setType] = useState<ClientDepositType | ''>('')
   const { data, isLoading, error } = useClientDeposits({ page, per_page: 15, search: search || undefined, type: type || undefined })
   const cancel = useCancelClientDeposit()
+  // A receipt opens in a popup: null = a new one, a deposit = editing it.
+  const [dialog, setDialog] = useState<{ deposit: ClientDeposit | null } | null>(null)
   const deposits = getPaginatedItems(data)
   const cols = 7
   const summary = data?.summary ?? null
@@ -64,6 +67,7 @@ export function ClientDepositsListPage() {
       ]
     : []
   const canStore = hasPermission(CLIENT_DEPOSITS_STORE)
+  const canRefund = hasPermission(PAYMENT_VOUCHERS_DEPOSIT_REFUND)
 
   return (
     <TransportListPageLayout contentClassName="space-y-4">
@@ -74,18 +78,26 @@ export function ClientDepositsListPage() {
             {t('سندات قبض الأمانات وردها للعملاء')} — {getTotalCount(data)} {t('سند')}
           </p>
         </div>
-        {canStore ? (
-          <div className="flex gap-2">
-            <Button onClick={() => navigate('/accounting/client-deposits/new?type=receipt')}>
+        <div className="flex flex-wrap items-center gap-2">
+          {canStore ? (
+            <Button onClick={() => setDialog({ deposit: null })}>
               <Plus className="ms-1 h-4 w-4" />
               {t('سند قبض أمانة')}
             </Button>
-            <Button variant="outline" onClick={() => navigate('/accounting/client-deposits/new?type=refund')}>
+          ) : null}
+          {/* A refund is money out: a payment voucher «رد أمانة عميل». */}
+          {canRefund ? (
+            <Button variant="outline" onClick={() => navigate('/accounting/payment-vouchers/new?type=deposit_refund')}>
               <Undo2 className="ms-1 h-4 w-4" />
               {t('رد أمانة')}
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+          {hasPermission(PAYMENT_VOUCHERS_INDEX) ? (
+            <Link to="/accounting/payment-vouchers?type=deposit_refund" className="text-sm font-medium text-navy-700 hover:underline">
+              {t('ردود الأمانات في سندات الصرف')}
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <TransportListFilters
@@ -175,14 +187,16 @@ export function ClientDepositsListPage() {
                         <Paperclip className="h-4 w-4" />
                       </button>
                     ) : null}
-                    {!cancelled && hasPermission(CLIENT_DEPOSITS_UPDATE) ? (
-                      <Link
-                        to={`/accounting/client-deposits/${deposit.id}/edit`}
+                    {/* An old refund (RF-) is only cancelled: new refunds are payment vouchers. */}
+                    {!cancelled && deposit.type === 'receipt' && hasPermission(CLIENT_DEPOSITS_UPDATE) ? (
+                      <button
+                        type="button"
                         className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
+                        onClick={() => setDialog({ deposit })}
                         aria-label={`${t('تعديل')} ${deposit.number}`}
                       >
                         <Pencil className="h-4 w-4" />
-                      </Link>
+                      </button>
                     ) : null}
                     {!cancelled && hasPermission(CLIENT_DEPOSITS_CANCEL) ? (
                       <button
@@ -203,6 +217,7 @@ export function ClientDepositsListPage() {
           })
         )}
       </RegisterTable>
+      {dialog ? <ClientDepositDialog key={dialog.deposit?.id ?? 'new'} deposit={dialog.deposit} onClose={() => setDialog(null)} /> : null}
     </TransportListPageLayout>
   )
 }

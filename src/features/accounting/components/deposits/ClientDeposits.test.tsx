@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -48,6 +48,7 @@ function renderAt(path: string, permissions: string[]) {
         <Routes>
           <Route path="/accounting/client-deposits" element={<ClientDepositsListPage />} />
           <Route path="/accounting/client-deposits/new" element={<ClientDepositFormPage />} />
+          <Route path="/accounting/payment-vouchers/new" element={<p>voucher form</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -113,5 +114,31 @@ describe('client deposits', () => {
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][0]).toBe('receipt')
     expect(add.mock.calls[0][1]).toMatchObject({ client_id: 1, amount: 500, cash_account_id: 11 })
+  })
+
+  it('a receipt opens in a popup; an old refund (RF-) is cancelled, not edited; a refund is a payment voucher', async () => {
+    const refund: ClientDeposit = { ...receipt, id: 10, number: 'RF-000001', type: 'refund', amount: '200.00' }
+    vi.spyOn(clientDepositsService, 'list').mockResolvedValue({
+      data: [receipt, refund],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 2, from: 1, to: 2 },
+    } as never)
+    const user = userEvent.setup()
+    renderAt('/accounting/client-deposits', ['client-deposits.index', 'client-deposits.store', 'client-deposits.update', 'client-deposits.cancel', 'payment-vouchers.deposit-refund', 'prices.view'])
+
+    expect(await screen.findByText('RF-000001')).toBeInTheDocument()
+    expect(screen.queryByLabelText('تعديل RF-000001')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('إلغاء RF-000001')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /سند قبض أمانة/ }))
+    expect(within(await screen.findByRole('dialog')).getByTestId('client-deposit-form')).toBeInTheDocument()
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'إلغاء' }))
+
+    await user.click(screen.getByRole('button', { name: /رد أمانة/ }))
+    expect(await screen.findByText('voucher form')).toBeInTheDocument()
+  })
+
+  it('the old refund link opens the payment voucher', async () => {
+    renderAt('/accounting/client-deposits/new?type=refund', ['client-deposits.index', 'client-deposits.store'])
+    expect(await screen.findByText('voucher form')).toBeInTheDocument()
   })
 })

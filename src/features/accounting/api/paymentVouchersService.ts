@@ -84,7 +84,7 @@ export const paymentVouchersService = {
 
   /** POST (multipart) so a new attachment can travel with the edit. Type and party are fixed. */
   update: async (id: number, data: PaymentVoucherInput): Promise<PaymentVoucher> => {
-    const fixed = ['type', 'carrier_id', 'supplier_id', 'employee_id', 'driver_id', 'employee_advance_id']
+    const fixed = ['type', 'carrier_id', 'supplier_id', 'employee_id', 'driver_id', 'client_id', 'employee_advance_id']
     const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !fixed.includes(key))) as PaymentVoucherInput
     const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}`, toForm(rest), { timeout: 60_000 })
     return res.data

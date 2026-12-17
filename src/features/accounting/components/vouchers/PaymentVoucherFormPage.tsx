@@ -27,7 +27,9 @@ import {
 import { AccountSelect } from '../expenses/AccountSelect'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
 import { DriverSection, EmployeeAdvanceSection, GeneralExpenseSection, PartyPaymentSection, SalarySection, ServiceExpenseSection, type ExpenseLink } from './VoucherSections'
-import { DEPOSIT_REFUND_ENTRY, PAYROLL_ENTRY, PAYROLL_TYPES, VOUCHER_TYPE_META, isPayrollType } from './voucherTypes'
+import { PAYROLL_ENTRY, PAYROLL_TYPES, VOUCHER_TYPE_META, isPayrollType } from './voucherTypes'
+import { DepositRefundSection } from './DepositRefundSection'
+import { useClientDepositBalance } from '../../hooks/useClientDeposits'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 const LIST = '/accounting/payment-vouchers'
@@ -92,9 +94,8 @@ export function PaymentVoucherFormPage() {
  */
 function VoucherTypeSelect({ value, creatable }: { value: PaymentVoucherType | null; creatable: PaymentVoucherType[] }) {
   const navigate = useNavigate()
-  const canRefund = useAuthStore((state) => state.hasPermission(DEPOSIT_REFUND_ENTRY.permission))
 
-  if (creatable.length === 0 && !canRefund) {
+  if (creatable.length === 0) {
     return <p className="text-sm text-slate-500">{t('ليس لديك صلاحية على أي نوع صرف.')}</p>
   }
 
@@ -107,8 +108,6 @@ function VoucherTypeSelect({ value, creatable }: { value: PaymentVoucherType | n
       entries.push({ target: type, path: `${LIST}/new?type=${type}`, label: VOUCHER_TYPE_META[type].label, description: VOUCHER_TYPE_META[type].description })
     }
   }
-  // The deposit refund keeps its own form and API (the deposits' page).
-  if (canRefund) entries.push({ target: null, path: DEPOSIT_REFUND_ENTRY.path, label: DEPOSIT_REFUND_ENTRY.label, description: DEPOSIT_REFUND_ENTRY.description })
 
   // The searchable select works on numeric ids: an entry is its position in the list.
   const options = entries.map((entry, index) => ({ id: index + 1, name: entry.label }))
@@ -201,7 +200,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
   const [removeAttachment, setRemoveAttachment] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const [partyId, setPartyId] = useState<number | null>(voucher?.carrier_id ?? voucher?.supplier_id ?? voucher?.employee_id ?? voucher?.driver_id ?? null)
+  const [partyId, setPartyId] = useState<number | null>(voucher?.carrier_id ?? voucher?.supplier_id ?? voucher?.employee_id ?? voucher?.driver_id ?? voucher?.client_id ?? null)
   const [advanceId, setAdvanceId] = useState<number | null>(voucher?.employee_advance?.id ?? null)
   const [allocations, setAllocations] = useState<Record<number, string>>(() => initialAllocations(voucher))
   const [month, setMonth] = useState(voucher?.salary_month ?? today().slice(0, 7))
@@ -217,6 +216,11 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
   )
   const [serviceItemId, setServiceItemId] = useState<number | null>(voucher?.service_item?.id ?? null)
   const [partnerAccountId, setPartnerAccountId] = useState<number | null>(voucher?.expense_account?.id ?? null)
+  // رد أمانة: the client's balance; on edit this voucher's own amount is in it already.
+  const { data: depositBalance } = useClientDepositBalance(type === 'deposit_refund' ? partyId : null)
+  const refundAvailable = type === 'deposit_refund' && depositBalance !== undefined && depositBalance !== null
+    ? Number(depositBalance) + (voucher ? Number(voucher.amount ?? 0) : 0)
+    : null
   const fixedService = voucher?.service_item ? (voucher.service_item.service ? localizedName(voucher.service_item.service) : `#${voucher.service_item.id}`) : null
 
   const submit = (event: React.FormEvent) => {
@@ -229,6 +233,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     if ((type === 'general_expense' || type === 'service_expense') && !expenseAccountId) missing.expense_account_id = t('اختر حساب الصرف')
     if (type === 'service_expense' && !voucher && !serviceItemId) missing.shipment_service_item_id = t('اختر الخدمة')
     if (type === 'partner_withdrawal' && !voucher && !partnerAccountId) missing.partner_account_id = t('اختر الشريك')
+    if (type === 'deposit_refund' && refundAvailable !== null && Number(amount) > refundAvailable) missing.amount = t('المبلغ أكبر من رصيد أمانات العميل')
     if (Object.keys(missing).length) {
       setErrors(missing)
       return
@@ -268,6 +273,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
       if (!voucher) data.shipment_service_item_id = serviceItemId as number
     }
     if (type === 'partner_withdrawal' && !voucher) data.partner_account_id = partnerAccountId as number
+    if (type === 'deposit_refund' && !voucher) data.client_id = partyId as number
 
     save.mutate(
       { id: voucher?.id ?? null, data },
@@ -378,6 +384,16 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
               amount={amount}
               voucherAmount={voucher?.amount ?? null}
               error={errors.partner_account_id}
+            />
+          ) : null}
+          {type === 'deposit_refund' ? (
+            <DepositRefundSection
+              clientId={partyId}
+              onClientChange={setPartyId}
+              fixedName={fixedName}
+              available={refundAvailable}
+              amount={amount}
+              onAmountChange={setAmount}
             />
           ) : null}
           {type === 'vat_payment' ? <VatPaymentSection voucherAmount={voucher?.amount ?? null} onPayAll={setAmount} /> : null}

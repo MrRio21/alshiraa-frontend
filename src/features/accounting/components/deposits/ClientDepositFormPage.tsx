@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { NumberInput } from '@/components/ui/number-input'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
@@ -18,12 +19,19 @@ import { formatAmount } from '../shared/formatAmount'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 
-/** New receipt / refund (?type=) or edit (/:id/edit). The client is fixed on edit. */
+/**
+ * New receipt or edit (/:id/edit) as a page. A new refund is a payment
+ * voucher (رد أمانة عميل) now: ?type=refund goes there. The client is fixed on edit.
+ */
 export function ClientDepositFormPage() {
   const params = useParams()
   const [searchParams] = useSearchParams()
   const editId = params.depositId ? Number(params.depositId) : null
   const { data: deposit, isLoading } = useClientDeposit(editId)
+
+  if (!editId && searchParams.get('type') === 'refund') {
+    return <Navigate to="/accounting/payment-vouchers/new?type=deposit_refund" replace />
+  }
 
   if (editId && (isLoading || !deposit)) {
     return (
@@ -33,16 +41,53 @@ export function ClientDepositFormPage() {
     )
   }
 
-  return <ClientDepositForm key={deposit?.id ?? `new-${searchParams.get('type') ?? 'receipt'}`} deposit={deposit ?? null} />
+  return <ClientDepositPage key={deposit?.id ?? 'new'} deposit={deposit ?? null} />
 }
 
-function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
+const LIST = '/accounting/client-deposits'
+
+function ClientDepositPage({ deposit }: { deposit: ClientDeposit | null }) {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const type: ClientDepositType = deposit?.type ?? (searchParams.get('type') === 'refund' ? 'refund' : 'receipt')
-  // Opened from «سند صرف جديد» (a refund is money out): go back there.
-  const fromVouchers = searchParams.get('back') === 'payment-vouchers'
-  const back = fromVouchers ? '/accounting/payment-vouchers' : '/accounting/client-deposits'
+  const type: ClientDepositType = deposit?.type ?? 'receipt'
+
+  return (
+    <TransportListPageLayout contentClassName="space-y-4">
+      <div className="space-y-1">
+        <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
+          <ArrowRight className="h-4 w-4" />
+          {t('أمانات العملاء')}
+        </Link>
+        <h1 className="text-xl font-bold text-slate-800">{deposit ? `${t('تعديل')} ${deposit.number}` : t('سند قبض أمانة')}</h1>
+        <p className="text-sm text-slate-500">{journalHint(type)}</p>
+      </div>
+      <div className="max-w-3xl rounded-xl border border-slate-200 bg-white p-5">
+        <ClientDepositForm deposit={deposit} onDone={() => navigate(LIST)} />
+      </div>
+    </TransportListPageLayout>
+  )
+}
+
+/** A deposit receipt (new, or an edit) in a popup over the deposits list. */
+export function ClientDepositDialog({ deposit, onClose }: { deposit: ClientDeposit | null; onClose: () => void }) {
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{deposit ? `${t('تعديل')} ${deposit.number}` : t('سند قبض أمانة')}</DialogTitle>
+          <DialogDescription>{journalHint(deposit?.type ?? 'receipt')}</DialogDescription>
+        </DialogHeader>
+        <ClientDepositForm deposit={deposit} onDone={onClose} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function journalHint(type: ClientDepositType): string {
+  return type === 'receipt' ? t('مدين: الخزينة أو البنك — دائن: أمانات العملاء') : t('مدين: أمانات العملاء — دائن: الخزينة أو البنك')
+}
+
+function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit | null; onDone: () => void }) {
+  const type: ClientDepositType = deposit?.type ?? 'receipt'
   const add = useAddClientDeposit(type)
   const update = useUpdateClientDeposit()
   const isPending = add.isPending || update.isPending
@@ -77,7 +122,7 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
       remove_attachment: removeAttachment && !file,
     }
     const options = {
-      onSuccess: () => navigate(back),
+      onSuccess: onDone,
       onError: (error: unknown) => setErrors(fieldErrors(error)),
     }
     if (deposit) update.mutate({ id: deposit.id, data }, options)
@@ -85,26 +130,9 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
   }
 
   const error = (field: string) => (errors[field] ? <p className="text-sm text-red-500">{errors[field]}</p> : null)
-  const title = type === 'receipt' ? t('سند قبض أمانة') : t('رد أمانة للعميل')
 
   return (
-    <TransportListPageLayout contentClassName="space-y-4">
-      <div className="space-y-1">
-        <Link to={back} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
-          <ArrowRight className="h-4 w-4" />
-          {fromVouchers ? t('سندات الصرف') : t('أمانات العملاء')}
-        </Link>
-        <h1 className="text-xl font-bold text-slate-800">
-          {deposit ? `${t('تعديل')} ${deposit.number}` : title}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {type === 'receipt'
-            ? t('مدين: الخزينة أو البنك — دائن: أمانات العملاء')
-            : t('مدين: أمانات العملاء — دائن: الخزينة أو البنك')}
-        </p>
-      </div>
-
-      <form onSubmit={submit} className="max-w-3xl space-y-4 rounded-xl border border-slate-200 bg-white p-5" data-testid="client-deposit-form">
+      <form onSubmit={submit} className="space-y-4" data-testid="client-deposit-form">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="space-y-2 md:col-span-2">
             <Label>{t('العميل')} <span className="text-red-500">*</span></Label>
@@ -155,13 +183,12 @@ function ClientDepositForm({ deposit }: { deposit: ClientDeposit | null }) {
           {error('attachment')}
         </div>
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => navigate(back)}>{t('إلغاء')}</Button>
+          <Button type="button" variant="outline" onClick={onDone}>{t('إلغاء')}</Button>
           <Button type="submit" disabled={isPending}>
             {isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
             {t('حفظ السند')}
           </Button>
         </div>
       </form>
-    </TransportListPageLayout>
   )
 }

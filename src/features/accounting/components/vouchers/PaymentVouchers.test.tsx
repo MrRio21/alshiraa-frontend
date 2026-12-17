@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
 import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { axiosInstance } from '@/lib/axios'
 import { accountsService } from '../../api/accountsService'
+import { clientDepositsService } from '../../api/clientDepositsService'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
 import { payrollService } from '../../api/payrollService'
 import { profitDistributionsService } from '../../api/profitDistributionsService'
@@ -48,7 +50,6 @@ function renderAt(path: string, permissions: string[]) {
         <Routes>
           <Route path="/accounting/payment-vouchers" element={<PaymentVouchersListPage />} />
           <Route path="/accounting/payment-vouchers/new" element={<PaymentVoucherFormPage />} />
-          <Route path="/accounting/client-deposits/new" element={<p>refund form</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -261,15 +262,45 @@ describe('payment vouchers', () => {
   })
 
   it('a shipment service expense and a deposit refund are offered by their own permissions', async () => {
-    vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['general_expense', 'service_expense'])
+    vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['general_expense', 'service_expense', 'deposit_refund'])
     const user = userEvent.setup()
-    renderAt('/accounting/payment-vouchers/new', ['payment-vouchers.index', 'service-expenses.store', 'client-deposits.store', 'prices.view'])
+    renderAt('/accounting/payment-vouchers/new', ['payment-vouchers.index', 'service-expenses.store', 'payment-vouchers.deposit-refund', 'prices.view'])
 
     await user.click(await screen.findByLabelText(/نوع الصرف/))
     expect(screen.getByRole('option', { name: 'مصروف خدمة شحنة' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'مصروف عام' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: 'رد أمانة عميل' }))
-    expect(await screen.findByText('refund form')).toBeInTheDocument()
+    // The refund is a voucher type now: its own section in this form, not the deposits page.
+    expect(await screen.findByLabelText(/^العميل/)).toBeInTheDocument()
+  })
+
+  it('a deposit refund shows what may be refunded, refuses more, and saves the client', async () => {
+    vi.spyOn(paymentVouchersService, 'types').mockResolvedValue(['deposit_refund'])
+    vi.spyOn(accountsService, 'options').mockResolvedValue([
+      { id: 11, code: '1001001001001', name: '1001001001001 — الخزينة الرئيسية', name_ar: 'الخزينة الرئيسية', name_en: null, kind: 'cash_box' },
+    ])
+    const get = axiosInstance.get.bind(axiosInstance)
+    vi.spyOn(axiosInstance, 'get').mockImplementation(((url: string, config?: unknown) =>
+      url === '/clients/options'
+        ? Promise.resolve({ data: [{ id: 5, name: 'تجارة البحر الأحمر' }] })
+        : get(url, config as never)) as never)
+    vi.spyOn(clientDepositsService, 'balance').mockResolvedValue('300.00')
+    const add = vi.spyOn(paymentVouchersService, 'add').mockResolvedValue({ ...voucher, type: 'deposit_refund' })
+    const user = userEvent.setup()
+    renderAt('/accounting/payment-vouchers/new?type=deposit_refund', ['payment-vouchers.index', 'payment-vouchers.deposit-refund', 'prices.view'])
+
+    await pickOption(user, await screen.findByLabelText(/^العميل/), '5')
+    expect(await screen.findByTestId('refund-available')).toHaveTextContent('300.00')
+    await user.type(screen.getByLabelText(/^المبلغ/), '500')
+    expect(screen.getByTestId('refund-over')).toBeInTheDocument()
+    await pickOption(user, await screen.findByLabelText(/دُفع من/), '11')
+    await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
+    expect(add).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'المبلغ = كامل الرصيد' }))
+    await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][0]).toMatchObject({ type: 'deposit_refund', client_id: 5, amount: 300, cash_account_id: 11 })
   })
 
   it('a shipment service expense picks the shipment, then its service, and saves on the voucher', async () => {

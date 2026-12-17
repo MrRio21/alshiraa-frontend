@@ -5300,5 +5300,12 @@
   "اختر الشحنة لعرض بنودها": "Choose the shipment to see its lines",
   "اختر العميل ثم الشحنة لعرض بنودها": "Choose the client, then the shipment, to see its lines",
   "متطلبات ناقصة": "Missing requirements",
-  "نسبة التحصيل": "Collected"
+  "نسبة التحصيل": "Collected",
+  "ردود الأمانات في سندات الصرف": "Deposit refunds in payment vouchers",
+  "ابحث باسم العميل...": "Search by client name...",
+  "المتاح للرد من أمانات العميل": "Available to refund from the client deposits",
+  "المبلغ = كامل الرصيد": "Amount = whole balance",
+  "لا يوجد رصيد أمانات للرد لهذا العميل.": "This client has no deposit balance to refund.",
+  "المبلغ أكبر من رصيد أمانات العميل": "The amount exceeds the client deposit balance",
+  "مدين: أمانات العملاء — دائن: الخزينة / البنك": "Debit: client deposits — Credit: treasury / bank"
 }
