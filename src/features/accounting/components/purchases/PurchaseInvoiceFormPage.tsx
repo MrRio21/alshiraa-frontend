@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Loader2, Plus, Trash2, Truck } from 'lucide-react'
+import { ArrowRight, FileText, Loader2, Plus, Trash2, Truck } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { FieldInput } from '@/components/ui/field-input'
 import { SelectField } from '@/components/ui/select-field'
@@ -190,293 +191,335 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
           <ArrowRight className="h-4 w-4" />
           {t('فواتير المشتريات')}
         </Link>
-        <h1 className="text-xl font-bold text-slate-800">
-          {party === 'carrier' ? t('فاتورة مشتريات ناقل') : t('فاتورة مشتريات مورد عمومي')}
-        </h1>
-      </div>
-
-      <form onSubmit={submit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5" data-testid="purchase-invoice-form">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="pi-party">{party === 'carrier' ? t('الناقل') : t('المورد العمومي')} <span className="text-red-500">*</span></Label>
-            <SelectField
-              id="pi-party"
-              allowEmpty
-              placeholder={t('— اختر —')}
-              options={parties.map((option) => ({ value: option.id, label: option.name }))}
-              value={partyId}
-              loading={partiesLoading}
-              disabled={partiesLoading}
-              onChange={(next) => {
-                setPartyId(next)
-                setTripLines([])
-              }}
-            />
-            {error('party_id')}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pi-date">{t('تاريخ الفاتورة')} <span className="text-red-500">*</span></Label>
-            <FieldInput id="pi-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
-            {error('invoice_date')}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pi-method">{t('طريقة الدفع')}</Label>
-            <SelectField<PaymentMethod>
-              allowEmpty={false}
-              id="pi-method"
-              options={[
-                { value: 'credit', label: t('آجل (ذمم)') },
-                { value: 'cash', label: t('مدفوعة فوراً') },
-              ]}
-              value={method}
-              onChange={(next) => {
-                if (next) setMethod(next)
-              }}
-            />
-          </div>
-          {method === 'cash' ? (
-            <div className="space-y-2">
-              <Label htmlFor="pi-cash">{t('دُفعت من (خزينة / بنك / محفظة / جاري شريك)')} <span className="text-red-500">*</span></Label>
-              <AccountSelect id="pi-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
-              {error('cash_account_id')}
-            </div>
-          ) : null}
-          {method === 'credit' ? (
-            <div className="space-y-2">
-              <Label htmlFor="pi-due">{t('تاريخ الاستحقاق')}</Label>
-              <FieldInput
-                id="pi-due"
-                type="date"
-                min={date}
-                value={shownDue}
-                onChange={(event) => {
-                  setDueTouched(true)
-                  setDueDate(event.target.value)
-                }}
-              />
-              {terms ? <p className="text-xs text-slate-500" data-testid="pi-due-source">{paymentTermsLabel(terms.source, terms.days)}</p> : null}
-              {error('due_date')}
-            </div>
-          ) : null}
-          <div className="space-y-2">
-            <Label htmlFor="pi-sup-number">{t('رقم فاتورة المورد')}</Label>
-            <FieldInput id="pi-sup-number" value={supplierNumber} onChange={(event) => setSupplierNumber(event.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="pi-sup-date">{t('تاريخ فاتورة المورد')}</Label>
-            <FieldInput id="pi-sup-date" type="date" value={supplierDate} onChange={(event) => setSupplierDate(event.target.value)} />
+        <div className="flex items-center gap-3">
+          <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', party === 'carrier' ? 'bg-sky-50 text-sky-700' : 'bg-violet-50 text-violet-700')}>
+            {party === 'carrier' ? <Truck className="h-5 w-5" aria-hidden /> : <FileText className="h-5 w-5" aria-hidden />}
+          </span>
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">
+              {party === 'carrier' ? t('فاتورة مشتريات ناقل') : t('فاتورة مشتريات مورد عمومي')}
+            </h1>
+            <p className="text-sm text-slate-500">
+              {party === 'carrier' ? t('تكلفة رحلات الناقل بسعر العقد؛ آجلة على ذمم الناقلين أو مدفوعة فوراً') : t('مشتريات من مورد عمومي: مصروف أو أصل ثابت، آجلة أو مدفوعة فوراً')}
+            </p>
           </div>
         </div>
+      </div>
 
-        {party === 'carrier' ? (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-slate-800">{t('الرحلات')}</h2>
-              <Button type="button" variant="outline" disabled={!partyId} onClick={() => setPicking(true)}>
-                <Truck className="ms-1 h-4 w-4" />
-                {t('اختيار الرحلات')}
-              </Button>
+      <form onSubmit={submit} className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start" data-testid="purchase-invoice-form">
+        {/* who is paid and for what, on the wide side */}
+        <div className="min-w-0 space-y-4">
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+            <div className="space-y-2">
+              <Label htmlFor="pi-party">{party === 'carrier' ? t('الناقل') : t('المورد العمومي')} <span className="text-red-500">*</span></Label>
+              <SelectField
+                id="pi-party"
+                allowEmpty
+                placeholder={t('— اختر —')}
+                options={parties.map((option) => ({ value: option.id, label: option.name }))}
+                value={partyId}
+                loading={partiesLoading}
+                disabled={partiesLoading}
+                onChange={(next) => {
+                  setPartyId(next)
+                  setTripLines([])
+                }}
+              />
+              {error('party_id')}
             </div>
-            {tripLines.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-sm text-slate-500">
-                {partyId ? t('اختر رحلات الناقل لإضافتها كبنود') : t('اختر الناقل أولاً')}
-              </p>
+          </section>
+
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+            {party === 'carrier' ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-2 font-semibold text-slate-800">
+                    {t('الرحلات')}
+                    {tripLines.length > 0 ? <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-700">{tripLines.length}</span> : null}
+                  </h2>
+                  <Button type="button" variant="outline" disabled={!partyId} onClick={() => setPicking(true)}>
+                    <Truck className="ms-1 h-4 w-4" />
+                    {t('اختيار الرحلات')}
+                  </Button>
+                </div>
+                {tripLines.length === 0 ? (
+                  <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-400 shadow-sm">
+                      <Truck className="h-5 w-5" aria-hidden />
+                    </span>
+                    <p className="text-sm text-slate-500">{partyId ? t('اختر رحلات الناقل لإضافتها كبنود') : t('اختر الناقل أولاً')}</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-lg border border-slate-200">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-xs text-slate-500">
+                      <tr>
+                        <th className="p-2 text-start">{t('الرحلة')}</th>
+                        <th className="p-2 text-start">{t('الشحنة')}</th>
+                        <th className="p-2 text-start">{t('سعر العقد')}</th>
+                        <th className="p-2 text-start">{t('السعر')}</th>
+                        <th className="p-2" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tripLines.map((line, index) => (
+                        <tr key={line.tripId} className="border-t border-slate-100 align-middle">
+                          <td className="p-2 font-mono">
+                            {line.tripNumber}
+                            {line.route ? <span className="block font-sans text-xs text-slate-500">{line.route}</span> : null}
+                          </td>
+                          <td className="p-2">
+                            <span className="font-mono">{line.shipment ?? '—'}</span>
+                            {line.client ? <span className="block text-xs text-slate-500">{line.client}</span> : null}
+                          </td>
+                          <td className="p-2" dir="ltr">
+                            <span className="font-mono">{line.storedCost === null ? '—' : formatAmount(line.storedCost)}</span>
+                            {line.currentCost ? (
+                              <div className="mt-1 rounded bg-amber-50 p-1.5 text-[11px] text-amber-800" dir="rtl">
+                                {t('سعر العقد الحالي')} {formatAmount(line.currentCost)}
+                                <div className="mt-1 flex gap-2">
+                                  <label className="flex items-center gap-1">
+                                    <input
+                                      type="radio"
+                                      name={`price-${line.tripId}`}
+                                      checked={!line.useCurrent}
+                                      onChange={() => setTripLine(index, { useCurrent: false, price: line.storedCost ?? '' })}
+                                    />
+                                    {t('القديم')}
+                                  </label>
+                                  <label className="flex items-center gap-1">
+                                    <input
+                                      type="radio"
+                                      name={`price-${line.tripId}`}
+                                      checked={line.useCurrent}
+                                      onChange={() => setTripLine(index, { useCurrent: true, price: line.currentCost ?? '' })}
+                                    />
+                                    {t('الجديد')}
+                                  </label>
+                                </div>
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className="p-2">
+                            {canEditTripPrice || line.storedCost === null ? (
+                              <NumberInput aria-label={`${t('السعر')} ${line.tripNumber}`} value={line.price} onValueChange={(value) => setTripLine(index, { price: value })} />
+                            ) : (
+                              <span dir="ltr" className="font-mono font-semibold">{line.price === '' ? '—' : formatAmount(line.price)}</span>
+                            )}
+                          </td>
+                          <td className="p-2">
+                            <button
+                              type="button"
+                              className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                              aria-label={`${t('حذف')} ${line.tripNumber}`}
+                              onClick={() => setTripLines((current) => current.filter((_, i) => i !== index))}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  </div>
+                )}
+              </div>
             ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-xs text-slate-500">
-                  <tr>
-                    <th className="p-2 text-start">{t('الرحلة')}</th>
-                    <th className="p-2 text-start">{t('الشحنة')}</th>
-                    <th className="p-2 text-start">{t('سعر العقد')}</th>
-                    <th className="p-2 text-start">{t('السعر')}</th>
-                    <th className="p-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {tripLines.map((line, index) => (
-                    <tr key={line.tripId} className="border-t border-slate-100 align-middle">
-                      <td className="p-2 font-mono">
-                        {line.tripNumber}
-                        {line.route ? <span className="block font-sans text-xs text-slate-500">{line.route}</span> : null}
-                      </td>
-                      <td className="p-2">
-                        <span className="font-mono">{line.shipment ?? '—'}</span>
-                        {line.client ? <span className="block text-xs text-slate-500">{line.client}</span> : null}
-                      </td>
-                      <td className="p-2" dir="ltr">
-                        <span className="font-mono">{line.storedCost === null ? '—' : formatAmount(line.storedCost)}</span>
-                        {line.currentCost ? (
-                          <div className="mt-1 rounded bg-amber-50 p-1.5 text-[11px] text-amber-800" dir="rtl">
-                            {t('سعر العقد الحالي')} {formatAmount(line.currentCost)}
-                            <div className="mt-1 flex gap-2">
-                              <label className="flex items-center gap-1">
-                                <input
-                                  type="radio"
-                                  name={`price-${line.tripId}`}
-                                  checked={!line.useCurrent}
-                                  onChange={() => setTripLine(index, { useCurrent: false, price: line.storedCost ?? '' })}
-                                />
-                                {t('القديم')}
-                              </label>
-                              <label className="flex items-center gap-1">
-                                <input
-                                  type="radio"
-                                  name={`price-${line.tripId}`}
-                                  checked={line.useCurrent}
-                                  onChange={() => setTripLine(index, { useCurrent: true, price: line.currentCost ?? '' })}
-                                />
-                                {t('الجديد')}
-                              </label>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="flex items-center gap-2 font-semibold text-slate-800">
+                    {t('البنود')}
+                    <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-700">{freeLines.length}</span>
+                  </h2>
+                  <Button type="button" variant="outline" onClick={() => setFreeLines((current) => [...current, EMPTY_FREE])}>
+                    <Plus className="ms-1 h-4 w-4" />
+                    {t('بند')}
+                  </Button>
+                </div>
+                {freeLines.map((line, index) => (
+                  <div key={index} className="space-y-2 rounded-lg border border-slate-200 p-3">
+                    <div className="grid grid-cols-1 gap-2 md:grid-cols-12">
+                      <FieldInput className="md:col-span-4" aria-label={t('الوصف')} placeholder={t('الوصف')} value={line.description} onChange={(event) => setFreeLine(index, { description: event.target.value })} />
+                      <NumberInput className="md:col-span-2" aria-label={t('الكمية')} value={line.quantity} onValueChange={(value) => setFreeLine(index, { quantity: value })} />
+                      <NumberInput className="md:col-span-2" aria-label={t('سعر الوحدة')} value={line.unitPrice} onValueChange={(value) => setFreeLine(index, { unitPrice: value })} />
+                      <div className="md:col-span-3">
+                        {line.assetCategoryId ? (
+                          <SelectField
+                            allowEmpty={false}
+                            aria-label={`${t('فئة الأصل')} ${index + 1}`}
+                            options={(categories ?? []).filter((category) => category.is_active).map((category) => ({ value: category.id, label: localizedName(category) }))}
+                            value={line.assetCategoryId}
+                            onChange={(next) => {
+                              if (next) setFreeLine(index, { assetCategoryId: next })
+                            }}
+                          />
+                        ) : (
+                          <AccountSelect id={`pi-line-account-${index}`} kinds={['expense']} value={line.expenseAccountId} onChange={(id) => setFreeLine(index, { expenseAccountId: id })} placeholder={t('— حساب الصرف —')} />
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 md:col-span-1"
+                        aria-label={`${t('حذف البند')} ${index + 1}`}
+                        disabled={freeLines.length === 1}
+                        onClick={() => setFreeLines((current) => current.filter((_, i) => i !== index))}
+                      >
+                        <Trash2 className="mx-auto h-4 w-4" />
+                      </button>
+                    </div>
+                    <LineLinkFields
+                      shipmentId={line.shipmentId}
+                      shipmentLabel={line.shipmentLabel}
+                      tripId={line.tripId}
+                      onChange={(link) => setFreeLine(index, link)}
+                    />
+                    {canBuyAssets ? (
+                      <div className="space-y-2 rounded-md bg-slate-50 p-2">
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={line.assetCategoryId !== null}
+                            onChange={(event) => {
+                              const first = (categories ?? []).find((category) => category.is_active)
+                              setFreeLine(index, { assetCategoryId: event.target.checked ? (first?.id ?? null) : null })
+                            }}
+                          />
+                          {t('هذا البند أصل ثابت (مركبة / أثاث / أجهزة) — يُسجل على حساب الأصل ويُهلَك شهرياً')}
+                        </label>
+                        {line.assetCategoryId ? (
+                          <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs text-slate-500">{t('بداية الاستخدام')}</Label>
+                              <FieldInput type="date" aria-label={`${t('بداية الاستخدام')} ${index + 1}`} value={line.assetInService} placeholder={date} onChange={(event) => setFreeLine(index, { assetInService: event.target.value })} />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs text-slate-500">{t('العمر الإنتاجي (بالأشهر)')}</Label>
+                              <NumberInput
+                                aria-label={`${t('العمر الإنتاجي (بالأشهر)')} ${index + 1}`}
+                                value={line.assetLife}
+                                placeholder={String(categories?.find((category) => category.id === line.assetCategoryId)?.useful_life_months ?? '')}
+                                onValueChange={(value) => setFreeLine(index, { assetLife: value })}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs text-slate-500">{t('القيمة المتبقية في نهاية العمر (اختياري)')}</Label>
+                              <NumberInput aria-label={`${t('القيمة المتبقية')} ${index + 1}`} value={line.assetSalvage} placeholder="0" onValueChange={(value) => setFreeLine(index, { assetSalvage: value })} />
                             </div>
                           </div>
                         ) : null}
-                      </td>
-                      <td className="p-2">
-                        {canEditTripPrice || line.storedCost === null ? (
-                          <NumberInput aria-label={`${t('السعر')} ${line.tripNumber}`} value={line.price} onValueChange={(value) => setTripLine(index, { price: value })} />
-                        ) : (
-                          <span dir="ltr" className="font-mono font-semibold">{line.price === '' ? '—' : formatAmount(line.price)}</span>
-                        )}
-                      </td>
-                      <td className="p-2">
-                        <button
-                          type="button"
-                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                          aria-label={`${t('حذف')} ${line.tripNumber}`}
-                          onClick={() => setTripLines((current) => current.filter((_, i) => i !== index))}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-slate-800">{t('البنود')}</h2>
-              <Button type="button" variant="outline" onClick={() => setFreeLines((current) => [...current, EMPTY_FREE])}>
-                <Plus className="ms-1 h-4 w-4" />
-                {t('بند')}
-              </Button>
-            </div>
-            {freeLines.map((line, index) => (
-              <div key={index} className="space-y-2 rounded-lg border border-slate-200 p-3">
-                <div className="grid grid-cols-1 gap-2 md:grid-cols-12">
-                  <FieldInput className="md:col-span-4" aria-label={t('الوصف')} placeholder={t('الوصف')} value={line.description} onChange={(event) => setFreeLine(index, { description: event.target.value })} />
-                  <NumberInput className="md:col-span-2" aria-label={t('الكمية')} value={line.quantity} onValueChange={(value) => setFreeLine(index, { quantity: value })} />
-                  <NumberInput className="md:col-span-2" aria-label={t('سعر الوحدة')} value={line.unitPrice} onValueChange={(value) => setFreeLine(index, { unitPrice: value })} />
-                  <div className="md:col-span-3">
-                    {line.assetCategoryId ? (
-                      <SelectField
-                        allowEmpty={false}
-                        aria-label={`${t('فئة الأصل')} ${index + 1}`}
-                        options={(categories ?? []).filter((category) => category.is_active).map((category) => ({ value: category.id, label: localizedName(category) }))}
-                        value={line.assetCategoryId}
-                        onChange={(next) => {
-                          if (next) setFreeLine(index, { assetCategoryId: next })
-                        }}
-                      />
-                    ) : (
-                      <AccountSelect id={`pi-line-account-${index}`} kinds={['expense']} value={line.expenseAccountId} onChange={(id) => setFreeLine(index, { expenseAccountId: id })} placeholder={t('— حساب الصرف —')} />
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 md:col-span-1"
-                    aria-label={`${t('حذف البند')} ${index + 1}`}
-                    disabled={freeLines.length === 1}
-                    onClick={() => setFreeLines((current) => current.filter((_, i) => i !== index))}
-                  >
-                    <Trash2 className="mx-auto h-4 w-4" />
-                  </button>
-                </div>
-                <LineLinkFields
-                  shipmentId={line.shipmentId}
-                  shipmentLabel={line.shipmentLabel}
-                  tripId={line.tripId}
-                  onChange={(link) => setFreeLine(index, link)}
-                />
-                {canBuyAssets ? (
-                  <div className="space-y-2 rounded-md bg-slate-50 p-2">
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={line.assetCategoryId !== null}
-                        onChange={(event) => {
-                          const first = (categories ?? []).find((category) => category.is_active)
-                          setFreeLine(index, { assetCategoryId: event.target.checked ? (first?.id ?? null) : null })
-                        }}
-                      />
-                      {t('هذا البند أصل ثابت (مركبة / أثاث / أجهزة) — يُسجل على حساب الأصل ويُهلَك شهرياً')}
-                    </label>
-                    {line.assetCategoryId ? (
-                      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                        <div className="space-y-1">
-                          <Label className="text-xs text-slate-500">{t('بداية الاستخدام')}</Label>
-                          <FieldInput type="date" aria-label={`${t('بداية الاستخدام')} ${index + 1}`} value={line.assetInService} placeholder={date} onChange={(event) => setFreeLine(index, { assetInService: event.target.value })} />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-slate-500">{t('العمر الإنتاجي (بالأشهر)')}</Label>
-                          <NumberInput
-                            aria-label={`${t('العمر الإنتاجي (بالأشهر)')} ${index + 1}`}
-                            value={line.assetLife}
-                            placeholder={String(categories?.find((category) => category.id === line.assetCategoryId)?.useful_life_months ?? '')}
-                            onValueChange={(value) => setFreeLine(index, { assetLife: value })}
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-slate-500">{t('القيمة المتبقية في نهاية العمر (اختياري)')}</Label>
-                          <NumberInput aria-label={`${t('القيمة المتبقية')} ${index + 1}`} value={line.assetSalvage} placeholder="0" onValueChange={(value) => setFreeLine(index, { assetSalvage: value })} />
-                        </div>
                       </div>
                     ) : null}
+                    <div className="max-w-sm space-y-1">
+                      <Label className="text-xs text-slate-500">{t('المركبة (اختياري)')}</Label>
+                      <TransportVehicleSelect
+                        value={line.vehicleId}
+                        onChange={(id) => setFreeLine(index, { vehicleId: id })}
+                        activeOnly={false}
+                        placeholder={t('— بدون مركبة (أو مركبة الرحلة) —')}
+                      />
+                    </div>
                   </div>
-                ) : null}
-                <div className="max-w-sm space-y-1">
-                  <Label className="text-xs text-slate-500">{t('المركبة (اختياري)')}</Label>
-                  <TransportVehicleSelect
-                    value={line.vehicleId}
-                    onChange={(id) => setFreeLine(index, { vehicleId: id })}
-                    activeOnly={false}
-                    placeholder={t('— بدون مركبة (أو مركبة الرحلة) —')}
-                  />
-                </div>
+                ))}
               </div>
+            )}
+            {error('lines')}
+            {lineErrors.filter(([field]) => field !== 'lines').map(([field, message]) => (
+              <p key={field} className="text-sm text-red-500">{message}</p>
             ))}
-          </div>
-        )}
-        {error('lines')}
-        {lineErrors.filter(([field]) => field !== 'lines').map(([field, message]) => (
-          <p key={field} className="text-sm text-red-500">{message}</p>
-        ))}
+          </section>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="pi-description">{t('البيان')}</Label>
-            <textarea id="pi-description" className="input min-h-[56px] w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+          <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="space-y-2">
+              <Label htmlFor="pi-description">{t('البيان')}</Label>
+              <textarea id="pi-description" className="input min-h-[56px] w-full" value={description} onChange={(event) => setDescription(event.target.value)} />
+            </div>
+          </section>
+        </div>
+
+        {/* the invoice's terms and total, beside the lines on wide screens */}
+        <aside className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 xl:sticky xl:top-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-1">
+            <div className="space-y-2">
+              <Label htmlFor="pi-date">{t('تاريخ الفاتورة')} <span className="text-red-500">*</span></Label>
+              <FieldInput id="pi-date" type="date" max={today()} value={date} onChange={(event) => setDate(event.target.value)} />
+              {error('invoice_date')}
+            </div>
+            <div className="space-y-2">
+              <Label>{t('طريقة الدفع')}</Label>
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label={t('طريقة الدفع')}>
+                {([
+                  ['credit', t('آجل (ذمم)')],
+                  ['cash', t('مدفوعة فوراً')],
+                ] as [PaymentMethod, string][]).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={method === value}
+                    className={cn(
+                      'rounded-md px-2 py-1.5 text-sm font-medium transition-colors',
+                      method === value ? 'bg-white text-navy-800 shadow-sm' : 'text-slate-500 hover:text-slate-700',
+                    )}
+                    onClick={() => setMethod(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {method === 'cash' ? (
+              <div className="space-y-2">
+                <Label htmlFor="pi-cash">{t('دُفعت من (خزينة / بنك / محفظة / جاري شريك)')} <span className="text-red-500">*</span></Label>
+                <AccountSelect id="pi-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
+                {error('cash_account_id')}
+              </div>
+            ) : null}
+            {method === 'credit' ? (
+              <div className="space-y-2">
+                <Label htmlFor="pi-due">{t('تاريخ الاستحقاق')}</Label>
+                <FieldInput
+                  id="pi-due"
+                  type="date"
+                  min={date}
+                  value={shownDue}
+                  onChange={(event) => {
+                    setDueTouched(true)
+                    setDueDate(event.target.value)
+                  }}
+                />
+                {terms ? <p className="text-xs text-slate-500" data-testid="pi-due-source">{paymentTermsLabel(terms.source, terms.days)}</p> : null}
+                {error('due_date')}
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <Label htmlFor="pi-sup-number">{t('رقم فاتورة المورد')}</Label>
+              <FieldInput id="pi-sup-number" value={supplierNumber} onChange={(event) => setSupplierNumber(event.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pi-sup-date">{t('تاريخ فاتورة المورد')}</Label>
+              <FieldInput id="pi-sup-date" type="date" value={supplierDate} onChange={(event) => setSupplierDate(event.target.value)} />
+            </div>
           </div>
-          <div className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm">
+          <div className="space-y-1.5 rounded-lg bg-slate-50 p-3 text-sm">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={taxable} onChange={(event) => setTaxable(event.target.checked)} />
               {t('خاضعة للضريبة')} ({rate}%)
             </label>
-            <p className="flex justify-between"><span>{t('الإجمالي قبل الضريبة')}</span><span dir="ltr" className="font-mono">{formatAmount(fromCents(subtotal))}</span></p>
-            <p className="flex justify-between"><span>{t('الضريبة')}</span><span dir="ltr" className="font-mono">{formatAmount(fromCents(tax))}</span></p>
-            <p className="flex justify-between font-semibold"><span>{t('الإجمالي')}</span><span dir="ltr" className="font-mono" data-testid="pi-total">{formatAmount(fromCents(subtotal + tax))}</span></p>
+            <p className="flex justify-between text-slate-600"><span>{t('الإجمالي قبل الضريبة')}</span><span dir="ltr" className="font-mono">{formatAmount(fromCents(subtotal))}</span></p>
+            <p className="flex justify-between text-slate-600"><span>{t('الضريبة')}</span><span dir="ltr" className="font-mono">{formatAmount(fromCents(tax))}</span></p>
           </div>
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => navigate('/accounting/purchase-invoices')}>{t('إلغاء')}</Button>
-          <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
-            {t('حفظ الفاتورة')}
-          </Button>
-        </div>
+          <div className="flex items-center justify-between rounded-lg bg-navy-800 px-3 py-2.5 text-white">
+            <span className="text-sm">{t('الإجمالي')}</span>
+            <span dir="ltr" className="font-mono text-lg font-bold" data-testid="pi-total">{formatAmount(fromCents(subtotal + tax))}</span>
+          </div>
+          <div className="flex gap-2 [&>button]:flex-1">
+            <Button type="button" variant="outline" onClick={() => navigate('/accounting/purchase-invoices')}>{t('إلغاء')}</Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
+              {t('حفظ الفاتورة')}
+            </Button>
+          </div>
+        </aside>
       </form>
 
       {party === 'carrier' && partyId ? (

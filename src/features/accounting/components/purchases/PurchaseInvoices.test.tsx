@@ -146,6 +146,20 @@ describe('purchase invoices', () => {
     })
   })
 
+  it('the payment method is a two-way switch: paid now asks for the cash account, on credit for the due date', async () => {
+    const user = userEvent.setup()
+    renderAt('/accounting/purchase-invoices/new?party=carrier', ALL)
+
+    const credit = await screen.findByRole('radio', { name: 'آجل (ذمم)' })
+    expect(credit).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByLabelText('تاريخ الاستحقاق')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'مدفوعة فوراً' }))
+    expect(screen.getByRole('radio', { name: 'مدفوعة فوراً' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByLabelText('تاريخ الاستحقاق')).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/دُفعت من/)).toBeInTheDocument()
+  })
+
   it('suggests the due date from the carrier contract terms and sends it', async () => {
     vi.spyOn(purchaseInvoicesService, 'paymentTerms').mockResolvedValue({ days: 30, source: 'contract' })
     vi.spyOn(purchaseInvoicesService, 'billableTrips').mockResolvedValue([trip(1, '1000.00')])
