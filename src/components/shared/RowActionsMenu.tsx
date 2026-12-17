@@ -13,6 +13,8 @@ interface RowActionsMenuProps {
   children: (close: () => void) => ReactNode
   triggerClassName?: string
   menuClassName?: string
+  /** Replaces the "…" icon (and its icon-button size) with this content. */
+  trigger?: ReactNode
 }
 
 /**
@@ -23,7 +25,7 @@ interface RowActionsMenuProps {
  * from the trigger towards the inside of the viewport and flips above the
  * trigger when there is no room below.
  */
-export function RowActionsMenu({ label, children, triggerClassName, menuClassName }: RowActionsMenuProps) {
+export function RowActionsMenu({ label, children, triggerClassName, menuClassName, trigger }: RowActionsMenuProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -87,7 +89,9 @@ export function RowActionsMenu({ label, children, triggerClassName, menuClassNam
         ref={triggerRef}
         type="button"
         className={cn(
-          'inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700',
+          trigger
+            ? 'inline-flex items-center gap-1 rounded-md transition-colors'
+            : 'inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700',
           open && 'bg-slate-100 text-slate-700',
           triggerClassName
         )}
@@ -96,7 +100,7 @@ export function RowActionsMenu({ label, children, triggerClassName, menuClassNam
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <MoreHorizontal className="h-4 w-4" />
+        {trigger ?? <MoreHorizontal className="h-4 w-4" />}
       </button>
       {open
         ? createPortal(

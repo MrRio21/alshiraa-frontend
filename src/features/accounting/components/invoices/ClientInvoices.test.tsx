@@ -180,7 +180,8 @@ describe('client invoices', () => {
     })
     renderAt('/accounting/client-invoices/5', ALL)
 
-    await user.click(await screen.findByRole('button', { name: /إشعار تخفيض/ }))
+    await user.click(await screen.findByRole('button', { name: 'إجراءات' }))
+    await user.click(screen.getByRole('button', { name: /إشعار تخفيض/ }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('(إشعار دائن)')).toBeInTheDocument()
     expect(within(dialog).getByTestId('note-lines-hint')).toHaveTextContent('سعر الوحدة الجديد (وليس إجمالي البند)')
@@ -195,14 +196,34 @@ describe('client invoices', () => {
     await user.click(within(dialog).getByRole('button', { name: 'إصدار الإشعار' }))
     await waitFor(() => expect(addNote).toHaveBeenCalledWith(5, expect.objectContaining({ type: 'reduction', reason: 'خصم', lines: [{ line_id: 21, unit_price: '500' }] })))
 
+    await user.click(screen.getByRole('button', { name: 'إجراءات' }))
     expect(screen.getByRole('button', { name: /إلغاء الفاتورة/ })).toBeEnabled()
     expect(screen.queryByRole('button', { name: /تعديل/ })).not.toBeInTheDocument()
+  })
+
+  it('shows how much is collected and hides the driver allowance column when no line has one', async () => {
+    vi.spyOn(clientInvoicesService, 'get').mockResolvedValue({
+      ...invoice,
+      collected_amount: '632.50',
+      remaining_amount: '632.50',
+      payment_status: 'partial',
+      lines: [{
+        id: 31, type: 'service' as const, description: 'غرامة تأخير', quantity: '1.000', base_price: '1100.00', unit_price: '1100.00', total: '1100.00',
+        current_unit_price: null, current_total: null, trip: null, shipment_service_item_id: 4, driver: null, driver_allowance: '0.00',
+      }],
+    })
+    renderAt('/accounting/client-invoices/5', ALL)
+
+    expect(await screen.findByRole('progressbar', { name: 'نسبة التحصيل' })).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByText('خدمة')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'رد السائق' })).not.toBeInTheDocument()
   })
 
   it('an invoice with collections cannot be cancelled', async () => {
     vi.spyOn(clientInvoicesService, 'get').mockResolvedValue({ ...invoice, collected_amount: '500.00' })
     renderAt('/accounting/client-invoices/5', ALL)
-    expect(await screen.findByRole('button', { name: /إلغاء الفاتورة/ })).toBeDisabled()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'إجراءات' }))
+    expect(screen.getByRole('button', { name: /إلغاء الفاتورة/ })).toBeDisabled()
   })
 
   it('only the due date of an issued invoice is edited, with its own permission', async () => {
@@ -210,7 +231,8 @@ describe('client invoices', () => {
     const user = userEvent.setup()
     renderAt('/accounting/client-invoices/5', [...ALL, 'client-invoices.edit-details'])
 
-    await user.click(await screen.findByRole('button', { name: 'تعديل البيانات' }))
+    await user.click(await screen.findByRole('button', { name: 'إجراءات' }))
+    await user.click(screen.getByRole('button', { name: 'تعديل البيانات' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('تاريخ الاستحقاق'), { target: { value: '2099-01-31' } })
     await user.click(within(dialog).getByRole('button', { name: 'حفظ' }))
