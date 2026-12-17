@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, Eye, Loader2, Send } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Eye, FileText, Loader2, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { FieldInput } from '@/components/ui/field-input'
@@ -58,17 +58,24 @@ export function ClientInvoiceFormPage() {
   const { data: shipments, isLoading: shipmentsLoading } = useShipmentsToInvoice(clientId)
 
   return (
-    <TransportListPageLayout contentClassName="space-y-6">
+    <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
           <ArrowRight className="h-4 w-4" />
           {t('فواتير العملاء')}
         </Link>
-        <h1 className="text-xl font-bold text-slate-800">{t('فاتورة عميل جديدة')}</h1>
-        <p className="text-sm text-slate-500">{t('مدين: العملاء — دائن: إيرادات النقل / الخدمات وضريبة المخرجات')}</p>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <FileText className="h-5 w-5" aria-hidden />
+          </span>
+          <div>
+            <h1 className="text-xl font-bold text-slate-800">{t('فاتورة عميل جديدة')}</h1>
+            <p className="text-sm text-slate-500">{t('مدين: العملاء — دائن: إيرادات النقل / الخدمات وضريبة المخرجات')}</p>
+          </div>
+        </div>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="space-y-2">
             <Label>{t('العميل')} <span className="text-red-500">*</span></Label>
@@ -106,6 +113,13 @@ export function ClientInvoiceFormPage() {
       {itemsLoading ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /> : null}
       {clientId && items && shipmentId === items.shipment.id ? (
         <InvoiceLinesForm key={items.shipment.id} clientId={clientId} items={items} />
+      ) : !itemsLoading ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-50 text-slate-400">
+            <FileText className="h-5 w-5" aria-hidden />
+          </span>
+          <p className="text-sm text-slate-500">{clientId ? t('اختر الشحنة لعرض بنودها') : t('اختر العميل ثم الشحنة لعرض بنودها')}</p>
+        </div>
       ) : null}
     </TransportListPageLayout>
   )
@@ -205,9 +219,12 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5" data-testid="client-invoice-lines">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start" data-testid="client-invoice-lines">
+      {/* what is billed, on the wide side */}
+      <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold text-slate-800">
+        <h2 className="flex flex-wrap items-center gap-2 font-semibold text-slate-800">
+          <span className="rounded-full bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy-700">{selectedKeys.length} / {items.trips.length + items.services.length}</span>
           {t('بنود الشحنة')} {items.shipment.transaction_number}
           {items.shipment.client ? <span className="ms-2 text-sm font-normal text-slate-500">{localizedName(items.shipment.client)}</span> : null}
         </h2>
@@ -217,7 +234,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
       {items.trips.length + items.services.length === 0 ? (
         <p className="text-sm text-slate-500">{t('لا توجد بنود متاحة للفوترة في هذه الشحنة.')}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
@@ -313,8 +330,11 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
         </div>
       )}
       {errors.lines ? <p className="text-sm text-red-500">{errors.lines}</p> : null}
+      </section>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+      {/* the terms, the total and issuing, beside the lines on wide screens */}
+      <aside className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 xl:sticky xl:top-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-1">
         <div className="space-y-2">
           <Label htmlFor="ci-date">{t('تاريخ الفاتورة')} <span className="text-red-500">*</span></Label>
           <FieldInput
@@ -352,7 +372,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
           </p>
           {errors.due_date ? <p className="text-sm text-red-500">{errors.due_date}</p> : null}
         </div>
-        <div className="space-y-2 md:col-span-2">
+        <div className="space-y-2 md:col-span-2 xl:col-span-1">
           <Label htmlFor="ci-notes">{t('ملاحظات (تظهر على الفاتورة)')}</Label>
           <FieldInput id="ci-notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
         </div>
@@ -372,12 +392,15 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
         </label>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-        <p className="text-sm text-slate-600">
-          {t('الإجمالي قبل الضريبة')}: <span dir="ltr" className="font-mono text-base font-bold text-slate-800">{formatMoney(fromCents(subtotalCents))}</span>
-          <span className="ms-2 text-xs text-slate-500">{t('(الضريبة تظهر في المعاينة)')}</span>
+      <div className="rounded-lg bg-navy-800 px-3 py-2.5 text-white">
+        <p className="flex items-center justify-between gap-2">
+          <span className="text-sm">{t('الإجمالي قبل الضريبة')}</span>
+          <span dir="ltr" className="font-mono text-lg font-bold">{formatMoney(fromCents(subtotalCents))}</span>
         </p>
-        <div className="flex gap-2">
+        <p className="text-xs text-navy-100">{t('(الضريبة تظهر في المعاينة)')}</p>
+      </div>
+      <div>
+        <div className="flex gap-2 [&>button]:flex-1">
           <Button type="button" variant="outline" onClick={onPreview} disabled={preview.isPending || issue.isPending}>
             {preview.isPending ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <Eye className="ms-1 h-4 w-4" />}
             {t('معاينة')}
@@ -388,6 +411,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
           </Button>
         </div>
       </div>
+      </aside>
     </div>
   )
 }
