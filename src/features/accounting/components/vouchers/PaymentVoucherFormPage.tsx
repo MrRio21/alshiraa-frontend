@@ -168,7 +168,7 @@ function VoucherTypePicker({ creatable }: { creatable: PaymentVoucherType[] }) {
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 ltr:rotate-180" />
           {t('سندات الصرف')}
         </Link>
         <h1 className="text-xl font-bold text-slate-800">{t('سند صرف جديد')}</h1>
@@ -287,7 +287,7 @@ function PaymentVoucherForm({ type, voucher, creatable = [] }: { type: PaymentVo
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 ltr:rotate-180" />
           {t('سندات الصرف')}
         </Link>
         <h1 className="text-xl font-bold text-slate-800">{voucher ? `${t('تعديل')} ${voucher.number} — ${meta.label}` : t('سند صرف جديد')}</h1>

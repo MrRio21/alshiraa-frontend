@@ -86,7 +86,7 @@ export function ShipmentServicesPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <Link to="/accounting/shipments" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 ltr:rotate-180" />
             {t('خدمات الشحنات')}
           </Link>
           <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-slate-800">

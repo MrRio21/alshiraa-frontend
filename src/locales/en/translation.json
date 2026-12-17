@@ -5307,5 +5307,9 @@
   "المبلغ = كامل الرصيد": "Amount = whole balance",
   "لا يوجد رصيد أمانات للرد لهذا العميل.": "This client has no deposit balance to refund.",
   "المبلغ أكبر من رصيد أمانات العميل": "The amount exceeds the client deposit balance",
-  "مدين: أمانات العملاء — دائن: الخزينة / البنك": "Debit: client deposits — Credit: treasury / bank"
+  "مدين: أمانات العملاء — دائن: الخزينة / البنك": "Debit: client deposits — Credit: treasury / bank",
+  "أمانة عميل": "Client deposit",
+  "الفواتير المستحقة": "Open invoices",
+  "تحصيل كل المتبقي": "Collect all remaining",
+  "المتبقي على العميل": "Client's remaining balance"
 }

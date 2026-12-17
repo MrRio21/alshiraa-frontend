@@ -60,7 +60,7 @@ export function PaymentVoucherDetailPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4 ltr:rotate-180" />
             {t('سندات الصرف')}
           </Link>
           <h1 className="sr-only">{voucher.number} — {meta.label}</h1>

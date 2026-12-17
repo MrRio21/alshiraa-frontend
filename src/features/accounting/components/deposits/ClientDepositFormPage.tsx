@@ -6,7 +6,7 @@ import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { NumberInput } from '@/components/ui/number-input'
-import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { ClientSearchSelect } from '../shared/ClientSearchSelect'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
@@ -54,7 +54,7 @@ function ClientDepositPage({ deposit }: { deposit: ClientDeposit | null }) {
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
         <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 ltr:rotate-180" />
           {t('أمانات العملاء')}
         </Link>
         <h1 className="text-xl font-bold text-slate-800">{deposit ? `${t('تعديل')} ${deposit.number}` : t('سند قبض أمانة')}</h1>
@@ -86,7 +86,8 @@ function journalHint(type: ClientDepositType): string {
   return type === 'receipt' ? t('مدين: الخزينة أو البنك — دائن: أمانات العملاء') : t('مدين: أمانات العملاء — دائن: الخزينة أو البنك')
 }
 
-function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit | null; onDone: () => void }) {
+/** The deposit receipt form itself (also a type on the new receipt page). */
+export function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit | null; onDone: () => void }) {
   const type: ClientDepositType = deposit?.type ?? 'receipt'
   const add = useAddClientDeposit(type)
   const update = useUpdateClientDeposit()
@@ -135,11 +136,11 @@ function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit | null;
       <form onSubmit={submit} className="space-y-4" data-testid="client-deposit-form">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="space-y-2 md:col-span-2">
-            <Label>{t('العميل')} <span className="text-red-500">*</span></Label>
+            <Label htmlFor="cd-client">{t('العميل')} <span className="text-red-500">*</span></Label>
             {deposit ? (
               <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">{deposit.client ? localizedName(deposit.client) : '—'}</p>
             ) : (
-              <ClientSelect value={clientId} onChange={setClientId} />
+              <ClientSearchSelect id="cd-client" value={clientId} onChange={setClientId} />
             )}
             {clientId && balance !== undefined && balance !== null ? (
               <p className="text-sm text-slate-600" data-testid="deposit-balance">

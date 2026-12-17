@@ -12,8 +12,8 @@ import { ClientDepositsListPage } from './ClientDepositsListPage'
 import { ClientDepositFormPage } from './ClientDepositFormPage'
 import { pickOption } from '@/test/pickOption'
 
-vi.mock('@/features/clients/components/ClientSelect', () => ({
-  ClientSelect: ({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) => (
+vi.mock('../shared/ClientSearchSelect', () => ({
+  ClientSearchSelect: ({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) => (
     <select data-testid="client-select" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
       <option value="">—</option>
       <option value="1">عميل</option>

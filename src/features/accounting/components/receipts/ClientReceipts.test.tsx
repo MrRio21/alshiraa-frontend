@@ -5,11 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
 import { clientReceiptsService } from '../../api/clientReceiptsService'
+import { clientDepositsService } from '../../api/clientDepositsService'
 import type { ClientReceipt } from '../../types/clientReceipt.type'
 import { ClientReceiptFormPage } from './ClientReceiptFormPage'
 
-vi.mock('@/features/clients/components/ClientSelect', () => ({
-  ClientSelect: ({ onChange }: { onChange: (id: number | null) => void }) => (
+vi.mock('../shared/ClientSearchSelect', () => ({
+  ClientSearchSelect: ({ onChange }: { onChange: (id: number | null) => void }) => (
     <button type="button" onClick={() => onChange(7)}>pick-client</button>
   ),
 }))
@@ -22,8 +23,8 @@ vi.mock('../expenses/AccountSelect', () => ({
 
 const saved = { id: 1, number: 'RV-000001' } as ClientReceipt
 
-function renderAt(path: string) {
-  seedAuthUser({ roles: ['accounts'], permissions: ['client-receipts.index', 'client-receipts.store', 'client-receipts.update', 'client-receipts.cancel'] })
+function renderAt(path: string, extra: string[] = []) {
+  seedAuthUser({ roles: ['accounts'], permissions: ['client-receipts.index', 'client-receipts.store', 'client-receipts.update', 'client-receipts.cancel', ...extra] })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -31,6 +32,7 @@ function renderAt(path: string) {
         <Routes>
           <Route path="/accounting/client-receipts/new" element={<ClientReceiptFormPage />} />
           <Route path="/accounting/client-receipts" element={<p>receipts-list</p>} />
+          <Route path="/accounting/client-deposits" element={<p>deposits-list</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>
@@ -89,5 +91,37 @@ describe('client receipts', () => {
     await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
     expect(await screen.findByText(/أكبر من رصيد الأمانات/)).toBeInTheDocument()
     expect(add).not.toHaveBeenCalled()
+  })
+
+  it('one button fills what is left on every invoice', async () => {
+    const user = userEvent.setup()
+    renderAt('/accounting/client-receipts/new?client_id=7')
+
+    await user.click(await screen.findByRole('button', { name: /تحصيل كل المتبقي/ }))
+    expect(screen.getByLabelText('المبلغ على CI-000011')).toHaveValue('1000.00')
+    expect(screen.getByLabelText('المبلغ على CI-000012')).toHaveValue('575.00')
+  })
+
+  it('a client deposit is a receipt type, shown only with the deposit permission', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(clientDepositsService, 'balance').mockResolvedValue('0.00')
+    const add = vi.spyOn(clientDepositsService, 'add').mockResolvedValue({ id: 5 } as never)
+    renderAt('/accounting/client-receipts/new', ['client-deposits.store'])
+
+    await user.click(screen.getByRole('radio', { name: /أمانة عميل/ }))
+    await user.click(screen.getByText('pick-client'))
+    await user.type(screen.getByLabelText(/المبلغ/), '250')
+    await user.click(screen.getByText('pick-account'))
+    await user.click(screen.getByRole('button', { name: 'حفظ السند' }))
+
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][0]).toBe('receipt')
+    expect(add.mock.calls[0][1]).toMatchObject({ client_id: 7, amount: 250, cash_account_id: 3 })
+    expect(await screen.findByText('deposits-list')).toBeInTheDocument()
+  })
+
+  it('no deposit type without the permission', () => {
+    renderAt('/accounting/client-receipts/new')
+    expect(screen.queryByRole('radio', { name: /أمانة عميل/ })).not.toBeInTheDocument()
   })
 })
