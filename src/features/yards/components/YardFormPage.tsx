@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
 import { t } from '@/i18n/t'
+import { selectBoolean } from '@/lib/formBoolean'
 
 const selectClassName = 'input w-full'
 
@@ -159,7 +160,7 @@ export function YardFormPage() {
               <select
                 className={selectClassName}
                 {...register('is_active', {
-                  setValueAs: (v: string) => v === 'true',
+                  setValueAs: selectBoolean,
                 })}
               >
                 <option value="true">{t('نشط')}</option>

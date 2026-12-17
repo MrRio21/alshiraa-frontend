@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
+import { selectBoolean } from '@/lib/formBoolean'
 
 const CREATE_DEFAULTS: ServiceFormInput = {
   name_ar: '',
@@ -128,7 +129,7 @@ export function ServiceFormPage() {
             <select
               className="input w-full"
               {...register('is_active', {
-                setValueAs: (v: string) => v === 'true',
+                setValueAs: selectBoolean,
               })}
             >
               <option value="true">{t('نشط')}</option>

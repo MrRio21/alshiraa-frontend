@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
+import { selectBoolean } from '@/lib/formBoolean'
 
 const selectClassName = 'input w-full'
 
@@ -156,7 +157,7 @@ export function DocumentTypeFormPage() {
             <select
               className={selectClassName}
               {...register('is_active', {
-                setValueAs: (v: string) => v === 'true',
+                setValueAs: selectBoolean,
               })}
             >
               <option value="true">{t('نشط')}</option>
