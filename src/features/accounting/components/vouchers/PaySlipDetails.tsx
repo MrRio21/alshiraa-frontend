@@ -1,5 +1,6 @@
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { t } from '@/i18n/t'
+import { formatAmount } from '../shared/formatAmount'
 import type { PaySlip } from '../../types/paySlip.type'
 
 const TH = 'border-b border-slate-200 bg-slate-50 px-3 py-2 text-start text-xs font-semibold text-slate-600'
@@ -9,7 +10,7 @@ function Money({ value, sign }: { value: string; sign?: '+' | '−' }) {
   return (
     <span dir="ltr" className="font-mono">
       {sign ? `${sign} ` : ''}
-      {formatMoney(value)}
+      {formatAmount(value)}
     </span>
   )
 }

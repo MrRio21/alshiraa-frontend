@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
 import { formatAmount } from './shared/formatAmount'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
 import { shipmentServicesService } from '../api/shipmentServicesService'
 import { serviceExpensesService } from '../api/serviceExpensesService'
 import { accountsService } from '../api/accountsService'
@@ -121,7 +120,7 @@ describe('AccountingServicesPage', () => {
     renderPage(['shipment-services.index'])
 
     expect(await screen.findByText('GST0003')).toBeInTheDocument()
-    expect(screen.queryByText(formatMoney('125.00'))).not.toBeInTheDocument()
+    expect(screen.queryByText(formatAmount('125.00'))).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /المصروفات/ })).not.toBeInTheDocument()
   })
 
@@ -140,7 +139,7 @@ describe('AccountingServicesPage', () => {
     await user.type(within(form).getByLabelText('وصف البند 1'), 'نقل')
     await user.type(within(form).getByLabelText('سعر الوحدة 1'), '200')
 
-    expect(within(screen.getByTestId('pi-totals')).getByText(formatMoney('230.00'))).toBeInTheDocument()
+    expect(within(screen.getByTestId('pi-totals')).getByText(formatAmount('230.00'))).toBeInTheDocument()
 
     await user.click(within(form).getByRole('button', { name: 'حفظ الفاتورة' }))
     await waitFor(() =>

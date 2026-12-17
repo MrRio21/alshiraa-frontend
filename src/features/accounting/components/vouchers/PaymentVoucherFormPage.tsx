@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,7 @@ import { usePaymentVoucher, usePaymentVoucherTypes, useSavePaymentVoucher } from
 import { useVatDue } from '../../hooks/useVatSettlements'
 import { useZakatDue } from '../../hooks/useZakatTax'
 import { usePartnersSummary } from '../../hooks/useProfitDistributions'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import {
   PAYMENT_VOUCHER_TYPES,
@@ -469,7 +470,7 @@ function VatPaymentSection({ voucherAmount, onPayAll }: { voucherAmount: string 
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm">
       <p>
         {t('الضريبة المستحقة للهيئة من الفترات التي تمت تسويتها')}:{' '}
-        {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatMoney(due ?? '0')}</span>}
+        {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatAmount(due ?? '0')}</span>}
       </p>
       {due !== null && Number(due) > 0 ? (
         <Button type="button" size="sm" variant="outline" onClick={() => onPayAll(due)}>{t('سداد الكل')}</Button>
@@ -489,7 +490,7 @@ function ZakatTaxPaymentSection({ kind, voucherAmount, onPayAll }: { kind: 'zaka
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3 text-sm">
       <p>
         {kind === 'zakat_payment' ? t('الزكاة المستحقة من السنوات المسجلة') : t('ضريبة الدخل المستحقة من السنوات المسجلة')}:{' '}
-        {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatMoney(due ?? '0')}</span>}
+        {isLoading ? <Loader2 className="inline h-4 w-4 animate-spin" /> : <span dir="ltr" className="font-mono font-semibold">{formatAmount(due ?? '0')}</span>}
       </p>
       {due !== null && Number(due) > 0 ? (
         <Button type="button" size="sm" variant="outline" onClick={() => onPayAll(due)}>{t('سداد الكل')}</Button>
@@ -538,7 +539,7 @@ function PartnerWithdrawalSection({ partnerId, onPartnerChange, fixed, amount, v
       </div>
       {balance !== null ? (
         <div className="rounded-lg bg-slate-50 p-3 text-sm" data-testid="partner-balance">
-          {t('رصيد الشريك')}: <span dir="ltr" className={balance < 0 ? 'font-mono font-semibold text-red-600' : 'font-mono font-semibold'}>{formatMoney(balance.toFixed(2))}</span>
+          {t('رصيد الشريك')}: <span dir="ltr" className={balance < 0 ? 'font-mono font-semibold text-red-600' : 'font-mono font-semibold'}>{formatAmount(balance.toFixed(2))}</span>
           {above ? <p className="mt-1 text-amber-700">{t('المبلغ أكبر من رصيد الشريك، فسيصبح حسابه مديناً.')}</p> : null}
         </div>
       ) : null}

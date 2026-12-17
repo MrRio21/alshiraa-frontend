@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { t } from '@/i18n/t'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
 import { useAddPurchaseInvoice, useExpenseParties } from '../../hooks/useServiceExpenses'
@@ -232,9 +233,9 @@ export function PurchaseInvoiceForm({ itemId, taxRate, onDone }: PurchaseInvoice
       </div>
 
       <dl className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-sm" data-testid="pi-totals">
-        <div><dt className="text-slate-500">{t('قبل الضريبة')}</dt><dd className="font-mono font-semibold" dir="ltr">{formatMoney(fromCents(subtotal))}</dd></div>
-        <div><dt className="text-slate-500">{t('الضريبة')}</dt><dd className="font-mono font-semibold" dir="ltr">{formatMoney(fromCents(tax))}</dd></div>
-        <div><dt className="text-slate-500">{t('الإجمالي')}</dt><dd className="font-mono font-bold text-slate-800" dir="ltr">{formatMoney(fromCents(subtotal + tax))}</dd></div>
+        <div><dt className="text-slate-500">{t('قبل الضريبة')}</dt><dd className="font-mono font-semibold" dir="ltr">{formatAmount(fromCents(subtotal))}</dd></div>
+        <div><dt className="text-slate-500">{t('الضريبة')}</dt><dd className="font-mono font-semibold" dir="ltr">{formatAmount(fromCents(tax))}</dd></div>
+        <div><dt className="text-slate-500">{t('الإجمالي')}</dt><dd className="font-mono font-bold text-slate-800" dir="ltr">{formatAmount(fromCents(subtotal + tax))}</dd></div>
       </dl>
       {error('total')}
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { today } from '../expenses/expenseFormUtils'
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Loader2, Printer, Wallet } from 'lucide-react'
@@ -6,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
@@ -45,7 +46,7 @@ export function PayrollPage() {
     if (chosen.length === 0) return setError(t('اختر موظفاً واحداً على الأقل'))
     if (!cashAccountId) return setError(t('اختر الخزينة أو البنك أو المحفظة'))
     setError(null)
-    if (!confirm(`${t('صرف مرتبات')} ${chosen.length} ${t('موظف بإجمالي')} ${formatMoney(String(chosenTotal))}؟`)) return
+    if (!confirm(`${t('صرف مرتبات')} ${chosen.length} ${t('موظف بإجمالي')} ${formatAmount(String(chosenTotal))}؟`)) return
     pay.mutate(
       { month, voucher_date: voucherDate, cash_account_id: cashAccountId, employee_ids: chosen.map((line) => line.employee_id) },
       { onSuccess: () => setSelected([]) },
@@ -135,7 +136,7 @@ export function PayrollPage() {
               <RegisterCell>
                 <Money value={line.advance_deduction} tone="text-amber-700" />
                 {Number(line.advance_carried) > 0 ? (
-                  <p className="text-xs text-amber-700">{t('يُرحَّل')} <span dir="ltr" className="font-mono">{formatMoney(line.advance_carried)}</span></p>
+                  <p className="text-xs text-amber-700">{t('يُرحَّل')} <span dir="ltr" className="font-mono">{formatAmount(line.advance_carried)}</span></p>
                 ) : null}
               </RegisterCell>
               <RegisterCell><Money value={line.net} tone="font-bold text-slate-800" /></RegisterCell>
@@ -180,7 +181,7 @@ export function PayrollPage() {
             </div>
             <div className="space-y-1">
               <p className="text-sm text-slate-500">{t('المحدد')}: {chosen.length} / {payable.length}</p>
-              <p className="font-mono text-lg font-bold text-slate-800" dir="ltr">{formatMoney(String(chosenTotal))}</p>
+              <p className="font-mono text-lg font-bold text-slate-800" dir="ltr">{formatAmount(String(chosenTotal))}</p>
             </div>
           </div>
           {error ? <p className="text-sm text-red-500">{error}</p> : null}
@@ -199,7 +200,7 @@ export function PayrollPage() {
 function Money({ value, tone }: { value: string; tone?: string }) {
   return (
     <span dir="ltr" className={cn('font-mono text-sm', Number(value) === 0 ? 'text-slate-400' : tone)}>
-      {formatMoney(value)}
+      {formatAmount(value)}
     </span>
   )
 }
@@ -219,7 +220,7 @@ function PayrollRuns({ month }: { month: string }) {
               <span className="font-mono font-semibold text-slate-800">{run.number}</span>
               <span dir="ltr" className="font-mono text-xs text-slate-500">{run.voucher_date}</span>
               <span className="text-xs text-slate-500">{run.vouchers_count} {t('موظف')}</span>
-              <span dir="ltr" className="font-mono font-semibold">{formatMoney(run.total)}</span>
+              <span dir="ltr" className="font-mono font-semibold">{formatAmount(run.total)}</span>
             </span>
             <span className="flex gap-2">
               <Button type="button" size="sm" variant="outline" onClick={() => void printRun(run.id, 'summary')}>

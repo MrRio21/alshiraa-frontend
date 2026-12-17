@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, FileCheck2, HandCoins, Landmark, Loader2, PiggyBank, ReceiptText, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
@@ -222,10 +223,10 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
       .filter((invoice) => Number(amounts[invoice.id]) > 0)
       .map((invoice) => ({ client_invoice_id: invoice.id, amount: Number(amounts[invoice.id]) }))
     invoices.forEach((invoice) => {
-      if (toCents(amounts[invoice.id] ?? 0) > toCents(invoice.remaining_amount)) missing[`invoice-${invoice.id}`] = `${t('أكبر من المتبقي')} (${formatMoney(invoice.remaining_amount)})`
+      if (toCents(amounts[invoice.id] ?? 0) > toCents(invoice.remaining_amount)) missing[`invoice-${invoice.id}`] = `${t('أكبر من المتبقي')} (${formatAmount(invoice.remaining_amount)})`
     })
     if (allocations.length === 0) missing.allocations = t('حدد المبلغ المحصّل من فاتورة واحدة على الأقل')
-    if (source === 'deposits' && open && totalCents > toCents(open.deposit_balance)) missing.source = `${t('أكبر من رصيد الأمانات')} (${formatMoney(open.deposit_balance)})`
+    if (source === 'deposits' && open && totalCents > toCents(open.deposit_balance)) missing.source = `${t('أكبر من رصيد الأمانات')} (${formatAmount(open.deposit_balance)})`
     if (Object.keys(missing).length) {
       setErrors(missing)
       return
@@ -290,7 +291,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
                   size="sm"
                   onClick={() => setAmounts(Object.fromEntries(invoices.map((invoice) => [invoice.id, invoice.remaining_amount])))}
                 >
-                  {t('تحصيل كل المتبقي')} ({formatMoney(fromCents(remainingCents))})
+                  {t('تحصيل كل المتبقي')} ({formatAmount(fromCents(remainingCents))})
                 </Button>
               ) : null}
             </div>
@@ -324,9 +325,9 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
                               {invoice.shipment ? <> · <span className="font-mono">{invoice.shipment}</span></> : null}
                             </span>
                           </td>
-                          <td className="px-2 py-1.5 font-mono tabular-nums" dir="ltr">{formatMoney(invoice.balance_total)}</td>
-                          <td className="px-2 py-1.5 font-mono tabular-nums text-slate-500" dir="ltr">{formatMoney(invoice.collected_amount)}</td>
-                          <td className="px-2 py-1.5 font-mono font-semibold tabular-nums" dir="ltr">{formatMoney(invoice.remaining_amount)}</td>
+                          <td className="px-2 py-1.5 font-mono tabular-nums" dir="ltr">{formatAmount(invoice.balance_total)}</td>
+                          <td className="px-2 py-1.5 font-mono tabular-nums text-slate-500" dir="ltr">{formatAmount(invoice.collected_amount)}</td>
+                          <td className="px-2 py-1.5 font-mono font-semibold tabular-nums" dir="ltr">{formatAmount(invoice.remaining_amount)}</td>
                           <td className="space-y-1 px-2 py-1.5">
                             <div className="flex gap-1">
                               <NumberInput
@@ -382,7 +383,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
               </div>
               {source === 'deposits' && open ? (
                 <p className="text-sm text-slate-600" data-testid="receipt-deposit-balance">
-                  {t('رصيد الأمانات')}: <span dir="ltr" className="font-mono font-semibold">{formatMoney(open.deposit_balance)}</span>
+                  {t('رصيد الأمانات')}: <span dir="ltr" className="font-mono font-semibold">{formatAmount(open.deposit_balance)}</span>
                 </p>
               ) : null}
               {error('source')}
@@ -399,11 +400,11 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
           <div className="rounded-lg bg-navy-800 px-3 py-2.5 text-white">
             <p className="flex items-center justify-between gap-2">
               <span className="text-sm">{t('إجمالي السند')}</span>
-              <span dir="ltr" className="font-mono text-lg font-bold tabular-nums">{formatMoney(fromCents(totalCents))}</span>
+              <span dir="ltr" className="font-mono text-lg font-bold tabular-nums">{formatAmount(fromCents(totalCents))}</span>
             </p>
             {clientId && invoices.length > 0 ? (
               <p className="text-xs text-navy-100">
-                {t('المتبقي على العميل')}: <span dir="ltr" className="font-mono">{formatMoney(fromCents(remainingCents))}</span>
+                {t('المتبقي على العميل')}: <span dir="ltr" className="font-mono">{formatAmount(fromCents(remainingCents))}</span>
               </p>
             ) : null}
           </div>

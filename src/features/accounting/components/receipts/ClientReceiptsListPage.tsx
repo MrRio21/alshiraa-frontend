@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { HandCoins, Pencil, PiggyBank, Plus, Printer, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -7,7 +8,7 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import {
   RegisterCell,
   RegisterRow,
@@ -148,7 +149,7 @@ function InvoiceReceiptsPanel() {
                   </span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span dir="ltr" className="font-mono font-semibold">{formatMoney(receipt.amount)}</span>
+                  <span dir="ltr" className="font-mono font-semibold">{formatAmount(receipt.amount)}</span>
                 </RegisterCell>
                 <RegisterCell>
                   <span className={cn('rounded-full px-2 py-0.5 text-[11px]', cancelled ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700')}>

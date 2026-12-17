@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatAmount } from './shared/formatAmount'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Search, X } from 'lucide-react'
@@ -11,7 +12,7 @@ import { getValidationErrors } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { t } from '@/i18n/t'
 import { PRICES_VIEW } from '../constants/permissions'
 import {
@@ -292,7 +293,7 @@ export function ShipmentServiceFormDialog({ shipmentId, editing, onClose }: {
               {contractPriceQuery.isFetching
                 ? t('جارٍ جلب سعر العقد...')
                 : contractPrice !== null
-                  ? `${t('سعر العقد')}: ${formatMoney(contractPrice)} — ${t('اتركه فارغاً لسعر العقد، ويمكن الزيادة فقط')}`
+                  ? `${t('سعر العقد')}: ${formatAmount(contractPrice)} — ${t('اتركه فارغاً لسعر العقد، ويمكن الزيادة فقط')}`
                   : contractPriceQuery.isError
                     ? t('الخدمة غير مسعّرة في عقد العميل')
                     : t('اختر الخدمة لعرض سعر العقد')}

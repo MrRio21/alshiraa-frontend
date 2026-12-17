@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Eye, FileText, Loader2, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -8,7 +9,7 @@ import { SelectField } from '@/components/ui/select-field'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { openBlobInNewTab } from '@/lib/authorizedDownload'
 import { useAuthStore } from '@/store/authStore'
@@ -172,13 +173,13 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
       const line = lines[tripKey(trip.id)]
       if (!line?.selected) return
       const base = tripBase(trip, line.useCurrent)
-      if (toCents(line.price) < toCents(base)) missing[tripKey(trip.id)] = `${t('السعر لا يقل عن')} ${formatMoney(base)}`
+      if (toCents(line.price) < toCents(base)) missing[tripKey(trip.id)] = `${t('السعر لا يقل عن')} ${formatAmount(base)}`
       payload.push({ type: 'trip', transport_trip_id: trip.id, use_current_price: line.useCurrent, unit_price: Number(line.price) })
     })
     items.services.forEach((service) => {
       const line = lines[serviceKey(service.id)]
       if (!line?.selected) return
-      if (toCents(line.price) < toCents(service.price)) missing[serviceKey(service.id)] = `${t('السعر لا يقل عن')} ${formatMoney(service.price)}`
+      if (toCents(line.price) < toCents(service.price)) missing[serviceKey(service.id)] = `${t('السعر لا يقل عن')} ${formatAmount(service.price)}`
       payload.push({ type: 'service', shipment_service_item_id: service.id, unit_price: Number(line.price) })
     })
     if (payload.length === 0) missing.lines = t('اختر بندًا واحدًا على الأقل')
@@ -277,7 +278,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                               checked={!line.useCurrent}
                               onChange={() => setLine(key, { useCurrent: false, price: trip.client_price })}
                             />
-                            {t('سعر الرحلة وقت إنشائها')} <span dir="ltr" className="font-mono">{formatMoney(trip.client_price)}</span>
+                            {t('سعر الرحلة وقت إنشائها')} <span dir="ltr" className="font-mono">{formatAmount(trip.client_price)}</span>
                           </label>
                           <label className="flex items-center gap-1.5">
                             <input
@@ -286,7 +287,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                               checked={line.useCurrent}
                               onChange={() => setLine(key, { useCurrent: true, price: trip.current_contract_price ?? trip.client_price })}
                             />
-                            {t('سعر العقد الحالي')} <span dir="ltr" className="font-mono">{formatMoney(trip.current_contract_price)}</span>
+                            {t('سعر العقد الحالي')} <span dir="ltr" className="font-mono">{formatAmount(trip.current_contract_price)}</span>
                             <span className="text-amber-700">({t('سيُحدَّث سعر الرحلة نفسها')})</span>
                           </label>
                         </div>
@@ -295,10 +296,10 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                     <td className="p-2 font-mono">1</td>
                     <td className="space-y-1 p-2">
                       <NumberInput aria-label={`${t('سعر')} ${trip.trip_number}`} value={line.price} onValueChange={(value) => setLine(key, { price: value })} disabled={!line.selected} />
-                      {toCents(line.price) > toCents(base) ? <p className="text-xs text-sky-700">{t('زيادة على')} {formatMoney(base)}</p> : null}
+                      {toCents(line.price) > toCents(base) ? <p className="text-xs text-sky-700">{t('زيادة على')} {formatAmount(base)}</p> : null}
                       {lineError(key)}
                     </td>
-                    <td className="p-2 font-mono" dir="ltr">{formatMoney(line.price)}</td>
+                    <td className="p-2 font-mono" dir="ltr">{formatAmount(line.price)}</td>
                   </tr>
                 )
               })}
@@ -318,7 +319,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                     <td className="p-2 font-mono">{Number(service.quantity)}</td>
                     <td className="space-y-1 p-2">
                       <NumberInput aria-label={`${t('سعر')} ${name}`} value={line.price} onValueChange={(value) => setLine(key, { price: value })} disabled={!line.selected} />
-                      {toCents(line.price) > toCents(service.price) ? <p className="text-xs text-sky-700">{t('زيادة على')} {formatMoney(service.price)}</p> : null}
+                      {toCents(line.price) > toCents(service.price) ? <p className="text-xs text-sky-700">{t('زيادة على')} {formatAmount(service.price)}</p> : null}
                       {lineError(key)}
                     </td>
                     <td className="p-2 font-mono" dir="ltr">{fromCents(Math.round(toCents(line.price) * Number(service.quantity)))}</td>
@@ -384,7 +385,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
           <span>
             <span className="font-medium text-emerald-900">{t('تحصيل الفاتورة من رصيد أمانات العميل عند الإصدار')}</span>
             <span className="block text-xs text-emerald-800">
-              {t('رصيد الأمانات')}: <span dir="ltr" className="font-mono">{formatMoney(items.deposit_balance)}</span>
+              {t('رصيد الأمانات')}: <span dir="ltr" className="font-mono">{formatAmount(items.deposit_balance)}</span>
               {' · '}
               {t('يُخصم منه بقدر قيمة الفاتورة، ويبقى الباقي للعميل')}
             </span>
@@ -395,7 +396,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
       <div className="rounded-lg bg-navy-800 px-3 py-2.5 text-white">
         <p className="flex items-center justify-between gap-2">
           <span className="text-sm">{t('الإجمالي قبل الضريبة')}</span>
-          <span dir="ltr" className="font-mono text-lg font-bold">{formatMoney(fromCents(subtotalCents))}</span>
+          <span dir="ltr" className="font-mono text-lg font-bold">{formatAmount(fromCents(subtotalCents))}</span>
         </p>
         <p className="text-xs text-navy-100">{t('(الضريبة تظهر في المعاينة)')}</p>
       </div>

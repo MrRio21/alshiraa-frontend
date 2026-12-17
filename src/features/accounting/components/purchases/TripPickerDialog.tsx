@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useBillableTrips } from '../../hooks/usePurchaseInvoices'
@@ -104,9 +105,9 @@ export function TripPickerDialog({ open, carrierId, excludeIds, onClose, onPick 
                       {trip.driver ? <span className="block text-slate-500">{localizedName(trip.driver)}</span> : null}
                     </td>
                     <td className="p-2" dir="ltr">
-                      <span className="font-mono">{trip.stored_cost === null ? '—' : formatMoney(trip.stored_cost)}</span>
+                      <span className="font-mono">{trip.stored_cost === null ? '—' : formatAmount(trip.stored_cost)}</span>
                       {trip.cost_changed && trip.current_cost !== null ? (
-                        <span className="block text-[11px] text-amber-700">{t('العقد الحالي')}: {formatMoney(trip.current_cost)}</span>
+                        <span className="block text-[11px] text-amber-700">{t('العقد الحالي')}: {formatAmount(trip.current_cost)}</span>
                       ) : null}
                     </td>
                   </tr>

@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { formatAmount } from './shared/formatAmount'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, Receipt } from 'lucide-react'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import {
   EmptyValue,
   RegisterCell,
@@ -85,7 +86,7 @@ export function AccountingShipmentsPage() {
               {canSeePrices ? (
                 <RegisterCell>
                   <span dir="ltr" className="font-mono font-semibold text-slate-800">
-                    {formatMoney(shipment.services_total ?? '0')}
+                    {formatAmount(shipment.services_total ?? '0')}
                   </span>
                 </RegisterCell>
               ) : null}

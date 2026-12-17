@@ -1,5 +1,6 @@
 import { NumberInput } from '@/components/ui/number-input'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { formatAmount } from '../shared/formatAmount'
+
 import { t } from '@/i18n/t'
 import { fromCents } from '../expenses/expenseFormUtils'
 import type { NoteLineRow, NoteLinesDraft } from './noteLines'
@@ -48,7 +49,7 @@ export function NoteLinesTable({
                   <td className="p-2 font-mono">{index + 1}</td>
                   <td className="p-2">{row.description}</td>
                   <td className="p-2 font-mono" dir="ltr">{Number(row.quantity)}</td>
-                  <td className="p-2 font-mono" dir="ltr">{formatMoney(row.currentUnitPrice)}</td>
+                  <td className="p-2 font-mono" dir="ltr">{formatAmount(row.currentUnitPrice)}</td>
                   <td className="w-40 p-2">
                     <NumberInput
                       aria-label={`${t('سعر الوحدة الجديد')} ${index + 1}`}
@@ -58,7 +59,7 @@ export function NoteLinesTable({
                     {message ? <p className="mt-1 text-xs text-red-500">{message}</p> : null}
                   </td>
                   <td className="p-2 font-mono" dir="ltr">
-                    {draft.differences[row.id] ? formatMoney(fromCents(draft.differences[row.id])) : '—'}
+                    {draft.differences[row.id] ? formatAmount(fromCents(draft.differences[row.id])) : '—'}
                   </td>
                 </tr>
               )

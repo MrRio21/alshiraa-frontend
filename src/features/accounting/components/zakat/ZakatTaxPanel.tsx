@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { Loader2, Save, Undo2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NumberInput } from '@/components/ui/number-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
 import { ZAKAT_TAX_CANCEL, ZAKAT_TAX_POST } from '../../constants/permissions'
@@ -15,7 +16,7 @@ import type { ZakatTaxAssessment, ZakatYearRow } from '../../types/zakatTax.type
 function Money({ value, bold }: { value: string; bold?: boolean }) {
   return (
     <span dir="ltr" className={cn('font-mono', bold && 'font-semibold')}>
-      {formatMoney(value)}
+      {formatAmount(value)}
     </span>
   )
 }

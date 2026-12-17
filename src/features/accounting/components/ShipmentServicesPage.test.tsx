@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+import { formatAmount } from './shared/formatAmount'
 import { shipmentServicesService } from '../api/shipmentServicesService'
 import type { AccountingShipmentDetail, ShipmentServiceItem } from '../types/shipmentService.type'
 import { ShipmentServicesPage } from './ShipmentServicesPage'
@@ -89,8 +89,8 @@ describe('ShipmentServicesPage', () => {
 
     expect(await screen.findByText('TRP-41 — ABC 123 · أحمد')).toBeInTheDocument()
     expect(screen.getByText('يوم')).toBeInTheDocument()
-    expect(screen.getByText(formatMoney('80.00'))).toBeInTheDocument()
-    expect(screen.getAllByText(formatMoney('300.00')).length).toBeGreaterThan(0)
+    expect(screen.getByText(formatAmount('80.00'))).toBeInTheDocument()
+    expect(screen.getAllByText(formatAmount('300.00')).length).toBeGreaterThan(0)
   })
 
   it('hides every amount without prices.view', async () => {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatAmount } from './shared/formatAmount'
 import { Link, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, Package, Pencil, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -6,7 +7,7 @@ import { Can } from '@/components/shared/Can'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { useAuthStore } from '@/store/authStore'
 import { localizedName } from '@/i18n/locale'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import {
   EmptyValue,
   RegisterCell,
@@ -124,7 +125,7 @@ export function ShipmentServicesPage() {
             <div className="flex justify-end gap-2 px-4 py-3 text-sm">
               <span className="text-slate-500">{t('إجمالي الخدمات')}</span>
               <span dir="ltr" className="font-mono font-bold text-slate-800">
-                {formatMoney(grandTotal.toFixed(2))}
+                {formatAmount(grandTotal.toFixed(2))}
               </span>
             </div>
           ) : null
@@ -160,15 +161,15 @@ export function ShipmentServicesPage() {
                 {canSeePrices ? (
                   <>
                     <RegisterCell>
-                      <span dir="ltr" className="font-mono text-slate-500">{formatMoney(item.contract_price ?? '0')}</span>
+                      <span dir="ltr" className="font-mono text-slate-500">{formatAmount(item.contract_price ?? '0')}</span>
                     </RegisterCell>
                     <RegisterCell>
                       <span dir="ltr" className={cn('font-mono', raised ? 'font-semibold text-amber-700' : 'text-slate-800')}>
-                        {formatMoney(item.price ?? '0')}
+                        {formatAmount(item.price ?? '0')}
                       </span>
                     </RegisterCell>
                     <RegisterCell>
-                      <span dir="ltr" className="font-mono font-semibold text-slate-800">{formatMoney(item.total ?? '0')}</span>
+                      <span dir="ltr" className="font-mono font-semibold text-slate-800">{formatAmount(item.total ?? '0')}</span>
                     </RegisterCell>
                   </>
                 ) : null}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, ChevronDown, FileMinus, FilePlus, HandCoins, Loader2, Pencil, Printer, ReceiptText, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
-import { formatMoney } from '@/features/contracts/utils/contractLabels'
+
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { CLIENT_INVOICES_CANCEL, CLIENT_INVOICES_EDIT_DETAILS, CLIENT_INVOICES_NOTES, CLIENT_RECEIPTS_STORE, SHIPMENT_SERVICES_INDEX } from '../../constants/permissions'
@@ -246,7 +247,7 @@ export function ClientInvoiceDetailPage() {
                         </span>
                         {line.description}
                         {line.unit_price !== line.base_price ? (
-                          <span className="ms-1 text-xs text-sky-700">({t('زيادة على')} {formatMoney(line.base_price)})</span>
+                          <span className="ms-1 text-xs text-sky-700">({t('زيادة على')} {formatAmount(line.base_price)})</span>
                         ) : null}
                       </td>
                       <td className="px-3 py-2 font-mono tabular-nums">{Number(line.quantity)}</td>
@@ -254,7 +255,7 @@ export function ClientInvoiceDetailPage() {
                       <td className="px-3 py-2"><AmountText value={line.total} className="font-semibold" /></td>
                       {hasAllowance ? (
                         <td className="px-3 py-2 text-xs text-slate-500">
-                          {line.driver && Number(line.driver_allowance) > 0 ? `${localizedName(line.driver)} · ${formatMoney(line.driver_allowance)}` : '—'}
+                          {line.driver && Number(line.driver_allowance) > 0 ? `${localizedName(line.driver)} · ${formatAmount(line.driver_allowance)}` : '—'}
                         </td>
                       ) : null}
                     </tr>
@@ -350,7 +351,7 @@ export function ClientInvoiceDetailPage() {
                         <td className="px-2 py-1.5 font-mono">{note.number}</td>
                         <td className="px-2 py-1.5 text-xs tabular-nums">{note.note_date}</td>
                         <td className="px-2 py-1.5">{note.reason}</td>
-                        <td className="px-2 py-1.5 font-mono tabular-nums" dir="ltr">{note.type === 'reduction' ? '−' : '+'}{formatMoney(note.total)}</td>
+                        <td className="px-2 py-1.5 font-mono tabular-nums" dir="ltr">{note.type === 'reduction' ? '−' : '+'}{formatAmount(note.total)}</td>
                         <td className="px-2 py-1.5 text-end">
                           <button
                             type="button"
@@ -382,7 +383,7 @@ function Totals({ invoice }: { invoice: ClientInvoice }) {
   const row = (label: string, value: string, strong = false) => (
     <div className={cn('flex justify-between gap-4 px-3 py-1.5 text-sm', strong ? 'bg-navy-800 py-2.5 font-bold text-white' : 'text-slate-600')}>
       <span>{label}</span>
-      <span dir="ltr" className={cn('font-mono tabular-nums', strong && 'text-lg')}>{formatMoney(value)}</span>
+      <span dir="ltr" className={cn('font-mono tabular-nums', strong && 'text-lg')}>{formatAmount(value)}</span>
     </div>
   )
   const changed = invoice.balance_total !== invoice.total
@@ -442,9 +443,9 @@ function NoteDialog({ invoice, type, onClose }: { invoice: ClientInvoice; type: 
           />
           {draft.subtotalCents > 0 ? (
             <p className="text-sm text-slate-600" data-testid="note-total">
-              {t('الفرق قبل الضريبة')}: <span dir="ltr" className="font-mono">{formatMoney(fromCents(draft.subtotalCents))}</span>
-              {rate > 0 ? <> + {t('ضريبة')} {rate}% = <span dir="ltr" className="font-mono">{formatMoney(fromCents(vatCents))}</span></> : null}
-              {' · '}{t('الإجمالي')} <span dir="ltr" className="font-mono font-semibold">{formatMoney(fromCents(draft.subtotalCents + vatCents))}</span>
+              {t('الفرق قبل الضريبة')}: <span dir="ltr" className="font-mono">{formatAmount(fromCents(draft.subtotalCents))}</span>
+              {rate > 0 ? <> + {t('ضريبة')} {rate}% = <span dir="ltr" className="font-mono">{formatAmount(fromCents(vatCents))}</span></> : null}
+              {' · '}{t('الإجمالي')} <span dir="ltr" className="font-mono font-semibold">{formatAmount(fromCents(draft.subtotalCents + vatCents))}</span>
             </p>
           ) : null}
           {errors.lines ? <p className="text-sm text-red-500">{errors.lines}</p> : null}
@@ -484,7 +485,7 @@ function CancelDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: (
           <DialogTitle>{t('إلغاء الفاتورة')} {invoice.number}</DialogTitle>
           <DialogDescription>
             {t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود البنود متاحة للفوترة، ويُعكس رد السائق.')}{' '}
-            <span dir="ltr" className="font-mono font-semibold">{formatMoney(invoice.balance_total)}</span>
+            <span dir="ltr" className="font-mono font-semibold">{formatAmount(invoice.balance_total)}</span>
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
