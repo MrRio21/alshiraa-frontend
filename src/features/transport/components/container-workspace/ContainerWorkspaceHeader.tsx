@@ -93,6 +93,7 @@ export function ContainerWorkspaceHeader({
           <EditTransportOrderDefaultsAction order={order} from="workspace" compact />
           <HandShipmentToAccountsButton
             shipmentId={order.shipment_id}
+            orderId={order.id}
             currentStage={shipmentStage ?? order.shipment?.current_stage}
             orderStatus={order.status}
           />

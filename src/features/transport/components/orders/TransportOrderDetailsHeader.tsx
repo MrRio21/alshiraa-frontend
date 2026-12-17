@@ -117,6 +117,7 @@ export function TransportOrderDetailsHeader({
         {!seaContainer ? <OrderPodDownloadButton orderId={order.id} size="sm" /> : null}
         <HandShipmentToAccountsButton
           shipmentId={order.shipment_id}
+          orderId={order.id}
           currentStage={shipmentStage ?? order.shipment?.current_stage}
           orderStatus={order.status}
         />

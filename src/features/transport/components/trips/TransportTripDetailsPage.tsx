@@ -208,6 +208,7 @@ export function TransportTripDetailsPage() {
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-start">
           <HandShipmentToAccountsButton
             shipmentId={shipmentId}
+            orderId={trip.transport_order_id}
             currentStage={
               shipment?.current_stage ?? planningOrder?.shipment?.current_stage
             }

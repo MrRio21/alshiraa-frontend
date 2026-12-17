@@ -223,6 +223,7 @@ export function TransportOrderDetailsPage() {
             handoffAction={
               <HandShipmentToAccountsButton
                 shipmentId={order.shipment_id}
+                orderId={order.id}
                 currentStage={shipmentStage}
                 orderStatus={order.status}
               />

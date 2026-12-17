@@ -5298,5 +5298,6 @@
   "تكلفة رحلات الناقل بسعر العقد؛ آجلة على ذمم الناقلين أو مدفوعة فوراً": "The carrier's trips at the contract price; on credit to carriers payable or paid now",
   "مشتريات من مورد عمومي: مصروف أو أصل ثابت، آجلة أو مدفوعة فوراً": "Purchases from a general supplier: an expense or a fixed asset, on credit or paid now",
   "اختر الشحنة لعرض بنودها": "Choose the shipment to see its lines",
-  "اختر العميل ثم الشحنة لعرض بنودها": "Choose the client, then the shipment, to see its lines"
+  "اختر العميل ثم الشحنة لعرض بنودها": "Choose the client, then the shipment, to see its lines",
+  "متطلبات ناقصة": "Missing requirements"
 }

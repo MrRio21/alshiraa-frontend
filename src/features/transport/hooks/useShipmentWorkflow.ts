@@ -41,13 +41,16 @@ function showMutationError(error: unknown, fallback: string) {
     )
     return
   }
+  // The stage refusal is a 400 with errors.missing_requirements: read it on any status.
+  const missing = axios.isAxiosError(error)
+    ? (error.response?.data as { errors?: { missing_requirements?: unknown } } | undefined)?.errors?.missing_requirements
+    : undefined
+  if (Array.isArray(missing) && missing.length > 0) {
+    toast.error(`${t('متطلبات ناقصة')}: ${missing.map((code) => getRequirementLabel(String(code))).join('، ')}`)
+    return
+  }
   const fieldErrors = getValidationErrors(error)
   if (fieldErrors) {
-    const missing = fieldErrors.missing_requirements
-    if (missing?.length) {
-      toast.error(`متطلبات ناقصة: ${missing.map(getRequirementLabel).join('، ')}`)
-      return
-    }
     toast.error(Object.values(fieldErrors).flat()[0] ?? fallback)
     return
   }

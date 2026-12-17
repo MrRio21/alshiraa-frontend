@@ -128,6 +128,7 @@ export function TransportTripExecutionAction({
         {shipmentId ? (
           <HandShipmentToAccountsButton
             shipmentId={shipmentId}
+            orderId={trip.transport_order_id}
             currentStage={shipmentStage}
             orderStatus={orderStatus}
           />
