@@ -94,8 +94,8 @@ import TasksPage from '@/features/tasks/components/TasksPage';
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage';
 import { CompanySettingsPage } from '@/features/management/components/settings/CompanySettingsPage';
 import { AccountingSettingsPage } from '@/features/management/components/settings/AccountingSettingsPage';
-import { AccountingShipmentsPage, AccountingServicesPage, ChartOfAccountsPage, ShipmentServicesPage, LegacyDepositRedirect, ClientReceiptsListPage, ClientReceiptFormPage, FinancialReportsPage, TaxesPage, FixedAssetsPage, DepreciationPage, YearClosePage, OpeningBalancesPage, CashTransfersPage, GeneralReceiptsPage, ManualEntriesPage, ProfitDistributionsPage, ClientInvoicesListPage, ClientInvoiceFormPage, ClientInvoiceDetailPage, PurchaseInvoicesListPage, PurchaseInvoiceFormPage, PurchaseInvoiceDetailPage, PaymentVouchersListPage, PayrollPage, PaymentVoucherFormPage, PaymentVoucherDetailPage } from './accountingPages';
-import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
+import { AccountingShipmentsPage, AccountingServicesPage, ChartOfAccountsPage, ShipmentServicesPage, LegacyDepositRedirect, ClientReceiptsListPage, ClientReceiptFormPage, FinancialReportsPage, TaxesPage, FixedAssetsPage, DepreciationPage, YearClosePage, OpeningBalancesPage, CashTransfersPage, LegacyGeneralReceiptsRedirect, ManualEntriesPage, ProfitDistributionsPage, ClientInvoicesListPage, ClientInvoiceFormPage, ClientInvoiceDetailPage, PurchaseInvoicesListPage, PurchaseInvoiceFormPage, PurchaseInvoiceDetailPage, PaymentVouchersListPage, PayrollPage, PaymentVoucherFormPage, PaymentVoucherDetailPage } from './accountingPages';
+import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, GENERAL_RECEIPTS_OTHER_INCOME, GENERAL_RECEIPTS_PARTNER_DEPOSIT, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
@@ -512,19 +512,17 @@ export function AppRoutes() {
         <Route path="accounting/cash-transfers" element={<ProtectedRoute requiredPermission={CASH_TRANSFERS_INDEX}>
               <CashTransfersPage />
             </ProtectedRoute>}/>
-        <Route path="accounting/general-receipts" element={<ProtectedRoute requiredPermission={GENERAL_RECEIPTS_INDEX}>
-              <GeneralReceiptsPage />
-            </ProtectedRoute>}/>
+        <Route path="accounting/general-receipts" element={<LegacyGeneralReceiptsRedirect />}/>
         <Route path="accounting/manual-entries" element={<ProtectedRoute requiredPermission={MANUAL_ENTRIES_INDEX}>
               <ManualEntriesPage />
             </ProtectedRoute>}/>
         <Route path="accounting/profit-distributions" element={<ProtectedRoute requiredPermission={PROFIT_DISTRIBUTIONS_INDEX}>
               <ProfitDistributionsPage />
             </ProtectedRoute>}/>
-        <Route path="accounting/client-receipts" element={<ProtectedRoute requiredAnyPermission={[CLIENT_RECEIPTS_INDEX, CLIENT_DEPOSITS_INDEX]}>
+        <Route path="accounting/client-receipts" element={<ProtectedRoute requiredAnyPermission={[CLIENT_RECEIPTS_INDEX, CLIENT_DEPOSITS_INDEX, GENERAL_RECEIPTS_INDEX]}>
               <ClientReceiptsListPage />
             </ProtectedRoute>}/>
-        <Route path="accounting/client-receipts/new" element={<ProtectedRoute requiredAnyPermission={[CLIENT_RECEIPTS_STORE, CLIENT_DEPOSITS_STORE]}>
+        <Route path="accounting/client-receipts/new" element={<ProtectedRoute requiredAnyPermission={[CLIENT_RECEIPTS_STORE, CLIENT_DEPOSITS_STORE, GENERAL_RECEIPTS_OTHER_INCOME, GENERAL_RECEIPTS_PARTNER_DEPOSIT]}>
               <ClientReceiptFormPage />
             </ProtectedRoute>}/>
         <Route path="accounting/client-receipts/:receiptId/edit" element={<ProtectedRoute requiredPermission={CLIENT_RECEIPTS_UPDATE}>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { HandCoins, Pencil, PiggyBank, Plus, Printer, XCircle } from 'lucide-react'
+import { Coins, HandCoins, Pencil, PiggyBank, Plus, Printer, XCircle, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -19,52 +19,66 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import { TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
-import { CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, CLIENT_RECEIPTS_CANCEL, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE } from '../../constants/permissions'
+import { CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, GENERAL_RECEIPTS_INDEX, CLIENT_RECEIPTS_CANCEL, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE } from '../../constants/permissions'
 import { ClientDepositsPanel } from '../deposits/ClientDepositsPanel'
+import { GeneralReceiptsPanel } from '../generalReceipts/GeneralReceiptsPanel'
+import { useAllowedGeneralReceiptTypes } from '../generalReceipts/generalReceiptTypes'
 import { useCancelClientReceipt, useClientReceipts } from '../../hooks/useClientReceipts'
 import { printClientReceipt } from '../vouchers/printPdf'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
-type ReceiptsTab = 'invoices' | 'deposits'
+type ReceiptsTab = 'invoices' | 'deposits' | 'general'
+
+const TABS: Record<ReceiptsTab, { label: string; icon: LucideIcon; hint: string }> = {
+  invoices: { label: 'تحصيل الفواتير', icon: HandCoins, hint: 'تحصيل فواتير العملاء من الخزينة أو البنك أو من رصيد الأمانات' },
+  deposits: { label: 'أمانات العملاء', icon: PiggyBank, hint: 'مبالغ مقدمة من العملاء تُخصم من فواتيرهم القادمة' },
+  general: {
+    label: 'سندات القبض العامة',
+    icon: Coins,
+    hint: 'مبالغ واردة ليست تحصيلاً لفواتير العملاء: إيراد آخر (مثل فوائد البنك أو بيع الخردة) أو إيداع شريك. لا يُعدَّل السند، ويُلغى مع ذكر السبب.',
+  },
+}
 
 /**
- * Client receipts (سندات القبض), newest first, in two tabs: collecting client
- * invoices, and client deposits (?tab=deposits) — the old deposits page.
+ * Every receipt (سندات القبض), newest first, in tabs: collecting client
+ * invoices, client deposits (?tab=deposits) and general receipts (?tab=general).
+ * Each tab shows by its own permission; all are made from «سند قبض جديد».
  */
 export function ClientReceiptsListPage() {
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
+  const general = useAllowedGeneralReceiptTypes()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabs: ReceiptsTab[] = [
     ...(hasPermission(CLIENT_RECEIPTS_INDEX) ? (['invoices'] as const) : []),
     ...(hasPermission(CLIENT_DEPOSITS_INDEX) ? (['deposits'] as const) : []),
+    ...(hasPermission(GENERAL_RECEIPTS_INDEX) ? (['general'] as const) : []),
   ]
   const asked = searchParams.get('tab') as ReceiptsTab | null
   const tab: ReceiptsTab = asked && tabs.includes(asked) ? asked : (tabs[0] ?? 'invoices')
-  const canAdd = tab === 'deposits' ? hasPermission(CLIENT_DEPOSITS_STORE) : hasPermission(CLIENT_RECEIPTS_STORE)
+  // «سند قبض جديد» opens on the type of the tab
+  const newKind = tab === 'deposits' ? (hasPermission(CLIENT_DEPOSITS_STORE) ? 'deposit' : null) : tab === 'general' ? (general[0] ?? null) : hasPermission(CLIENT_RECEIPTS_STORE) ? 'client' : null
 
   return (
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('سندات القبض')}</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {tab === 'deposits' ? t('مبالغ مقدمة من العملاء تُخصم من فواتيرهم القادمة') : t('تحصيل فواتير العملاء من الخزينة أو البنك أو من رصيد الأمانات')}
-          </p>
+          <p className="mt-0.5 text-sm text-slate-500">{t(TABS[tab].hint)}</p>
         </div>
-        {canAdd ? (
-          <Button onClick={() => navigate(tab === 'deposits' ? '/accounting/client-receipts/new?kind=deposit' : '/accounting/client-receipts/new')}>
+        {newKind ? (
+          <Button onClick={() => navigate(newKind === 'client' ? '/accounting/client-receipts/new' : `/accounting/client-receipts/new?kind=${newKind}`)}>
             <Plus className="ms-1 h-4 w-4" />
-            {tab === 'deposits' ? t('سند قبض أمانة') : t('سند قبض جديد')}
+            {t('سند قبض جديد')}
           </Button>
         ) : null}
       </div>
 
       {tabs.length > 1 ? (
-        <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label={t('سندات القبض')}>
+        <div className="flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label={t('سندات القبض')}>
           {tabs.map((key) => {
-            const Icon = key === 'deposits' ? PiggyBank : HandCoins
+            const Icon = TABS[key].icon
             return (
               <button
                 key={key}
@@ -73,19 +87,19 @@ export function ClientReceiptsListPage() {
                 aria-selected={tab === key}
                 onClick={() => setSearchParams(key === 'invoices' ? {} : { tab: key }, { replace: true })}
                 className={cn(
-                  '-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors',
+                  '-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors',
                   tab === key ? 'border-navy-700 font-semibold text-navy-800' : 'border-transparent text-slate-500 hover:text-navy-700',
                 )}
               >
                 <Icon className="h-4 w-4" aria-hidden />
-                {key === 'deposits' ? t('أمانات العملاء') : t('تحصيل الفواتير')}
+                {t(TABS[key].label)}
               </button>
             )
           })}
         </div>
       ) : null}
 
-      {tab === 'deposits' ? <ClientDepositsPanel /> : <InvoiceReceiptsPanel />}
+      {tab === 'deposits' ? <ClientDepositsPanel /> : tab === 'general' ? <GeneralReceiptsPanel /> : <InvoiceReceiptsPanel />}
     </TransportListPageLayout>
   )
 }

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, Banknote, IdCard, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Lock, Scale, ArrowLeftRight, Coins, NotebookPen, PieChart } from 'lucide-react';
+import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, Banknote, IdCard, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Lock, Scale, ArrowLeftRight, NotebookPen, PieChart } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, SETTINGS_SHOW, } from '@/features/management/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SHIPMENT_SERVICES_INDEX, CLIENT_INVOICES_INDEX, CLIENT_RECEIPTS_INDEX, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
 export interface ModuleNavItem {
@@ -283,7 +283,7 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 path: '/accounting/client-receipts',
                 label: 'accounting.clientReceipts',
                 icon: HandCoins,
-                anyPermissions: [CLIENT_RECEIPTS_INDEX, CLIENT_DEPOSITS_INDEX],
+                anyPermissions: [CLIENT_RECEIPTS_INDEX, CLIENT_DEPOSITS_INDEX, GENERAL_RECEIPTS_INDEX],
             },
             {
                 path: '#accounting-expenses',
@@ -309,12 +309,6 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                         permission: PAYMENT_VOUCHERS_SALARY,
                     },
                 ],
-            },
-            {
-                path: '/accounting/general-receipts',
-                label: 'accounting.generalReceipts',
-                icon: Coins,
-                permission: GENERAL_RECEIPTS_INDEX,
             },
             {
                 path: '/accounting/cash-transfers',

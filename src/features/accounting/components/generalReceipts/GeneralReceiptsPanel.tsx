@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Coins, FileText, Handshake, Paperclip, Plus, Printer, Receipt, TrendingUp, XCircle } from 'lucide-react'
+import { Coins, FileText, Handshake, Paperclip, Printer, Receipt, TrendingUp, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -14,16 +13,14 @@ import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/fe
 import { TransportFilterField } from '@/features/transport/components/shared/TransportListFilters'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
-import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
 import { generalReceiptsService } from '../../api/generalReceiptsService'
 import { GENERAL_RECEIPTS_CANCEL } from '../../constants/permissions'
 import { useCancelGeneralReceipt, useGeneralReceipts } from '../../hooks/useGeneralReceipts'
-import type { GeneralReceipt, GeneralReceiptListParams, GeneralReceiptType } from '../../types/generalReceipt.type'
+import type { GeneralReceipt, GeneralReceiptListParams } from '../../types/generalReceipt.type'
 import { printGeneralReceipt } from '../vouchers/printPdf'
-import { GeneralReceiptForm } from './GeneralReceiptForm'
-import { GENERAL_RECEIPT_TYPE_LABELS, useAllowedGeneralReceiptTypes } from './generalReceiptTypes'
+import { GENERAL_RECEIPT_TYPE_LABELS } from './generalReceiptTypes'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge } from '../shared/DocStatusBadge'
 import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
@@ -33,19 +30,15 @@ const CARD_AMOUNT = 'text-base sm:text-lg'
 const COLS = 9
 
 /**
- * سندات القبض العامة: money in that is not a client invoice collection —
- * other income (optionally with VAT) and partners' deposits. Never edited;
- * cancelled with a reason. ?new=other_income|partner_deposit opens the form.
+ * سندات القبض العامة, a tab of the receipts page: money in that is not a
+ * client invoice collection — other income (optionally with VAT) and
+ * partners' deposits. Made from «سند قبض جديد»; never edited, cancelled with a reason.
  */
-export function GeneralReceiptsPage() {
+export function GeneralReceiptsPanel() {
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const allowed = useAllowedGeneralReceiptTypes()
   const canCancel = hasPermission(GENERAL_RECEIPTS_CANCEL)
-  const [searchParams, setSearchParams] = useSearchParams()
-  const preset = searchParams.get('new') as GeneralReceiptType | null
   const [filters, setFilters] = useState<GeneralReceiptListParams>({ page: 1 })
   const { data, isLoading } = useGeneralReceipts(filters)
-  const [adding, setAdding] = useState<GeneralReceiptType | null>(preset && allowed.includes(preset) ? preset : null)
   const [cancelling, setCancelling] = useState<GeneralReceipt | null>(null)
   const set = (patch: Partial<GeneralReceiptListParams>) => setFilters((current) => ({ ...current, ...patch, page: patch.page ?? 1 }))
   const receipts = data?.data ?? []
@@ -58,33 +51,9 @@ export function GeneralReceiptsPage() {
         { key: 'count', label: t('عدد السندات السارية'), value: summary.active_count.toLocaleString('en-US'), icon: FileText, tone: 'bg-slate-100 text-slate-600' },
       ]
     : []
-  const closeForm = () => {
-    setAdding(null)
-    if (preset) setSearchParams({}, { replace: true })
-  }
 
   return (
-    <TransportListPageLayout contentClassName="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-xl font-bold text-slate-800">
-            <Coins className="h-5 w-5 text-slate-500" />
-            {t('سندات القبض العامة')}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {t('مبالغ واردة ليست تحصيلاً لفواتير العملاء: إيراد آخر (مثل فوائد البنك أو بيع الخردة) أو إيداع شريك. لا يُعدَّل السند، ويُلغى مع ذكر السبب.')}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {allowed.map((type) => (
-            <Button key={type} onClick={() => setAdding(type)}>
-              <Plus className="ms-1 h-4 w-4" />
-              {t(GENERAL_RECEIPT_TYPE_LABELS[type])}
-            </Button>
-          ))}
-        </div>
-      </div>
-
+    <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-2.5 lg:items-center" data-testid="general-receipt-filters">
         <TransportFilterField label={t('من')} inlineLabel>
           <FieldInput id="gr-filter-from" size="sm" type="date" aria-label={t('من تاريخ')} className="lg:w-[150px]" value={filters.from ?? ''} onChange={(event) => set({ from: event.target.value || undefined })} />
@@ -201,19 +170,8 @@ export function GeneralReceiptsPage() {
         )}
       </RegisterTable>
 
-      {adding ? (
-        <Dialog open onOpenChange={(open) => (!open ? closeForm() : undefined)}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{t('سند قبض جديد')} — {t(GENERAL_RECEIPT_TYPE_LABELS[adding])}</DialogTitle>
-              <DialogDescription className="sr-only">{t('سند قبض عام')}</DialogDescription>
-            </DialogHeader>
-            <GeneralReceiptForm type={adding} onDone={closeForm} onCancel={closeForm} />
-          </DialogContent>
-        </Dialog>
-      ) : null}
       {cancelling ? <CancelDialog receipt={cancelling} onClose={() => setCancelling(null)} /> : null}
-    </TransportListPageLayout>
+    </div>
   )
 }
 

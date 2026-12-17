@@ -8,7 +8,8 @@ import { seedAuthUser } from '@/test/authFixtures'
 import { generalReceiptsService } from '../../api/generalReceiptsService'
 import type { GeneralReceipt, GeneralReceiptOptions } from '../../types/generalReceipt.type'
 import { ClientReceiptFormPage } from '../receipts/ClientReceiptFormPage'
-import { GeneralReceiptsPage } from './GeneralReceiptsPage'
+import { ClientReceiptsListPage } from '../receipts/ClientReceiptsListPage'
+import { LegacyGeneralReceiptsRedirect } from '../receipts/LegacyReceiptRedirects'
 
 vi.mock('@/features/clients/components/ClientSelect', () => ({ ClientSelect: () => <div>client-select</div> }))
 
@@ -42,7 +43,8 @@ function renderAt(path: string, permissions: string[]) {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/accounting/general-receipts" element={<GeneralReceiptsPage />} />
+          <Route path="/accounting/general-receipts" element={<LegacyGeneralReceiptsRedirect />} />
+          <Route path="/accounting/client-receipts" element={<ClientReceiptsListPage />} />
           <Route path="/accounting/client-receipts/new" element={<ClientReceiptFormPage />} />
         </Routes>
       </MemoryRouter>
@@ -60,12 +62,11 @@ describe('general receipts', () => {
     vi.spyOn(generalReceiptsService, 'list').mockResolvedValue(page([]) as never)
     const add = vi.spyOn(generalReceiptsService, 'add').mockResolvedValue(receipt)
     const user = userEvent.setup()
-    renderAt('/accounting/general-receipts', ['general-receipts.index', 'general-receipts.other-income'])
+    // the old «إيراد آخر» link opens «سند قبض جديد» on that type, the only one allowed
+    renderAt('/accounting/general-receipts?new=other_income', ['general-receipts.index', 'general-receipts.other-income'])
 
-    // only the allowed type is offered
-    expect(screen.queryByRole('button', { name: 'إيداع شريك' })).not.toBeInTheDocument()
-    await user.click(await screen.findByRole('button', { name: 'إيراد آخر' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByTestId('general-receipt-form')
+    expect(screen.queryByRole('radio', { name: 'إيداع شريك' })).not.toBeInTheDocument()
     await within(dialog).findByLabelText('استُلم في')
     await pickOption(user, within(dialog).getByLabelText('استُلم في'), '5')
     await pickOption(user, within(dialog).getByLabelText('حساب الإيراد'), '40')
@@ -84,7 +85,7 @@ describe('general receipts', () => {
       ...page([receipt]),
       summary: { active_count: 3, other_income: '1400.00', partner_deposit: '5000.00', tax_amount: '150.00' },
     } as never)
-    renderAt('/accounting/general-receipts', ['general-receipts.index'])
+    renderAt('/accounting/client-receipts?tab=general', ['general-receipts.index'])
 
     expect(await screen.findByTestId('summary-other_income')).toHaveTextContent('1,400.00')
     expect(screen.getByTestId('summary-partner_deposit')).toHaveTextContent('5,000.00')
@@ -96,7 +97,7 @@ describe('general receipts', () => {
     vi.spyOn(generalReceiptsService, 'list').mockResolvedValue(page([receipt]) as never)
     const cancel = vi.spyOn(generalReceiptsService, 'cancel').mockResolvedValue({ ...receipt, status: 'cancelled' })
     const user = userEvent.setup()
-    renderAt('/accounting/general-receipts', ['general-receipts.index', 'general-receipts.cancel'])
+    renderAt('/accounting/client-receipts?tab=general', ['general-receipts.index', 'general-receipts.cancel'])
 
     await user.click(await screen.findByRole('button', { name: 'إلغاء GR-000001' }))
     const dialog = await screen.findByRole('dialog')
@@ -126,5 +127,16 @@ describe('general receipts', () => {
     await waitFor(() => expect(add).toHaveBeenCalledWith(expect.objectContaining({
       type: 'partner_deposit', credit_account_id: 30, amount: '5000', is_taxable: false,
     })))
+  })
+
+  it('the general receipts are a tab of the receipts page; the old link lands on it', async () => {
+    vi.spyOn(generalReceiptsService, 'list').mockResolvedValue(page([receipt]) as never)
+    renderAt('/accounting/general-receipts', ['client-receipts.index', 'general-receipts.index', 'general-receipts.other-income'])
+
+    expect(await screen.findByText('GR-000001')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /سندات القبض العامة/ })).toHaveAttribute('aria-selected', 'true')
+    // made from «سند قبض جديد» only: the tab has no buttons of its own
+    expect(screen.queryByRole('button', { name: 'إيراد آخر' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /سند قبض جديد/ })).toBeInTheDocument()
   })
 })

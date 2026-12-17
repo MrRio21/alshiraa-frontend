@@ -10,7 +10,7 @@ import { accountsService } from '../../api/accountsService'
 import type { ClientDeposit } from '../../types/clientDeposit.type'
 import { ClientReceiptsListPage } from '../receipts/ClientReceiptsListPage'
 import { ClientReceiptFormPage } from '../receipts/ClientReceiptFormPage'
-import { LegacyDepositRedirect } from './LegacyDepositRedirect'
+import { LegacyDepositRedirect } from '../receipts/LegacyReceiptRedirects'
 import { pickOption } from '@/test/pickOption'
 
 vi.mock('../shared/ClientSearchSelect', () => ({
@@ -77,7 +77,7 @@ describe('client deposits', () => {
     expect(await screen.findByText('RV-000001')).toBeInTheDocument()
     expect(screen.getByLabelText('تعديل RV-000001')).toBeInTheDocument()
     expect(screen.getByLabelText('إلغاء RV-000001')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /سند قبض أمانة/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /سند قبض جديد/ })).toBeInTheDocument()
   })
 
   it('shows the summary of the filtered active deposits above the list', async () => {
@@ -99,7 +99,7 @@ describe('client deposits', () => {
 
     expect(await screen.findByText('RV-000001')).toBeInTheDocument()
     expect(screen.queryByLabelText('تعديل RV-000001')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /سند قبض أمانة/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /سند قبض جديد/ })).not.toBeInTheDocument()
   })
 
   it('creates a receipt and shows the client balance', async () => {
@@ -151,7 +151,7 @@ describe('client deposits', () => {
 
     expect(await screen.findByText('RV-000001')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /أمانات العملاء/ })).toHaveAttribute('aria-selected', 'true')
-    await user.click(screen.getByRole('button', { name: /سند قبض أمانة/ }))
+    await user.click(screen.getByRole('button', { name: /سند قبض جديد/ }))
     expect(await screen.findByTestId('client-deposit-form')).toBeInTheDocument()
     expect(screen.getByTestId('receipt-kind-note')).toBeInTheDocument()
   })

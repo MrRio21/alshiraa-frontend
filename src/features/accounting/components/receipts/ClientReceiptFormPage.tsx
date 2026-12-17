@@ -25,7 +25,7 @@ import { ClientSearchSelect } from '../shared/ClientSearchSelect'
 import { CLIENT_DEPOSITS_STORE, CLIENT_RECEIPTS_STORE } from '../../constants/permissions'
 
 const LIST = '/accounting/client-receipts'
-const GENERAL_LIST = '/accounting/general-receipts'
+const GENERAL_LIST = '/accounting/client-receipts?tab=general'
 const DEPOSITS_LIST = '/accounting/client-receipts?tab=deposits'
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 
@@ -69,7 +69,7 @@ export function ClientReceiptFormPage() {
       <TransportListPageLayout contentClassName="space-y-4">
         <ReceiptHeader
           back={deposit ? DEPOSITS_LIST : GENERAL_LIST}
-          backLabel={deposit ? t('أمانات العملاء') : t('سندات القبض العامة')}
+          backLabel={t('سندات القبض')}
           title={deposit ? t('سند قبض أمانة') : t('سند قبض جديد')}
           hint={null}
         />
@@ -79,7 +79,7 @@ export function ClientReceiptFormPage() {
             {deposit ? (
               <ClientDepositForm deposit={null} onDone={() => navigate(DEPOSITS_LIST)} />
             ) : (
-              <GeneralReceiptForm key={kind} type={kind} onDone={() => navigate(GENERAL_LIST)} onCancel={() => navigate(LIST)} />
+              <GeneralReceiptForm key={kind} type={kind} onDone={() => navigate(GENERAL_LIST)} onCancel={() => navigate(GENERAL_LIST)} />
             )}
           </section>
           <KindNote kind={kind} />
