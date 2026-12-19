@@ -4,15 +4,12 @@ import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
 import { createTransportHooks } from '@/features/transport/hooks/createTransportHooks'
 import { createQueryKeys } from '@/lib/genericCrudService'
-import { employeeAccountService, employeeService, hrDriverService, jobTitleService } from '../api/hrServices'
+import { employeeAccountService, employeeService, jobTitleService } from '../api/hrServices'
 import type {
   Employee,
   EmployeeAccountInput,
   EmployeeInput,
   EmployeeListParams,
-  HrDriver,
-  HrDriverInput,
-  HrDriverListParams,
   JobTitle,
   JobTitleInput,
   JobTitleListParams,
@@ -20,7 +17,6 @@ import type {
 
 export const jobTitleKeys = createQueryKeys('job-titles')
 export const employeeKeys = createQueryKeys('employees')
-export const hrDriverKeys = createQueryKeys('hr-drivers')
 
 const jobTitleHooks = createTransportHooks<JobTitle, JobTitleInput, JobTitleInput, JobTitleListParams>({
   keys: jobTitleKeys,
@@ -48,18 +44,6 @@ const employeeHooks = createTransportHooks<Employee, EmployeeInput, EmployeeInpu
   },
 })
 
-const hrDriverHooks = createTransportHooks<HrDriver, HrDriverInput, HrDriverInput, HrDriverListParams>({
-  keys: hrDriverKeys,
-  service: hrDriverService,
-  labels: {
-    createSuccess: 'تم إضافة السائق',
-    updateSuccess: 'تم تحديث بيانات السائق',
-    deleteSuccess: 'تم حذف السائق',
-    createError: 'فشل إضافة السائق',
-    updateError: 'فشل تحديث بيانات السائق',
-    deleteError: 'فشل حذف السائق',
-  },
-})
 
 export const useJobTitles = jobTitleHooks.useList
 export const useJobTitle = jobTitleHooks.useDetail
@@ -73,11 +57,6 @@ export const useCreateEmployee = employeeHooks.useCreate
 export const useUpdateEmployee = employeeHooks.useUpdate
 export const useDeleteEmployee = employeeHooks.useDelete!
 
-export const useHrDrivers = hrDriverHooks.useList
-export const useHrDriver = hrDriverHooks.useDetail
-export const useCreateHrDriver = hrDriverHooks.useCreate
-export const useUpdateHrDriver = hrDriverHooks.useUpdate
-export const useDeleteHrDriver = hrDriverHooks.useDelete!
 
 // ── Login accounts ───────────────────────────────────────────────────────────
 
@@ -105,7 +84,6 @@ export function useCreateEmployeeAccount() {
       employeeAccountService.create(employeeId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: employeeKeys.all })
-      queryClient.invalidateQueries({ queryKey: hrDriverKeys.all })
       toast.success(t('تم إنشاء حساب الدخول وربطه بالموظف'))
     },
     onError: (error: unknown) => {
@@ -123,7 +101,6 @@ export function useSetEmployeeAccountLink() {
       employeeService.update(employeeId, { user_id: userId }),
     onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: employeeKeys.all })
-      queryClient.invalidateQueries({ queryKey: hrDriverKeys.all })
       toast.success(vars.userId ? t('تم ربط الحساب بالموظف') : t('تم إلغاء ربط الحساب'))
     },
     onError: (error: unknown) => {

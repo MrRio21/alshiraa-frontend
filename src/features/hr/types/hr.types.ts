@@ -84,6 +84,16 @@ export interface Employee extends BaseEntity {
   hire_date: string
   iqama_number: string
   iqama_expiry_date: string
+  /** Original name of the stored copy; null when none was uploaded. */
+  iqama_file_name?: string | null
+  passport_number?: string | null
+  passport_country_id?: number | null
+  passport_country?: { id: number; name: string } | null
+  passport_expiry_date?: string | null
+  passport_file_name?: string | null
+  medical_insurance_number?: string | null
+  medical_insurance_expiry_date?: string | null
+  medical_insurance_file_name?: string | null
   /** Salary of the contract in force today (null without one). */
   basic_salary: string | null
   current_contract?: { id: number; start_date: string; end_date: string | null } | null
@@ -97,7 +107,18 @@ export interface Employee extends BaseEntity {
   user?: EmployeeUser | null
   is_driver?: boolean
   driver_id?: number | null
+  /** Set for a company driver (job title «سائق»). */
+  driver?: EmployeeDriverDetails | null
   notes: string | null
+}
+
+/** Driver-only data HR edits with a «سائق» employee; documents live in driver-profiles. */
+export interface EmployeeDriverDetails {
+  id: number
+  driver_code: string
+  compensation_type: DriverCompensationType | null
+  alternative_phone: string | null
+  email: string | null
 }
 
 export interface EmployeeUser {
@@ -136,9 +157,23 @@ export interface EmployeeInput {
   hire_date?: string
   iqama_number?: string
   iqama_expiry_date?: string
+  passport_number?: string | null
+  passport_country_id?: number | null
+  passport_expiry_date?: string | null
+  medical_insurance_number?: string | null
+  medical_insurance_expiry_date?: string | null
+  /** New copies (sent as multipart); a new one replaces the stored copy. */
+  iqama_file?: File | null
+  passport_file?: File | null
+  medical_insurance_file?: File | null
   status?: EmployeeStatus
   notes?: string | null
+  /** Required when the job title is «سائق» and the employee is not a driver yet. */
+  compensation_type?: DriverCompensationType
 }
+
+/** The identity papers whose copy is kept on the employee row. */
+export type EmployeeIdentityFileKind = 'iqama' | 'passport' | 'medical_insurance'
 
 export interface EmployeeListParams extends PaginationParams {
   job_title_id?: number
@@ -154,44 +189,4 @@ export interface DriverPortPermit {
   permit_number: string
   issue_date: string
   expiry_date: string
-}
-
-export interface HrDriverDetails {
-  id: number
-  driver_code: string
-  compensation_type: DriverCompensationType | null
-  alternative_phone: string | null
-  email: string | null
-  license_number: string | null
-  license_type: string | null
-  license_expiry_date: string | null
-  driver_card_number: string | null
-  driver_card_issue_date: string | null
-  driver_card_expiry_date: string | null
-  is_active: boolean
-  port_permits: DriverPortPermit[]
-}
-
-/** Employee record + its company-driver data (route id = employee id). */
-export interface HrDriver extends Employee {
-  driver: HrDriverDetails | null
-}
-
-export interface HrDriverInput extends EmployeeInput {
-  driver_code?: string | null
-  compensation_type?: DriverCompensationType
-  alternative_phone?: string | null
-  email?: string | null
-  license_number?: string | null
-  license_type?: string | null
-  license_expiry_date?: string | null
-  driver_card_number?: string | null
-  driver_card_issue_date?: string | null
-  driver_card_expiry_date?: string | null
-  port_permits?: Array<Omit<DriverPortPermit, 'id' | 'port'>>
-}
-
-export interface HrDriverListParams extends PaginationParams {
-  status?: EmployeeStatus
-  expiring_within_days?: number
 }

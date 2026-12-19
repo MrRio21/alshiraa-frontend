@@ -56,10 +56,8 @@ import { DriverFormPage } from '@/features/transport/components/drivers/DriverFo
 import { DriverDetailPage } from '@/features/transport/components/drivers/DriverDetailPage';
 import { EmployeesListPage } from '@/features/hr/components/EmployeesListPage';
 import { EmployeeFormPage } from '@/features/hr/components/EmployeeFormPage';
-import { HrDriversListPage } from '@/features/hr/components/HrDriversListPage';
 import { DriverProfilesListPage } from '@/features/driver-profiles/components/DriverProfilesListPage';
 import { DriverProfileFormPage } from '@/features/driver-profiles/components/DriverProfileFormPage';
-import { HrDriverFormPage } from '@/features/hr/components/HrDriverFormPage';
 import { EmployeeAdvanceFormPage } from '@/features/hr/components/advances/EmployeeAdvanceFormPage';
 import { EmployeeAdvancesListPage } from '@/features/hr/components/advances/EmployeeAdvancesListPage';
 import { SalaryAdjustmentsListPage } from '@/features/hr/components/salary/SalaryAdjustmentsListPage';
@@ -334,18 +332,8 @@ export function AppRoutes() {
         <Route path="hr/employees" element={<ProtectedRoute requiredPermission="employees.index">
               <EmployeesListPage />
             </ProtectedRoute>}/>
-        <Route path="hr/drivers/create" element={<ProtectedRoute requiredPermission="hr-drivers.store">
-              <HrDriverFormPage />
-            </ProtectedRoute>}/>
-        <Route path="hr/drivers/:id/edit" element={<ProtectedRoute requiredAllPermissions={['hr-drivers.show', 'hr-drivers.update']}>
-              <HrDriverFormPage />
-            </ProtectedRoute>}/>
-        <Route path="hr/drivers/:id" element={<ProtectedRoute requiredAllPermissions={['hr-drivers.show', 'hr-drivers.update']}>
-              <HrDriverFormPage />
-            </ProtectedRoute>}/>
-        <Route path="hr/drivers" element={<ProtectedRoute requiredPermission="hr-drivers.index">
-              <HrDriversListPage />
-            </ProtectedRoute>}/>
+        {/* Drivers are employees with the «سائق» job title: old links land on the employees screen. */}
+        <Route path="hr/drivers/*" element={<Navigate to="/hr/employees" replace/>}/>
         <Route path="hr/advances/create" element={<ProtectedRoute requiredPermission="employee-advances.store">
               <EmployeeAdvanceFormPage />
             </ProtectedRoute>}/>

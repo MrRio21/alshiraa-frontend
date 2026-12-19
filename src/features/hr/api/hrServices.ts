@@ -7,12 +7,10 @@ import type {
   EmployeeContract,
   EmployeeContractInput,
   EmployeeDocument,
+  EmployeeIdentityFileKind,
   EmployeeUser,
   EmployeeInput,
   EmployeeListParams,
-  HrDriver,
-  HrDriverInput,
-  HrDriverListParams,
   JobTitle,
   JobTitleInput,
   JobTitleListParams,
@@ -23,9 +21,48 @@ export const jobTitleService = createTransportService<JobTitle, JobTitleInput, J
   '/job-titles'
 )
 
-export const employeeService = createTransportService<Employee, EmployeeInput, EmployeeInput, EmployeeListParams>(
-  '/employees'
-)
+const employeeCrud = createTransportService<Employee, EmployeeInput, EmployeeInput, EmployeeListParams>('/employees')
+
+const IDENTITY_FILE_FIELDS = ['iqama_file', 'passport_file', 'medical_insurance_file'] as const
+
+function hasIdentityFile(data: EmployeeInput): boolean {
+  return IDENTITY_FILE_FIELDS.some((field) => data[field] instanceof File)
+}
+
+/** Multipart body of the employee form: nested objects as `key[sub]`, null as '' (the API reads it as null). */
+function employeeForm(data: EmployeeInput, method?: 'PUT'): FormData {
+  const form = new FormData()
+  const append = (key: string, value: unknown) => {
+    if (value === undefined) return
+    if (value instanceof File) form.append(key, value)
+    else if (Array.isArray(value)) value.forEach((item, i) => append(`${key}[${i}]`, item))
+    else if (value !== null && typeof value === 'object') {
+      Object.entries(value).forEach(([sub, item]) => append(`${key}[${sub}]`, item))
+    } else if (typeof value === 'boolean') form.append(key, value ? '1' : '0')
+    else form.append(key, value === null ? '' : String(value))
+  }
+  Object.entries(data).forEach(([key, value]) => append(key, value))
+  // PHP reads files only from POST bodies; Laravel takes the method from _method.
+  if (method) form.append('_method', method)
+  return form
+}
+
+/** Employees; the form goes as multipart only when it carries a copy of the iqama, passport or insurance. */
+export const employeeService = {
+  ...employeeCrud,
+  create: async (data: EmployeeInput): Promise<Employee> => {
+    if (!hasIdentityFile(data)) return employeeCrud.create(data)
+    const res = await axiosInstance.post<Employee>('/employees', employeeForm(data), { timeout: 120_000 })
+    return res.data
+  },
+  update: async (id: number, data: EmployeeInput): Promise<Employee> => {
+    if (!hasIdentityFile(data)) return employeeCrud.update(id, data)
+    const res = await axiosInstance.post<Employee>(`/employees/${id}`, employeeForm(data, 'PUT'), { timeout: 120_000 })
+    return res.data
+  },
+  identityFilePath: (employeeId: number, kind: EmployeeIdentityFileKind): string =>
+    `/employees/${employeeId}/identity-files/${kind}`,
+} as const
 
 /** Ending an employee's service, and bringing them back. */
 export const employeeServiceStatus = {
@@ -113,8 +150,3 @@ export const employeeAccountService = {
     return res.data
   },
 } as const
-
-/** Company drivers (employee + driver data). The id is the employee id. */
-export const hrDriverService = createTransportService<HrDriver, HrDriverInput, HrDriverInput, HrDriverListParams>(
-  '/hr-drivers'
-)

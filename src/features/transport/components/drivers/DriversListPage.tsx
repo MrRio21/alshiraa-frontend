@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Users, Building2, Handshake, IdCard, Phone } from 'lucide-react'
+import { Users, Building2, Handshake, IdCard, Phone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { EmptyState } from '@/components/shared/EmptyState'
-import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
 import { useAuthStore } from '@/store/authStore'
 import {
@@ -45,7 +43,6 @@ import type { TransportDriverType } from '../../types/transportDriver.types'
 import { t } from '@/i18n/t'
 
 export function DriversListPage() {
-  const navigate = useNavigate()
   const hasPermission = useAuthStore((s) => s.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -122,15 +119,6 @@ export function DriversListPage() {
           <h1 className="text-xl font-bold text-slate-800">{t('السائقون')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">{t('إدارة سائقي النقل —')} {total}  {t('سجل')}</p>
         </div>
-        <Can permission="transport-drivers.store">
-          <Link to="/transport/drivers/create">
-            <button type="button" className="btn-primary">
-              <Plus className="w-4 h-4" />
-              
-              {t('سائق جديد')}
-            </button>
-          </Link>
-        </Can>
       </div>
 
       <TransportListFilters
@@ -219,17 +207,8 @@ export function DriversListPage() {
               ) : drivers.length === 0 ? (
                 <EmptyState
                   title={t('لا يوجد سائقون')}
-                  description={t('أضف سائقاً جديداً للبدء')}
                   icon={Users}
                   colSpan={7}
-                  action={
-                    hasPermission('transport-drivers.store')
-                      ? {
-                          label: t('إضافة سائق'),
-                          onClick: () => navigate('/transport/drivers/create'),
-                        }
-                      : undefined
-                  }
                 />
               ) : (
                 drivers.map((driver) => (

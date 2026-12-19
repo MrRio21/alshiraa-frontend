@@ -12,6 +12,15 @@ export interface EmployeeFormFields {
   hire_date: string
   iqama_number: string
   iqama_expiry_date: string
+  passport_number: string
+  passport_country_id: number | null
+  passport_expiry_date: string
+  medical_insurance_number: string
+  medical_insurance_expiry_date: string
+  /** Newly picked copies; the stored ones are shown from the employee record. */
+  iqama_file: File | null
+  passport_file: File | null
+  medical_insurance_file: File | null
   status: 'active' | 'terminated'
   notes: string
 }
@@ -26,6 +35,14 @@ export const EMPLOYEE_FORM_DEFAULTS: EmployeeFormFields = {
   hire_date: '',
   iqama_number: '',
   iqama_expiry_date: '',
+  passport_number: '',
+  passport_country_id: null,
+  passport_expiry_date: '',
+  medical_insurance_number: '',
+  medical_insurance_expiry_date: '',
+  iqama_file: null,
+  passport_file: null,
+  medical_insurance_file: null,
   status: 'active',
   notes: '',
 }
@@ -41,6 +58,14 @@ export function employeeToFormValues(employee: Employee): EmployeeFormFields {
     hire_date: employee.hire_date ?? '',
     iqama_number: employee.iqama_number ?? '',
     iqama_expiry_date: employee.iqama_expiry_date ?? '',
+    passport_number: employee.passport_number ?? '',
+    passport_country_id: employee.passport_country_id ?? null,
+    passport_expiry_date: employee.passport_expiry_date ?? '',
+    medical_insurance_number: employee.medical_insurance_number ?? '',
+    medical_insurance_expiry_date: employee.medical_insurance_expiry_date ?? '',
+    iqama_file: null,
+    passport_file: null,
+    medical_insurance_file: null,
     status: employee.status,
     notes: employee.notes ?? '',
   }
@@ -57,6 +82,15 @@ export function employeeFormToPayload(values: EmployeeFormFields, isEdit: boolea
     hire_date: values.hire_date,
     iqama_number: values.iqama_number,
     iqama_expiry_date: values.iqama_expiry_date,
+    passport_number: nullIfEmpty(values.passport_number),
+    passport_country_id: values.passport_country_id || null,
+    passport_expiry_date: nullIfEmpty(values.passport_expiry_date),
+    medical_insurance_number: nullIfEmpty(values.medical_insurance_number),
+    medical_insurance_expiry_date: nullIfEmpty(values.medical_insurance_expiry_date),
+    // Only a newly picked copy is sent: the stored one stays otherwise.
+    ...(values.iqama_file ? { iqama_file: values.iqama_file } : {}),
+    ...(values.passport_file ? { passport_file: values.passport_file } : {}),
+    ...(values.medical_insurance_file ? { medical_insurance_file: values.medical_insurance_file } : {}),
     notes: nullIfEmpty(values.notes),
   }
 }

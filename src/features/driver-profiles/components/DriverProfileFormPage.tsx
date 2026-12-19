@@ -11,9 +11,10 @@ import { PortSelect } from '@/features/ports/components/PortSelect'
 import { FormSectionCard } from '@/features/transport/components/shared/FormSectionCard'
 import { ExpiryBadge } from '@/features/transport/components/shared/TransportRegisterTable'
 import { applyServerValidationErrors } from '@/features/transport/utils/applyServerValidationErrors'
-import { hrDriverKeys } from '@/features/hr/hooks/useHr'
+import { employeeKeys } from '@/features/hr/hooks/useHr'
 import { getCompensationLabel, nullIfEmpty } from '@/features/hr/utils/hrEnums'
 import { EmployeeStatusPill } from '@/features/hr/components/EmployeeStatusPill'
+import { useCanEditDriverCode } from '@/features/transport/hooks/useCanEditDriverCode'
 import { useDriverProfile, useUpdateDriverProfile } from '../hooks/useDriverProfiles'
 import type { DriverProfile, DriverProfileInput } from '../types/driverProfile.types'
 import { t } from '@/i18n/t'
@@ -90,6 +91,8 @@ export function DriverProfileFormPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const employeeId = id ? parseInt(id, 10) : 0
+  // Changing the driver code is for developers / super-admins only.
+  const codeLocked = !useCanEditDriverCode()
 
   const { data: record, isLoading } = useDriverProfile(employeeId || undefined)
   const { mutate: updateProfile, isPending } = useUpdateDriverProfile()
@@ -122,8 +125,8 @@ export function DriverProfileFormPage() {
       { id: employeeId, data: toPayload(values) },
       {
         onSuccess: () => {
-          // The HR drivers list shows the same documents read-only.
-          void queryClient.invalidateQueries({ queryKey: hrDriverKeys.all })
+          // The employee record reads the same driver row.
+          void queryClient.invalidateQueries({ queryKey: employeeKeys.all })
           navigate('/driver-profiles')
         },
         onError: (error: unknown) => {
@@ -182,7 +185,13 @@ export function DriverProfileFormPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>{t('رمز السائق')}</Label>
-              <Input {...register('driver_code')} dir="ltr" />
+              <Input
+                {...register('driver_code')}
+                dir="ltr"
+                readOnly={codeLocked}
+                className={codeLocked ? 'bg-slate-50 text-slate-500' : undefined}
+                title={codeLocked ? t('رمز السائق لا يُعدّل إلا من الديفيلوبر أو السوبر أدمن') : undefined}
+              />
               {errors.driver_code && <p className="text-sm text-red-500">{errors.driver_code.message}</p>}
             </div>
             <div className="space-y-2">

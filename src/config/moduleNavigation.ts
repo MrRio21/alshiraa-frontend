@@ -184,7 +184,6 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
         homeRoute: '/hr/employees',
         items: [
             { path: '/hr/employees', label: 'hr.employees', icon: Users, permission: 'employees.index' },
-            { path: '/hr/drivers', label: 'hr.drivers', icon: Truck, permission: 'hr-drivers.index' },
             { path: '/hr/advances', label: 'hr.advances', icon: HandCoins, permission: 'employee-advances.index' },
             { path: '/hr/salary-adjustments', label: 'hr.salaryAdjustments', icon: WalletCards, permission: 'salary-adjustments.index' },
             { path: '/hr/contracts/expiring', label: 'hr.expiringContracts', icon: FileClock, permission: 'employee-contracts.index', badge: 'expiring-contracts' },

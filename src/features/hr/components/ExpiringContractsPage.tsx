@@ -10,7 +10,7 @@ import { t } from '@/i18n/t'
 
 function employeeLink(contract: EmployeeContract): string {
   const id = contract.employee?.id ?? contract.employee_id
-  return contract.employee?.is_driver ? `/hr/drivers/${id}/edit` : `/hr/employees/${id}/edit`
+  return `/hr/employees/${id}/edit`
 }
 
 /** Contracts ending within three months that have no renewal yet, soonest first. */

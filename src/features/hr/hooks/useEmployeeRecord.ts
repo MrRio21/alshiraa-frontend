@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
 import { employeeDocumentService, employeeServiceStatus } from '../api/hrServices'
-import { employeeKeys, hrDriverKeys } from './useHr'
+import { employeeKeys } from './useHr'
 import type { TerminateEmployeeInput } from '../types/hr.types'
 
 export const employeeDocumentKeys = {
@@ -14,7 +14,6 @@ function useRefreshEmployees() {
   const queryClient = useQueryClient()
   return () => {
     queryClient.invalidateQueries({ queryKey: employeeKeys.all })
-    queryClient.invalidateQueries({ queryKey: hrDriverKeys.all })
   }
 }
 

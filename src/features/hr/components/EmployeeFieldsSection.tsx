@@ -18,9 +18,8 @@ interface Props<T extends EmployeeFormFields> {
   control: Control<T>
   errors: FieldErrors<T>
   isEdit: boolean
-  showJobTitle?: boolean
-  /** Hide «سائق»: an existing employee can't be turned into a driver from here. */
-  excludeDriverTitle?: boolean
+  /** A driver keeps the «سائق» title (its driver row and trips hang on it). */
+  lockJobTitle?: boolean
 }
 
 export function EmployeeFieldsSection<T extends EmployeeFormFields>({
@@ -28,8 +27,7 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
   control: controlProp,
   errors: errorsProp,
   isEdit,
-  showJobTitle = true,
-  excludeDriverTitle = false,
+  lockJobTitle = false,
 }: Props<T>) {
   // The section only touches the shared employee fields, so narrow to the base shape.
   const register = registerProp as unknown as UseFormRegister<EmployeeFormFields>
@@ -62,20 +60,18 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
         <Input {...register('phone', required)} dir="ltr" />
         <FieldError message={errors.phone?.message} />
       </div>
-      {showJobTitle && (
-        <div className="space-y-2">
-          <Label>
-            {t('الصفة الوظيفية')} <Required />
-          </Label>
-          <Controller
-            name="job_title_id"
-            control={control}
-            rules={{ required: t('هذا الحقل مطلوب') }}
-            render={({ field }) => <JobTitleSelect value={field.value} onChange={field.onChange} excludeDriver={excludeDriverTitle} />}
-          />
-          <FieldError message={errors.job_title_id?.message} />
-        </div>
-      )}
+      <div className="space-y-2">
+        <Label>
+          {t('الصفة الوظيفية')} <Required />
+        </Label>
+        <Controller
+          name="job_title_id"
+          control={control}
+          rules={{ required: t('هذا الحقل مطلوب') }}
+          render={({ field }) => <JobTitleSelect value={field.value} onChange={field.onChange} disabled={lockJobTitle} />}
+        />
+        <FieldError message={errors.job_title_id?.message} />
+      </div>
       <div className="space-y-2">
         <Label>
           {t('تاريخ التوظيف')} <Required />
@@ -87,20 +83,7 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
         <Label>{t('الجنسية')}</Label>
         <Input {...register('nationality')} />
       </div>
-      <div className="space-y-2">
-        <Label>
-          {t('رقم الإقامة')} <Required />
-        </Label>
-        <Input {...register('iqama_number', required)} dir="ltr" />
-        <FieldError message={errors.iqama_number?.message} />
-      </div>
-      <div className="space-y-2">
-        <Label>
-          {t('تاريخ انتهاء الإقامة')} <Required />
-        </Label>
-        <Input type="date" {...register('iqama_expiry_date', required)} />
-        <FieldError message={errors.iqama_expiry_date?.message} />
-      </div>
+      {/* Iqama, passport and insurance live in EmployeeIdentityPapersSection. */}
       <div className="space-y-2 md:col-span-2">
         <Label>{t('ملاحظات')}</Label>
         <textarea {...register('notes')} className="input w-full min-h-[72px]" />

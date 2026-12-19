@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DriverProfileFormPage } from './DriverProfileFormPage'
 
 const updateProfile = vi.fn()
@@ -42,32 +42,59 @@ vi.mock('../hooks/useDriverProfiles', () => ({
 
 vi.mock('@/features/ports/components/PortSelect', () => ({ PortSelect: () => null }))
 
+let canEditCode = false
+vi.mock('@/features/transport/hooks/useCanEditDriverCode', () => ({ useCanEditDriverCode: () => canEditCode }))
+
+function renderPage() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/driver-profiles/5/edit']}>
+        <Routes>
+          <Route path="/driver-profiles/:id/edit" element={<DriverProfileFormPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+
 describe('DriverProfileFormPage', () => {
-  it('saves the driver documents only (no HR fields)', async () => {
+  beforeEach(() => {
+    updateProfile.mockReset()
+    canEditCode = false
+  })
+
+  it('saves the driver documents only (no HR fields); the code is locked', async () => {
     const user = userEvent.setup()
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={['/driver-profiles/5/edit']}>
-          <Routes>
-            <Route path="/driver-profiles/:id/edit" element={<DriverProfileFormPage />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    )
+    renderPage()
 
     expect(screen.getByDisplayValue('LIC-1')).toBeInTheDocument()
     expect(screen.queryByText('الراتب الأساسي (ريال)')).not.toBeInTheDocument()
+    expect(screen.getByDisplayValue('EMP-0005')).toHaveAttribute('readonly')
 
-    const code = screen.getByDisplayValue('EMP-0005')
-    await user.clear(code)
-    await user.type(code, 'DRV-1')
+    const license = screen.getByDisplayValue('LIC-1')
+    await user.clear(license)
+    await user.type(license, 'LIC-2')
     await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
 
     expect(updateProfile).toHaveBeenCalledTimes(1)
     expect(updateProfile.mock.calls[0][0]).toEqual({
       id: 5,
-      data: expect.objectContaining({ driver_code: 'DRV-1', license_number: 'LIC-1', port_permits: [] }),
+      data: expect.objectContaining({ driver_code: 'EMP-0005', license_number: 'LIC-2', port_permits: [] }),
     })
     expect(updateProfile.mock.calls[0][0].data).not.toHaveProperty('basic_salary')
+  })
+
+  it('a developer or super-admin can change the code', async () => {
+    canEditCode = true
+    const user = userEvent.setup()
+    renderPage()
+
+    const code = screen.getByDisplayValue('EMP-0005')
+    expect(code).not.toHaveAttribute('readonly')
+    await user.clear(code)
+    await user.type(code, 'DRV-1')
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
+
+    expect(updateProfile.mock.calls[0][0].data).toMatchObject({ driver_code: 'DRV-1' })
   })
 })

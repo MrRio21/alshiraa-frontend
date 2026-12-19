@@ -9,6 +9,7 @@ import {
   useCreateTransportDriver,
   useUpdateTransportDriver,
 } from '../../hooks/useTransportDrivers'
+import { useCanEditDriverCode } from '../../hooks/useCanEditDriverCode'
 import { driverFormSchema, type DriverFormInput } from '../../schemas/driver.schema'
 import type { CreateTransportDriverInput, TransportDriver } from '../../types/transportDriver.types'
 import { applyServerValidationErrors } from '../../utils/applyServerValidationErrors'
@@ -87,6 +88,9 @@ export function DriverFormPage() {
   const navigate = useNavigate()
   const isEdit = !!id
   const driverId = id ? parseInt(id, 10) : 0
+  // A new driver gets its code here; changing it later is for developers / super-admins only.
+  const canEditCode = useCanEditDriverCode()
+  const codeLocked = isEdit && !canEditCode
 
   const { data: driver, isLoading: isLoadingDriver } = useTransportDriver(
     isEdit ? driverId : undefined
@@ -180,8 +184,8 @@ export function DriverFormPage() {
             <Info className="h-4 w-4 shrink-0" />
             {t('هذا السائق موظف في الشركة؛ الاسم والجوال والإقامة والحالة تُعدّل من الموارد البشرية.')}
           </span>
-          <Can permission="hr-drivers.update">
-            <Link to={`/hr/drivers/${driver?.employee_id}/edit`} className="font-semibold underline underline-offset-2">
+          <Can permission="employees.update">
+            <Link to={`/hr/employees/${driver?.employee_id}/edit`} className="font-semibold underline underline-offset-2">
               {t('فتح ملف السائق في الموارد البشرية')}
             </Link>
           </Can>
@@ -190,10 +194,10 @@ export function DriverFormPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy-100 bg-navy-50/60 px-4 py-3 text-sm text-navy-800">
           <span className="flex items-center gap-2">
             <Info className="h-4 w-4 shrink-0" />
-            {t('هنا تُضاف سائقين الموردين (الخارجيين) فقط. سائق الشركة موظف ويُضاف من الموارد البشرية ← السائقين.')}
+            {t('هنا تُضاف سائقين الموردين (الخارجيين) فقط. سائق الشركة موظف ويُضاف من الموارد البشرية ← الموظفين بصفة «سائق».')}
           </span>
-          <Can permission="hr-drivers.store">
-            <Link to="/hr/drivers/create" className="font-semibold underline underline-offset-2">
+          <Can permission="employees.store">
+            <Link to="/hr/employees/create" className="font-semibold underline underline-offset-2">
               {t('إضافة سائق شركة')}
             </Link>
           </Can>
@@ -208,7 +212,13 @@ export function DriverFormPage() {
                 
                 {t('رمز السائق')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('driver_code')} dir="ltr" />
+              <Input
+                {...register('driver_code')}
+                dir="ltr"
+                readOnly={codeLocked}
+                className={cn(codeLocked && 'bg-slate-50 text-slate-500')}
+                title={codeLocked ? t('رمز السائق لا يُعدّل إلا من الديفيلوبر أو السوبر أدمن') : undefined}
+              />
               {errors.driver_code && (
                 <p className="text-sm text-red-500">{errors.driver_code.message}</p>
               )}

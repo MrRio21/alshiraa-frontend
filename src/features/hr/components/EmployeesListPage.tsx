@@ -191,8 +191,7 @@ export function EmployeesListPage() {
           />
         ) : (
           employees.map((employee) => {
-            // Drivers are edited from the drivers screen (employee + driver data together).
-            const basePath = employee.is_driver ? '/hr/drivers' : '/hr/employees'
+            const basePath = '/hr/employees'
             return (
               <RegisterRow key={employee.id}>
                 <RegisterCell>
@@ -242,18 +241,14 @@ export function EmployeesListPage() {
                     basePath={basePath}
                     name={employee.name_ar}
                     isActive={employee.status === 'active'}
-                    showPermission={employee.is_driver ? 'hr-drivers.show' : 'employees.show'}
-                    updatePermission={employee.is_driver ? 'hr-drivers.update' : 'employees.update'}
-                    destroyPermission={employee.is_driver ? undefined : 'employees.destroy'}
-                    onDelete={
-                      employee.is_driver
-                        ? undefined
-                        : () => {
-                            if (confirm(`${t('هل أنت متأكد من حذف الموظف')} "${employee.name_ar}"؟`)) {
-                              deleteEmployee(employee.id)
-                            }
-                          }
-                    }
+                    showPermission="employees.show"
+                    updatePermission="employees.update"
+                    destroyPermission="employees.destroy"
+                    onDelete={() => {
+                      if (confirm(`${t('هل أنت متأكد من حذف الموظف')} "${employee.name_ar}"؟`)) {
+                        deleteEmployee(employee.id)
+                      }
+                    }}
                   />
                 </RegisterCell>
               </RegisterRow>

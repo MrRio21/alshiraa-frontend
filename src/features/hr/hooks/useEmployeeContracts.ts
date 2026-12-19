@@ -4,7 +4,7 @@ import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
 import { employeeContractService } from '../api/hrServices'
-import { employeeKeys, hrDriverKeys } from './useHr'
+import { employeeKeys } from './useHr'
 import type { EmployeeContractInput } from '../types/hr.types'
 
 export const employeeContractKeys = {
@@ -31,7 +31,6 @@ export function useSaveEmployeeContract(employeeId: number) {
     onSuccess: (_data, vars) => {
       queryClient.invalidateQueries({ queryKey: employeeContractKeys.all })
       queryClient.invalidateQueries({ queryKey: employeeKeys.all })
-      queryClient.invalidateQueries({ queryKey: hrDriverKeys.all })
       toast.success(vars.contractId ? t('تم تعديل العقد') : t('تم إضافة العقد'))
     },
     onError: (error: unknown) => {
@@ -48,7 +47,6 @@ export function useDeleteEmployeeContract(employeeId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: employeeContractKeys.all })
       queryClient.invalidateQueries({ queryKey: employeeKeys.all })
-      queryClient.invalidateQueries({ queryKey: hrDriverKeys.all })
       toast.success(t('تم حذف العقد'))
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error, t('تعذر حذف العقد'))),

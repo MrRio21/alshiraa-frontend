@@ -5329,5 +5329,20 @@
   "اسم المستورد": "Importer name",
   "إنشاء مستورد": "Create importer",
   "— بدون مستورد —": "— No importer —",
-  "تعذر تحميل المستوردين — تحقق من صلاحية sub-clients.index": "Could not load importers — check the sub-clients.index permission"
+  "تعذر تحميل المستوردين — تحقق من صلاحية sub-clients.index": "Could not load importers — check the sub-clients.index permission",
+  "الهوية / الإقامة": "ID / Iqama",
+  "صورة الهوية": "ID copy",
+  "الجواز": "Passport",
+  "رقم الجواز": "Passport number",
+  "دولة الجواز": "Passport country",
+  "تاريخ انتهاء الجواز": "Passport expiry date",
+  "مرفق الجواز": "Passport copy",
+  "التأمين الطبي": "Medical insurance",
+  "رقم التأمين الطبي": "Medical insurance number",
+  "تاريخ انتهاء التأمين الطبي": "Medical insurance expiry date",
+  "مرفق التأمين الطبي": "Medical insurance copy",
+  "المرفق الحالي": "Current file",
+  "عرض المرفق": "View file",
+  "يوجد خطأ": "Has an error",
+  "يوجد مرفق": "Has a file"
 }

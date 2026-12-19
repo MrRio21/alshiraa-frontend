@@ -79,7 +79,7 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
         icon: UserCog,
         color: '#0e7490',
         route: '/hr/employees',
-        requiredAnyPermission: ['employees.index', 'hr-drivers.index', 'job-titles.index'],
+        requiredAnyPermission: ['employees.index', 'job-titles.index'],
     },
     {
         id: 'clients',

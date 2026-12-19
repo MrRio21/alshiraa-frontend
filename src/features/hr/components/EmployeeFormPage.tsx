@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, Loader2, UserRound } from 'lucide-react'
 import { getValidationErrors } from '@/lib/axios'
 import { Button } from '@/components/ui/button'
 import { FormSectionCard } from '@/features/transport/components/shared/FormSectionCard'
 import { applyServerValidationErrors } from '@/features/transport/utils/applyServerValidationErrors'
-import { useCreateEmployee, useCreateHrDriver, useEmployee, useJobTitles, useUpdateEmployee } from '../hooks/useHr'
+import { useCreateEmployee, useEmployee, useJobTitles, useUpdateEmployee } from '../hooks/useHr'
 import { getPaginatedItems } from '@/lib/normalizePagination'
 import { DriverCompensationSection } from './DriverCompensationSection'
 import type { DriverCompensationType } from '../types/hr.types'
 import { EmployeeFieldsSection } from './EmployeeFieldsSection'
+import { EmployeeIdentityPapersSection } from './EmployeeIdentityPapersSection'
 import { EmployeeAccountPanel, NewEmployeeAccountSection } from './EmployeeAccountSection'
 import { EmployeeContractsPanel } from './EmployeeContractsPanel'
 import { EmployeeDocumentsPanel } from './EmployeeDocumentsPanel'
@@ -38,21 +39,19 @@ export function EmployeeFormPage() {
   const { mutate: createEmployee, isPending: isCreating } = useCreateEmployee()
   const { mutate: updateEmployee, isPending: isUpdating } = useUpdateEmployee()
 
-  const { mutate: createDriver, isPending: isCreatingDriver } = useCreateHrDriver()
-
-  const { register, handleSubmit, reset, control, watch, setError, formState: { errors } } = useForm<EmployeeFormValues>({
+  const { register, handleSubmit, reset, control, watch, setError, formState: { errors, submitCount } } = useForm<EmployeeFormValues>({
     defaultValues: { ...EMPLOYEE_FORM_DEFAULTS, compensation_type: '' },
   })
-  // Same cached query as the job-title select: picking «سائق» turns the new record into a driver.
+  // Same cached query as the job-title select: picking «سائق» makes the employee a company driver.
   const { data: jobTitles } = useJobTitles({ per_page: 200, is_active: 1 })
   const driverTitleId = getPaginatedItems(jobTitles).find((title) => title.code === DRIVER_TITLE_CODE)?.id
-  const isDriverTitle = !isEdit && driverTitleId !== undefined && watch('job_title_id') === driverTitleId
+  const isDriverTitle = driverTitleId !== undefined && watch('job_title_id') === driverTitleId
   const compensation = watch('compensation_type')
   const [accountDraft, setAccountDraft] = useState<AccountDraft>(EMPTY_ACCOUNT_DRAFT)
   const [accountErrors, setAccountErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    if (employee) reset({ ...employeeToFormValues(employee), compensation_type: '' })
+    if (employee) reset({ ...employeeToFormValues(employee), compensation_type: employee.driver?.compensation_type ?? '' })
   }, [employee, reset])
 
   if (isEdit && isLoading) {
@@ -67,13 +66,12 @@ export function EmployeeFormPage() {
     return <div className="p-8 text-center text-slate-500">{t('الموظف غير موجود')}</div>
   }
 
-  // Driver employees are edited together with their driver data.
-  if (employee?.is_driver) {
-    return <Navigate to={`/hr/drivers/${employee.id}/edit`} replace />
-  }
-
   const onSubmit = (values: EmployeeFormValues) => {
-    const payload = employeeFormToPayload(values, isEdit)
+    const payload = {
+      ...employeeFormToPayload(values, isEdit),
+      // The driver row keeps how the driver is paid (salary on the contract).
+      ...(isDriverTitle && values.compensation_type ? { compensation_type: values.compensation_type } : {}),
+    }
     const onError = (error: unknown) => {
       const v = getValidationErrors(error)
       if (!v) return
@@ -83,14 +81,6 @@ export function EmployeeFormPage() {
     setAccountErrors({})
     if (isEdit) {
       updateEmployee({ id: employeeId, data: payload }, { onSuccess: () => navigate('/hr/employees'), onError })
-    } else if (isDriverTitle) {
-      // Saved as a driver: the server sets the driver title and keeps the salary per compensation type.
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { job_title_id: _driverTitle, ...driver } = payload
-      createDriver(
-        { ...driver, compensation_type: values.compensation_type || undefined, ...accountDraftToEmployeePayload(accountDraft) },
-        { onSuccess: () => navigate('/hr/drivers'), onError }
-      )
     } else {
       createEmployee(
         { ...payload, ...accountDraftToEmployeePayload(accountDraft) },
@@ -126,11 +116,19 @@ export function EmployeeFormPage() {
             control={control}
             errors={errors}
             isEdit={isEdit}
-            excludeDriverTitle={isEdit}
+            lockJobTitle={!!employee?.is_driver}
           />
         </FormSectionCard>
 
-        {isDriverTitle && <DriverCompensationSection register={register} errors={errors} compensation={compensation} />}
+        <EmployeeIdentityPapersSection
+          register={register}
+          control={control}
+          errors={errors}
+          submitCount={submitCount}
+          employee={employee}
+        />
+
+        {isDriverTitle &&<DriverCompensationSection register={register} errors={errors} compensation={compensation} />}
 
         {!isEdit && <NewEmployeeAccountSection draft={accountDraft} onChange={setAccountDraft} errors={accountErrors} />}
 
@@ -140,8 +138,8 @@ export function EmployeeFormPage() {
               {t('إلغاء')}
             </Button>
           </Link>
-          <Button type="submit" disabled={isCreating || isCreatingDriver || isUpdating} className="min-w-[150px]">
-            {(isCreating || isCreatingDriver || isUpdating) && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
+          <Button type="submit" disabled={isCreating || isUpdating} className="min-w-[150px]">
+            {(isCreating || isUpdating) && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
             {isEdit ? t('حفظ التعديلات') : t('إنشاء')}
           </Button>
         </div>
