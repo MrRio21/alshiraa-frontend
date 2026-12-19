@@ -124,7 +124,7 @@ export function ShipmentDataCard({ item }: { item: TransportWorkQueueItem }) {
     <OrderCard icon={<ClipboardList className="h-4 w-4" />} title={t('بيانات الشحنة')}>
       <dl className="space-y-2.5" data-testid="create-order-shipment-data">
         <DataRow label={t('العميل')}>{nameOf(item.client) ?? '—'}</DataRow>
-        {item.sub_client ? <DataRow label={t('العميل الفرعي')}>{nameOf(item.sub_client) ?? '—'}</DataRow> : null}
+        {item.sub_client ? <DataRow label={t('المستورد')}>{nameOf(item.sub_client) ?? '—'}</DataRow> : null}
         <DataRow label="REF NO." ltr>{item.client_reference_number || '—'}</DataRow>
         <DataRow label={t('نوع العملية')}>{operationLabel}</DataRow>
         <DataRow label={t('النوع')}>{modeLabel || '—'}</DataRow>

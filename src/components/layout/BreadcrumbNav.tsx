@@ -10,7 +10,7 @@ const ROUTE_LABELS: Record<string, string> = {
     'follow-up': 'متابعة العملاء',
     details: 'تفاصيل الشحنة',
     clients: 'العملاء',
-    'client-branches': 'العميل الفرعي',
+    'client-branches': 'المستوردون',
     contracts: 'العقود',
     'carrier-contracts': 'عقود الناقلين',
     create: 'إضافة جديد',
@@ -90,13 +90,13 @@ function resolveCurrentLabel(segments: string[]): string {
         return t('تعديل العميل');
     }
     if (segments[0] === 'client-branches' && last === 'create') {
-        return t('إضافة عميل فرعي جديد');
+        return t('إضافة مستورد جديد');
     }
     if (segments[0] === 'client-branches' && last === 'edit') {
-        return t('تعديل فرع');
+        return t('تعديل المستورد');
     }
     if (segments[0] === 'client-branches' && segments.length === 2 && /^\d+$/.test(last)) {
-        return t('تفاصيل الفرع');
+        return t('تفاصيل المستورد');
     }
     if (segments[0] === 'departments' && last === 'create') {
         return t('إضافة قسم جديد');

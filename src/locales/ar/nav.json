@@ -17,9 +17,9 @@
   "clients": {
     "title": "البيانات الأساسية",
     "clients": "العملاء",
-    "branches": "العميل الفرعي",
     "contracts": "عقود العملاء",
     "carrierContracts": "عقود الناقلين",
+    "branches": "المستوردون",
     "countries": "الدول",
     "cities": "المدن",
     "ports": "الموانئ",

@@ -21,7 +21,7 @@ export function SubClientSelect({
   onChange,
   disabled,
   allowEmpty = true,
-  emptyLabel = t('— بدون عميل فرعي —'),
+  emptyLabel = t('— بدون مستورد —'),
   className,
 }: SubClientSelectProps) {
   if (!clientId) {
@@ -42,7 +42,7 @@ export function SubClientSelect({
       allowEmpty={allowEmpty}
       emptyLabel={emptyLabel}
       className={className}
-      errorMessage={t('تعذر تحميل العملاء الفرعيين — تحقق من صلاحية sub-clients.index')}
+      errorMessage={t('تعذر تحميل المستوردين — تحقق من صلاحية sub-clients.index')}
     />
   )
 }

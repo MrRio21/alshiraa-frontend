@@ -54,7 +54,7 @@ export function ClientBranchDetailPage() {
 
   const handleDelete = () => {
     if (!branch) return
-    if (confirm(`هل أنت متأكد من حذف الفرع "${branch.name}"؟`)) {
+    if (confirm(`هل أنت متأكد من حذف المستورد "${branch.name}"؟`)) {
       deleteClientBranch(branch.id, {
         onSuccess: () => navigate('/client-branches'),
       })
@@ -70,7 +70,7 @@ export function ClientBranchDetailPage() {
   }
 
   if (!branch) {
-    return <div className="p-8 text-center text-slate-500">{t('الفرع غير موجود')}</div>
+    return <div className="p-8 text-center text-slate-500">{t('المستورد غير موجود')}</div>
   }
 
   return (
@@ -80,10 +80,10 @@ export function ClientBranchDetailPage() {
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/client-branches" className="hover:text-navy-700 transition-colors">
               
-              {t('العميل الفرعي')}
+              {t('المستوردون')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{t('تفاصيل الفرع')}</span>
+            <span>{t('تفاصيل المستورد')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{branch.name}</h1>
           <p className="text-slate-600 text-sm mt-0.5">{branch.name_ar}</p>

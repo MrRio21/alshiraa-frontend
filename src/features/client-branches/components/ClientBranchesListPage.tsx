@@ -42,7 +42,7 @@ export function ClientBranchesListPage() {
   const resolveClientName = (id: number) => clientNameMap.get(id) ?? `#${id}`
 
   const handleDelete = (id: number, name: string) => {
-    if (confirm(`هل أنت متأكد من حذف الفرع "${name}"؟`)) {
+    if (confirm(`هل أنت متأكد من حذف المستورد "${name}"؟`)) {
       deleteClientBranch(id)
     }
   }
@@ -60,10 +60,10 @@ export function ClientBranchesListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('العميل الفرعي')}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{t('المستوردون')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
             
-            {t('إدارة العملاء الفرعيين —')} {total}  {t('سجل')}
+            {t('إدارة المستوردين —')} {total}  {t('سجل')}
           </p>
         </div>
         <Can permission="sub-clients.store">
@@ -71,7 +71,7 @@ export function ClientBranchesListPage() {
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
               
-              {t('إضافة عميل فرعي')}
+              {t('إضافة مستورد')}
             </button>
           </Link>
         </Can>
@@ -125,12 +125,12 @@ export function ClientBranchesListPage() {
                 <TableSkeleton rows={8} cols={6} />
               ) : branches.length === 0 ? (
                 <EmptyState
-                  title={t('لا توجد فروع')}
-                  description={t('أضف عميلاً فرعياً جديداً للبدء')}
+                  title={t('لا يوجد مستوردون')}
+                  description={t('أضف مستورداً جديداً للبدء')}
                   icon={GitBranch}
                   colSpan={6}
                   action={{
-                    label: t('إضافة فرع جديد'),
+                    label: t('إضافة مستورد جديد'),
                     onClick: () => navigate('/client-branches/create'),
                   }}
                 />

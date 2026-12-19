@@ -17,9 +17,9 @@
   "clients": {
     "title": "Master data",
     "clients": "Clients",
-    "branches": "Client branches",
     "contracts": "Client contracts",
     "carrierContracts": "Carrier contracts",
+    "branches": "Importers",
     "countries": "Countries",
     "cities": "Cities",
     "ports": "Ports",

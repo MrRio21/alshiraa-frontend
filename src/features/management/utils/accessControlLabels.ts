@@ -67,7 +67,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   roles: 'الأدوار',
   permissions: 'الصلاحيات',
   clients: 'العملاء',
-  'sub-clients': 'العملاء الفرعيون',
+  'sub-clients': 'المستوردون',
   contracts: 'العقود',
   'contract-transport-rates': 'أسعار النقل في العقود',
   'contract-service-rates': 'أسعار الخدمات في العقود',

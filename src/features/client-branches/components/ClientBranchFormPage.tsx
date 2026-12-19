@@ -139,7 +139,7 @@ export function ClientBranchFormPage() {
   }
 
   if (isEdit && !isLoadingBranch && !branch) {
-    return <div className="p-8 text-center text-slate-500">{t('الفرع غير موجود')}</div>
+    return <div className="p-8 text-center text-slate-500">{t('المستورد غير موجود')}</div>
   }
 
   return (
@@ -149,13 +149,13 @@ export function ClientBranchFormPage() {
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
             <Link to="/client-branches" className="hover:text-navy-700 transition-colors">
               
-              {t('العميل الفرعي')}
+              {t('المستوردون')}
             </Link>
             <ChevronLeft className="h-4 w-4" />
-            <span>{isEdit ? t('تعديل فرع') : t('إضافة عميل فرعي')}</span>
+            <span>{isEdit ? t('تعديل المستورد') : t('إضافة مستورد')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
-            {isEdit ? `تعديل: ${branch?.name || branch?.name_ar}` : t('إضافة عميل فرعي جديد')}
+            {isEdit ? `تعديل: ${branch?.name || branch?.name_ar}` : t('إضافة مستورد جديد')}
           </h1>
         </div>
         <Link to="/client-branches">
@@ -164,7 +164,7 @@ export function ClientBranchFormPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<GitBranch className="h-5 w-5" />} title={t('بيانات العميل الفرعي')}>
+        <FormSectionCard icon={<GitBranch className="h-5 w-5" />} title={t('بيانات المستورد')}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2 md:col-span-2">
               <Label>
@@ -188,14 +188,14 @@ export function ClientBranchFormPage() {
                 
                 {t('الاسم بالعربية')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('name_ar')} placeholder={t('عميل فرعي')} />
+              <Input {...register('name_ar')} placeholder={t('اسم المستورد')} />
               {errors.name_ar && (
                 <p className="text-sm text-red-500">{errors.name_ar.message}</p>
               )}
             </div>
             <div className="space-y-2">
               <Label>{t('الاسم بالإنجليزية')}</Label>
-              <Input {...register('name_en')} placeholder="Sub Client" dir="ltr" />
+              <Input {...register('name_en')} placeholder="Importer" dir="ltr" />
             </div>
           </div>
         </FormSectionCard>
@@ -210,7 +210,7 @@ export function ClientBranchFormPage() {
           <Can permission={isEdit ? 'sub-clients.update' : 'sub-clients.store'}>
             <Button type="submit" disabled={isPending} className="min-w-[150px]">
               {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
-              {isEdit ? t('حفظ التعديلات') : t('إنشاء عميل فرعي')}
+              {isEdit ? t('حفظ التعديلات') : t('إنشاء مستورد')}
             </Button>
           </Can>
         </div>

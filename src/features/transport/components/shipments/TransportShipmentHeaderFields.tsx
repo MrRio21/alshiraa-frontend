@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from 'react'
 import { ArrowLeft, Lock, MapPin, Navigation } from 'lucide-react'
 import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { useResourceOptions } from '@/lib/resourceOptions'
+import { SubClientSelect } from '@/features/client-branches/components/SubClientSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { t } from '@/i18n/t'
@@ -34,7 +35,7 @@ interface Props {
   errors: FieldErrors<TransportShipmentHeaderValues>
   /** Called with the port's place when the port changes — the pickup starts as the port. */
   onPortPlace?: (placeId: number | null) => void
-  /** Called when the client changes — the hidden sub-client must be cleared. */
+  /** Called when the client changes — the importer (sub-client) belongs to it, so it must be cleared. */
   onClientChange?: () => void
   /** When given, the operation number is shown as an editable input bound to this field. */
   transactionNumberField?: { registration: UseFormRegisterReturn; error?: string }
@@ -145,7 +146,7 @@ export function TransportShipmentHeaderFields({
     <>
       <FormStep id="step-operation" step={1} title={t('العميل والعملية')}>
         <div className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-3">
-          <div className={transactionNumberField ? 'space-y-1.5 md:col-span-2' : 'space-y-1.5 md:col-span-3'}>
+          <div className={transactionNumberField ? 'space-y-1.5' : 'space-y-1.5 md:col-span-2'}>
             <Label>
               {t('العميل')}
               <Required />
@@ -166,6 +167,23 @@ export function TransportShipmentHeaderFields({
               )}
             />
             <FieldError message={errors.client_id?.message} />
+          </div>
+
+          {/* The importer is the API's sub-client: it always belongs to the chosen client. */}
+          <div className="space-y-1.5">
+            <Label>{t('المستورد')}</Label>
+            <Controller
+              name="sub_client_id"
+              control={control}
+              render={({ field }) => (
+                <SubClientSelect
+                  clientId={typeof clientId === 'number' ? clientId : null}
+                  value={field.value ?? null}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+            <FieldError message={errors.sub_client_id?.message} />
           </div>
 
           {transactionNumberField ? (

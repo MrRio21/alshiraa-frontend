@@ -16,6 +16,9 @@ import { CarrierContractDetailPage } from '@/features/carrier-contracts/componen
 import { ClientsListPage } from '@/features/clients/components/ClientsListPage';
 import { ClientFormPage } from '@/features/clients/components/ClientFormPage';
 import { ClientDetailPage } from '@/features/clients/components/ClientDetailPage';
+import { ClientBranchesListPage } from '@/features/client-branches/components/ClientBranchesListPage';
+import { ClientBranchFormPage } from '@/features/client-branches/components/ClientBranchFormPage';
+import { ClientBranchDetailPage } from '@/features/client-branches/components/ClientBranchDetailPage';
 import { CountriesListPage } from '@/features/countries/components/CountriesListPage';
 import { CountryFormPage } from '@/features/countries/components/CountryFormPage';
 import { CitiesListPage } from '@/features/cities/components/CitiesListPage';
@@ -162,6 +165,18 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="clients" element={<ProtectedRoute requiredPermission="clients.index">
               <ClientsListPage />
+            </ProtectedRoute>}/>
+        <Route path="client-branches/create" element={<ProtectedRoute requiredPermission="sub-clients.store">
+              <ClientBranchFormPage />
+            </ProtectedRoute>}/>
+        <Route path="client-branches/:id/edit" element={<ProtectedRoute requiredPermission="sub-clients.update">
+              <ClientBranchFormPage />
+            </ProtectedRoute>}/>
+        <Route path="client-branches/:id" element={<ProtectedRoute requiredPermission="sub-clients.show">
+              <ClientBranchDetailPage />
+            </ProtectedRoute>}/>
+        <Route path="client-branches" element={<ProtectedRoute requiredPermission="sub-clients.index">
+              <ClientBranchesListPage />
             </ProtectedRoute>}/>
         <Route path="countries/create" element={<ProtectedRoute requiredPermission="countries.store">
               <CountryFormPage />
