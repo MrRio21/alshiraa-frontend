@@ -85,9 +85,9 @@ export default {
         },
       },
       fontFamily: {
-        // The printed invoice's type: FreeSans for Latin, XB Riyaz for Arabic (self-hosted, see index.css).
-        sans: ['FreeSans', 'XB Riyaz', 'Segoe UI', 'sans-serif'],
-        display: ['FreeSans', 'XB Riyaz', 'Segoe UI', 'sans-serif'],
+        // Tajawal for all on-screen text, Arabic and Latin (loaded in index.html).
+        sans: ['Tajawal', 'Segoe UI', 'sans-serif'],
+        display: ['Tajawal', 'Segoe UI', 'sans-serif'],
         // Data voice: IDs, times, references, plates.
         mono: ['IBM Plex Mono', 'monospace'],
       },
