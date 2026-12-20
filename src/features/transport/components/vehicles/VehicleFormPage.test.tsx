@@ -112,4 +112,26 @@ describe('VehicleFormPage papers', () => {
     expect(await screen.findByText('اكتب اسم الكارد')).toBeVisible()
     expect(updateVehicle).not.toHaveBeenCalled()
   })
+
+  it('shows the vehicle and registration data as cards in the same accordion', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const vehicleCard = screen.getByRole('button', { name: /بيانات المركبة/ })
+    const istimara = screen.getByRole('button', { name: /بيانات الاستمارة/ })
+    expect(vehicleCard).toHaveAttribute('aria-expanded', 'true')
+    expect(istimara).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(istimara)
+    expect(istimara).toHaveAttribute('aria-expanded', 'true')
+    expect(vehicleCard).toHaveAttribute('aria-expanded', 'false')
+
+    // A missing plate number reopens the vehicle card on submit.
+    await user.click(vehicleCard)
+    await user.clear(screen.getAllByRole('textbox').find((input) => (input as HTMLInputElement).value === '1234')!)
+    await user.click(istimara)
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
+    expect(vehicleCard).toHaveAttribute('aria-expanded', 'true')
+    expect(updateVehicle).not.toHaveBeenCalled()
+  })
 })

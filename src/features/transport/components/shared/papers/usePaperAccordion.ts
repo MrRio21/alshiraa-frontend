@@ -3,14 +3,16 @@ import type { FieldErrors } from 'react-hook-form'
 import type { PapersFormFields } from '../../../schemas/paper.schema'
 
 /**
- * Which paper card is open: one at a time, all closed at first. A new error
+ * Which paper card is open: one at a time, all closed at first unless the
+ * page names one. A new error
  * (or the same one on a later submit, after its card was closed) opens the
  * card holding it.
  *
  * @param errorCard the key of the first card with an error, or null
+ * @param initialOpen the card open when the page loads (none by default)
  */
-export function usePaperAccordion(errorCard: string | null, submitCount: number) {
-  const [open, setOpen] = useState<string | null>(null)
+export function usePaperAccordion(errorCard: string | null, submitCount: number, initialOpen: string | null = null) {
+  const [open, setOpen] = useState<string | null>(initialOpen)
   const toggle = (key: string) => setOpen((current) => (current === key ? null : key))
 
   const errorKey = errorCard ? `${errorCard}:${submitCount}` : null

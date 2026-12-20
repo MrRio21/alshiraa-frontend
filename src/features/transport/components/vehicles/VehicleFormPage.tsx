@@ -21,7 +21,6 @@ import {
   vehicleRequiresCarrier,
   TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS,
 } from '../../utils/transportEnums'
-import { FormSectionCard } from '../shared/FormSectionCard'
 import { selectClassName, nullableNumber } from '../shared/formUtils'
 import { CarrierSelect } from '../shared/CarrierSelect'
 import { TransportDriverSelect } from '../shared/TransportDriverSelect'
@@ -65,6 +64,21 @@ const CREATE_DEFAULTS: VehicleFormInput = {
   is_active: true,
 }
 
+/** The fields of the بيانات المركبة card: an error in any opens it. */
+const VEHICLE_FIELDS = [
+  'ownership_type',
+  'plate_number',
+  'plate_type',
+  'vehicle_type',
+  'is_active',
+  'make',
+  'model',
+  'model_year',
+  'capacity_weight_kg',
+  'carrier_id',
+  'default_driver_id',
+] as const satisfies readonly (keyof VehicleFormInput)[]
+
 /** Registration-card (istimara) text fields, in the order they appear on the card. */
 const REGISTRATION_TEXT_FIELDS = [
   { name: 'owner_name', label: 'المالك' },
@@ -82,6 +96,12 @@ const REGISTRATION_TEXT_FIELDS = [
 }[]
 
 type RegistrationTextField = (typeof REGISTRATION_TEXT_FIELDS)[number]['name']
+
+/** The fields of the بيانات الاستمارة card: an error in any opens it. */
+const REGISTRATION_FIELDS: readonly (keyof VehicleFormInput)[] = [
+  ...REGISTRATION_TEXT_FIELDS.map(({ name }) => name),
+  'passenger_capacity',
+]
 
 function emptyToNull(value: string | null | undefined): string | null {
   const trimmed = value?.trim()
@@ -180,6 +200,8 @@ export function VehicleFormPage() {
   })
 
   const ownershipType = watch('ownership_type')
+  const plateNumber = watch('plate_number')
+  const chassisNumber = watch('chassis_number')
   const needsCarrier = vehicleRequiresCarrier(ownershipType)
 
   useEffect(() => {
@@ -223,6 +245,157 @@ export function VehicleFormPage() {
     return <div className="p-8 text-center text-slate-500">{t('المركبة غير موجودة')}</div>
   }
 
+  const vehicleFields = (
+    <>
+      <div className="space-y-2">
+        <Label>{t('رمز المركبة')}</Label>
+        <Input
+          value={isEdit ? (vehicle?.vehicle_code ?? '') : ''}
+          placeholder={isEdit ? '' : t('يتولد تلقائياً')}
+          dir="ltr"
+          disabled
+          readOnly
+        />
+      </div>
+      <div className="space-y-2">
+        <Label>
+          
+          {t('نوع الملكية')} <span className="text-red-500">*</span>
+        </Label>
+        <select {...register('ownership_type')} className={selectClassName}>
+          {TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {t(o.label)}
+            </option>
+          ))}
+        </select>
+        {errors.ownership_type && (
+          <p className="text-sm text-red-500">{errors.ownership_type.message}</p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label>
+          
+          {t('رقم اللوحة')} <span className="text-red-500">*</span>
+        </Label>
+        <Input {...register('plate_number')} dir="ltr" />
+        {errors.plate_number && (
+          <p className="text-sm text-red-500">{errors.plate_number.message}</p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label>{t('نوع اللوحة')}</Label>
+        <Input {...register('plate_type')} />
+      </div>
+      <div className="space-y-2">
+        <Label>{t('نوع المركبة')}</Label>
+        <Input {...register('vehicle_type')} placeholder={t('شاحنة / قاطرة / ...')} />
+      </div>
+      <div className="space-y-2">
+        <Label>{t('الحالة')}</Label>
+        <Controller
+          name="is_active"
+          control={control}
+          render={({ field }) => (
+            <select
+              className={selectClassName}
+              value={field.value ? 'true' : 'false'}
+              onChange={(event) => field.onChange(event.target.value === 'true')}
+            >
+              <option value="true">{t('نشط')}</option>
+              <option value="false">{t('غير نشط')}</option>
+            </select>
+          )}
+        />
+        {errors.is_active && (
+          <p className="text-sm text-red-500">{errors.is_active.message}</p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label>{t('الصانع')}</Label>
+        <Input {...register('make')} />
+      </div>
+      <div className="space-y-2">
+        <Label>{t('الموديل')}</Label>
+        <Input {...register('model')} />
+      </div>
+      <div className="space-y-2">
+        <Label>{t('سنة الموديل')}</Label>
+        <Input type="number" {...register('model_year', nullableNumber)} />
+        {errors.model_year && (
+          <p className="text-sm text-red-500">{errors.model_year.message}</p>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label>{t('سعة الوزن (كجم)')}</Label>
+        <Input type="number" step="0.01" {...register('capacity_weight_kg', nullableNumber)} />
+        {errors.capacity_weight_kg && (
+          <p className="text-sm text-red-500">{errors.capacity_weight_kg.message}</p>
+        )}
+      </div>
+      {needsCarrier && (
+        <div className="space-y-2 md:col-span-2">
+          <Label>
+            
+            {t('شركة النقل')} <span className="text-red-500">*</span>
+          </Label>
+          <Controller
+            name="carrier_id"
+            control={control}
+            render={({ field }) => (
+              <CarrierSelect value={field.value} onChange={field.onChange} />
+            )}
+          />
+          {errors.carrier_id && (
+            <p className="text-sm text-red-500">{errors.carrier_id.message}</p>
+          )}
+        </div>
+      )}
+      <div className="space-y-2 md:col-span-2">
+        <Label>{t('السائق الافتراضي')}</Label>
+        <Controller
+          name="default_driver_id"
+          control={control}
+          render={({ field }) => (
+            <TransportDriverSelect
+              value={field.value}
+              onChange={field.onChange}
+              placeholder={t('بدون سائق افتراضي')}
+            />
+          )}
+        />
+        {errors.default_driver_id && (
+          <p className="text-sm text-red-500">{errors.default_driver_id.message}</p>
+        )}
+      </div>
+    </>
+  )
+
+  const registrationFields = (
+    <>
+      {REGISTRATION_TEXT_FIELDS.map((field) => (
+        <div key={field.name} className="space-y-2">
+          <Label>{t(field.label)}</Label>
+          <Input
+            {...register(field.name)}
+            dir={'ltr' in field && field.ltr ? 'ltr' : undefined}
+            placeholder={'placeholder' in field ? t(field.placeholder) : undefined}
+          />
+          {errors[field.name] && (
+            <p className="text-sm text-red-500">{errors[field.name]?.message}</p>
+          )}
+        </div>
+      ))}
+      <div className="space-y-2">
+        <Label>{t('حمولة المركبة (ركاب)')}</Label>
+        <Input type="number" min={0} step={1} {...register('passenger_capacity', nullableNumber)} />
+        {errors.passenger_capacity && (
+          <p className="text-sm text-red-500">{errors.passenger_capacity.message}</p>
+        )}
+      </div>
+    </>
+  )
+
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-slide-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -250,158 +423,31 @@ export function VehicleFormPage() {
         })}
         className="space-y-5"
       >
-        <FormSectionCard icon={<Truck className="h-5 w-5" />} title={t('بيانات المركبة')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{t('رمز المركبة')}</Label>
-              <Input
-                value={isEdit ? (vehicle?.vehicle_code ?? '') : ''}
-                placeholder={isEdit ? '' : t('يتولد تلقائياً')}
-                dir="ltr"
-                disabled
-                readOnly
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>
-                
-                {t('نوع الملكية')} <span className="text-red-500">*</span>
-              </Label>
-              <select {...register('ownership_type')} className={selectClassName}>
-                {TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {t(o.label)}
-                  </option>
-                ))}
-              </select>
-              {errors.ownership_type && (
-                <p className="text-sm text-red-500">{errors.ownership_type.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>
-                
-                {t('رقم اللوحة')} <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('plate_number')} dir="ltr" />
-              {errors.plate_number && (
-                <p className="text-sm text-red-500">{errors.plate_number.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>{t('نوع اللوحة')}</Label>
-              <Input {...register('plate_type')} />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('نوع المركبة')}</Label>
-              <Input {...register('vehicle_type')} placeholder={t('شاحنة / قاطرة / ...')} />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('الحالة')}</Label>
-              <Controller
-                name="is_active"
-                control={control}
-                render={({ field }) => (
-                  <select
-                    className={selectClassName}
-                    value={field.value ? 'true' : 'false'}
-                    onChange={(event) => field.onChange(event.target.value === 'true')}
-                  >
-                    <option value="true">{t('نشط')}</option>
-                    <option value="false">{t('غير نشط')}</option>
-                  </select>
-                )}
-              />
-              {errors.is_active && (
-                <p className="text-sm text-red-500">{errors.is_active.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>{t('الصانع')}</Label>
-              <Input {...register('make')} />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('الموديل')}</Label>
-              <Input {...register('model')} />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('سنة الموديل')}</Label>
-              <Input type="number" {...register('model_year', nullableNumber)} />
-              {errors.model_year && (
-                <p className="text-sm text-red-500">{errors.model_year.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>{t('سعة الوزن (كجم)')}</Label>
-              <Input type="number" step="0.01" {...register('capacity_weight_kg', nullableNumber)} />
-              {errors.capacity_weight_kg && (
-                <p className="text-sm text-red-500">{errors.capacity_weight_kg.message}</p>
-              )}
-            </div>
-            {needsCarrier && (
-              <div className="space-y-2 md:col-span-2">
-                <Label>
-                  
-                  {t('شركة النقل')} <span className="text-red-500">*</span>
-                </Label>
-                <Controller
-                  name="carrier_id"
-                  control={control}
-                  render={({ field }) => (
-                    <CarrierSelect value={field.value} onChange={field.onChange} />
-                  )}
-                />
-                {errors.carrier_id && (
-                  <p className="text-sm text-red-500">{errors.carrier_id.message}</p>
-                )}
-              </div>
-            )}
-            <div className="space-y-2 md:col-span-2">
-              <Label>{t('السائق الافتراضي')}</Label>
-              <Controller
-                name="default_driver_id"
-                control={control}
-                render={({ field }) => (
-                  <TransportDriverSelect
-                    value={field.value}
-                    onChange={field.onChange}
-                    placeholder={t('بدون سائق افتراضي')}
-                  />
-                )}
-              />
-              {errors.default_driver_id && (
-                <p className="text-sm text-red-500">{errors.default_driver_id.message}</p>
-              )}
-            </div>
-          </div>
-        </FormSectionCard>
-
-        <FormSectionCard icon={<IdCard className="h-5 w-5" />} title={t('بيانات الاستمارة')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {REGISTRATION_TEXT_FIELDS.map((field) => (
-              <div key={field.name} className="space-y-2">
-                <Label>{t(field.label)}</Label>
-                <Input
-                  {...register(field.name)}
-                  dir={'ltr' in field && field.ltr ? 'ltr' : undefined}
-                  placeholder={'placeholder' in field ? t(field.placeholder) : undefined}
-                />
-                {errors[field.name] && (
-                  <p className="text-sm text-red-500">{errors[field.name]?.message}</p>
-                )}
-              </div>
-            ))}
-            <div className="space-y-2">
-              <Label>{t('حمولة المركبة (ركاب)')}</Label>
-              <Input type="number" min={0} step={1} {...register('passenger_capacity', nullableNumber)} />
-              {errors.passenger_capacity && (
-                <p className="text-sm text-red-500">{errors.passenger_capacity.message}</p>
-              )}
-            </div>
-          </div>
-        </FormSectionCard>
-
-        <VehiclePapersSections register={register} control={control} errors={errors} submitCount={submitCount} vehicle={vehicle} />
+        <VehiclePapersSections
+          leadingCards={[
+            {
+              key: 'vehicle',
+              icon: <Truck className="h-5 w-5" />,
+              title: t('بيانات المركبة'),
+              summary: plateNumber || undefined,
+              hasError: VEHICLE_FIELDS.some((name) => !!errors[name]),
+              content: vehicleFields,
+            },
+            {
+              key: 'istimara',
+              icon: <IdCard className="h-5 w-5" />,
+              title: t('بيانات الاستمارة'),
+              summary: chassisNumber || undefined,
+              hasError: REGISTRATION_FIELDS.some((name) => !!errors[name]),
+              content: registrationFields,
+            },
+          ]}
+          register={register}
+          control={control}
+          errors={errors}
+          submitCount={submitCount}
+          vehicle={vehicle}
+        />
 
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/transport/vehicles">
