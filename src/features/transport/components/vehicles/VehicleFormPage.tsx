@@ -25,6 +25,8 @@ import { FormSectionCard } from '../shared/FormSectionCard'
 import { selectClassName, nullableNumber } from '../shared/formUtils'
 import { CarrierSelect } from '../shared/CarrierSelect'
 import { TransportDriverSelect } from '../shared/TransportDriverSelect'
+import { toPaperFormValues, toPaperPayload, toPermitFormValues, toPermitPayload } from '../../utils/paperForm'
+import { VehiclePapersSections } from './VehiclePapersSections'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -50,6 +52,16 @@ const CREATE_DEFAULTS: VehicleFormInput = {
   registered_user_id_number: '',
   registration_type: '',
   passenger_capacity: null,
+  registration_expiry_date: '',
+  registration_file: null,
+  insurance_policy_number: '',
+  insurance_expiry_date: '',
+  insurance_file: null,
+  operating_card_number: '',
+  operating_card_expiry_date: '',
+  operating_card_file: null,
+  port_permits: [],
+  extra_papers: [],
   is_active: true,
 }
 
@@ -60,7 +72,6 @@ const REGISTRATION_TEXT_FIELDS = [
   { name: 'registered_user_name', label: 'المستخدم' },
   { name: 'registered_user_id_number', label: 'هوية المستخدم', ltr: true },
   { name: 'chassis_number', label: 'رقم الهيكل', ltr: true },
-  { name: 'registration_number', label: 'الرقم التسلسلي', ltr: true },
   { name: 'registration_type', label: 'نوع التسجيل', placeholder: 'نقل عام / خاص / ...' },
   { name: 'color', label: 'اللون' },
 ] as const satisfies readonly {
@@ -94,6 +105,17 @@ function toFormValues(vehicle: TransportVehicle): VehicleFormInput {
       REGISTRATION_TEXT_FIELDS.map(({ name }) => [name, vehicle[name] ?? '']),
     ) as Record<RegistrationTextField, string>),
     passenger_capacity: vehicle.passenger_capacity ?? null,
+    registration_number: vehicle.registration_number ?? '',
+    registration_expiry_date: vehicle.registration_expiry_date ?? '',
+    registration_file: null,
+    insurance_policy_number: vehicle.insurance_policy_number ?? '',
+    insurance_expiry_date: vehicle.insurance_expiry_date ?? '',
+    insurance_file: null,
+    operating_card_number: vehicle.operating_card_number ?? '',
+    operating_card_expiry_date: vehicle.operating_card_expiry_date ?? '',
+    operating_card_file: null,
+    port_permits: (vehicle.port_permits ?? []).map(toPermitFormValues),
+    extra_papers: (vehicle.extra_papers ?? []).map(toPaperFormValues),
     is_active: vehicle.is_active,
   }
 }
@@ -115,6 +137,19 @@ function toPayload(data: VehicleFormValues) {
     carrier_id: vehicleRequiresCarrier(data.ownership_type) ? (data.carrier_id ?? null) : null,
     default_driver_id: data.default_driver_id ?? null,
     is_active: data.is_active,
+    registration_number: emptyToNull(data.registration_number),
+    registration_expiry_date: data.registration_expiry_date || null,
+    insurance_policy_number: emptyToNull(data.insurance_policy_number),
+    insurance_expiry_date: data.insurance_expiry_date || null,
+    operating_card_number: emptyToNull(data.operating_card_number),
+    operating_card_expiry_date: data.operating_card_expiry_date || null,
+    port_permits: data.port_permits.map(toPermitPayload),
+    // The full list: a saved card the user deleted is left out, so the API deletes it.
+    extra_papers: data.extra_papers.map(toPaperPayload),
+    // Copies are sent only when a new one is picked; otherwise the stored one stays.
+    ...(data.registration_file ? { registration_file: data.registration_file } : {}),
+    ...(data.insurance_file ? { insurance_file: data.insurance_file } : {}),
+    ...(data.operating_card_file ? { operating_card_file: data.operating_card_file } : {}),
   }
 }
 
@@ -138,7 +173,7 @@ export function VehicleFormPage() {
     control,
     watch,
     setError,
-    formState: { errors },
+    formState: { errors, submitCount },
   } = useForm<VehicleFormInput, unknown, VehicleFormValues>({
     resolver: zodResolver(vehicleFormSchema),
     defaultValues: CREATE_DEFAULTS,
@@ -365,6 +400,8 @@ export function VehicleFormPage() {
             </div>
           </div>
         </FormSectionCard>
+
+        <VehiclePapersSections register={register} control={control} errors={errors} submitCount={submitCount} vehicle={vehicle} />
 
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/transport/vehicles">

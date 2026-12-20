@@ -14,7 +14,6 @@ import { EmployeeFieldsSection } from './EmployeeFieldsSection'
 import { EmployeeIdentityPapersSection } from './EmployeeIdentityPapersSection'
 import { EmployeeAccountPanel, NewEmployeeAccountSection } from './EmployeeAccountSection'
 import { EmployeeContractsPanel } from './EmployeeContractsPanel'
-import { EmployeeDocumentsPanel } from './EmployeeDocumentsPanel'
 import { EmployeeServicePanel } from './EmployeeServicePanel'
 import {
   EMPTY_ACCOUNT_DRAFT,
@@ -151,7 +150,6 @@ export function EmployeeFormPage() {
           <EmployeeServicePanel employee={employee} />
           <EmployeeContractsPanel employee={employee} />
           <EmployeeAccountPanel employee={employee} />
-          <EmployeeDocumentsPanel employeeId={employee.id} />
         </div>
       )}
     </div>

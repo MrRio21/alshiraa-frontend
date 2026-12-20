@@ -48,6 +48,7 @@ import type {
   TransportVehicle,
   TransportVehicleOwnershipType,
 } from '../../types/transportVehicle.types'
+import { EXPIRY_FILTER_OPTIONS } from '@/features/hr/utils/hrEnums'
 import { t } from '@/i18n/t'
 
 function vehicleTitle(vehicle: TransportVehicle): string {
@@ -72,6 +73,7 @@ export function VehiclesListPage() {
   const [ownership, setOwnership] = useState<string>('')
   const [status, setStatus] = useState<string>('all')
   const [carrierId, setCarrierId] = useState<string>('')
+  const [expiring, setExpiring] = useState<string>('')
 
   const { data: carriersData } = useTransportCarriers({ per_page: 200, status: 'active' })
   const carriers = getPaginatedItems(carriersData)
@@ -84,6 +86,7 @@ export function VehiclesListPage() {
       ownership === '' ? undefined : (ownership as TransportVehicleOwnershipType),
     status: status || 'all',
     carrier_id: carrierId === '' ? undefined : Number(carrierId),
+    expiring_within_days: expiring === '' ? undefined : Number(expiring),
   })
   const { mutate: updateVehicle } = useUpdateTransportVehicle()
   const { mutate: deleteVehicle } = useDeleteTransportVehicle()
@@ -93,16 +96,19 @@ export function VehiclesListPage() {
   const ownershipLabel = TRANSPORT_VEHICLE_OWNERSHIP_OPTIONS.find((option) => option.value === ownership)?.label
   const statusLabel = TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
   const carrierLabel = carriers.find((carrier) => String(carrier.id) === carrierId)?.name_ar
+  const expiringLabel = EXPIRY_FILTER_OPTIONS.find((option) => option.value === expiring)?.label
   const filterChips = [
     ownership && ownershipLabel ? { key: 'ownership', label: ownershipLabel } : null,
     status !== 'all' && statusLabel ? { key: 'status', label: statusLabel } : null,
     carrierId && carrierLabel ? { key: 'carrierId', label: carrierLabel } : null,
+    expiring && expiringLabel ? { key: 'expiring', label: t(expiringLabel) } : null,
   ].filter((chip): chip is { key: string; label: string } => Boolean(chip))
 
   function clearFilter(key: string) {
     if (key === 'ownership') setOwnership('')
     else if (key === 'status') setStatus('all')
     else if (key === 'carrierId') setCarrierId('')
+    else if (key === 'expiring') setExpiring('')
     setPage(1)
   }
 
@@ -110,6 +116,7 @@ export function VehiclesListPage() {
     setOwnership('')
     setStatus('all')
     setCarrierId('')
+    setExpiring('')
     setPage(1)
   }
 
@@ -212,6 +219,23 @@ export function VehiclesListPage() {
             {carriers.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name_ar}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
+        <TransportFilterField label={t('المستندات')} className="col-span-2 sm:col-span-1">
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[180px]')}
+            value={expiring}
+            title={t('رخصة السير أو التأمين أو كارت التشغيل أو تصريح ميناء')}
+            onChange={(e) => {
+              setExpiring(e.target.value)
+              setPage(1)
+            }}
+          >
+            {EXPIRY_FILTER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {t(o.label)}
               </option>
             ))}
           </select>

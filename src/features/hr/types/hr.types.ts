@@ -112,7 +112,7 @@ export interface Employee extends BaseEntity {
   notes: string | null
 }
 
-/** Driver-only data HR edits with a «سائق» employee; documents live in driver-profiles. */
+/** Driver-only data HR edits with a «سائق» employee; licence, operating card and port permits are completed in Master Data → Drivers. */
 export interface EmployeeDriverDetails {
   id: number
   driver_code: string
@@ -166,6 +166,8 @@ export interface EmployeeInput {
   iqama_file?: File | null
   passport_file?: File | null
   medical_insurance_file?: File | null
+  /** More named files saved with the form (needs employees.documents). */
+  documents?: { name: string; file: File }[]
   status?: EmployeeStatus
   notes?: string | null
   /** Required when the job title is «سائق» and the employee is not a driver yet. */

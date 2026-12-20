@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Loader2, ChevronLeft, Users, IdCard, Info } from 'lucide-react'
+import { Loader2, ChevronLeft, Users, Info } from 'lucide-react'
 import { getValidationErrors } from '@/lib/axios'
 import {
   useTransportDriver,
@@ -18,6 +18,8 @@ import {
   TRANSPORT_DRIVER_TYPE_OPTIONS,
 } from '../../utils/transportEnums'
 import { FormSectionCard } from '../shared/FormSectionCard'
+import { DriverPapersSections } from './DriverPapersSections'
+import { toPaperFormValues, toPaperPayload, toPermitFormValues, toPermitPayload } from '../../utils/paperForm'
 import { selectClassName } from '../shared/formUtils'
 import { CarrierSelect } from '../shared/CarrierSelect'
 import { Button } from '@/components/ui/button'
@@ -39,6 +41,13 @@ const CREATE_DEFAULTS: DriverFormInput = {
   identity_number: '',
   license_number: '',
   license_expiry_date: '',
+  license_file: null,
+  driver_card_number: '',
+  driver_card_issue_date: '',
+  driver_card_expiry_date: '',
+  driver_card_file: null,
+  port_permits: [],
+  extra_papers: [],
   // Company drivers are HR employees and are added from HR → Drivers.
   driver_type: 'external',
   is_active: true,
@@ -54,29 +63,46 @@ function toFormValues(driver: TransportDriver): DriverFormInput {
     identity_number: driver.identity_number ?? '',
     license_number: driver.license_number ?? '',
     license_expiry_date: driver.license_expiry_date ?? '',
+    license_file: null,
+    driver_card_number: driver.driver_card_number ?? '',
+    driver_card_issue_date: driver.driver_card_issue_date ?? '',
+    driver_card_expiry_date: driver.driver_card_expiry_date ?? '',
+    driver_card_file: null,
+    port_permits: (driver.port_permits ?? []).map(toPermitFormValues),
+    extra_papers: (driver.extra_papers ?? []).map(toPaperFormValues),
     driver_type: driver.driver_type,
     is_active: driver.is_active,
   }
 }
 
-function toPayload(data: DriverFormInput, managedByHr: boolean) {
-  if (managedByHr) {
-    // Personal data, type and status belong to the HR employee record.
-    return {
-      driver_code: data.driver_code,
-      license_number: data.license_number || null,
-      license_expiry_date: data.license_expiry_date || null,
-    }
-  }
-  const requiresCarrier = driverRequiresCarrier(data.driver_type)
+/** Licence, operating card and port permits: completed here for every driver. */
+function papersPayload(data: DriverFormInput) {
   return {
     driver_code: data.driver_code,
+    license_number: data.license_number || null,
+    license_expiry_date: data.license_expiry_date || null,
+    driver_card_number: data.driver_card_number || null,
+    driver_card_issue_date: data.driver_card_issue_date || null,
+    driver_card_expiry_date: data.driver_card_expiry_date || null,
+    port_permits: data.port_permits.map(toPermitPayload),
+    // The full list: a saved card the user deleted is left out, so the API deletes it.
+    extra_papers: data.extra_papers.map(toPaperPayload),
+    // Copies are sent only when a new one is picked; otherwise the stored one stays.
+    ...(data.license_file ? { license_file: data.license_file } : {}),
+    ...(data.driver_card_file ? { driver_card_file: data.driver_card_file } : {}),
+  }
+}
+
+function toPayload(data: DriverFormInput, managedByHr: boolean) {
+  // Personal data, type and status of a company driver belong to the HR employee record.
+  if (managedByHr) return papersPayload(data)
+  const requiresCarrier = driverRequiresCarrier(data.driver_type)
+  return {
+    ...papersPayload(data),
     name_ar: data.name_ar,
     name_en: data.name_en || null,
     phone: data.phone || null,
     identity_number: data.identity_number || null,
-    license_number: data.license_number || null,
-    license_expiry_date: data.license_expiry_date || null,
     driver_type: data.driver_type,
     carrier_id: requiresCarrier ? (data.carrier_id ?? null) : null,
     is_active: data.is_active,
@@ -106,7 +132,7 @@ export function DriverFormPage() {
     control,
     watch,
     setError,
-    formState: { errors },
+    formState: { errors, submitCount },
   } = useForm<DriverFormInput>({
     resolver: zodResolver(driverFormSchema),
     defaultValues: CREATE_DEFAULTS,
@@ -182,7 +208,7 @@ export function DriverFormPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-navy-100 bg-navy-50/60 px-4 py-3 text-sm text-navy-800">
           <span className="flex items-center gap-2">
             <Info className="h-4 w-4 shrink-0" />
-            {t('هذا السائق موظف في الشركة؛ الاسم والجوال والإقامة والحالة تُعدّل من الموارد البشرية.')}
+            {t('هذا السائق موظف في الشركة؛ الاسم والجوال والإقامة والحالة تُعدّل من الموارد البشرية، والرخصة وكارت التشغيل وتصاريح الموانئ تُكمَّل هنا.')}
           </span>
           <Can permission="employees.update">
             <Link to={`/hr/employees/${driver?.employee_id}/edit`} className="font-semibold underline underline-offset-2">
@@ -271,6 +297,10 @@ export function DriverFormPage() {
                 )}
               />
             </div>
+            <div className="space-y-2">
+              <Label>{t('رقم الهوية')}</Label>
+              <Input {...register('identity_number')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
+            </div>
             {needsCarrier && (
               <div className="space-y-2 md:col-span-2">
                 <Label>
@@ -292,22 +322,7 @@ export function DriverFormPage() {
           </div>
         </FormSectionCard>
 
-        <FormSectionCard icon={<IdCard className="h-5 w-5" />} title={t('الهوية والرخصة')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{t('رقم الهوية')}</Label>
-              <Input {...register('identity_number')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('رقم الرخصة')}</Label>
-              <Input {...register('license_number')} dir="ltr" />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('تاريخ انتهاء الرخصة')}</Label>
-              <Input type="date" {...register('license_expiry_date')} />
-            </div>
-          </div>
-        </FormSectionCard>
+        <DriverPapersSections register={register} control={control} errors={errors} submitCount={submitCount} driver={driver} />
 
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/transport/drivers">

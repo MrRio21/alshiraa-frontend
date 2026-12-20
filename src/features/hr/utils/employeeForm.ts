@@ -21,8 +21,15 @@ export interface EmployeeFormFields {
   iqama_file: File | null
   passport_file: File | null
   medical_insurance_file: File | null
+  /** More named files added on the form; saved with it. */
+  documents: NewEmployeeDocument[]
   status: 'active' | 'terminated'
   notes: string
+}
+
+export interface NewEmployeeDocument {
+  name: string
+  file: File | null
 }
 
 export const EMPLOYEE_FORM_DEFAULTS: EmployeeFormFields = {
@@ -43,6 +50,7 @@ export const EMPLOYEE_FORM_DEFAULTS: EmployeeFormFields = {
   iqama_file: null,
   passport_file: null,
   medical_insurance_file: null,
+  documents: [],
   status: 'active',
   notes: '',
 }
@@ -66,6 +74,7 @@ export function employeeToFormValues(employee: Employee): EmployeeFormFields {
     iqama_file: null,
     passport_file: null,
     medical_insurance_file: null,
+    documents: [],
     status: employee.status,
     notes: employee.notes ?? '',
   }
@@ -91,6 +100,13 @@ export function employeeFormToPayload(values: EmployeeFormFields, isEdit: boolea
     ...(values.iqama_file ? { iqama_file: values.iqama_file } : {}),
     ...(values.passport_file ? { passport_file: values.passport_file } : {}),
     ...(values.medical_insurance_file ? { medical_insurance_file: values.medical_insurance_file } : {}),
+    ...documentsPayload(values.documents),
     notes: nullIfEmpty(values.notes),
   }
+}
+
+/** The added rows (each one has a file: the form requires it). */
+function documentsPayload(documents: NewEmployeeDocument[]): Pick<EmployeeInput, 'documents'> {
+  const rows = documents.flatMap((row) => (row.file ? [{ name: row.name.trim(), file: row.file }] : []))
+  return rows.length ? { documents: rows } : {}
 }

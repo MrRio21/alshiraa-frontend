@@ -1,4 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
+import { hasFiles, toFormData } from '@/lib/formData'
 import { createTransportService } from '@/features/transport/api/createTransportService'
 import type {
   Employee,
@@ -23,41 +24,17 @@ export const jobTitleService = createTransportService<JobTitle, JobTitleInput, J
 
 const employeeCrud = createTransportService<Employee, EmployeeInput, EmployeeInput, EmployeeListParams>('/employees')
 
-const IDENTITY_FILE_FIELDS = ['iqama_file', 'passport_file', 'medical_insurance_file'] as const
-
-function hasIdentityFile(data: EmployeeInput): boolean {
-  return IDENTITY_FILE_FIELDS.some((field) => data[field] instanceof File)
-}
-
-/** Multipart body of the employee form: nested objects as `key[sub]`, null as '' (the API reads it as null). */
-function employeeForm(data: EmployeeInput, method?: 'PUT'): FormData {
-  const form = new FormData()
-  const append = (key: string, value: unknown) => {
-    if (value === undefined) return
-    if (value instanceof File) form.append(key, value)
-    else if (Array.isArray(value)) value.forEach((item, i) => append(`${key}[${i}]`, item))
-    else if (value !== null && typeof value === 'object') {
-      Object.entries(value).forEach(([sub, item]) => append(`${key}[${sub}]`, item))
-    } else if (typeof value === 'boolean') form.append(key, value ? '1' : '0')
-    else form.append(key, value === null ? '' : String(value))
-  }
-  Object.entries(data).forEach(([key, value]) => append(key, value))
-  // PHP reads files only from POST bodies; Laravel takes the method from _method.
-  if (method) form.append('_method', method)
-  return form
-}
-
-/** Employees; the form goes as multipart only when it carries a copy of the iqama, passport or insurance. */
+/** Employees; the form goes as multipart only when it carries files (paper copies or more documents). */
 export const employeeService = {
   ...employeeCrud,
   create: async (data: EmployeeInput): Promise<Employee> => {
-    if (!hasIdentityFile(data)) return employeeCrud.create(data)
-    const res = await axiosInstance.post<Employee>('/employees', employeeForm(data), { timeout: 120_000 })
+    if (!hasFiles(data)) return employeeCrud.create(data)
+    const res = await axiosInstance.post<Employee>('/employees', toFormData(data), { timeout: 120_000 })
     return res.data
   },
   update: async (id: number, data: EmployeeInput): Promise<Employee> => {
-    if (!hasIdentityFile(data)) return employeeCrud.update(id, data)
-    const res = await axiosInstance.post<Employee>(`/employees/${id}`, employeeForm(data, 'PUT'), { timeout: 120_000 })
+    if (!hasFiles(data)) return employeeCrud.update(id, data)
+    const res = await axiosInstance.post<Employee>(`/employees/${id}`, toFormData(data, 'PUT'), { timeout: 120_000 })
     return res.data
   },
   identityFilePath: (employeeId: number, kind: EmployeeIdentityFileKind): string =>

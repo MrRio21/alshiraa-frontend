@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { Controller, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
+import { Controller, useFieldArray, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
 import { toast } from 'sonner'
-import { BookUser, ChevronDown, CircleAlert, Eye, HeartPulse, IdCard, Paperclip } from 'lucide-react'
+import { BookUser, Eye, FolderPlus, HeartPulse, IdCard, Plus, X } from 'lucide-react'
+import { PaperCard } from '@/components/shared/PaperCard'
+import { useAuthStore } from '@/store/authStore'
+import { EmployeeDocumentList } from './EmployeeDocumentList'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { CountrySelect } from '@/features/countries/components/CountrySelect'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
-import { cn } from '@/lib/utils'
 import { employeeService } from '../api/hrServices'
 import type { Employee, EmployeeIdentityFileKind } from '../types/hr.types'
 import type { EmployeeFormFields } from '../utils/employeeForm'
@@ -18,14 +20,18 @@ const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp'
 const FILE_INPUT_CLASS =
   'block w-full text-sm text-slate-600 file:me-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200'
 
+/** The three papers, then the card for any other files. */
+type CardKey = EmployeeIdentityFileKind | 'documents'
+
 /** The form fields of each card: an error in one of them opens that card. */
-const CARD_FIELDS: Record<EmployeeIdentityFileKind, (keyof EmployeeFormFields)[]> = {
+const CARD_FIELDS: Record<CardKey, (keyof EmployeeFormFields)[]> = {
   iqama: ['iqama_number', 'iqama_expiry_date', 'iqama_file'],
   passport: ['passport_number', 'passport_country_id', 'passport_expiry_date', 'passport_file'],
   medical_insurance: ['medical_insurance_number', 'medical_insurance_expiry_date', 'medical_insurance_file'],
+  documents: ['documents'],
 }
 
-const CARD_ORDER: EmployeeIdentityFileKind[] = ['iqama', 'passport', 'medical_insurance']
+const CARD_ORDER: CardKey[] = ['iqama', 'passport', 'medical_insurance', 'documents']
 
 function FieldError({ message }: { message?: string }) {
   return message ? <p className="text-sm text-red-500">{message}</p> : null
@@ -33,56 +39,6 @@ function FieldError({ message }: { message?: string }) {
 
 function Required() {
   return <span className="text-red-500">*</span>
-}
-
-interface PaperCardProps {
-  kind: EmployeeIdentityFileKind
-  icon: React.ReactNode
-  title: string
-  /** Shown in the header while the card is closed (the number, if filled). */
-  summary?: string
-  hasFile: boolean
-  hasError: boolean
-  open: boolean
-  onToggle: () => void
-  children: React.ReactNode
-}
-
-/** One paper as a card: the header opens and closes it. */
-function PaperCard({ kind, icon, title, summary, hasFile, hasError, open, onToggle, children }: PaperCardProps) {
-  const bodyId = `paper-${kind}`
-
-  return (
-    <div className={cn('card', hasError && 'border-red-300')}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-controls={bodyId}
-        className={cn(
-          'flex w-full items-center gap-3 bg-slate-50 px-6 py-4 text-start transition-colors hover:bg-slate-100',
-          open ? 'rounded-t-2xl border-b border-slate-100' : 'rounded-2xl'
-        )}
-      >
-        <span className="text-navy-700">{icon}</span>
-        <h2 className="font-semibold text-slate-800">{title}</h2>
-        {!open && summary && (
-          <span className="min-w-0 truncate text-sm text-slate-500" dir="ltr">
-            {summary}
-          </span>
-        )}
-        <span className="ms-auto flex shrink-0 items-center gap-2">
-          {hasError && <CircleAlert className="h-4 w-4 text-red-500" aria-label={t('يوجد خطأ')} />}
-          {hasFile && <Paperclip className="h-4 w-4 text-slate-400" aria-label={t('يوجد مرفق')} />}
-          <ChevronDown className={cn('h-5 w-5 text-slate-400 transition-transform', open && 'rotate-180')} />
-        </span>
-      </button>
-      {/* Hidden rather than unmounted: typed values and their rules stay with the form. */}
-      <div id={bodyId} hidden={!open} className="p-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>
-      </div>
-    </div>
-  )
 }
 
 interface FileFieldProps {
@@ -164,10 +120,14 @@ export function EmployeeIdentityPapersSection<T extends EmployeeFormFields>({
   const required = { required: t('هذا الحقل مطلوب') }
 
   // The iqama is required, so its card starts open.
-  const [open, setOpen] = useState<EmployeeIdentityFileKind | null>('iqama')
-  const toggle = (kind: EmployeeIdentityFileKind) => setOpen((current) => (current === kind ? null : kind))
+  const [open, setOpen] = useState<CardKey | null>('iqama')
+  const toggle = (kind: CardKey) => setOpen((current) => (current === kind ? null : kind))
 
-  const hasError = (kind: EmployeeIdentityFileKind) => CARD_FIELDS[kind].some((field) => errors[field] !== undefined)
+  // Added files are saved as employee documents, which need their own permission.
+  const canAddDocuments = useAuthStore((s) => s.hasPermission)('employees.documents')
+  const { fields: documentRows, append: addDocumentRow, remove: removeDocumentRow } = useFieldArray({ control, name: 'documents' })
+
+  const hasError = (kind: CardKey) => CARD_FIELDS[kind].some((field) => errors[field] !== undefined)
   const firstWithError = CARD_ORDER.find(hasError)
 
   // A new error (or the same one on a later submit, after its card was closed) opens its card.
@@ -186,7 +146,7 @@ export function EmployeeIdentityPapersSection<T extends EmployeeFormFields>({
   return (
     <div className="space-y-3">
       <PaperCard
-        kind="iqama"
+        id="iqama"
         icon={<IdCard className="h-5 w-5" />}
         title={t('الهوية / الإقامة')}
         summary={iqamaNumber}
@@ -220,7 +180,7 @@ export function EmployeeIdentityPapersSection<T extends EmployeeFormFields>({
       </PaperCard>
 
       <PaperCard
-        kind="passport"
+        id="passport"
         icon={<BookUser className="h-5 w-5" />}
         title={t('الجواز')}
         summary={passportNumber}
@@ -259,7 +219,7 @@ export function EmployeeIdentityPapersSection<T extends EmployeeFormFields>({
       </PaperCard>
 
       <PaperCard
-        kind="medical_insurance"
+        id="medical_insurance"
         icon={<HeartPulse className="h-5 w-5" />}
         title={t('التأمين الطبي')}
         summary={insuranceNumber}
@@ -287,6 +247,83 @@ export function EmployeeIdentityPapersSection<T extends EmployeeFormFields>({
           employee={employee}
         />
       </PaperCard>
+
+      {canAddDocuments && (
+        <PaperCard
+          id="documents"
+          icon={<FolderPlus className="h-5 w-5" />}
+          title={t('مستندات إضافية')}
+          summary={documentRows.length ? `${documentRows.length} ${t('ملف جديد')}` : undefined}
+          hasFile={documentRows.length > 0}
+          hasError={hasError('documents')}
+          open={open === 'documents'}
+          onToggle={() => toggle('documents')}
+        >
+          <div className="space-y-3 md:col-span-2">
+            {documentRows.map((row, index) => (
+              <div key={row.id} className="grid gap-3 rounded-lg border border-slate-200 p-3 md:grid-cols-[1fr_1fr_auto] md:items-start">
+                <div className="space-y-1.5">
+                  <Label htmlFor={`documents.${index}.name`}>
+                    {t('اسم المستند')} <Required />
+                  </Label>
+                  <Input
+                    id={`documents.${index}.name`}
+                    {...register(`documents.${index}.name`, {
+                      validate: (value) => value.trim() !== '' || t('اكتب اسم المستند'),
+                    })}
+                    placeholder={t('مثال: شهادة الخبرة')}
+                    maxLength={150}
+                  />
+                  <FieldError message={errors.documents?.[index]?.name?.message} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`documents.${index}.file`}>
+                    {t('الملف')} <Required />
+                  </Label>
+                  <Controller
+                    name={`documents.${index}.file`}
+                    control={control}
+                    rules={{ validate: (value) => value instanceof File || t('اختر الملف') }}
+                    render={({ field }) => (
+                      <input
+                        id={`documents.${index}.file`}
+                        type="file"
+                        accept={ACCEPT}
+                        onChange={(e) => field.onChange(e.target.files?.[0] ?? null)}
+                        className={FILE_INPUT_CLASS}
+                      />
+                    )}
+                  />
+                  <FieldError message={errors.documents?.[index]?.file?.message} />
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-red-600 hover:bg-red-50 md:mt-7"
+                  onClick={() => removeDocumentRow(index)}
+                  aria-label={t('إزالة الملف')}
+                  title={t('إزالة الملف')}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" onClick={() => addDocumentRow({ name: '', file: null })}>
+              <Plus className="h-4 w-4 ms-2" />
+              {t('إضافة ملف')}
+            </Button>
+            <p className="text-[11.5px] text-slate-400">{t('PDF أو صورة، حتى 10 ميجا')} — {t('تُحفظ مع بيانات الموظف')}</p>
+          </div>
+
+          {employee && (
+            <div className="space-y-2 border-t border-slate-100 pt-4 md:col-span-2">
+              <h3 className="text-sm font-semibold text-navy-700">{t('المستندات المحفوظة')}</h3>
+              <EmployeeDocumentList employeeId={employee.id} />
+            </div>
+          )}
+        </PaperCard>
+      )}
     </div>
   )
 }

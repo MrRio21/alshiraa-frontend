@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { seedAuthUser } from '@/test/authFixtures'
 import { EmployeeFormPage } from './EmployeeFormPage'
 import type { Employee } from '../types/hr.types'
 
@@ -28,7 +29,7 @@ vi.mock('./EmployeeAccountSection', () => ({
 
 vi.mock('./EmployeeServicePanel', () => ({ EmployeeServicePanel: () => null }))
 vi.mock('./EmployeeContractsPanel', () => ({ EmployeeContractsPanel: () => null }))
-vi.mock('./EmployeeDocumentsPanel', () => ({ EmployeeDocumentsPanel: () => null }))
+vi.mock('./EmployeeDocumentList', () => ({ EmployeeDocumentList: () => <p>stored-documents</p> }))
 vi.mock('@/features/countries/components/CountrySelect', () => ({ CountrySelect: () => null }))
 
 function renderPage(path = '/hr/employees/create') {
@@ -47,7 +48,7 @@ function titleSelect(): HTMLSelectElement {
 }
 
 function compensationSelect(): HTMLSelectElement {
-  return screen.getByRole('option', { name: 'رد سائق فقط' }).closest('select') as HTMLSelectElement
+  return screen.getByRole('option', { name: 'راتب + رد سائق' }).closest('select') as HTMLSelectElement
 }
 
 describe('EmployeeFormPage', () => {
@@ -65,6 +66,8 @@ describe('EmployeeFormPage', () => {
 
     await user.selectOptions(titleSelect(), '2')
     expect(screen.getAllByText('طريقة الحساب').length).toBeGreaterThan(0)
+    // Two choices only: salary, or salary + رد سائق.
+    expect(Array.from(compensationSelect().options).map((o) => o.value)).toEqual(['', 'salary', 'salary_and_trip_allowance'])
 
     await user.selectOptions(titleSelect(), '1')
     expect(screen.queryAllByText('طريقة الحساب')).toHaveLength(0)
@@ -81,13 +84,13 @@ describe('EmployeeFormPage', () => {
       iqama_expiry_date: '2027-01-01',
       status: 'active',
       is_driver: true,
-      driver: { id: 3, driver_code: 'EMP-0007', compensation_type: 'trip_allowance', alternative_phone: null, email: null },
+      driver: { id: 3, driver_code: 'EMP-0007', compensation_type: 'salary_and_trip_allowance', alternative_phone: null, email: null },
     }
     renderPage('/hr/employees/7/edit')
 
     expect(titleSelect()).toBeDisabled()
     expect(titleSelect().value).toBe('2')
-    expect(compensationSelect().value).toBe('trip_allowance')
+    expect(compensationSelect().value).toBe('salary_and_trip_allowance')
   })
 
   it('an existing employee can be turned into a driver', async () => {
@@ -110,13 +113,13 @@ describe('EmployeeFormPage', () => {
     expect(screen.queryAllByText('طريقة الحساب')).toHaveLength(0)
 
     await user.selectOptions(titleSelect(), '2')
-    await user.selectOptions(compensationSelect(), 'trip_allowance')
+    await user.selectOptions(compensationSelect(), 'salary')
     await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
 
     expect(updateEmployee).toHaveBeenCalledTimes(1)
     expect(updateEmployee.mock.calls[0][0]).toMatchObject({
       id: 8,
-      data: { job_title_id: 2, compensation_type: 'trip_allowance' },
+      data: { job_title_id: 2, compensation_type: 'salary' },
     })
   })
 
@@ -173,6 +176,52 @@ describe('EmployeeFormPage', () => {
     })
     // An untouched copy is not re-sent.
     expect(data).not.toHaveProperty('iqama_file')
+  })
+
+  it('adds more named files in the fourth card; each row needs a name and a file', async () => {
+    seedAuthUser({ permissions: ['employees.documents'] })
+    const user = userEvent.setup()
+    currentEmployee = {
+      id: 11,
+      name_ar: 'منى',
+      phone: '0500000003',
+      job_title_id: 1,
+      hire_date: '2024-05-01',
+      iqama_number: '2123456781',
+      iqama_expiry_date: '2027-01-01',
+      status: 'active',
+      is_driver: false,
+      driver: null,
+    }
+    const { container } = renderPage('/hr/employees/11/edit')
+
+    await user.click(screen.getByRole('button', { name: /مستندات إضافية/ }))
+    expect(container.querySelector('#paper-iqama')).not.toBeVisible()
+    // Editing also lists the files already saved.
+    expect(screen.getByText('stored-documents')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'إضافة ملف' }))
+    await user.click(screen.getByRole('button', { name: 'إضافة ملف' }))
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
+    expect(updateEmployee).not.toHaveBeenCalled()
+    expect(screen.getAllByText('اكتب اسم المستند')).toHaveLength(2)
+
+    // The second row is dropped; the first gets a name and a file.
+    await user.click(screen.getAllByRole('button', { name: 'إزالة الملف' })[1])
+    const cert = new File(['pdf'], 'cert.pdf', { type: 'application/pdf' })
+    await user.type(screen.getByLabelText(/اسم المستند/), 'شهادة الخبرة')
+    await user.upload(container.querySelector('[id="documents.0.file"]') as HTMLInputElement, cert)
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
+
+    expect(updateEmployee).toHaveBeenCalledTimes(1)
+    expect(updateEmployee.mock.calls[0][0].data.documents).toEqual([{ name: 'شهادة الخبرة', file: cert }])
+  })
+
+  it('hides the extra documents card without the documents permission', () => {
+    seedAuthUser({ permissions: [] })
+    renderPage()
+
+    expect(screen.queryByRole('button', { name: /مستندات إضافية/ })).not.toBeInTheDocument()
   })
 
   it('a missing required iqama field reopens the iqama card on save', async () => {

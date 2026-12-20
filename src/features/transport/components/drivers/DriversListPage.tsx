@@ -39,6 +39,7 @@ import {
   TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS,
   getTransportDriverTypeLabel,
 } from '../../utils/transportEnums'
+import { EXPIRY_FILTER_OPTIONS } from '@/features/hr/utils/hrEnums'
 import type { TransportDriverType } from '../../types/transportDriver.types'
 import { t } from '@/i18n/t'
 
@@ -49,6 +50,7 @@ export function DriversListPage() {
   const [driverType, setDriverType] = useState<string>('')
   const [status, setStatus] = useState<string>('all')
   const [carrierId, setCarrierId] = useState<string>('')
+  const [expiring, setExpiring] = useState<string>('')
 
   const { data: carriersData } = useTransportCarriers({ per_page: 200, status: 'active' })
   const carriers = getPaginatedItems(carriersData)
@@ -60,6 +62,7 @@ export function DriversListPage() {
     driver_type: driverType === '' ? undefined : (driverType as TransportDriverType),
     status: status || 'all',
     carrier_id: carrierId === '' ? undefined : Number(carrierId),
+    expiring_within_days: expiring === '' ? undefined : Number(expiring),
   })
   const { mutate: updateDriver } = useUpdateTransportDriver()
   const { mutate: deleteDriver } = useDeleteTransportDriver()
@@ -69,16 +72,19 @@ export function DriversListPage() {
   const typeLabel = TRANSPORT_DRIVER_TYPE_OPTIONS.find((option) => option.value === driverType)?.label
   const statusLabel = TRANSPORT_ENTITY_STATUS_FILTER_OPTIONS.find((option) => option.value === status)?.label
   const carrierLabel = carriers.find((carrier) => String(carrier.id) === carrierId)?.name_ar
+  const expiringLabel = EXPIRY_FILTER_OPTIONS.find((option) => option.value === expiring)?.label
   const filterChips = [
     driverType && typeLabel ? { key: 'driverType', label: typeLabel } : null,
     status !== 'all' && statusLabel ? { key: 'status', label: statusLabel } : null,
     carrierId && carrierLabel ? { key: 'carrierId', label: carrierLabel } : null,
+    expiring && expiringLabel ? { key: 'expiring', label: t(expiringLabel) } : null,
   ].filter((chip): chip is { key: string; label: string } => Boolean(chip))
 
   function clearFilter(key: string) {
     if (key === 'driverType') setDriverType('')
     else if (key === 'status') setStatus('all')
     else if (key === 'carrierId') setCarrierId('')
+    else if (key === 'expiring') setExpiring('')
     setPage(1)
   }
 
@@ -86,6 +92,7 @@ export function DriversListPage() {
     setDriverType('')
     setStatus('all')
     setCarrierId('')
+    setExpiring('')
     setPage(1)
   }
 
@@ -183,6 +190,23 @@ export function DriversListPage() {
             ))}
           </select>
         </TransportFilterField>
+        <TransportFilterField label={t('المستندات')} className="col-span-2 sm:col-span-1">
+          <select
+            className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[180px]')}
+            value={expiring}
+            title={t('الرخصة أو كارت التشغيل أو تصريح ميناء')}
+            onChange={(e) => {
+              setExpiring(e.target.value)
+              setPage(1)
+            }}
+          >
+            {EXPIRY_FILTER_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {t(o.label)}
+              </option>
+            ))}
+          </select>
+        </TransportFilterField>
       </TransportListFilters>
 
       <RegisterTable
@@ -192,7 +216,7 @@ export function DriversListPage() {
           { key: 'type', label: t('النوع') },
           { key: 'carrier', label: t('شركة النقل') },
           { key: 'contact', label: t('التواصل والهوية') },
-          { key: 'license', label: t('الرخصة') },
+          { key: 'license', label: t('الرخصة وكارت التشغيل') },
           { key: 'status', label: t('الحالة') },
           { key: 'actions', label: t('الإجراءات') },
         ]}
@@ -274,6 +298,11 @@ export function DriversListPage() {
                           </span>
                         ) : null}
                         <ExpiryBadge date={driver.license_expiry_date} />
+                        {driver.driver_card_expiry_date ? (
+                          <span className="flex items-center gap-1 text-[11px] text-slate-500">
+                            {t('كارت التشغيل')}: <ExpiryBadge date={driver.driver_card_expiry_date} />
+                          </span>
+                        ) : null}
                       </div>
                     </RegisterCell>
                     <RegisterCell>

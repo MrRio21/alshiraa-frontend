@@ -100,7 +100,6 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'financial-reports': 'التقارير المالية',
   'purchase-invoices': 'فواتير المشتريات',
   'payment-vouchers': 'سندات الصرف',
-  'driver-profiles': 'بيانات السائقين (الإدارة)',
   'employee-advances': 'طلبات السلف (الموارد البشرية)',
   'salary-adjustments': 'إضافات وخصومات المرتب (الموارد البشرية)',
   prices: 'الأسعار والتكاليف',

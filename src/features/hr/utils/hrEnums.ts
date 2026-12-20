@@ -17,11 +17,15 @@ export function getTerminationReasonLabel(reason: TerminationReason | null | und
   return t(TERMINATION_REASON_OPTIONS.find((o) => o.value === reason)?.label ?? reason)
 }
 
-export const DRIVER_COMPENSATION_OPTIONS: Array<{ value: DriverCompensationType; label: string }> = [
+/** Every label, so an older «رد سائق فقط» driver still reads correctly. */
+const DRIVER_COMPENSATION_LABELS: Array<{ value: DriverCompensationType; label: string }> = [
   { value: 'salary', label: 'راتب فقط' },
   { value: 'salary_and_trip_allowance', label: 'راتب + رد سائق' },
   { value: 'trip_allowance', label: 'رد سائق فقط' },
 ]
+
+/** What HR can pick: salary only, or salary + رد سائق (the API no longer accepts «رد سائق فقط»). */
+export const DRIVER_COMPENSATION_OPTIONS = DRIVER_COMPENSATION_LABELS.filter((o) => o.value !== 'trip_allowance')
 
 /** Filter presets for "expiring soon" (days ahead; expired documents are included). */
 export const EXPIRY_FILTER_OPTIONS = [
@@ -37,7 +41,7 @@ export function getEmployeeStatusLabel(status: EmployeeStatus): string {
 
 export function getCompensationLabel(type: DriverCompensationType | null | undefined): string {
   if (!type) return '—'
-  return t(DRIVER_COMPENSATION_OPTIONS.find((o) => o.value === type)?.label ?? type)
+  return t(DRIVER_COMPENSATION_LABELS.find((o) => o.value === type)?.label ?? type)
 }
 
 export function compensationNeedsSalary(type: DriverCompensationType | '' | null | undefined): boolean {

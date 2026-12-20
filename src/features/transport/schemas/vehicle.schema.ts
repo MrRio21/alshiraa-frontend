@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { TransportVehicleOwnershipType } from '../types/transportVehicle.types'
 import { t } from '@/i18n/t'
+import { extraPaperSchema, portPermitSchema } from './paper.schema'
 
 const ownershipTypes = ['company', 'external'] as const satisfies readonly TransportVehicleOwnershipType[]
 
@@ -51,6 +52,17 @@ export const vehicleFormSchema = z
     registered_user_id_number: z.string().max(50).optional().nullable(),
     registration_type: z.string().optional().nullable(),
     passenger_capacity: optionalNullableNumber,
+    /** رخصة السير (its number is registration_number), insurance and operating card. */
+    registration_expiry_date: z.string().optional().nullable(),
+    registration_file: z.instanceof(File).nullable().optional(),
+    insurance_policy_number: z.string().max(255).optional().nullable(),
+    insurance_expiry_date: z.string().optional().nullable(),
+    insurance_file: z.instanceof(File).nullable().optional(),
+    operating_card_number: z.string().max(255).optional().nullable(),
+    operating_card_expiry_date: z.string().optional().nullable(),
+    operating_card_file: z.instanceof(File).nullable().optional(),
+    port_permits: z.array(portPermitSchema),
+    extra_papers: z.array(extraPaperSchema).max(30),
     is_active: formBoolean,
   })
   .superRefine((data, ctx) => {
@@ -61,6 +73,12 @@ export const vehicleFormSchema = z
         message: t('شركة النقل مطلوبة للمركبات التابعة لناقل خارجي'),
       })
     }
+    const ports = data.port_permits.map((permit) => permit.port_id)
+    data.port_permits.forEach((permit, index) => {
+      if (permit.port_id !== null && ports.indexOf(permit.port_id) !== index) {
+        ctx.addIssue({ code: 'custom', path: ['port_permits', index, 'port_id'], message: t('لكل ميناء تصريح واحد') })
+      }
+    })
   })
 
 export type VehicleFormInput = z.input<typeof vehicleFormSchema>

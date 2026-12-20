@@ -56,8 +56,6 @@ import { DriverFormPage } from '@/features/transport/components/drivers/DriverFo
 import { DriverDetailPage } from '@/features/transport/components/drivers/DriverDetailPage';
 import { EmployeesListPage } from '@/features/hr/components/EmployeesListPage';
 import { EmployeeFormPage } from '@/features/hr/components/EmployeeFormPage';
-import { DriverProfilesListPage } from '@/features/driver-profiles/components/DriverProfilesListPage';
-import { DriverProfileFormPage } from '@/features/driver-profiles/components/DriverProfileFormPage';
 import { EmployeeAdvanceFormPage } from '@/features/hr/components/advances/EmployeeAdvanceFormPage';
 import { EmployeeAdvancesListPage } from '@/features/hr/components/advances/EmployeeAdvancesListPage';
 import { SalaryAdjustmentsListPage } from '@/features/hr/components/salary/SalaryAdjustmentsListPage';
@@ -257,12 +255,6 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="services" element={<ProtectedRoute requiredPermission="services.index">
               <ServicesListPage />
-            </ProtectedRoute>}/>
-        <Route path="driver-profiles/:id/edit" element={<ProtectedRoute requiredAllPermissions={['driver-profiles.index', 'driver-profiles.update']}>
-              <DriverProfileFormPage />
-            </ProtectedRoute>}/>
-        <Route path="driver-profiles" element={<ProtectedRoute requiredPermission="driver-profiles.index">
-              <DriverProfilesListPage />
             </ProtectedRoute>}/>
         <Route path="users/create" element={<ProtectedRoute requiredAnyPermission={['auth.register', 'employees.create-account']}>
               <UserCreatePage />

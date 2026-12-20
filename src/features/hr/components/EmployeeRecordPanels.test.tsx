@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { seedAuthUser } from '@/test/authFixtures'
 import { employeeDocumentService, employeeServiceStatus } from '../api/hrServices'
 import type { Employee } from '../types/hr.types'
-import { EmployeeDocumentsPanel } from './EmployeeDocumentsPanel'
+import { EmployeeDocumentList } from './EmployeeDocumentList'
 import { EmployeeServicePanel } from './EmployeeServicePanel'
 
 const employee: Employee = {
@@ -58,36 +58,26 @@ describe('EmployeeServicePanel', () => {
   })
 })
 
-describe('EmployeeDocumentsPanel', () => {
-  it('uploads a named file and lists the documents', async () => {
+describe('EmployeeDocumentList', () => {
+  it('lists the stored documents and deletes one after confirming', async () => {
     vi.spyOn(employeeDocumentService, 'list').mockResolvedValue([
       { id: 1, name: 'صورة الإقامة', original_name: 'iqama.pdf', mime_type: 'application/pdf', size: 20480, uploaded_by: 'أحمد', created_at: '2026-12-12T10:00:00Z' },
     ])
-    const upload = vi.spyOn(employeeDocumentService, 'upload').mockResolvedValue({
-      id: 2, name: 'الشهادة', original_name: 'cert.pdf', mime_type: 'application/pdf', size: 100, created_at: '2026-12-12T11:00:00Z',
-    })
+    const remove = vi.spyOn(employeeDocumentService, 'remove').mockResolvedValue()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const user = userEvent.setup()
-    renderWith(<EmployeeDocumentsPanel employeeId={7} />, ['employees.documents'])
+    renderWith(<EmployeeDocumentList employeeId={7} />, ['employees.documents'])
 
     expect(await screen.findByText('صورة الإقامة')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'حذف صورة الإقامة' }))
 
-    await user.click(screen.getByRole('button', { name: 'رفع' }))
-    expect(screen.getByText('اكتب اسم المستند')).toBeInTheDocument()
-    expect(upload).not.toHaveBeenCalled()
-
-    const file = new File(['pdf'], 'cert.pdf', { type: 'application/pdf' })
-    await user.type(screen.getByLabelText('اسم المستند'), 'الشهادة')
-    await user.upload(screen.getByLabelText('الملف'), file)
-    await user.click(screen.getByRole('button', { name: 'رفع' }))
-
-    await waitFor(() => expect(upload).toHaveBeenCalledWith(7, 'الشهادة', file))
+    await waitFor(() => expect(remove).toHaveBeenCalledWith(7, 1))
   })
 
-  it('is hidden without the documents permission', () => {
-    const list = vi.spyOn(employeeDocumentService, 'list')
-    const { container } = renderWith(<EmployeeDocumentsPanel employeeId={7} />, ['employees.update'])
+  it('says so when the employee has no documents', async () => {
+    vi.spyOn(employeeDocumentService, 'list').mockResolvedValue([])
+    renderWith(<EmployeeDocumentList employeeId={7} />, ['employees.documents'])
 
-    expect(container).toBeEmptyDOMElement()
-    expect(list).not.toHaveBeenCalled()
+    expect(await screen.findByText('لا توجد مستندات')).toBeInTheDocument()
   })
 })
