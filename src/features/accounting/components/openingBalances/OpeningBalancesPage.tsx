@@ -36,7 +36,7 @@ const ACCOUNT_TYPES: AccountType[] = ['asset', 'liability', 'equity']
 
 function Money({ value, bold }: { value: string | number; bold?: boolean }) {
   return (
-    <span dir="ltr" className={cn('font-mono tabular-nums', bold && 'font-semibold')}>
+    <span dir="ltr" className={cn('whitespace-nowrap font-mono tabular-nums', bold && 'font-semibold')}>
       {formatAmount(value)}
     </span>
   )
@@ -82,7 +82,7 @@ export function OpeningBalancesPage() {
         <p className="text-sm font-medium text-slate-700" data-testid="opening-date">
           {data?.opening_date ? (
             <>
-              {t('تاريخ الأرصدة الافتتاحية:')} <span dir="ltr" className="font-mono">{data.opening_date}</span>
+              {t('تاريخ الأرصدة الافتتاحية:')} <span dir="ltr" className="whitespace-nowrap font-mono">{data.opening_date}</span>
             </>
           ) : (
             t('سيُحدد التاريخ مع أول رصيد تسجله.')
@@ -383,11 +383,11 @@ function ClientsSection({ data, canManage, onCancel }: ListSectionProps) {
         rows={data.client_invoices.map((invoice) => ({
           id: invoice.id,
           cells: [
-            <span key="n" dir="ltr" className="font-mono">{invoice.number}</span>,
+            <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{invoice.number}</span>,
             partyName(invoice.client),
             invoice.reference ?? '—',
-            <span key="d" dir="ltr" className="font-mono">{invoice.invoice_date}</span>,
-            <span key="u" dir="ltr" className="font-mono">{invoice.due_date}</span>,
+            <span key="d" dir="ltr" className="whitespace-nowrap font-mono">{invoice.invoice_date}</span>,
+            <span key="u" dir="ltr" className="whitespace-nowrap font-mono">{invoice.due_date}</span>,
             <Money key="a" value={invoice.amount} />,
             <Money key="c" value={invoice.collected_amount} />,
             <StatusCell key="s" cancelled={invoice.status === 'cancelled'} />,
@@ -466,11 +466,11 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
         rows={data.party_invoices.map((invoice) => ({
           id: invoice.id,
           cells: [
-            <span key="n" dir="ltr" className="font-mono">{invoice.number}</span>,
+            <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{invoice.number}</span>,
             `${invoice.party_type === 'carrier' ? t('ناقل') : t('مورد')}: ${partyName(invoice.party)}`,
             invoice.reference ?? '—',
-            <span key="d" dir="ltr" className="font-mono">{invoice.invoice_date}</span>,
-            <span key="u" dir="ltr" className="font-mono">{invoice.due_date}</span>,
+            <span key="d" dir="ltr" className="whitespace-nowrap font-mono">{invoice.invoice_date}</span>,
+            <span key="u" dir="ltr" className="whitespace-nowrap font-mono">{invoice.due_date}</span>,
             <Money key="a" value={invoice.amount} />,
             <Money key="p" value={invoice.paid_amount} />,
             <StatusCell key="s" cancelled={invoice.status === 'cancelled'} />,
@@ -536,7 +536,7 @@ function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
         rows={data.deposits.map((deposit) => ({
           id: deposit.id,
           cells: [
-            <span key="n" dir="ltr" className="font-mono">{deposit.number}</span>,
+            <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{deposit.number}</span>,
             partyName(deposit.client),
             <Money key="a" value={deposit.amount} />,
             deposit.description ?? '—',
@@ -627,7 +627,7 @@ function DriversSection({ data, canManage, onCancel }: ListSectionProps) {
         rows={balances.map((balance) => ({
           id: balance.id,
           cells: [
-            <span key="n" dir="ltr" className="font-mono">{balance.number}</span>,
+            <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{balance.number}</span>,
             balance.driver?.name_ar ?? '—',
             balance.side === 'credit' ? t('مستحق للسائق') : t('على السائق للشركة'),
             <Money key="a" value={balance.amount} />,
@@ -717,17 +717,18 @@ function AdvancesSection({ data, canManage, onCancel }: ListSectionProps) {
       ) : null}
       <ItemsTable
         empty={t('لا توجد سلف افتتاحية')}
-        heads={[t('الرقم'), t('الموظف'), t('رقم السلفة'), t('المبلغ'), t('الأقساط'), t('أول شهر خصم'), t('الحالة')]}
+        heads={[t('الرقم'), t('الموظف'), t('رقم السلفة'), t('المبلغ'), t('الأقساط'), t('أول شهر خصم'), t('البيان'), t('الحالة')]}
         canManage={canManage}
         rows={advances.map((balance) => ({
           id: balance.id,
           cells: [
-            <span key="n" dir="ltr" className="font-mono">{balance.number}</span>,
+            <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{balance.number}</span>,
             balance.employee?.name_ar ?? '—',
-            <span key="v" dir="ltr" className="font-mono">{balance.advance?.number ?? '—'}</span>,
+            <span key="v" dir="ltr" className="whitespace-nowrap font-mono">{balance.advance?.number ?? '—'}</span>,
             <Money key="a" value={balance.amount} />,
             balance.advance?.installments_count ?? '—',
-            <span key="m" dir="ltr" className="font-mono">{balance.advance?.start_month ?? '—'}</span>,
+            <span key="m" dir="ltr" className="whitespace-nowrap font-mono">{balance.advance?.start_month ?? '—'}</span>,
+            balance.description ?? '—',
             <StatusCell key="s" cancelled={balance.status === 'cancelled'} />,
           ],
           cancel: balance.status === 'active' ? () => onCancel({ kind: 'party-balances', id: balance.id, number: balance.number }) : null,
@@ -778,7 +779,7 @@ function CancelDialog({ item, onClose }: { item: { kind: OpeningCancelKind; id: 
         <DialogHeader>
           <DialogTitle>{t('إلغاء الرصيد الافتتاحي')}</DialogTitle>
           <DialogDescription>
-            {t('سيُلغى الرصيد')} <span dir="ltr" className="font-mono">{item.number}</span> {t('وقيده. يُسمح بالإلغاء فقط إذا لم يُحصَّل أو يُدفع أو يُخصم منه شيء.')}
+            {t('سيُلغى الرصيد')} <span dir="ltr" className="whitespace-nowrap font-mono">{item.number}</span> {t('وقيده. يُسمح بالإلغاء فقط إذا لم يُحصَّل أو يُدفع أو يُخصم منه شيء.')}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
