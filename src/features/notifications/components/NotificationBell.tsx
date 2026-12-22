@@ -13,7 +13,6 @@ import {
   useNotificationsInbox,
   useUnreadNotificationCount,
 } from '../hooks/useNotifications'
-import { useRealtimeNotifications } from '../hooks/useRealtimeNotifications'
 import { pathForNotification } from '../utils/notificationNavigation'
 import {
   formatNotificationRelativeTime,
@@ -52,7 +51,6 @@ export function NotificationBell() {
     state.hasPermission('transport-work-queue.index')
   )
   const openTransportWork = isTransportDepartmentOnlyUser(user)
-  useRealtimeNotifications()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')

@@ -8,6 +8,7 @@ import {
   isAppLocale,
   localeDir,
 } from '@/i18n/locale'
+import { RealtimeNotificationsBridge } from '@/features/notifications/components/RealtimeNotificationsBridge'
 
 export function LocaleLayout() {
   const { lang } = useParams()
@@ -49,6 +50,8 @@ export function LocaleLayout() {
 
   return (
     <DirectionProvider dir={localeDir(lang)}>
+      {/* Outside the keyed outlet: a page change or a language switch keeps the connection. */}
+      <RealtimeNotificationsBridge />
       <Outlet key={lang} />
     </DirectionProvider>
   )

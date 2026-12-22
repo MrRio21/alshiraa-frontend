@@ -29,7 +29,13 @@ const seenRealtimeIds = new Set<string>()
 
 export function useRealtimeNotifications() {
   const queryClient = useQueryClient()
+  // navigate changes with every page in declarative routing: read it through a
+  // ref so moving between pages never reconnects the WebSocket.
   const navigate = useNavigate()
+  const navigateRef = useRef(navigate)
+  useEffect(() => {
+    navigateRef.current = navigate
+  }, [navigate])
   const userId = useAuthStore((state) => state.user?.id)
   const user = useAuthStore((state) => state.user)
   const canOpenTransportWorkQueue = useAuthStore((state) =>
@@ -54,7 +60,7 @@ export function useRealtimeNotifications() {
   useEffect(() => {
     if (!userId || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
     const onMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'navigate' && typeof event.data.url === 'string') navigate(event.data.url)
+      if (event.data?.type === 'navigate' && typeof event.data.url === 'string') navigateRef.current(event.data.url)
     }
     navigator.serviceWorker.addEventListener('message', onMessage)
     navigator.serviceWorker.ready
@@ -62,7 +68,7 @@ export function useRealtimeNotifications() {
       .catch(() => undefined)
     void syncPushSubscription()
     return () => navigator.serviceWorker.removeEventListener('message', onMessage)
-  }, [navigate, userId, language])
+  }, [userId, language])
 
   // Ask once for OS notification permission so events still reach the employee
   // when the ERP tab is in the background (another tab, another app).
@@ -133,7 +139,7 @@ export function useRealtimeNotifications() {
           osNotification.onclick = () => {
             window.focus()
             osNotification.close()
-            if (path) navigate(path)
+            if (path) navigateRef.current(path)
           }
         } catch {
           // Notification API can throw in some embedded/webview contexts — ignore.
@@ -150,7 +156,7 @@ export function useRealtimeNotifications() {
             )}
             onClick={() => {
               toast.dismiss(toastId)
-              if (path) navigate(path)
+              if (path) navigateRef.current(path)
             }}
           >
             <span className={cn('mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full', toneStyle.iconBg)}>
@@ -189,5 +195,5 @@ export function useRealtimeNotifications() {
     }
 
     return subscribeUserChannel<AppNotification>(userId, token, applyRealtime)
-  }, [navigate, queryClient, userId])
+  }, [queryClient, userId])
 }

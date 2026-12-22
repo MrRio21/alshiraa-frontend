@@ -8,7 +8,7 @@ import { SUPER_ROLES, useAuthStore } from '@/store/authStore';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { transportHomePath } from '@/features/transport/utils/transportSession';
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels';
-import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
+import { AppHeader } from '@/components/layout/AppHeader';
 import { ModuleCard } from '../components/ModuleCard';
 import { DASHBOARD_MODULES, filterDashboardModules, withoutHiddenModules } from '../constants/modules';
 
@@ -77,25 +77,21 @@ export default function DashboardPage() {
     const greeting = t(greetingKey(now.getHours()));
 
     return (<div className="flex min-h-screen flex-col bg-navy-50">
+      <AppHeader leading={<BrandLogo className="w-28 sm:w-32"/>} trailing={<>
+            <div className="hidden items-center gap-2 border-s border-slate-200 ps-2 sm:flex">
+              <UserAvatar name={user?.name} imageUrl={user?.profile_image_url} size="sm"/>
+              <span className="max-w-[10rem] truncate text-sm font-medium text-slate-700">{user?.name}</span>
+            </div>
+            <button type="button" onClick={() => signOut()} disabled={isLoggingOut} aria-label={tShell('logout')} title={tShell('logout')} className="btn-ghost p-2 text-slate-500 hover:text-red-600 disabled:opacity-50">
+              <LogOut className="h-5 w-5"/>
+            </button>
+          </>}/>
+
       <section className="relative overflow-hidden bg-navy-700 text-white">
         {/* Supergraphic + one red diagonal (identity graphic language). */}
         <BrandLogo variant="mark" tone="reversed" className="pointer-events-none absolute -bottom-28 -end-24 w-[44rem] opacity-[0.05]"/>
-        <span aria-hidden="true" className="absolute bottom-0 end-[18%] top-[76px] hidden w-4 -skew-x-[24deg] bg-brand-red md:block"/>
+        <span aria-hidden="true" className="absolute bottom-0 end-[18%] top-0 hidden w-4 -skew-x-[24deg] bg-brand-red md:block"/>
 
-        <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
-          <BrandLogo tone="reversed" className="w-36 sm:w-44"/>
-
-          <div className="flex items-center gap-2 sm:gap-4">
-            <LanguageSwitcher />
-            <div className="hidden items-center gap-2 sm:flex">
-              <UserAvatar name={user?.name} imageUrl={user?.profile_image_url} size="sm"/>
-              <span className="max-w-[12rem] truncate text-sm font-medium">{user?.name}</span>
-            </div>
-            <button type="button" onClick={() => signOut()} disabled={isLoggingOut} aria-label={tShell('logout')} title={tShell('logout')} className="rounded-lg p-2 text-brand-silver transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50">
-              <LogOut className="h-5 w-5"/>
-            </button>
-          </div>
-        </header>
 
         <div className="relative mx-auto w-full max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pt-12">
           <p className="text-xs text-brand-silver ltr:font-mono ltr:tracking-wide">{formatToday(now, i18n.language)}</p>
