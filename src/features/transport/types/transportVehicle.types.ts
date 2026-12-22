@@ -61,3 +61,27 @@ export interface TransportVehicleListParams extends PaginationParams {
   vehicle_type?: string
   plate_type?: string
 }
+
+/** One period in which a driver drove the vehicle; `ended_at` null = the open (current) period. */
+export interface TransportVehicleDriverAssignment {
+  id: number
+  vehicle_id: number
+  driver_id: number
+  driver?: { id: number; driver_code: string | null; name: string; phone: string | null } | null
+  started_at: string
+  ended_at: string | null
+  is_open: boolean
+  notes: string | null
+  created_by?: string | null
+  updated_by?: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+/** ISO 8601 instants. A new period always has an end; the open period is edited without one. */
+export interface TransportVehicleDriverAssignmentInput {
+  driver_id: number
+  started_at: string
+  ended_at: string | null
+  notes: string | null
+}
