@@ -224,3 +224,21 @@ export function isDateOnlyField(field: string | null | undefined): boolean {
   if (!field) return false
   return DATE_ONLY_FIELD_NAMES.has(field)
 }
+
+/** Saudi Arabia keeps UTC+03:00 all year (no daylight saving). */
+const BUSINESS_UTC_OFFSET = '+03:00'
+
+/** An API instant as a `datetime-local` value in Asia/Riyadh, whatever the device timezone. */
+export function toBusinessDatetimeLocal(value: string | null | undefined): string {
+  const instant = parseInstant(value)
+  if (!instant) return ''
+  const parts = businessDateTimeParts(instant)
+  return `${parts.isoDate}T${parts.hour}:${parts.minute}`
+}
+
+/** A `datetime-local` value read as Asia/Riyadh time, as an ISO instant with its offset. */
+export function businessDatetimeLocalToIso(value: string): string | null {
+  const trimmed = value.trim()
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) return null
+  return `${trimmed}:00${BUSINESS_UTC_OFFSET}`
+}

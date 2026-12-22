@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setLocale } from '@/i18n/locale'
 import {
   BUSINESS_TIME_ZONE,
+  businessDatetimeLocalToIso,
+  toBusinessDatetimeLocal,
   calendarDateFromValue,
   formatBusinessDate,
   formatBusinessDateTime,
@@ -154,5 +156,14 @@ describe('business timezone display', () => {
     expect(formatNotificationRelativeTime('2026-10-10T08:00:00Z', Date.parse('2026-10-10T08:05:00Z'))).toMatch(
       /^منذ [5٥] دقيقة$/
     )
+  })
+})
+
+describe('datetime-local in Riyadh time', () => {
+  it('shows an instant as Riyadh wall time and sends it back with +03:00', () => {
+    expect(toBusinessDatetimeLocal('2026-11-30T21:30:00Z')).toBe('2026-12-01T00:30')
+    expect(toBusinessDatetimeLocal(null)).toBe('')
+    expect(businessDatetimeLocalToIso('2026-12-01T00:30')).toBe('2026-12-01T00:30:00+03:00')
+    expect(businessDatetimeLocalToIso('')).toBeNull()
   })
 })

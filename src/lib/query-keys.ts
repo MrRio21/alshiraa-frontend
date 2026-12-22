@@ -166,6 +166,7 @@ export const transportDriverKeys = {
 export const transportVehicleKeys = {
   ...createQueryKeys('transport-vehicles'),
   availability: (id: number) => ['transport-vehicles', 'detail', id, 'availability'] as const,
+  driverAssignments: (id: number) => ['transport-vehicles', 'detail', id, 'driver-assignments'] as const,
 }
 export const transportLocationKeys = createQueryKeys('transport-locations')
 

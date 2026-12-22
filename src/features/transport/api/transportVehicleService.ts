@@ -8,6 +8,8 @@ import type {
   UpdateTransportVehicleInput,
   TransportVehicleFileKind,
   TransportVehicleListParams,
+  TransportVehicleDriverAssignment,
+  TransportVehicleDriverAssignmentInput,
 } from '../types/transportVehicle.types'
 
 const ENDPOINT = '/transport-vehicles'
@@ -39,5 +41,31 @@ export const transportVehicleService = {
       `${ENDPOINT}/${id}/availability`
     )
     return res.data
+  },
+  /** Who drove the vehicle and when, newest first. */
+  listDriverAssignments: async (id: number): Promise<TransportVehicleDriverAssignment[]> => {
+    const res = await axiosInstance.get<TransportVehicleDriverAssignment[]>(`${ENDPOINT}/${id}/driver-assignments`)
+    return res.data
+  },
+  createDriverAssignment: async (
+    id: number,
+    data: TransportVehicleDriverAssignmentInput
+  ): Promise<TransportVehicleDriverAssignment> => {
+    const res = await axiosInstance.post<TransportVehicleDriverAssignment>(`${ENDPOINT}/${id}/driver-assignments`, data)
+    return res.data
+  },
+  updateDriverAssignment: async (
+    id: number,
+    assignmentId: number,
+    data: TransportVehicleDriverAssignmentInput
+  ): Promise<TransportVehicleDriverAssignment> => {
+    const res = await axiosInstance.put<TransportVehicleDriverAssignment>(
+      `${ENDPOINT}/${id}/driver-assignments/${assignmentId}`,
+      data
+    )
+    return res.data
+  },
+  removeDriverAssignment: async (id: number, assignmentId: number): Promise<void> => {
+    await axiosInstance.delete(`${ENDPOINT}/${id}/driver-assignments/${assignmentId}`)
   },
 } as const
