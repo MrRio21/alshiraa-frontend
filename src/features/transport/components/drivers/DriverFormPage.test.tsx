@@ -152,4 +152,20 @@ describe('DriverFormPage papers', () => {
       { name: 'دورة السلامة', number: null, issue_date: null, expiry_date: null, notes: null, files, removed_file_ids: [] },
     ])
   })
+
+  it('shows the basic data as the first card of the accordion, open at first', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const basic = screen.getByRole('button', { name: /المعلومات الأساسية/ })
+    const license = screen.getByRole('button', { name: /^الرخصة/ })
+    expect(basic).toHaveAttribute('aria-expanded', 'true')
+    expect(license).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(license)
+    expect(license).toHaveAttribute('aria-expanded', 'true')
+    expect(basic).toHaveAttribute('aria-expanded', 'false')
+    // Closed, the card shows the driver code.
+    expect(basic).toHaveTextContent('EMP-0005')
+  })
 })

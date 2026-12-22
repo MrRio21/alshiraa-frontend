@@ -11,10 +11,13 @@ import { ExtraPaperCards } from '../shared/papers/ExtraPaperCards'
 import { PaperCopyField } from '../shared/papers/PaperCopyField'
 import { PortPermitsCard } from '../shared/papers/PortPermitsCard'
 import { FieldError } from '../shared/papers/paperUi'
-import { firstErrorCard, usePaperAccordion } from '../shared/papers/usePaperAccordion'
+import { LeadingCards, type LeadingCard } from '../shared/papers/LeadingCards'
+import { firstErrorCard, leadingCardErrors, usePaperAccordion } from '../shared/papers/usePaperAccordion'
 import { t } from '@/i18n/t'
 
 interface PapersProps {
+  /** Cards before the papers (the driver's basic data); the first starts open. */
+  leadingCards?: LeadingCard[]
   register: UseFormRegister<DriverFormInput>
   control: Control<DriverFormInput>
   errors: FieldErrors<DriverFormInput>
@@ -25,11 +28,11 @@ interface PapersProps {
 }
 
 /**
- * Licence, operating card, port permits and the papers the user adds and
+ * The page's leading cards, then licence, operating card, port permits and the papers the user adds and
  * names, each in its own card: all start closed, one is open at a time, and
  * opening another closes the first.
  */
-export function DriverPapersSections({ register, control, errors, submitCount, driver }: PapersProps) {
+export function DriverPapersSections({ leadingCards = [], register, control, errors, submitCount, driver }: PapersProps) {
   const [licenseNumber, licenseExpiry, licenseFile, cardNumber, cardExpiry, cardFile, papers] = useWatch({
     control,
     name: ['license_number', 'license_expiry_date', 'license_file', 'driver_card_number', 'driver_card_expiry_date', 'driver_card_file', 'extra_papers'],
@@ -38,13 +41,16 @@ export function DriverPapersSections({ register, control, errors, submitCount, d
   const licenseError = !!(errors.license_number || errors.license_expiry_date || errors.license_file)
   const cardError = !!(errors.driver_card_number || errors.driver_card_issue_date || errors.driver_card_expiry_date || errors.driver_card_file)
   const { open, setOpen, toggle } = usePaperAccordion(
-    firstErrorCard({ license: licenseError, driver_card: cardError }, errors, papers ?? []),
+    firstErrorCard({ ...leadingCardErrors(leadingCards), license: licenseError, driver_card: cardError }, errors, papers ?? []),
     submitCount,
+    leadingCards[0]?.key ?? null,
   )
   const copyPath = (kind: 'license' | 'driver_card') => (driver ? transportDriverService.filePath(driver.id, kind) : undefined)
 
   return (
     <div className="space-y-3">
+      <LeadingCards cards={leadingCards} open={open} toggle={toggle} />
+
       <PaperCard
         id="license"
         icon={<IdCard className="h-5 w-5" />}

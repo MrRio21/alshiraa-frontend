@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FieldErrors } from 'react-hook-form'
 import type { PapersFormFields } from '../../../schemas/paper.schema'
+import type { LeadingCard } from './LeadingCards'
 
 /**
  * Which paper card is open: one at a time, all closed at first unless the
@@ -24,6 +25,10 @@ export function usePaperAccordion(errorCard: string | null, submitCount: number,
 
   return { open, setOpen, toggle }
 }
+
+/** The error flags of a page's leading cards, keyed for firstErrorCard. */
+export const leadingCardErrors = (cards: LeadingCard[]): Record<string, boolean> =>
+  Object.fromEntries(cards.map((card) => [card.key, card.hasError]))
 
 /** The card key of an extra paper. */
 export const extraPaperKey = (uid: string) => `extra:${uid}`

@@ -17,7 +17,6 @@ import {
   driverRequiresCarrier,
   TRANSPORT_DRIVER_TYPE_OPTIONS,
 } from '../../utils/transportEnums'
-import { FormSectionCard } from '../shared/FormSectionCard'
 import { DriverPapersSections } from './DriverPapersSections'
 import { toPaperFormValues, toPaperPayload, toPermitFormValues, toPermitPayload } from '../../utils/paperForm'
 import { selectClassName } from '../shared/formUtils'
@@ -28,6 +27,18 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/t'
+
+/** The fields of the المعلومات الأساسية card: an error in any opens it. */
+const BASIC_FIELDS = [
+  'driver_code',
+  'driver_type',
+  'name_ar',
+  'name_en',
+  'phone',
+  'is_active',
+  'identity_number',
+  'carrier_id',
+] as const satisfies readonly (keyof DriverFormInput)[]
 
 /** Visually locked select (disabled would drop the value from react-hook-form submit data). */
 const LOCKED_SELECT = 'pointer-events-none bg-slate-50 text-slate-500'
@@ -139,6 +150,7 @@ export function DriverFormPage() {
   })
 
   const driverType = watch('driver_type')
+  const driverCode = watch('driver_code')
   const needsCarrier = driverRequiresCarrier(driverType)
   const managedByHr = isEdit && Boolean(driver?.is_managed_by_hr)
   // New company drivers are created from HR; existing (legacy) company drivers keep their type.
@@ -182,6 +194,97 @@ export function DriverFormPage() {
   if (isEdit && !isLoadingDriver && !driver) {
     return <div className="p-8 text-center text-slate-500">{t('السائق غير موجود')}</div>
   }
+
+  const basicFields = (
+    <>
+        <div className="space-y-2">
+          <Label>
+            
+            {t('رمز السائق')} <span className="text-red-500">*</span>
+          </Label>
+          <Input
+            {...register('driver_code')}
+            dir="ltr"
+            readOnly={codeLocked}
+            className={cn(codeLocked && 'bg-slate-50 text-slate-500')}
+            title={codeLocked ? t('رمز السائق لا يُعدّل إلا من الديفيلوبر أو السوبر أدمن') : undefined}
+          />
+          {errors.driver_code && (
+            <p className="text-sm text-red-500">{errors.driver_code.message}</p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <Label>
+            
+            {t('نوع السائق')} <span className="text-red-500">*</span>
+          </Label>
+          <select {...register('driver_type')} className={cn(selectClassName, managedByHr && LOCKED_SELECT)} aria-disabled={managedByHr} tabIndex={managedByHr ? -1 : undefined}>
+            {typeOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {t(o.label)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-2">
+          <Label>
+            
+            {t('الاسم بالعربية')} <span className="text-red-500">*</span>
+          </Label>
+          <Input {...register('name_ar')} readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
+          {errors.name_ar && <p className="text-sm text-red-500">{errors.name_ar.message}</p>}
+        </div>
+        <div className="space-y-2">
+          <Label>{t('الاسم بالإنجليزية')}</Label>
+          <Input {...register('name_en')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
+        </div>
+        <div className="space-y-2">
+          <Label>{t('الهاتف')}</Label>
+          <Input {...register('phone')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
+        </div>
+        <div className="space-y-2">
+          <Label>{t('الحالة')}</Label>
+          <Controller
+            name="is_active"
+            control={control}
+            render={({ field }) => (
+              <select
+                className={cn(selectClassName, managedByHr && LOCKED_SELECT)}
+                value={field.value ? 'true' : 'false'}
+                aria-disabled={managedByHr}
+                tabIndex={managedByHr ? -1 : undefined}
+                onChange={(event) => field.onChange(event.target.value === 'true')}
+              >
+                <option value="true">{t('نشط')}</option>
+                <option value="false">{t('غير نشط')}</option>
+              </select>
+            )}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>{t('رقم الهوية')}</Label>
+          <Input {...register('identity_number')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
+        </div>
+        {needsCarrier && (
+          <div className="space-y-2 md:col-span-2">
+            <Label>
+              
+              {t('شركة النقل')} <span className="text-red-500">*</span>
+            </Label>
+            <Controller
+              name="carrier_id"
+              control={control}
+              render={({ field }) => (
+                <CarrierSelect value={field.value} onChange={field.onChange} />
+              )}
+            />
+            {errors.carrier_id && (
+              <p className="text-sm text-red-500">{errors.carrier_id.message}</p>
+            )}
+          </div>
+        )}
+    </>
+  )
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-slide-up">
@@ -231,98 +334,23 @@ export function DriverFormPage() {
       ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <FormSectionCard icon={<Users className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>
-                
-                {t('رمز السائق')} <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                {...register('driver_code')}
-                dir="ltr"
-                readOnly={codeLocked}
-                className={cn(codeLocked && 'bg-slate-50 text-slate-500')}
-                title={codeLocked ? t('رمز السائق لا يُعدّل إلا من الديفيلوبر أو السوبر أدمن') : undefined}
-              />
-              {errors.driver_code && (
-                <p className="text-sm text-red-500">{errors.driver_code.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>
-                
-                {t('نوع السائق')} <span className="text-red-500">*</span>
-              </Label>
-              <select {...register('driver_type')} className={cn(selectClassName, managedByHr && LOCKED_SELECT)} aria-disabled={managedByHr} tabIndex={managedByHr ? -1 : undefined}>
-                {typeOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {t(o.label)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label>
-                
-                {t('الاسم بالعربية')} <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('name_ar')} readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
-              {errors.name_ar && <p className="text-sm text-red-500">{errors.name_ar.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label>{t('الاسم بالإنجليزية')}</Label>
-              <Input {...register('name_en')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('الهاتف')}</Label>
-              <Input {...register('phone')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('الحالة')}</Label>
-              <Controller
-                name="is_active"
-                control={control}
-                render={({ field }) => (
-                  <select
-                    className={cn(selectClassName, managedByHr && LOCKED_SELECT)}
-                    value={field.value ? 'true' : 'false'}
-                    aria-disabled={managedByHr}
-                    tabIndex={managedByHr ? -1 : undefined}
-                    onChange={(event) => field.onChange(event.target.value === 'true')}
-                  >
-                    <option value="true">{t('نشط')}</option>
-                    <option value="false">{t('غير نشط')}</option>
-                  </select>
-                )}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('رقم الهوية')}</Label>
-              <Input {...register('identity_number')} dir="ltr" readOnly={managedByHr} className={managedByHr ? 'bg-slate-50 text-slate-500' : undefined} />
-            </div>
-            {needsCarrier && (
-              <div className="space-y-2 md:col-span-2">
-                <Label>
-                  
-                  {t('شركة النقل')} <span className="text-red-500">*</span>
-                </Label>
-                <Controller
-                  name="carrier_id"
-                  control={control}
-                  render={({ field }) => (
-                    <CarrierSelect value={field.value} onChange={field.onChange} />
-                  )}
-                />
-                {errors.carrier_id && (
-                  <p className="text-sm text-red-500">{errors.carrier_id.message}</p>
-                )}
-              </div>
-            )}
-          </div>
-        </FormSectionCard>
-
-        <DriverPapersSections register={register} control={control} errors={errors} submitCount={submitCount} driver={driver} />
+        <DriverPapersSections
+          leadingCards={[
+            {
+              key: 'basic',
+              icon: <Users className="h-5 w-5" />,
+              title: t('المعلومات الأساسية'),
+              summary: driverCode || undefined,
+              hasError: BASIC_FIELDS.some((name) => !!errors[name]),
+              content: basicFields,
+            },
+          ]}
+          register={register}
+          control={control}
+          errors={errors}
+          submitCount={submitCount}
+          driver={driver}
+        />
 
         <div className="flex items-center justify-end gap-3 pb-8">
           <Link to="/transport/drivers">

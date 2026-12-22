@@ -12,7 +12,8 @@ import { ExtraPaperCards } from '../shared/papers/ExtraPaperCards'
 import { PaperCopyField } from '../shared/papers/PaperCopyField'
 import { PortPermitsCard } from '../shared/papers/PortPermitsCard'
 import { FieldError } from '../shared/papers/paperUi'
-import { firstErrorCard, usePaperAccordion } from '../shared/papers/usePaperAccordion'
+import { LeadingCards, type LeadingCard } from '../shared/papers/LeadingCards'
+import { firstErrorCard, leadingCardErrors, usePaperAccordion } from '../shared/papers/usePaperAccordion'
 import { t } from '@/i18n/t'
 
 /** Each fixed card: its number field, its expiry field and its copy. */
@@ -60,19 +61,9 @@ const ICONS: Record<TransportVehicleFileKind, ReactNode> = {
   operating_card: <CreditCard className="h-5 w-5" />,
 }
 
-/** A card of the page's own fields, put before the papers in the same accordion. */
-export interface VehicleLeadingCard {
-  key: string
-  icon: ReactNode
-  title: string
-  summary?: string
-  hasError: boolean
-  content: ReactNode
-}
-
 interface Props {
   /** Cards before the papers (the vehicle and registration data); the first starts open. */
-  leadingCards?: VehicleLeadingCard[]
+  leadingCards?: LeadingCard[]
   register: UseFormRegister<VehicleFormInput>
   control: Control<VehicleFormInput>
   errors: FieldErrors<VehicleFormInput>
@@ -94,7 +85,7 @@ export function VehiclePapersSections({ leadingCards = [], register, control, er
   const { open, setOpen, toggle } = usePaperAccordion(
     firstErrorCard(
       Object.fromEntries([
-        ...leadingCards.map((card) => [card.key, card.hasError]),
+        ...Object.entries(leadingCardErrors(leadingCards)),
         ...FIXED_CARDS.map((card) => [card.kind, cardError(card)]),
       ]) as Record<string, boolean>,
       errors,
@@ -106,21 +97,7 @@ export function VehiclePapersSections({ leadingCards = [], register, control, er
 
   return (
     <div className="space-y-3">
-      {leadingCards.map((card) => (
-        <PaperCard
-          key={card.key}
-          id={card.key}
-          icon={card.icon}
-          title={card.title}
-          summary={card.summary}
-          hasFile={false}
-          hasError={card.hasError}
-          open={open === card.key}
-          onToggle={() => toggle(card.key)}
-        >
-          {card.content}
-        </PaperCard>
-      ))}
+      <LeadingCards cards={leadingCards} open={open} toggle={toggle} />
 
       {FIXED_CARDS.map((card) => {
         const number = values[card.number] as string | null | undefined
