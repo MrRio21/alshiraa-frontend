@@ -5456,5 +5456,22 @@
   "هتتعمل فاتورة مشتريات آجلة واحدة على المورد بكل التعبئات، وقيد يخصم تعبئات سائقي رد السائق من مستحقاتهم. بعد الاعتماد مفيش تعديل، بس ينفع تلغيه.": "One credit purchase invoice is created on the supplier with every fill, plus an entry deducting the fills of trip-allowance drivers from their dues. It can't be edited after confirming, only cancelled.",
   "هتتلغى فاتورة المشتريات وقيد الخصم، وأرقام الفواتير هتتفك عشان الكشف يترفع تاني.": "The purchase invoice and deduction entry are cancelled, and the invoice numbers are released so the statement can be uploaded again.",
   "وقت التعبئة": "Fill time",
-  "يعيد البحث عن المركبة والسائق للتعبئات اللي ما اتعدلتش يدوياً": "Looks the vehicle and driver up again for fills not edited by hand"
+  "يعيد البحث عن المركبة والسائق للتعبئات اللي ما اتعدلتش يدوياً": "Looks the vehicle and driver up again for fills not edited by hand",
+  "أرصدة السائقين": "Driver balances",
+  "بدلات مستحقة للسائق لم تُصرف بعد، أو مبالغ عليه للشركة عند البداية. تُسجل على حساب مستحقات السائقين باسم السائق، ويقرؤها المسير وتسوية السائق كرصيده.": "Allowances owed to a driver and not yet paid, or money he owed the company, at the start. Entered on drivers payable under the driver; payroll and driver settlements read it as his balance.",
+  "الاتجاه": "Direction",
+  "مستحق للسائق": "Owed to the driver",
+  "على السائق للشركة": "Owed by the driver",
+  "تسجيل رصيد السائق": "Add driver balance",
+  "لا توجد أرصدة سائقين": "No driver balances",
+  "سلف الموظفين": "Employee advances",
+  "المتبقي على الموظف من سلف قديمة عند البداية. تُسجل كسلفة مصروفة في شؤون الموظفين بأقساطها، ويخصمها المسير شهرياً مثل أي سلفة.": "What an employee still owed on earlier advances at the start. Entered as a paid HR advance with its installments; payroll deducts them monthly like any advance.",
+  "المتبقي من السلفة": "Remaining on the advance",
+  "عدد الأقساط": "Installments",
+  "أول شهر خصم": "First deduction month",
+  "تسجيل السلفة": "Add advance",
+  "لا توجد سلف افتتاحية": "No opening advances",
+  "رقم السلفة": "Advance no.",
+  "الخزائن والبنوك والمحافظ وجاري الشركاء وأي حساب أصول أو خصوم أو حقوق ملكية. كل حساب مدين أو دائن. تُسجل أرصدة العملاء والموردين والناقلين والأمانات والسائقين وسلف الموظفين في أقسامها أدناه.": "Cash boxes, banks, wallets, partners' current accounts and any asset, liability or equity account. Each account is a debit or a credit. Clients, suppliers, carriers, deposits, drivers and employee advances are entered in their sections below.",
+  "وقيده. يُسمح بالإلغاء فقط إذا لم يُحصَّل أو يُدفع أو يُخصم منه شيء.": "and its entry. Allowed only while nothing was collected, paid or deducted from it."
 }

@@ -17,6 +17,7 @@ const overview = (overrides: Partial<OpeningBalancesOverview> = {}): OpeningBala
   client_invoices: [],
   party_invoices: [],
   deposits: [],
+  party_balances: [],
   ...overrides,
 })
 
@@ -38,6 +39,10 @@ describe('opening balances', () => {
       { id: 12, code: '3001', name: 'رأس المال', kind: 'general' },
     ] as never)
     vi.spyOn(serviceExpensesService, 'parties').mockResolvedValue([{ id: 7, name: 'مورد الإطارات' }])
+    vi.spyOn(openingBalancesService, 'partyOptions').mockResolvedValue({
+      drivers: [{ id: 21, code: 'DRV-1', name_ar: 'سائق أ' }],
+      employees: [{ id: 31, code: 'EMP-1', name_ar: 'موظف ب' }],
+    })
   })
 
   it('picks balance-sheet accounts only and saves debit/credit lines, showing the difference', async () => {
@@ -107,12 +112,61 @@ describe('opening balances', () => {
     await waitFor(() => expect(cancel).toHaveBeenCalledWith('client-invoices', 5))
   })
 
+  it('enters a driver balance owed by him and an employee advance with its installments', async () => {
+    vi.spyOn(openingBalancesService, 'overview').mockResolvedValue(overview({ opening_date: '2026-12-14' }))
+    const add = vi.spyOn(openingBalancesService, 'add').mockResolvedValue({ id: 1, number: 'OB-000001' })
+    const user = userEvent.setup()
+    renderPage(['opening-balances.index', 'opening-balances.manage'])
+
+    const driverForm = await screen.findByTestId('opening-driver-form')
+    await pickOption(user, within(driverForm).getByLabelText('السائق'), '21')
+    await pickOption(user, within(driverForm).getByLabelText('الاتجاه'), 'debit')
+    await user.type(within(driverForm).getByLabelText('المبلغ'), '150')
+    await user.click(within(driverForm).getByRole('button', { name: 'تسجيل رصيد السائق' }))
+    await waitFor(() => expect(add).toHaveBeenCalledWith({ kind: 'drivers', driver_id: 21, side: 'debit', amount: '150' }))
+
+    const advanceForm = screen.getByTestId('opening-advance-form')
+    await pickOption(user, within(advanceForm).getByLabelText('الموظف'), '31')
+    await user.type(within(advanceForm).getByLabelText('المتبقي من السلفة'), '900')
+    await user.clear(within(advanceForm).getByLabelText('عدد الأقساط'))
+    await user.type(within(advanceForm).getByLabelText('عدد الأقساط'), '3')
+    await user.clear(within(advanceForm).getByLabelText('أول شهر خصم'))
+    await user.type(within(advanceForm).getByLabelText('أول شهر خصم'), '2027-01')
+    await user.click(within(advanceForm).getByRole('button', { name: 'تسجيل السلفة' }))
+    await waitFor(() => expect(add).toHaveBeenLastCalledWith({ kind: 'advances', employee_id: 31, amount: '900', installments_count: 3, start_month: '2027-01' }))
+  })
+
+  it('lists drivers and advances in their sections and cancels an active one', async () => {
+    const base = { side: 'credit' as const, amount: '800.00', description: null, status: 'active' as const, driver: null, employee: null, advance: null }
+    vi.spyOn(openingBalancesService, 'overview').mockResolvedValue(overview({
+      opening_date: '2026-12-14',
+      party_balances: [
+        { ...base, id: 1, number: 'OB-000001', party_type: 'driver', driver: { id: 21, name_ar: 'سائق أ' } },
+        { ...base, id: 2, number: 'OB-000002', party_type: 'employee', side: 'debit', status: 'cancelled', employee: { id: 31, employee_number: 'EMP-1', name_ar: 'موظف ب' }, advance: { id: 9, number: 'ADV-000009', installments_count: 2, start_month: '2026-12' } },
+      ],
+    }))
+    const cancel = vi.spyOn(openingBalancesService, 'cancel').mockResolvedValue()
+    const user = userEvent.setup()
+    renderPage(['opening-balances.index', 'opening-balances.manage'])
+
+    const driverRow = (await screen.findByText('OB-000001')).closest('tr') as HTMLElement
+    expect(within(driverRow).getByText('مستحق للسائق')).toBeInTheDocument()
+    const advanceRow = screen.getByText('OB-000002').closest('tr') as HTMLElement
+    expect(within(advanceRow).getByText('ADV-000009')).toBeInTheDocument()
+    expect(within(advanceRow).queryByRole('button', { name: 'إلغاء' })).not.toBeInTheDocument()
+    await user.click(within(driverRow).getByRole('button', { name: 'إلغاء' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'تأكيد الإلغاء' }))
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith('party-balances', 1))
+  })
+
   it('is read-only without the manage permission', async () => {
     vi.spyOn(openingBalancesService, 'overview').mockResolvedValue(overview({ opening_date: '2026-12-14' }))
     renderPage(['opening-balances.index'])
 
     await waitFor(() => expect(screen.getByTestId('opening-date')).toHaveTextContent('2026-12-14'))
     expect(screen.queryByTestId('opening-client-form')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('opening-driver-form')).not.toBeInTheDocument()
+    expect(openingBalancesService.partyOptions).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'حفظ أرصدة الحسابات' })).not.toBeInTheDocument()
   })
 })

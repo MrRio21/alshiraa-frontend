@@ -17,7 +17,7 @@ import { AccountSelect } from '../expenses/AccountSelect'
 import { today } from '../expenses/expenseFormUtils'
 import { formatAmount } from '../shared/formatAmount'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
-import { useAddOpeningItem, useCancelOpeningItem, useOpeningBalances, useSaveOpeningAccounts } from '../../hooks/useOpeningBalances'
+import { useAddOpeningItem, useCancelOpeningItem, useOpeningBalances, useOpeningPartyOptions, useSaveOpeningAccounts } from '../../hooks/useOpeningBalances'
 import type { AccountKind, AccountType } from '../../types/account.type'
 import type { PartyType } from '../../types/serviceExpense.type'
 import type {
@@ -27,6 +27,7 @@ import type {
   OpeningInvoiceInput,
   OpeningMode,
   OpeningParty,
+  OpeningPartyOption,
 } from '../../types/openingBalance.type'
 
 /** Opening balances sit on balance-sheet accounts only; revenue and expenses start at zero. */
@@ -61,7 +62,9 @@ function Section({ title, hint, children }: { title: string; hint: string; child
  * الأرصدة الافتتاحية: the balances when the company starts using the
  * system, all dated the day the first one is saved. Accounts (treasury,
  * banks, partners…) are one entry; clients and suppliers/carriers are
- * open invoices or one balance each; client deposits are opening deposits.
+ * open invoices or one balance each; client deposits are opening deposits;
+ * drivers have a balance on drivers payable and employees an opening advance
+ * whose installments payroll deducts.
  */
 export function OpeningBalancesPage() {
   const { data, isLoading } = useOpeningBalances()
@@ -95,6 +98,8 @@ export function OpeningBalancesPage() {
           <ClientsSection data={data} canManage={canManage} onCancel={setCancelling} />
           <PartiesSection data={data} canManage={canManage} onCancel={setCancelling} />
           <DepositsSection data={data} canManage={canManage} onCancel={setCancelling} />
+          <DriversSection data={data} canManage={canManage} onCancel={setCancelling} />
+          <AdvancesSection data={data} canManage={canManage} onCancel={setCancelling} />
           {hasPermission(FIXED_ASSETS_INDEX) ? (
             <p className="text-sm text-slate-600">
               {t('الأصول الثابتة التي اشترتها الشركة سابقاً تُسجل برصيدها الافتتاحي من')}{' '}
@@ -150,7 +155,7 @@ function AccountsSection({ lines, canManage }: { lines: OpeningAccountLine[]; ca
   return (
     <Section
       title={t('أرصدة الحسابات')}
-      hint={t('الخزائن والبنوك والمحافظ وجاري الشركاء وأي حساب أصول أو خصوم أو حقوق ملكية. كل حساب مدين أو دائن. تُسجل أرصدة العملاء والموردين والناقلين والأمانات في أقسامها أدناه.')}
+      hint={t('الخزائن والبنوك والمحافظ وجاري الشركاء وأي حساب أصول أو خصوم أو حقوق ملكية. كل حساب مدين أو دائن. تُسجل أرصدة العملاء والموردين والناقلين والأمانات والسائقين وسلف الموظفين في أقسامها أدناه.')}
     >
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -544,6 +549,194 @@ function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
   )
 }
 
+function optionLabel(option: OpeningPartyOption): string {
+  return option.code ? `${option.code} — ${option.name_ar}` : option.name_ar
+}
+
+function DriversSection({ data, canManage, onCancel }: ListSectionProps) {
+  const [driverId, setDriverId] = useState<number | null>(null)
+  const [side, setSide] = useState<'credit' | 'debit'>('credit')
+  const [amount, setAmount] = useState('')
+  const [description, setDescription] = useState('')
+  const { data: options } = useOpeningPartyOptions(canManage)
+  const add = useAddOpeningItem()
+  const balances = data.party_balances.filter((balance) => balance.party_type === 'driver')
+  const submit = () => {
+    if (driverId === null) return
+    add.mutate(
+      { kind: 'drivers', driver_id: driverId, side, amount, ...(description ? { description } : {}) },
+      {
+        onSuccess: () => {
+          setAmount('')
+          setDescription('')
+        },
+      },
+    )
+  }
+
+  return (
+    <Section
+      title={t('أرصدة السائقين')}
+      hint={t('بدلات مستحقة للسائق لم تُصرف بعد، أو مبالغ عليه للشركة عند البداية. تُسجل على حساب مستحقات السائقين باسم السائق، ويقرؤها المسير وتسوية السائق كرصيده.')}
+    >
+      {canManage ? (
+        <div className="grid gap-3 md:grid-cols-2" data-testid="opening-driver-form">
+          <div className="space-y-1">
+            <Label htmlFor="opening-driver">{t('السائق')}</Label>
+            <SelectField
+              id="opening-driver"
+              allowEmpty
+              placeholder={t('— اختر —')}
+              options={(options?.drivers ?? []).map((driver) => ({ value: driver.id, label: optionLabel(driver) }))}
+              value={driverId}
+              onChange={setDriverId}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-driver-side">{t('الاتجاه')}</Label>
+            <SelectField<'credit' | 'debit'>
+              id="opening-driver-side"
+              allowEmpty={false}
+              options={[
+                { value: 'credit', label: t('مستحق للسائق') },
+                { value: 'debit', label: t('على السائق للشركة') },
+              ]}
+              value={side}
+              onChange={(next) => next && setSide(next)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-driver-amount">{t('المبلغ')}</Label>
+            <NumberInput id="opening-driver-amount" value={amount} onValueChange={setAmount} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-driver-description">{t('البيان (اختياري)')}</Label>
+            <FieldInput id="opening-driver-description" value={description} onChange={(event) => setDescription(event.target.value)} />
+          </div>
+          <div className="flex items-end">
+            <Button type="button" onClick={submit} disabled={driverId === null || !amount || add.isPending}>
+              {t('تسجيل رصيد السائق')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      <ItemsTable
+        empty={t('لا توجد أرصدة سائقين')}
+        heads={[t('الرقم'), t('السائق'), t('الاتجاه'), t('المبلغ'), t('البيان'), t('الحالة')]}
+        canManage={canManage}
+        rows={balances.map((balance) => ({
+          id: balance.id,
+          cells: [
+            <span key="n" dir="ltr" className="font-mono">{balance.number}</span>,
+            balance.driver?.name_ar ?? '—',
+            balance.side === 'credit' ? t('مستحق للسائق') : t('على السائق للشركة'),
+            <Money key="a" value={balance.amount} />,
+            balance.description ?? '—',
+            <StatusCell key="s" cancelled={balance.status === 'cancelled'} />,
+          ],
+          cancel: balance.status === 'active' ? () => onCancel({ kind: 'party-balances', id: balance.id, number: balance.number }) : null,
+        }))}
+      />
+    </Section>
+  )
+}
+
+function thisMonth(): string {
+  return today().slice(0, 7)
+}
+
+function AdvancesSection({ data, canManage, onCancel }: ListSectionProps) {
+  const [employeeId, setEmployeeId] = useState<number | null>(null)
+  const [amount, setAmount] = useState('')
+  const [installments, setInstallments] = useState('1')
+  const [startMonth, setStartMonth] = useState(thisMonth())
+  const [description, setDescription] = useState('')
+  const { data: options } = useOpeningPartyOptions(canManage)
+  const add = useAddOpeningItem()
+  const advances = data.party_balances.filter((balance) => balance.party_type === 'employee')
+  const submit = () => {
+    if (employeeId === null) return
+    add.mutate(
+      {
+        kind: 'advances',
+        employee_id: employeeId,
+        amount,
+        installments_count: Number(installments),
+        start_month: startMonth,
+        ...(description ? { description } : {}),
+      },
+      {
+        onSuccess: () => {
+          setAmount('')
+          setDescription('')
+        },
+      },
+    )
+  }
+
+  return (
+    <Section
+      title={t('سلف الموظفين')}
+      hint={t('المتبقي على الموظف من سلف قديمة عند البداية. تُسجل كسلفة مصروفة في شؤون الموظفين بأقساطها، ويخصمها المسير شهرياً مثل أي سلفة.')}
+    >
+      {canManage ? (
+        <div className="grid gap-3 md:grid-cols-2" data-testid="opening-advance-form">
+          <div className="space-y-1">
+            <Label htmlFor="opening-advance-employee">{t('الموظف')}</Label>
+            <SelectField
+              id="opening-advance-employee"
+              allowEmpty
+              placeholder={t('— اختر —')}
+              options={(options?.employees ?? []).map((employee) => ({ value: employee.id, label: optionLabel(employee) }))}
+              value={employeeId}
+              onChange={setEmployeeId}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-advance-amount">{t('المتبقي من السلفة')}</Label>
+            <NumberInput id="opening-advance-amount" value={amount} onValueChange={setAmount} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-advance-installments">{t('عدد الأقساط')}</Label>
+            <NumberInput id="opening-advance-installments" value={installments} onValueChange={setInstallments} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-advance-start">{t('أول شهر خصم')}</Label>
+            <FieldInput id="opening-advance-start" type="month" dir="ltr" value={startMonth} onChange={(event) => setStartMonth(event.target.value)} />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="opening-advance-description">{t('البيان (اختياري)')}</Label>
+            <FieldInput id="opening-advance-description" value={description} onChange={(event) => setDescription(event.target.value)} />
+          </div>
+          <div className="flex items-end">
+            <Button type="button" onClick={submit} disabled={employeeId === null || !amount || !(Number(installments) >= 1) || !startMonth || add.isPending}>
+              {t('تسجيل السلفة')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      <ItemsTable
+        empty={t('لا توجد سلف افتتاحية')}
+        heads={[t('الرقم'), t('الموظف'), t('رقم السلفة'), t('المبلغ'), t('الأقساط'), t('أول شهر خصم'), t('الحالة')]}
+        canManage={canManage}
+        rows={advances.map((balance) => ({
+          id: balance.id,
+          cells: [
+            <span key="n" dir="ltr" className="font-mono">{balance.number}</span>,
+            balance.employee?.name_ar ?? '—',
+            <span key="v" dir="ltr" className="font-mono">{balance.advance?.number ?? '—'}</span>,
+            <Money key="a" value={balance.amount} />,
+            balance.advance?.installments_count ?? '—',
+            <span key="m" dir="ltr" className="font-mono">{balance.advance?.start_month ?? '—'}</span>,
+            <StatusCell key="s" cancelled={balance.status === 'cancelled'} />,
+          ],
+          cancel: balance.status === 'active' ? () => onCancel({ kind: 'party-balances', id: balance.id, number: balance.number }) : null,
+        }))}
+      />
+    </Section>
+  )
+}
+
 function ItemsTable({ heads, rows, canManage, empty }: {
   heads: string[]
   rows: { id: number; cells: ReactNode[]; cancel: (() => void) | null }[]
@@ -585,7 +778,7 @@ function CancelDialog({ item, onClose }: { item: { kind: OpeningCancelKind; id: 
         <DialogHeader>
           <DialogTitle>{t('إلغاء الرصيد الافتتاحي')}</DialogTitle>
           <DialogDescription>
-            {t('سيُلغى الرصيد')} <span dir="ltr" className="font-mono">{item.number}</span> {t('وقيده. يُسمح بالإلغاء فقط إذا لم يُحصَّل أو يُدفع منه شيء.')}
+            {t('سيُلغى الرصيد')} <span dir="ltr" className="font-mono">{item.number}</span> {t('وقيده. يُسمح بالإلغاء فقط إذا لم يُحصَّل أو يُدفع أو يُخصم منه شيء.')}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

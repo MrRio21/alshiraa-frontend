@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import type { OpeningAccountInput, OpeningBalancesOverview, OpeningCancelKind, OpeningItemInput } from '../types/openingBalance.type'
+import type { OpeningAccountInput, OpeningBalancesOverview, OpeningCancelKind, OpeningItemInput, OpeningPartyOptions } from '../types/openingBalance.type'
 
 const BASE = '/accounting/opening-balances'
 
@@ -7,6 +7,12 @@ const BASE = '/accounting/opening-balances'
 export const openingBalancesService = {
   overview: async (): Promise<OpeningBalancesOverview> => {
     const res = await axiosInstance.get<OpeningBalancesOverview>(BASE)
+    return res.data
+  },
+
+  /** Drivers and active employees, for the driver balance and advance forms. */
+  partyOptions: async (): Promise<OpeningPartyOptions> => {
+    const res = await axiosInstance.get<OpeningPartyOptions>(`${BASE}/party-options`)
     return res.data
   },
 

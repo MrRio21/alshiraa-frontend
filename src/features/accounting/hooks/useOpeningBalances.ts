@@ -14,6 +14,15 @@ export function useOpeningBalances() {
   return useQuery({ queryKey: openingKeys.all, queryFn: () => openingBalancesService.overview() })
 }
 
+export function useOpeningPartyOptions(enabled: boolean) {
+  return useQuery({
+    queryKey: [...openingKeys.all, 'party-options'],
+    queryFn: () => openingBalancesService.partyOptions(),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
 /** Balances move receivables, payables and deposits everywhere: refresh all accounting. */
 function useInvalidate() {
   const queryClient = useQueryClient()

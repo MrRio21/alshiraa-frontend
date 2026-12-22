@@ -47,6 +47,32 @@ export interface OpeningDeposit {
   status: 'active' | 'cancelled'
 }
 
+/** A driver's balance on drivers payable, or an employee's advance with its installments. */
+export interface OpeningPartyBalance {
+  id: number
+  number: string
+  party_type: 'driver' | 'employee'
+  driver: { id: number; name_ar: string } | null
+  employee: { id: number; employee_number: string | null; name_ar: string } | null
+  advance: { id: number; number: string | null; installments_count: number; start_month: string } | null
+  /** credit: owed to the driver; debit: owed by the driver or the employee. */
+  side: 'credit' | 'debit'
+  amount: string
+  description: string | null
+  status: 'active' | 'cancelled'
+}
+
+export interface OpeningPartyOption {
+  id: number
+  code: string | null
+  name_ar: string
+}
+
+export interface OpeningPartyOptions {
+  drivers: OpeningPartyOption[]
+  employees: OpeningPartyOption[]
+}
+
 export interface OpeningBalancesOverview {
   /** Set by the first opening balance saved; null before. */
   opening_date: string | null
@@ -54,6 +80,7 @@ export interface OpeningBalancesOverview {
   client_invoices: OpeningClientInvoice[]
   party_invoices: OpeningPartyInvoice[]
   deposits: OpeningDeposit[]
+  party_balances: OpeningPartyBalance[]
 }
 
 export interface OpeningAccountInput {
@@ -73,11 +100,13 @@ export interface OpeningInvoiceInput {
   amount: string
 }
 
-export type OpeningItemKind = 'clients' | 'parties' | 'deposits'
+export type OpeningItemKind = 'clients' | 'parties' | 'deposits' | 'drivers' | 'advances'
 
 export type OpeningItemInput =
   | ({ kind: 'clients'; client_id: number } & OpeningInvoiceInput)
   | ({ kind: 'parties'; party_type: PartyType; party_id: number } & OpeningInvoiceInput)
   | { kind: 'deposits'; client_id: number; amount: string; description?: string }
+  | { kind: 'drivers'; driver_id: number; side: 'credit' | 'debit'; amount: string; description?: string }
+  | { kind: 'advances'; employee_id: number; amount: string; installments_count: number; start_month: string; description?: string }
 
-export type OpeningCancelKind = 'client-invoices' | 'party-invoices' | 'deposits'
+export type OpeningCancelKind = 'client-invoices' | 'party-invoices' | 'deposits' | 'party-balances'
