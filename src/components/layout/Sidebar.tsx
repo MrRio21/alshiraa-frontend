@@ -18,6 +18,7 @@ import { isAccountsDepartmentOnlyUser } from '@/features/departments/utils/accou
 import { isTransportDepartmentOnlyUser } from '@/features/transport/utils/transportSession'
 import { UserAvatar } from '@/components/shared/UserAvatar'
 import { getDepartmentDisplayName } from '@/features/departments/utils/departmentLabels'
+import { useIsOnlyYard } from '@/features/yards/hooks/useCurrentYard'
 import { cn } from '@/lib/utils'
 
 export function Sidebar() {
@@ -50,6 +51,7 @@ export function Sidebar() {
   }, [])
 
   const moduleNav = getModuleNav(currentModule)
+  const hasOneYard = useIsOnlyYard(isSessionReady && moduleNav?.id === 'yards' && hasPermission('yards.index'))
   const visibleItems =
     isSessionReady && moduleNav
       ? filterNavItemsByPermission(moduleNav.items, hasPermission, hasAnyPermission, {
@@ -57,6 +59,7 @@ export function Sidebar() {
           hideClearanceForTransport: isTransportDepartmentOnlyUser(user),
           hideMyShipmentsForPrivileged: hasPrivilegedRole(user),
           hideForSuperRoles: hasRole([...SUPER_ROLES]),
+          hasOneYard,
         })
       : []
 

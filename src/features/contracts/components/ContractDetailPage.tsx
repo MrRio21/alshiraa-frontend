@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/lib/formatDate'
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, Loader2, Pencil, Trash2 } from 'lucide-react'
@@ -11,7 +13,6 @@ import { ServiceRatesSection } from './ServiceRatesSection'
 import { ContractDocumentsSection } from './ContractDocumentsSection'
 import type { ContractStatus } from '../types/contract.type'
 import { t } from '@/i18n/t'
-import { getDateLocale } from '@/i18n/locale'
 
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
@@ -138,8 +139,8 @@ export function ContractDetailPage() {
             label={t('العميل')}
             value={contract.client?.name_ar ?? `#${contract.client_id}`}
           />
-          <DetailRow label={t('تاريخ البداية')} value={contract.start_date} />
-          <DetailRow label={t('تاريخ النهاية')} value={contract.end_date} />
+          <DetailRow label={t('تاريخ البداية')} value={formatDate(contract.start_date)} />
+          <DetailRow label={t('تاريخ النهاية')} value={formatDate(contract.end_date)} />
           <DetailRow
             label={t('الحالة')}
             value={
@@ -155,7 +156,7 @@ export function ContractDetailPage() {
             label={t('تاريخ الاعتماد')}
             value={
               contract.approved_at
-                ? new Date(contract.approved_at).toLocaleString(getDateLocale())
+                ? formatDateTime(contract.approved_at)
                 : '—'
             }
           />

@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -33,7 +34,6 @@ import { normalizeUserRoleList, getRoleName } from '../utils/userRoles'
 import { getUserAccountStatusLabel, isUserActive } from '../utils/userStatus'
 import { t } from '@/i18n/t'
 import { USER_PROTECTION_COPY, isLockedDeveloperAccount } from '../utils/privilegedUserProtection'
-import { getDateLocale } from '@/i18n/locale'
 
 
 interface DetailCardProps {
@@ -277,9 +277,9 @@ export function UserDetailPage() {
 
           <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
             <Calendar className="h-4 w-4" />
-            <span>{t('تم الإنشاء:')} {new Date(user.created_at).toLocaleDateString(getDateLocale())}</span>
+            <span>{t('تم الإنشاء:')} {formatDate(user.created_at)}</span>
             <span>•</span>
-            <span>{t('آخر تحديث:')} {new Date(user.updated_at).toLocaleDateString(getDateLocale())}</span>
+            <span>{t('آخر تحديث:')} {formatDate(user.updated_at)}</span>
           </div>
         </TabsContent>
 

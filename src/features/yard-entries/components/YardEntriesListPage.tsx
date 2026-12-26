@@ -9,6 +9,7 @@ import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { YardSelect } from '@/features/yards/components/YardSelect'
+import { useYardFilter } from '@/features/yards/hooks/useCurrentYard'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { formatYardDateTime, formatYardStayDuration } from '../utils/yardStay'
 import {
@@ -19,6 +20,7 @@ import {
   getEntrySlot,
   getEntryYardName,
   getEntryCargoLabel,
+  getEntryContainerNote,
   type YardEntryStatus,
   type YardEntryType,
 } from '../types/yardEntry.type'
@@ -26,43 +28,40 @@ import { t } from '@/i18n/t'
 
 const selectClassName = 'input h-9 w-full min-w-0 sm:w-auto'
 
-type ListTab = 'active' | 'exited' | 'all'
+type ListTab = 'active' | 'all'
 
 export function YardEntriesListPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const initialTab = (searchParams.get('tab') as ListTab) || 'active'
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState<ListTab>(
-    initialTab === 'exited' || initialTab === 'all' || initialTab === 'active' ? initialTab : 'active'
-  )
+  const [tab, setTab] = useState<ListTab>(searchParams.get('tab') === 'all' ? 'all' : 'active')
   const [statusFilter, setStatusFilter] = useState<string>('')
   const [typeFilter, setTypeFilter] = useState<string>('')
-  const [yardId, setYardId] = useState<number | null>(null)
+  const yard = useYardFilter()
   const [clientId, setClientId] = useState<number | null>(null)
 
   const statusParam = useMemo(() => {
     if (tab === 'active') return 'active'
-    if (tab === 'exited') return 'exited'
     return statusFilter || undefined
   }, [tab, statusFilter])
 
-  const { data, isLoading, error } = useYardEntries({
+  const { data, isPending: isLoading, error } = useYardEntries({
     page,
     per_page: 12,
     search: search || undefined,
     status: statusParam as YardEntryStatus | undefined,
     entry_type: typeFilter !== '' ? (typeFilter as YardEntryType) : undefined,
-    yard_id: yardId ?? undefined,
+    yard_id: yard.yardId ?? undefined,
     client_id: clientId ?? undefined,
     sort_by: 'entered_at',
     sort_dir: 'desc',
-  })
+  }, !yard.isLoading)
   const { mutate: deleteEntry } = useDeleteYardEntry()
 
   const entries = getPaginatedItems(data)
   const total = getTotalCount(data)
+  const columns = yard.spansYards ? 10 : 9
 
   const handleTab = (next: ListTab) => {
     setTab(next)
@@ -70,9 +69,9 @@ export function YardEntriesListPage() {
     setSearchParams(next === 'active' ? {} : { tab: next })
   }
 
-  const handleDelete = (id: number, ref: string) => {
+  const handleDelete = (id: number, ref: string, yardId: number) => {
     if (confirm(`هل أنت متأكد من حذف سجل الدخول "${ref}"؟`)) {
-      deleteEntry({ id })
+      deleteEntry({ id, yardId })
     }
   }
 
@@ -87,7 +86,6 @@ export function YardEntriesListPage() {
 
   const tabs: { id: ListTab; label: string }[] = [
     { id: 'active', label: t('داخل الساحة') },
-    { id: 'exited', label: t('خرجت') },
     { id: 'all', label: t('الكل') },
   ]
 
@@ -95,8 +93,8 @@ export function YardEntriesListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('سجلات الدخول والخروج')}</h1>
-          <p className="text-slate-500 text-sm mt-0.5">{t('الحركة التشغيلية للساحات —')} {total}  {t('سجل')}</p>
+          <h1 className="text-xl font-bold text-slate-800">{t('سجلات الدخول')}</h1>
+          <p className="text-slate-500 text-sm mt-0.5">{yard.spansYards ? t('الحركة التشغيلية للساحات —') : t('الحركة التشغيلية للساحة —')} {total}  {t('سجل')}</p>
         </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Can permission="yard-entries.store">
@@ -151,17 +149,19 @@ export function YardEntriesListPage() {
               }}
             />
           </div>
-          <YardSelect
-            value={yardId}
-            onChange={(id) => {
-              setYardId(id)
-              setPage(1)
-            }}
-            allowEmpty
-            emptyLabel={t('كل الساحات')}
-            activeOnly={false}
-            className={`${selectClassName} w-full min-w-0 sm:w-auto`}
-          />
+          {yard.hasChoice && (
+            <YardSelect
+              label={t('الساحة')}
+              value={yard.yardId}
+              onChange={(id) => {
+                yard.onChange(id)
+                setPage(1)
+              }}
+              allowEmpty
+              emptyLabel={t('كل الساحات')}
+              className={selectClassName}
+            />
+          )}
           <ClientSelect
             value={clientId}
             onChange={(id) => {
@@ -216,7 +216,7 @@ export function YardEntriesListPage() {
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">{t('رقم الدخول')}</th>
-                <th className="table-header-cell">{t('الساحة')}</th>
+                {yard.spansYards && <th className="table-header-cell">{t('الساحة')}</th>}
                 <th className="table-header-cell">{t('الحاوية / الحمولة')}</th>
                 <th className="table-header-cell">{t('الشحنة')}</th>
                 <th className="table-header-cell">{t('العميل')}</th>
@@ -229,13 +229,13 @@ export function YardEntriesListPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={10} />
+                <TableSkeleton rows={8} cols={columns} />
               ) : entries.length === 0 ? (
                 <EmptyState
                   title={t('لا توجد سجلات')}
                   description={t('سجّل أول عملية دخول للبدء')}
                   icon={ClipboardList}
-                  colSpan={10}
+                  colSpan={columns}
                   action={{
                     label: t('تسجيل دخول'),
                     onClick: () => navigate('/yard-entries/new'),
@@ -247,9 +247,10 @@ export function YardEntriesListPage() {
                     <td className="table-cell font-mono font-medium" dir="ltr">
                       {entry.entry_number}
                     </td>
-                    <td className="table-cell text-slate-600">{getEntryYardName(entry)}</td>
+                    {yard.spansYards && <td className="table-cell text-slate-600">{getEntryYardName(entry)}</td>}
                     <td className="table-cell text-slate-600 max-w-[160px] truncate">
                       {getEntryCargoLabel(entry)}
+                      {getEntryContainerNote(entry) && <span className="block truncate text-xs text-slate-500">{getEntryContainerNote(entry)}</span>}
                     </td>
                     <td className="table-cell text-slate-600">
                       {entry.shipment?.shipment_number ||
@@ -292,7 +293,7 @@ export function YardEntriesListPage() {
                         </Can>
                         {entry.status === 'active' && (
                           <Can permission="yard-exits.store">
-                            <Link to={`/yard-entries/${entry.id}`}>
+                            <Link to={`/yards/outbound/${entry.id}`}>
                               <button
                                 type="button"
                                 className="p-1.5 text-amber-700 hover:bg-amber-50 rounded-md transition-colors"
@@ -306,7 +307,7 @@ export function YardEntriesListPage() {
                         <Can permission="yard-entries.destroy">
                           <button
                             type="button"
-                            onClick={() => handleDelete(entry.id, entry.entry_number)}
+                            onClick={() => handleDelete(entry.id, entry.entry_number, entry.yard_id)}
                             className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
                             title={t('حذف')}
                           >

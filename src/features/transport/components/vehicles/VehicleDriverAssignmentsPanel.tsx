@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useState } from 'react'
 import { History, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -208,7 +209,7 @@ function PeriodDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="period_start">{t('من')}</Label>
-            <input
+            <DateInput
               id="period_start"
               type="datetime-local"
               className="input w-full"
@@ -226,7 +227,7 @@ function PeriodDialog({
                 <CurrentPill />
               </div>
             ) : (
-              <input
+              <DateInput
                 id="period_end"
                 type="datetime-local"
                 className="input w-full"

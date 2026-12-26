@@ -69,6 +69,8 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
   const { mutate: createSlot, isPending: isCreating } = useCreateYardSlot(yardId)
   const { mutate: updateSlot, isPending: isUpdating } = useUpdateYardSlot(yardId)
   const isPending = isCreating || isUpdating
+  // The zone sets these; the server refuses to change the code here.
+  const fromZone = slot?.yard_zone_id != null
 
   const {
     register,
@@ -124,7 +126,8 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
                 
                 {t('رمز الموقع')} <span className="text-red-500">*</span>
               </Label>
-              <Input {...register('slot_code')} placeholder="A-01" dir="ltr" disabled={isView} />
+              <Input {...register('slot_code')} placeholder="A-01" dir="ltr" disabled={isView} readOnly={fromZone} />
+              {fromZone && <p className="text-xs text-slate-500">{t('الكود تابع للمنطقة ويتغير من تعديل المنطقة.')}</p>}
               {errors.slot_code && (
                 <p className="text-sm text-red-500">{errors.slot_code.message}</p>
               )}
@@ -136,7 +139,7 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
             </div>
             <div className="space-y-2">
               <Label>{t('المنطقة')}</Label>
-              <Input {...register('zone')} placeholder="A" dir="ltr" disabled={isView} />
+              <Input {...register('zone')} placeholder="A" dir="ltr" disabled={isView} readOnly={fromZone} />
             </div>
             <div className="space-y-2">
               <Label>{t('الصف')}</Label>
@@ -148,7 +151,7 @@ export function YardSlotModal({ yardId, slot, mode = 'create', onClose }: YardSl
             </div>
             <div className="space-y-2">
               <Label>{t('رقم الموقع')}</Label>
-              <Input {...register('slot_number')} placeholder="A-1-1" dir="ltr" disabled={isView} />
+              <Input {...register('slot_number')} placeholder="A-1-1" dir="ltr" disabled={isView} readOnly={fromZone} />
             </div>
             <div className="space-y-2">
               <Label>{t('سعة الوحدات')}</Label>

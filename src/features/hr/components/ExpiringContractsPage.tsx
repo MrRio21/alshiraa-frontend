@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Link } from 'react-router-dom'
 import { FileClock, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -62,7 +63,7 @@ export function ExpiringContractsPage() {
                     </td>
                     <td className="px-4 py-3 text-slate-600">{contract.employee?.job_title ?? '—'}</td>
                     <td className="px-4 py-3">{contract.contract_number ?? '—'}</td>
-                    <td className="px-4 py-3" dir="ltr">{contract.end_date}</td>
+                    <td className="px-4 py-3" dir="ltr">{formatDate(contract.end_date)}</td>
                     <td className="px-4 py-3">
                       <span
                         className={cn(

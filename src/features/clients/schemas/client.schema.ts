@@ -14,6 +14,8 @@ export const clientSchema = z.object({
   cr_expiry_date: z.string().optional().or(z.literal('')),
   phone: z.string().max(50).optional().or(z.literal('')),
   email: z.string().email('بريد غير صالح').max(255).optional().or(z.literal('')),
+  /** Yard form only, never sent: a cash client is one with no credit days. */
+  payment_type: z.enum(['cash', 'credit']).optional(),
   credit_limit: z.number().min(0).nullable().optional(),
   credit_days: z.number().int().min(0).nullable().optional(),
   country_id: z.number().int().positive().nullable().optional(),
@@ -23,6 +25,9 @@ export const clientSchema = z.object({
   relationship_started_at: z.string().optional().or(z.literal('')),
   show_in_all_branches: z.boolean(),
   is_active: z.boolean(),
+}).refine((data) => data.payment_type !== 'credit' || (data.credit_days ?? 0) > 0, {
+  path: ['credit_days'],
+  message: 'أدخل أيام الائتمان للعميل الآجل',
 })
 
 export type ClientFormInput = z.infer<typeof clientSchema>

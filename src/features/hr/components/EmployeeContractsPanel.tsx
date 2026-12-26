@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Eye, FileSignature, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
@@ -94,8 +95,8 @@ export function EmployeeContractsPanel({ employee }: { employee: Employee }) {
               {contracts.map((contract) => (
                 <tr key={contract.id} data-testid={`contract-${contract.id}`}>
                   <td className="px-3 py-2">{contract.contract_number ?? '—'}</td>
-                  <td className="px-3 py-2" dir="ltr">{contract.start_date}</td>
-                  <td className="px-3 py-2">{contract.end_date ? <span dir="ltr">{contract.end_date}</span> : t('غير محدد المدة')}</td>
+                  <td className="px-3 py-2" dir="ltr">{formatDate(contract.start_date)}</td>
+                  <td className="px-3 py-2">{contract.end_date ? <span dir="ltr">{formatDate(contract.end_date)}</span> : t('غير محدد المدة')}</td>
                   <td className="px-3 py-2">{formatSalary(contract.basic_salary, employee.currency_code)}</td>
                   <td className="px-3 py-2"><ContractStatePill state={contract.state} /></td>
                   <td className="px-3 py-2">

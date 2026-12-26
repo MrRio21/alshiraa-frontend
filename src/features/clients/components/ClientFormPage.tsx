@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm, useWatch, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -18,7 +18,9 @@ import { useClient } from '../hooks/useClient'
 import { useNextClientCode } from '../hooks/useNextClientCode'
 import { clientSchema, type ClientFormInput } from '../schemas/client.schema'
 import type { Client, CreateClientInput, UpdateClientInput } from '../types/client.type'
-import { parseCreditLimit } from '../utils/clientEnums'
+import type { ClientPageProps } from '../types/clientPage.type'
+import { getClientPaymentType, parseCreditLimit, type ClientPaymentType } from '../utils/clientEnums'
+import { ChoiceGroup } from '@/features/yard-entries/components/form/ChoiceGroup'
 import { toDateInputValue } from '../utils/clientAttachments'
 import { InvoiceType } from '@/features/master-data/types'
 import { CountrySelect } from '@/features/countries/components/CountrySelect'
@@ -95,8 +97,8 @@ function toPayload(data: ClientFormInput): CreateClientInput {
     tax_number: data.tax_number || null,
     commercial_registration: data.commercial_registration || null,
     cr_expiry_date: data.cr_expiry_date || null,
-    credit_limit: data.credit_limit ?? 0,
-    credit_days: data.credit_days ?? 0,
+    credit_limit: data.payment_type === 'cash' ? 0 : (data.credit_limit ?? 0),
+    credit_days: data.payment_type === 'cash' ? 0 : (data.credit_days ?? 0),
     country_id: data.country_id ?? null,
     notes: data.notes || null,
     account_number: data.account_number || null,
@@ -125,10 +127,11 @@ function FormSectionCard({ icon, title, children }: FormSectionCardProps) {
   )
 }
 
-export function ClientFormPage() {
+export function ClientFormPage({ basePath = '/clients' }: ClientPageProps) {
   const { id } = useParams()
   const navigate = useNavigate()
   const isEdit = !!id
+  const inYard = basePath === '/yard-clients'
   const clientId = id ? parseInt(id, 10) : 0
 
   const { data: client, isLoading: isLoadingClient } = useClient(isEdit ? clientId : undefined)
@@ -147,14 +150,15 @@ export function ClientFormPage() {
     formState: { errors },
   } = useForm<ClientFormInput>({
     resolver: zodResolver(clientSchema),
-    defaultValues: CREATE_DEFAULTS,
+    defaultValues: { ...CREATE_DEFAULTS, payment_type: inYard ? 'cash' : undefined },
   })
+  const paymentType = useWatch({ control, name: 'payment_type' })
 
   useEffect(() => {
     if (client) {
-      reset(toFormValues(client))
+      reset({ ...toFormValues(client), payment_type: inYard ? getClientPaymentType(client) : undefined })
     }
-  }, [client, reset])
+  }, [client, reset, inYard])
 
   // New client: pre-fill the suggested code, unless the user already typed one.
   const { data: nextCode } = useNextClientCode(!isEdit)
@@ -181,13 +185,13 @@ export function ClientFormPage() {
       updateClient(
         { id: clientId, data: payload as UpdateClientInput },
         {
-          onSuccess: () => navigate(`/clients/${clientId}`),
+          onSuccess: () => navigate(`${basePath}/${clientId}`),
           onError: applyServerErrors,
         }
       )
     } else {
       createClient(payload, {
-        onSuccess: (created) => navigate(`/clients/${created.id}`),
+        onSuccess: (created) => navigate(`${basePath}/${created.id}`),
         onError: applyServerErrors,
       })
     }
@@ -210,7 +214,7 @@ export function ClientFormPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-            <Link to="/clients" className="hover:text-navy-700 transition-colors">
+            <Link to={basePath} className="hover:text-navy-700 transition-colors">
               
               {t('العملاء')}
             </Link>
@@ -224,7 +228,7 @@ export function ClientFormPage() {
             {isEdit ? t('تحديث بيانات العميل في النظام') : t('إدخال بيانات عميل جديد')}
           </p>
         </div>
-        <Link to="/clients">
+        <Link to={basePath}>
           <Button variant="outline">{t('العودة للقائمة')}</Button>
         </Link>
       </div>
@@ -315,6 +319,26 @@ export function ClientFormPage() {
         </FormSectionCard>
 
         <FormSectionCard icon={<CreditCard className="h-5 w-5" />} title={t('المعلومات المالية')}>
+          {inYard && (
+            <div className="mb-5 space-y-2">
+              <Label>{t('طريقة الدفع')}</Label>
+              <Controller
+                name="payment_type"
+                control={control}
+                render={({ field }) => (
+                  <ChoiceGroup<ClientPaymentType>
+                    label={t('طريقة الدفع')}
+                    value={field.value ?? null}
+                    onChange={field.onChange}
+                    options={[
+                      { value: 'cash', label: t('نقدي') },
+                      { value: 'credit', label: t('آجل') },
+                    ]}
+                  />
+                )}
+              />
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label>{t('الرقم الضريبي (VAT)')}</Label>
@@ -337,29 +361,36 @@ export function ClientFormPage() {
               <Label>{t('تاريخ انتهاء السجل')}</Label>
               <Input type="date" {...register('cr_expiry_date')} />
             </div>
-            <div className="space-y-2">
-              <Label>{t('حد الائتمان (ر.س)')}</Label>
-              <Input
-                type="number"
-                step="0.01"
-                {...register('credit_limit', nullableNumber)}
-                placeholder="50000"
-              />
-              {errors.credit_limit && (
-                <p className="text-sm text-red-500">{errors.credit_limit.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label>{t('أيام الائتمان')}</Label>
-              <Input
-                type="number"
-                {...register('credit_days', nullableNumber)}
-                placeholder="30"
-              />
-              {errors.credit_days && (
-                <p className="text-sm text-red-500">{errors.credit_days.message}</p>
-              )}
-            </div>
+            {paymentType !== 'cash' && (
+              <>
+                <div className="space-y-2">
+                  <Label>{t('حد الائتمان (ر.س)')}</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    {...register('credit_limit', nullableNumber)}
+                    placeholder="50000"
+                  />
+                  {errors.credit_limit && (
+                    <p className="text-sm text-red-500">{errors.credit_limit.message}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    {t('أيام الائتمان')}
+                    {paymentType === 'credit' && <span className="text-red-500"> *</span>}
+                  </Label>
+                  <Input
+                    type="number"
+                    {...register('credit_days', nullableNumber)}
+                    placeholder="30"
+                  />
+                  {errors.credit_days && (
+                    <p className="text-sm text-red-500">{errors.credit_days.message}</p>
+                  )}
+                </div>
+              </>
+            )}
             <div className="space-y-2">
               <Label>{t('رقم الحساب')}</Label>
               <Input
@@ -430,7 +461,7 @@ export function ClientFormPage() {
         </FormSectionCard>
 
         <div className="flex items-center justify-end gap-3 pb-8">
-          <Link to="/clients">
+          <Link to={basePath}>
             <Button type="button" variant="outline">
               
               {t('إلغاء')}

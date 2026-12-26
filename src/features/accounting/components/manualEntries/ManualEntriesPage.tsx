@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Eye, Loader2, NotebookPen, Paperclip, Plus, Printer, Trash2, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -130,7 +131,7 @@ export function ManualEntriesPage() {
               <RegisterRow key={entry.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{entry.number}</span>
-                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{entry.entry_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(entry.entry_date)}</span>
                 </RegisterCell>
                 <RegisterCell>
                   <span className="block max-w-[22rem] truncate" title={entry.description}>{entry.description}</span>
@@ -340,7 +341,7 @@ function ViewDialog({ id, onClose }: { id: number; onClose: () => void }) {
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>{t('قيد يدوي')} <span dir="ltr" className="font-mono">{entry?.number}</span></DialogTitle>
-          <DialogDescription>{entry ? `${entry.entry_date} — ${entry.description}` : ''}</DialogDescription>
+          <DialogDescription>{entry ? `${formatDate(entry.entry_date)} — ${entry.description}` : ''}</DialogDescription>
         </DialogHeader>
         {isLoading || !entry ? (
           <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />

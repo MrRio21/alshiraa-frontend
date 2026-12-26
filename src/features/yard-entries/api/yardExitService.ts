@@ -29,6 +29,12 @@ export const yardExitService = {
     return res.data
   },
 
+  /** What the exit would cost with this input; saves nothing. */
+  preview: async (entryId: number, data: CreateYardExitInput): Promise<YardExit> => {
+    const res = await axiosInstance.post<YardExit>(`/yard-entries/${entryId}/exit/preview`, data)
+    return res.data
+  },
+
   update: async (entryId: number, data: UpdateYardExitInput): Promise<YardExit> => {
     const res = await axiosInstance.put<YardExit>(`/yard-entries/${entryId}/exit`, data)
     return res.data

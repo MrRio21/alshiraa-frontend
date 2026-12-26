@@ -1,317 +1,229 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import {
-  Search,
-  ChevronLeft,
-  Printer,
-  LogOut,
-  Package,
-  X,
-} from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { LogOut, Printer, Search } from 'lucide-react'
+import { toast } from 'sonner'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { Pagination } from '@/components/shared/Pagination'
+import { TableSkeleton } from '@/components/shared/TableSkeleton'
+import { YardSwitcher } from '@/features/yards/components/YardSwitcher'
+import { useCurrentYard } from '@/features/yards/hooks/useCurrentYard'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getErrorMessage } from '@/lib/axios'
-import { useYardEntries } from '../hooks/useYardEntries'
-import { getPaginatedItems } from '@/lib/normalizePagination'
-import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { usePrintReceiptStore } from '@/store/printReceiptStore'
-import {
-  groupEntriesByBatch,
-  entrySlotLabel,
-  type EntryBatchGroup,
-} from '../utils/groupEntriesByBatch'
-import { ENTRY_STATUS_LABELS, ENTRY_STATUS_COLORS, type YardEntryStatus } from '../types/yardEntry.type'
-import { YardOutboundExitModal } from './YardOutboundExitModal'
+import { yardEntryService } from '../api/yardEntryService'
+import { useYardEntries } from '../hooks/useYardEntries'
+import { getEntryCargoLabel, getEntryContainerNote, type YardEntry, type YardEntryListParams } from '../types/yardEntry.type'
+import { getEntryClientPaymentType, PAYMENT_TYPE_LABELS } from '../utils/exitPayment'
+import { entrySlotLabel, groupEntriesByBatch } from '../utils/groupEntriesByBatch'
+import { formatYardDateTime, formatYardStayDuration } from '../utils/yardStay'
 import { t } from '@/i18n/t'
 
+type Tab = 'active' | 'exited'
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'active', label: 'داخل الساحة' },
+  { id: 'exited', label: 'خرجت' },
+]
+
+/** What can leave the yard; each row opens its own check-out page. */
 export function YardOutboundPage() {
+  const [tab, setTab] = useState<Tab>('active')
+  const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
-  const [exitModalOpen, setExitModalOpen] = useState(false)
+  const searchTerm = useDebouncedValue(search.trim(), 300)
 
-  const openReceipt = usePrintReceiptStore((s) => s.openReceipt)
-
-  const { data, isLoading, error } = useYardEntries({
-    per_page: 200,
-    sort_by: 'entered_at',
-    sort_dir: 'desc',
-  })
+  const { yard, isLoading: isLoadingYard } = useCurrentYard()
+  const { data, isPending, error } = useYardEntries(
+    {
+      page,
+      per_page: 12,
+      search: searchTerm || undefined,
+      yard_id: yard?.id,
+      status: tab,
+      sort_by: 'entered_at',
+      sort_dir: 'desc',
+    },
+    !isLoadingYard
+  )
   const entries = getPaginatedItems(data)
-
-  const allGroups = useMemo(() => groupEntriesByBatch(entries), [entries])
-
-  const matchesSearch = (group: EntryBatchGroup) => {
-    if (!search.trim()) return true
-    const q = search.trim().toLowerCase()
-    return (
-      group.reference.toLowerCase().includes(q) ||
-      (group.containerNumber?.toLowerCase().includes(q) ?? false) ||
-      group.clientName.toLowerCase().includes(q)
-    )
-  }
-
-  const activeGroups = allGroups.filter((g) => g.hasActive && matchesSearch(g))
-  const archiveGroups = allGroups.filter((g) => g.allExited && matchesSearch(g))
-
-  const entryById = useMemo(() => {
-    const map = new Map<number, (typeof entries)[number]>()
-    for (const e of entries) map.set(e.id, e)
-    return map
-  }, [entries])
-
-  const toggleSelect = (id: number) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
-  const clearSelection = () => setSelectedIds(new Set())
-
-  const selectedEntries = Array.from(selectedIds)
-    .map((id) => entryById.get(id))
-    .filter((e): e is NonNullable<typeof e> => !!e)
-
-  const handleExitDone = ({ succeededIds }: { succeededIds: number[]; failedIds: number[] }) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      for (const id of succeededIds) next.delete(id)
-      return next
-    })
-  }
-
-  const handlePrintBatch = (group: EntryBatchGroup) => {
-    const first = group.entries[0]
-    openReceipt({
-      entry_number: first.entry_number,
-      external_reference: group.externalReference,
-      displayReference: group.reference,
-      batches: [
-        {
-          external_reference: group.reference,
-          entries: group.entries.map((e) => ({
-            entry_number: e.entry_number,
-            yard_slot_code: entrySlotLabel(e),
-          })),
-        },
-      ],
-    })
-  }
+  const isInside = tab === 'active'
+  const columns = isInside ? 8 : 7
 
   if (error) {
     return (
-      <div className="p-8 text-center text-red-500 animate-slide-up">
+      <div className="p-8 text-center text-slate-600">
         <p>{t('حدث خطأ في تحميل البيانات')}</p>
-        <p className="text-sm text-slate-500 mt-2">{getErrorMessage(error)}</p>
+        <p className="mt-2 text-sm text-slate-500">{getErrorMessage(error)}</p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6 animate-slide-up pb-24">
+    <div className="space-y-6 animate-slide-up">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-            <Link to="/yard-entries" className="hover:text-navy-700 transition-colors">
-              
-              {t('سجلات الدخول')}
-            </Link>
-            <ChevronLeft className="h-4 w-4" />
-            <span>{t('تسجيل الخروج')}</span>
-          </div>
           <h1 className="text-xl font-bold text-slate-800">{t('تسجيل الخروج من الساحة')}</h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            
-            {t('يُفضَّل تنفيذ الخروج من سجل الدخول نفسه. هذه الشاشة اختيارية للمجموعات.')}
+          <p className="mt-0.5 text-sm text-slate-500">
+            {t('اضغط على الحاوية لفتح صفحة خروجها والدفع —')} {getTotalCount(data)} {t('سجل')}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <YardSwitcher onChange={() => setPage(1)} />
+          <Link to="/yard-exits" className="btn-secondary">
+            {t('سجلات الخروج')}
+          </Link>
+        </div>
       </div>
 
-      <div className="card px-4 py-3">
-        <div className="relative max-w-md">
-          <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+      <div className="card flex flex-wrap items-center gap-3 px-4 py-3">
+        <div className="relative w-full min-w-0 flex-1 sm:min-w-64">
+          <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            className="input pe-9"
-            placeholder={t('البحث بالمرجع، الحاوية، أو اسم العميل...')}
+            className="input h-9 pe-9 text-sm"
+            placeholder={t('البحث برقم الدخول أو الحاوية أو العميل...')}
+            aria-label={t('بحث')}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(1)
+            }}
           />
+        </div>
+        <div className="flex gap-2">
+          {TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => {
+                setTab(id)
+                setPage(1)
+              }}
+              className={`rounded-md px-3 py-1.5 text-sm ${tab === id ? 'bg-navy-700 text-white' : 'bg-slate-100 text-slate-600'}`}
+            >
+              {t(label)}
+            </button>
+          ))}
         </div>
       </div>
 
-      <Tabs defaultValue="active">
-        <TabsList>
-          <TabsTrigger value="active">{t('داخل الساحة (')}{activeGroups.length})</TabsTrigger>
-          <TabsTrigger value="archive">{t('خرجت (')}{archiveGroups.length})</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="active">
-          <BatchList
-            groups={activeGroups}
-            isLoading={isLoading}
-            selectedIds={selectedIds}
-            onToggleSelect={toggleSelect}
-            onPrint={handlePrintBatch}
-            emptyMessage={t('لا توجد سجلات داخل الساحة حالياً')}
-          />
-        </TabsContent>
-
-        <TabsContent value="archive">
-          <BatchList
-            groups={archiveGroups}
-            isLoading={isLoading}
-            selectedIds={selectedIds}
-            onToggleSelect={toggleSelect}
-            onPrint={handlePrintBatch}
-            emptyMessage={t('لا توجد سجلات خرجت بعد')}
-          />
-        </TabsContent>
-      </Tabs>
-
-      {selectedIds.size > 0 && (
-        <div className="fixed bottom-0 start-0 end-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
-          <div className="mx-auto max-w-6xl px-4 py-4 flex items-center justify-between gap-4 flex-wrap sm:px-6 xl:ms-64">
-            <div className="flex items-center gap-4 text-sm flex-wrap">
-              <span className="font-semibold text-slate-800">{selectedIds.size}  {t('سجل محدد')}</span>
-              <span className="text-xs text-slate-500">
-                
-                {t('المبالغ النهائية تظهر من استجابة النظام بعد كل عملية خروج')}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={clearSelection}>
-                <X className="h-4 w-4 ms-2" />
-                
-                {t('إلغاء التحديد')}
-              </Button>
-              <Button onClick={() => setExitModalOpen(true)}>
-                <LogOut className="h-4 w-4 ms-2" />
-                
-                {t('تسجيل خروج المحدد (')}{selectedIds.size})
-              </Button>
-            </div>
-          </div>
+      <div className="table-container">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="table-header">
+              <tr>
+                <th className="table-header-cell">{t('الحاوية / الحمولة')}</th>
+                <th className="table-header-cell">{t('رقم الدخول')}</th>
+                <th className="table-header-cell">{t('العميل')}</th>
+                <th className="table-header-cell">{t('دفع العميل')}</th>
+                <th className="table-header-cell">{t('الموقع')}</th>
+                <th className="table-header-cell">{t('وقت الدخول')}</th>
+                {isInside && <th className="table-header-cell">{t('مدة البقاء')}</th>}
+                <th className="table-header-cell w-28">{t('الإجراءات')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isPending ? (
+                <TableSkeleton rows={8} cols={columns} />
+              ) : entries.length === 0 ? (
+                <EmptyState
+                  title={isInside ? t('لا توجد سجلات داخل الساحة حالياً') : t('لا توجد سجلات خرجت بعد')}
+                  description={searchTerm ? t('لا توجد نتائج لهذا البحث') : undefined}
+                  icon={LogOut}
+                  colSpan={columns}
+                />
+              ) : (
+                entries.map((entry) => <OutboundRow key={entry.id} entry={entry} isInside={isInside} />)
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+      </div>
 
-      {exitModalOpen && selectedEntries.length > 0 && (
-        <YardOutboundExitModal
-          entries={selectedEntries}
-          defaultServicesAmount={null}
-          onClose={() => setExitModalOpen(false)}
-          onDone={handleExitDone}
-        />
-      )}
+      {entries.length > 0 && <Pagination meta={data?.meta} onPageChange={setPage} />}
     </div>
   )
 }
 
-function BatchList({
-  groups,
-  isLoading,
-  selectedIds,
-  onToggleSelect,
-  onPrint,
-  emptyMessage,
-}: {
-  groups: EntryBatchGroup[]
-  isLoading: boolean
-  selectedIds: Set<number>
-  onToggleSelect: (id: number) => void
-  onPrint: (group: EntryBatchGroup) => void
-  emptyMessage: string
-}) {
-  if (isLoading) {
-    return <div className="card p-12 text-center text-slate-400">{t('جارٍ التحميل...')}</div>
-  }
-
-  if (groups.length === 0) {
-    return (
-      <div className="card p-12 text-center">
-        <Package className="h-10 w-10 mx-auto mb-3 text-slate-300" />
-        <p className="text-slate-500">{emptyMessage}</p>
-      </div>
-    )
-  }
+function OutboundRow({ entry, isInside }: { entry: YardEntry; isInside: boolean }) {
+  const navigate = useNavigate()
+  const printContract = usePrintContract()
+  const exitPage = `/yards/outbound/${entry.id}`
+  const note = getEntryContainerNote(entry)
+  const paymentType = getEntryClientPaymentType(entry)
 
   return (
-    <div className="space-y-4">
-      {groups.map((group) => (
-        <div key={group.key} className="card overflow-hidden">
-          <div className="bg-slate-50 px-4 py-4 sm:px-6 border-b border-slate-100 flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-mono font-bold text-slate-800" dir="ltr">
-                  {group.reference}
-                </h3>
-                <span className="text-xs bg-slate-200 text-slate-600 rounded-full px-2 py-0.5">
-                  {group.entries.length}  {t('سجل')}
-                </span>
-              </div>
-              <div className="flex items-center gap-3 text-sm text-slate-500 mt-1 flex-wrap">
-                <span>{group.clientName}</span>
-                {group.containerNumber && (
-                  <span className="flex items-center gap-1">
-                    <Package className="h-3.5 w-3.5" />
-                    <span dir="ltr">{group.containerNumber}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-            <button type="button" className="btn-secondary btn-sm" onClick={() => onPrint(group)}>
-              <Printer className="h-4 w-4" />
-              
-              {t('طباعة العقد')}
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="table-header">
-                <tr>
-                  <th className="table-header-cell w-10" />
-                  <th className="table-header-cell">{t('رقم السجل')}</th>
-                  <th className="table-header-cell">{t('الموقع')}</th>
-                  <th className="table-header-cell">{t('الحالة')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.entries.map((entry) => {
-                  const isInYard = entry.status === 'active'
-                  return (
-                    <tr key={entry.id} className="table-row">
-                      <td className="table-cell">
-                        {isInYard && (
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.has(entry.id)}
-                            onChange={() => onToggleSelect(entry.id)}
-                            className="rounded"
-                          />
-                        )}
-                      </td>
-                      <td className="table-cell font-mono" dir="ltr">
-                        {entry.entry_number}
-                      </td>
-                      <td className="table-cell font-mono text-slate-600" dir="ltr">
-                        {entrySlotLabel(entry)}
-                      </td>
-                      <td className="table-cell">
-                        <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${ENTRY_STATUS_COLORS[entry.status as YardEntryStatus]}`}
-                        >
-                          {t(ENTRY_STATUS_LABELS[entry.status as YardEntryStatus])}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ))}
-    </div>
+    <tr className="table-row cursor-pointer" onClick={() => navigate(exitPage)}>
+      <td className="table-cell max-w-52 truncate">
+        <Link
+          to={exitPage}
+          onClick={(event) => event.stopPropagation()}
+          className="font-semibold text-navy-700 hover:underline"
+        >
+          <bdi>{getEntryCargoLabel(entry)}</bdi>
+        </Link>
+        {note && <span className="block truncate text-xs text-slate-500">{note}</span>}
+      </td>
+      <td className="table-cell font-mono text-slate-600">
+        <bdi dir="ltr">{entry.entry_number}</bdi>
+      </td>
+      <td className="table-cell text-slate-600">
+        {entry.client?.name_ar || entry.client?.name || entry.external_customer_name || '—'}
+      </td>
+      <td className="table-cell text-slate-600">{paymentType ? t(PAYMENT_TYPE_LABELS[paymentType]) : '—'}</td>
+      <td className="table-cell font-mono text-slate-600">
+        <bdi dir="ltr">{entrySlotLabel(entry)}</bdi>
+      </td>
+      <td className="table-cell text-sm text-slate-600">{formatYardDateTime(entry.entered_at)}</td>
+      {isInside && <td className="table-cell text-sm text-slate-600">{formatYardStayDuration(entry.entered_at)}</td>}
+      <td className="table-cell">
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            void printContract(entry)
+          }}
+          className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
+          title={t('طباعة العقد')}
+          aria-label={`${t('طباعة العقد')} ${entry.entry_number}`}
+        >
+          <Printer className="h-4 w-4" />
+        </button>
+      </td>
+    </tr>
   )
+}
+
+/** The contract covers everything with the same reference, which may be on other pages of the table. */
+function usePrintContract() {
+  const openReceipt = usePrintReceiptStore((state) => state.openReceipt)
+
+  return async (entry: YardEntry) => {
+    try {
+      const sameReference: YardEntryListParams = {
+        yard_id: entry.yard_id,
+        external_reference: entry.external_reference ?? undefined,
+        status: entry.status,
+        per_page: 200,
+      }
+      const together = entry.external_reference
+        ? getPaginatedItems(await yardEntryService.getAll(sameReference as Record<string, unknown>))
+        : [entry]
+      const [group] = groupEntriesByBatch(together.length > 0 ? together : [entry])
+      openReceipt({
+        entry_number: group.entries[0].entry_number,
+        external_reference: group.externalReference,
+        displayReference: group.reference,
+        batches: [
+          {
+            external_reference: group.reference,
+            entries: group.entries.map((e) => ({ entry_number: e.entry_number, yard_slot_code: entrySlotLabel(e) })),
+          },
+        ],
+      })
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('حدث خطأ في تحميل البيانات')))
+    }
+  }
 }

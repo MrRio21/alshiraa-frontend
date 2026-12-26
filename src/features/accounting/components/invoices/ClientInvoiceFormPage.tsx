@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useMemo, useState } from 'react'
 import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -263,7 +264,7 @@ function InvoiceLinesForm({ clientId, items }: { clientId: number; items: Billab
                       <p className="text-xs text-slate-500">
                         {trip.from ?? '—'} ← {trip.to ?? '—'}
                         {trip.containers.length ? ` · ${trip.containers.join('، ')}` : ''}
-                        {trip.completed_at ? ` · ${trip.completed_at.slice(0, 10)}` : ''}
+                        {trip.completed_at ? ` · ${formatDate(trip.completed_at)}` : ''}
                       </p>
                       {trip.price_changed ? (
                         <div className="space-y-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-800" data-testid={`price-changed-${trip.id}`}>

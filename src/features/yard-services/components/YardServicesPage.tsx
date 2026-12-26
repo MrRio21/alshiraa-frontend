@@ -10,11 +10,13 @@ import { getErrorMessage } from '@/lib/axios'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { Input } from '@/components/ui/input'
+import { formatYardMoney } from '@/features/yard-entries/utils/yardStay'
+import { useCurrentYard } from '@/features/yards/hooks/useCurrentYard'
 import { t } from '@/i18n/t'
 
 /**
- * Yard service catalog: each service is defined once here, then priced per
- * yard on the rates page.
+ * Yard service catalog: each service with its price. With several yards, one
+ * may have its own price, set on the rates page.
  */
 export function YardServicesPage() {
   const [search, setSearch] = useState('')
@@ -23,6 +25,7 @@ export function YardServicesPage() {
   const { data, isLoading, error } = useYardServices({ per_page: 200, status: 'all', search: search || undefined })
   const { mutate: deleteService } = useDeleteYardService()
   const services = getPaginatedItems(data)
+  const { hasChoice } = useCurrentYard()
 
   const openModal = (service: YardServiceItem | null) => {
     setEditing(service)
@@ -30,7 +33,10 @@ export function YardServicesPage() {
   }
 
   const handleDelete = (service: YardServiceItem) => {
-    if (confirm(`هل أنت متأكد من حذف خدمة "${service.name}"؟`)) {
+    const warning = service.is_system
+      ? `\n${t('حساب رسوم الخروج لن يضيفها تلقائياً بعد الحذف.')}`
+      : ''
+    if (confirm(`هل أنت متأكد من حذف خدمة "${service.name}"؟${warning}`)) {
       deleteService(service.id)
     }
   }
@@ -50,10 +56,16 @@ export function YardServicesPage() {
         <div>
           <h2 className="text-lg font-bold text-slate-800">{t('خدمات الساحات')}</h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            {t('عرّف كل خدمة مرة واحدة هنا، ثم حدّد سعرها لكل ساحة من صفحة')}{' '}
-            <Link to="/yard-service-rates" className="text-navy-700 font-medium hover:underline">
-              {t('أسعار الساحات')}
-            </Link>
+            {t('أضف الخدمة وسعرها من هنا.')}
+            {hasChoice && (
+              <>
+                {' '}
+                {t('لو سعرها مختلف في ساحة معينة، حدّده من صفحة')}{' '}
+                <Link to="/yard-service-rates" className="text-navy-700 font-medium hover:underline">
+                  {t('أسعار الساحات')}
+                </Link>
+              </>
+            )}
           </p>
         </div>
         <Can permission="yard-services.store">
@@ -80,6 +92,7 @@ export function YardServicesPage() {
                 <th className="table-header-cell">{t('الخدمة')}</th>
                 <th className="table-header-cell">{t('الكود')}</th>
                 <th className="table-header-cell">{t('وحدة الفوترة')}</th>
+                <th className="table-header-cell">{t('السعر')}</th>
                 <th className="table-header-cell text-center">{t('مسعّرة في')}</th>
                 <th className="table-header-cell text-center">{t('الحالة')}</th>
                 <th className="table-header-cell w-28">{t('الإجراءات')}</th>
@@ -88,7 +101,7 @@ export function YardServicesPage() {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center">
+                  <td colSpan={7} className="py-12 text-center">
                     <Loader2 className="h-6 w-6 animate-spin text-navy-700 mx-auto" />
                   </td>
                 </tr>
@@ -97,7 +110,7 @@ export function YardServicesPage() {
                   title={t('لا توجد خدمات')}
                   description={t('أضف أول خدمة إلى الكتالوج')}
                   icon={Layers}
-                  colSpan={6}
+                  colSpan={7}
                   action={{ label: t('إضافة خدمة'), onClick: () => openModal(null) }}
                 />
               ) : (
@@ -120,6 +133,9 @@ export function YardServicesPage() {
                       {service.code}
                     </td>
                     <td className="table-cell text-slate-600">{getBillingUnitLabel(service.billing_unit)}</td>
+                    <td className="table-cell font-semibold text-navy-700">
+                      {service.price == null ? '—' : formatYardMoney(Number(service.price))}
+                    </td>
                     <td className="table-cell text-center text-slate-600">
                       {service.rates_count ?? 0} {t('ساحة')}
                     </td>
@@ -144,18 +160,16 @@ export function YardServicesPage() {
                             <Pencil className="h-4 w-4" />
                           </button>
                         </Can>
-                        {!service.is_system && (
-                          <Can permission="yard-services.destroy">
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(service)}
-                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                              title={t('حذف')}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </Can>
-                        )}
+                        <Can permission="yard-services.destroy">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(service)}
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                            title={t('حذف')}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </Can>
                       </div>
                     </td>
                   </tr>

@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useMemo, useState } from 'react'
 import { getErrorMessage } from '@/lib/axios'
 import { cn } from '@/lib/utils'
@@ -221,7 +222,7 @@ function TransportTripsListPageSite() {
         </TransportFilterField>
 
         <TransportFilterField label={t('من تاريخ')}>
-          <input
+          <DateInput
             type="date"
             title={t('من تاريخ')}
             className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[138px]')}
@@ -233,7 +234,7 @@ function TransportTripsListPageSite() {
           />
         </TransportFilterField>
         <TransportFilterField label={t('إلى تاريخ')}>
-          <input
+          <DateInput
             type="date"
             title={t('إلى تاريخ')}
             className={cn(TRANSPORT_FILTER_CONTROL, 'lg:w-[138px]')}

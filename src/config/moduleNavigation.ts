@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, Banknote, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Lock, Scale, ArrowLeftRight, NotebookPen, PieChart, PackageOpen, Fuel } from 'lucide-react';
+import { Anchor, LogOut, Container, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, Banknote, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Lock, Scale, ArrowLeftRight, NotebookPen, PieChart, PackageOpen, Fuel } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, SETTINGS_SHOW, } from '@/features/management/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SHIPMENT_SERVICES_INDEX, CLIENT_INVOICES_INDEX, CLIENT_RECEIPTS_INDEX, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
 export interface ModuleNavItem {
@@ -22,6 +22,8 @@ export interface ModuleNavItem {
     children?: ModuleNavItem[];
     /** A small «جديد» marker shown while the keyed condition holds (see NavItemBadge). */
     badge?: 'expiring-contracts';
+    /** Hide while there is one yard: the overview is that yard. */
+    hideWithOneYard?: boolean;
 }
 export interface ModuleNavConfig {
     id: string;
@@ -206,12 +208,31 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 label: 'yards.yards',
                 icon: Warehouse,
                 permission: 'yards.index',
+                hideWithOneYard: true,
             },
             {
                 path: '/yard-entries',
                 label: 'yards.entries',
                 icon: ClipboardList,
                 permission: 'yard-entries.index',
+            },
+            {
+                path: '/yard-exits',
+                label: 'yards.exits',
+                icon: LogOut,
+                permission: 'yard-exits.index',
+            },
+            {
+                path: '/yard-clients',
+                label: 'yards.clients',
+                icon: Users,
+                permission: 'clients.index',
+            },
+            {
+                path: '/yard-container-types',
+                label: 'yards.containerTypes',
+                icon: Container,
+                permission: 'yard-container-types.index',
             },
             {
                 path: '/yard-services',
@@ -428,6 +449,7 @@ export function filterNavItemsByPermission(items: ModuleNavItem[], hasPermission
     hideClearanceForTransport?: boolean;
     hideMyShipmentsForPrivileged?: boolean;
     hideForSuperRoles?: boolean;
+    hasOneYard?: boolean;
 }): ModuleNavItem[] {
     return items.flatMap((item) => {
         if (!item.children)
@@ -445,6 +467,9 @@ export function filterNavItemsByPermission(items: ModuleNavItem[], hasPermission
             return false;
         }
         if (item.hideFromSuperRoles && options?.hideForSuperRoles) {
+            return false;
+        }
+        if (item.hideWithOneYard && options?.hasOneYard) {
             return false;
         }
         if (item.permission && !hasPermission(item.permission))

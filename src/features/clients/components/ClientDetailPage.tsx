@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Link, useParams } from 'react-router-dom'
 import {
   Loader2,
@@ -12,9 +13,11 @@ import {
   Settings,
 } from 'lucide-react'
 import { useClient } from '../hooks/useClient'
+import type { ClientPageProps } from '../types/clientPage.type'
 import {
   getClientActiveLabel,
   getClientActiveStyle,
+  getClientPaymentType,
   getInvoiceTypeLabel,
   parseCreditLimit,
 } from '../utils/clientEnums'
@@ -50,7 +53,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
   )
 }
 
-export function ClientDetailPage() {
+export function ClientDetailPage({ basePath = '/clients' }: ClientPageProps) {
   const { id } = useParams()
   const clientId = id ? parseInt(id, 10) : 0
   const { data: client, isLoading } = useClient(clientId)
@@ -74,7 +77,7 @@ export function ClientDetailPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-            <Link to="/clients" className="hover:text-navy-700 transition-colors">
+            <Link to={basePath} className="hover:text-navy-700 transition-colors">
               
               {t('العملاء')}
             </Link>
@@ -90,7 +93,7 @@ export function ClientDetailPage() {
           )}
         </div>
         <Can permission="clients.update">
-          <Link to={`/clients/${client.id}/edit`}>
+          <Link to={`${basePath}/${client.id}/edit`}>
             <Button>
               <Pencil className="h-4 w-4 ms-2" />
               
@@ -122,7 +125,7 @@ export function ClientDetailPage() {
             {client.relationship_started_at && (
               <DetailRow
                 label={t('بداية التعامل:')}
-                value={new Date(client.relationship_started_at).toLocaleDateString(getDateLocale())}
+                value={formatDate(client.relationship_started_at)}
               />
             )}
           </div>
@@ -143,6 +146,12 @@ export function ClientDetailPage() {
 
         <DetailCard icon={<CreditCard className="h-5 w-5" />} title={t('المعلومات المالية')}>
           <div className="space-y-3">
+            {basePath === '/yard-clients' && (
+              <DetailRow
+                label={t('طريقة الدفع:')}
+                value={getClientPaymentType(client) === 'credit' ? t('آجل') : t('نقدي')}
+              />
+            )}
             <DetailRow
               label={t('حد الائتمان:')}
               value={
@@ -167,7 +176,7 @@ export function ClientDetailPage() {
             {client.cr_expiry_date && (
               <DetailRow
                 label={t('انتهاء السجل:')}
-                value={new Date(client.cr_expiry_date).toLocaleDateString(getDateLocale())}
+                value={formatDate(client.cr_expiry_date)}
               />
             )}
             {client.account_number && (
@@ -210,9 +219,9 @@ export function ClientDetailPage() {
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />
-        <span>{t('تم الإنشاء:')} {new Date(client.created_at).toLocaleDateString(getDateLocale())}</span>
+        <span>{t('تم الإنشاء:')} {formatDate(client.created_at)}</span>
         <span>•</span>
-        <span>{t('آخر تحديث:')} {new Date(client.updated_at).toLocaleDateString(getDateLocale())}</span>
+        <span>{t('آخر تحديث:')} {formatDate(client.updated_at)}</span>
       </div>
     </div>
   )

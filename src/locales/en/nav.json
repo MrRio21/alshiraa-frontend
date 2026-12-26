@@ -53,7 +53,10 @@
     "title": "Yards",
     "overview": "Overview",
     "yards": "Yards",
-    "entries": "In/out records",
+    "entries": "Entry records",
+    "exits": "Exit records",
+    "clients": "Clients",
+    "containerTypes": "Container types",
     "services": "Yard services",
     "rates": "Yard service rates"
   },

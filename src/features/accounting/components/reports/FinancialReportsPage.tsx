@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useMemo, useState } from 'react'
 import { BarChart3, Loader2, Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -252,7 +253,7 @@ function StatementTable({ data }: { data: StatementReport }) {
       <p className="text-sm text-slate-600">
         <span className="font-semibold text-slate-800">{data.party.name}</span>
         {data.party.code ? <span className="ms-1 text-slate-400">· {data.party.code}</span> : null}
-        <span className="ms-3">{t('من')} {data.from} {t('إلى')} {data.to}</span>
+        <span className="ms-3">{t('من')} {formatDate(data.from)} {t('إلى')} {formatDate(data.to)}</span>
       </p>
       <div className={REPORT_WRAP}>
         <table className={REPORT_TABLE}>
@@ -277,7 +278,7 @@ function StatementTable({ data }: { data: StatementReport }) {
               <tr><td colSpan={8} className={REPORT_EMPTY_CELL}>{t('لا توجد حركات في الفترة')}</td></tr>
             ) : data.lines.map((line, index) => (
               <tr key={`${line.number}-${index}`} className={REPORT_ROW}>
-                <td className="p-2" dir="ltr">{line.date}</td>
+                <td className="p-2" dir="ltr">{formatDate(line.date)}</td>
                 <td className="p-2">{line.document}</td>
                 <td className="p-2 font-mono">{line.number}</td>
                 <td className="p-2 font-mono">{line.shipment ?? '—'}</td>
@@ -316,7 +317,7 @@ function AgingTable({ data }: { data: AgingReport }) {
 
   return (
     <div className="space-y-2" data-testid="aging-result">
-      <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{data.as_of}</span> · {t('يُحسب عمر الدين من تاريخ استحقاق الفاتورة.')}</p>
+      <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{formatDate(data.as_of)}</span> · {t('يُحسب عمر الدين من تاريخ استحقاق الفاتورة.')}</p>
       <div className={REPORT_WRAP}>
         <table className={REPORT_TABLE}>
           <thead className={REPORT_HEAD}>
@@ -361,7 +362,7 @@ function VehicleResult({ data }: { data: VehicleReport }) {
       {data.asset ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="vehicle-asset">
           <Stat label={`${t('الأصل')} ${data.asset.number}`} value={money(data.asset.cost)} />
-          <Stat label={`${t('مجمع الإهلاك حتى')} ${data.to}`} value={money(data.asset.accumulated_depreciation)} />
+          <Stat label={`${t('مجمع الإهلاك حتى')} ${formatDate(data.to)}`} value={money(data.asset.accumulated_depreciation)} />
           <Stat label={t('القيمة الدفترية')} value={money(data.asset.book_value)} strong />
         </div>
       ) : null}
@@ -386,7 +387,7 @@ function VehicleResult({ data }: { data: VehicleReport }) {
             ) : data.trips.map((trip) => (
               <tr key={trip.trip_number} className={REPORT_ROW}>
                 <td className="p-2 font-mono">{trip.trip_number}</td>
-                <td className="p-2" dir="ltr">{trip.completed_at ?? '—'}</td>
+                <td className="p-2" dir="ltr">{formatDate(trip.completed_at)}</td>
                 <td className="p-2">{money(trip.revenue)}</td>
                 <td className="p-2">{money(trip.expenses)}</td>
                 <td className="p-2 font-semibold">{money(trip.net)}</td>

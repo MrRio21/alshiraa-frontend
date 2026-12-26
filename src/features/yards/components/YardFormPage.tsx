@@ -3,6 +3,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Warehouse } from 'lucide-react'
+import { useCurrentYard } from '../hooks/useCurrentYard'
 import { useCreateYard, useUpdateYard, useYard } from '../hooks/useYards'
 import { yardSchema, type YardFormInput } from '../schemas/yard.schema'
 import type { Yard, CreateYardInput, UpdateYardInput } from '../types/yard.type'
@@ -81,6 +82,8 @@ export function YardFormPage() {
   const { mutate: createYard, isPending: isCreating } = useCreateYard()
   const { mutate: updateYard, isPending: isUpdating } = useUpdateYard()
   const isPending = isCreating || isUpdating
+  const { hasChoice } = useCurrentYard()
+  const backTo = hasChoice ? '/yards' : '/yards/dashboard'
 
   const {
     register,
@@ -128,7 +131,7 @@ export function YardFormPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-            <Link to="/yards" className="hover:text-navy-700 transition-colors">
+            <Link to={backTo} className="hover:text-navy-700 transition-colors">
               
               {t('الساحات')}
             </Link>
@@ -139,8 +142,8 @@ export function YardFormPage() {
             {isEdit ? `تعديل: ${yard?.name_ar}` : t('إضافة ساحة جديدة')}
           </h1>
         </div>
-        <Link to="/yards">
-          <Button variant="outline">{t('العودة للقائمة')}</Button>
+        <Link to={backTo}>
+          <Button variant="outline">{t('العودة')}</Button>
         </Link>
       </div>
 
@@ -233,7 +236,7 @@ export function YardFormPage() {
         </FormSectionCard>
 
         <div className="flex flex-wrap items-center justify-end gap-3 pb-8">
-          <Link to="/yards" className="w-full sm:w-auto">
+          <Link to={backTo} className="w-full sm:w-auto">
             <Button type="button" variant="outline" className="w-full sm:w-auto">
               
               {t('إلغاء')}

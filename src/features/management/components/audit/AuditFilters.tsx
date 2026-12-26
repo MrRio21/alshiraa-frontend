@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useState } from 'react'
 import { Filter, Search, X } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
@@ -252,7 +253,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           <label className="space-y-1 text-xs text-slate-500">
             
             {t('من تاريخ')}
-            <input
+            <DateInput
               type="date"
               dir="ltr"
               className="input"
@@ -263,7 +264,7 @@ export function AuditFilters({ filters, onChange }: AuditFiltersProps) {
           <label className="space-y-1 text-xs text-slate-500">
             
             {t('إلى تاريخ')}
-            <input
+            <DateInput
               type="date"
               dir="ltr"
               className="input"

@@ -1,0 +1,74 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { useYardChoice } from '@/features/yards/hooks/useCurrentYard'
+import { axiosInstance } from '@/lib/axios'
+import { seedAuthUser } from '@/test/authFixtures'
+import { YardExitsListPage } from './YardExitsListPage'
+
+const exit = {
+  id: 3, yard_entry_id: 9, exited_at: '2026-12-20T10:00:00Z', total_amount: 350, released_to_name: 'أحمد علي', released_to_phone: '0550000000', notes: 'سليمة', payment_type: 'credit', payment_due_date: '2027-01-10',
+  yard_entry: {
+    id: 9, entry_number: 'A1-2-26122001', yard_id: 5, yard_name: 'ساحة جدة', client_name: 'شركة النور', container_number: 'MSCU1',
+    container_type: { id: 2, name: 'مبرد' }, container_load: 'empty', entered_at: '2026-12-15T10:00:00Z',
+  },
+}
+let asked: Record<string, unknown>[]
+
+function renderPage(permissions: string[]) {
+  asked = []
+  vi.spyOn(axiosInstance, 'get').mockImplementation(async (url, config) => {
+    if (url === '/yards/options') return { data: [{ id: 5, code: 'JED', name: 'ساحة جدة' }] }
+    if (url !== '/yard-exits') return { data: [] }
+    asked.push(config?.params)
+    return { data: { items: [exit], pagination: { total: 1, current_page: 1, last_page: 1, per_page: 12 } } }
+  })
+  seedAuthUser({ roles: ['employee'], permissions })
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/yard-exits']}>
+        <Routes>
+          <Route path="/yard-exits" element={<YardExitsListPage />} />
+          <Route path="/yards/outbound" element={<p>new exit</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+  useYardChoice.setState({ yardId: null })
+})
+
+it('lists what left the yard, filters it and leads to a new check-out', async () => {
+  const user = userEvent.setup()
+  renderPage(['yard-exits.index', 'yard-exits.store', 'yard-exits.update', 'yard-exits.destroy'])
+
+  expect(await screen.findByText('MSCU1')).toBeInTheDocument()
+  for (const text of ['A1-2-26122001', 'شركة النور', 'مبرد · فارغة', 'أحمد علي']) expect(screen.getByText(text)).toBeInTheDocument()
+  expect(asked[0]).toMatchObject({ yard_id: 5, page: 1 })
+
+  await user.type(screen.getByLabelText('من تاريخ'), '2026-12-01')
+  await waitFor(() => expect(asked[asked.length - 1]).toMatchObject({ date_from: '2026-12-01' }))
+
+  expect(await screen.findByText(/آجل · يستحق 10\/01\/2027/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /تعديل بيانات الخروج/ })).toHaveAttribute('href', expect.stringMatching(/\/yards\/outbound\/9$/))
+  await user.click(screen.getByRole('link', { name: 'تسجيل خروج جديد' }))
+  expect(await screen.findByText('new exit')).toBeInTheDocument()
+})
+
+it('undoes an exit after asking, and only offers what the user may do', async () => {
+  const user = userEvent.setup()
+  const remove = vi.spyOn(axiosInstance, 'delete').mockResolvedValue({ data: null })
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  renderPage(['yard-exits.index', 'yard-exits.destroy'])
+
+  await user.click(await screen.findByRole('button', { name: /إلغاء تسجيل الخروج/ }))
+  await waitFor(() => expect(remove).toHaveBeenCalledWith('/yard-entries/9/exit'))
+  expect(screen.queryByRole('link', { name: 'تسجيل خروج جديد' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /تعديل بيانات الخروج/ })).not.toBeInTheDocument()
+})

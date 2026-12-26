@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -161,7 +162,7 @@ export function TransportTripExecutionAction({
         <div className="mt-2.5 flex flex-wrap items-end gap-2">
           <label className="w-full min-w-0 space-y-1 sm:w-auto">
             <span className="block text-[11px] text-slate-500">{t('وقت الحدث')}</span>
-            <input
+            <DateInput
               type="datetime-local"
               className="input w-full max-w-full py-1.5 text-sm sm:max-w-[210px]"
               dir="ltr"

@@ -85,9 +85,12 @@ import { YardEntryFormPage } from '@/features/yard-entries/components/YardEntryF
 import { YardEntryDetailPage } from '@/features/yard-entries/components/YardEntryDetailPage';
 import { YardInboundPage } from '@/features/yard-entries/components/YardInboundPage';
 import { YardOutboundPage } from '@/features/yard-entries/components/YardOutboundPage';
+import { YardExitPage } from '@/features/yard-entries/components/YardExitPage';
 import { YardDashboardPage } from '@/features/yards/components/dashboard/YardDashboardPage';
 import { YardServiceRatesPage } from '@/features/yard-service-rates/components/YardServiceRatesPage';
+import { YardExitsListPage } from '@/features/yard-entries/components/YardExitsListPage';
 import { YardServicesPage } from '@/features/yard-services/components/YardServicesPage';
+import { YardContainerTypesPage } from '@/features/yard-container-types/components/YardContainerTypesPage';
 import AdminPage from '@/features/admin/components/AdminPage';
 import TasksPage from '@/features/tasks/components/TasksPage';
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage';
@@ -429,6 +432,9 @@ export function AppRoutes() {
         <Route path="yards/outbound" element={<ProtectedRoute requiredPermission="yard-exits.store">
               <YardOutboundPage />
             </ProtectedRoute>}/>
+        <Route path="yards/outbound/:entryId" element={<ProtectedRoute requiredAnyPermission={['yard-exits.store', 'yard-exits.update']}>
+              <YardExitPage />
+            </ProtectedRoute>}/>
         <Route path="yards/new" element={<ProtectedRoute requiredPermission="yards.store">
               <YardFormPage />
             </ProtectedRoute>}/>
@@ -450,6 +456,9 @@ export function AppRoutes() {
         <Route path="yard-entries/:id" element={<ProtectedRoute requiredPermission="yard-entries.show">
               <YardEntryDetailPage />
             </ProtectedRoute>}/>
+        <Route path="yard-exits" element={<ProtectedRoute requiredPermission="yard-exits.index">
+              <YardExitsListPage />
+            </ProtectedRoute>}/>
         <Route path="yard-entries" element={<ProtectedRoute requiredPermission="yard-entries.index">
               <YardEntriesListPage />
             </ProtectedRoute>}/>
@@ -458,6 +467,21 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="tasks" element={<ProtectedRoute requiredAnyPermission={['todos.my', 'todos.index', 'todos.store']}>
               <TasksPage />
+            </ProtectedRoute>}/>
+        <Route path="yard-clients/create" element={<ProtectedRoute requiredPermission="clients.store">
+              <ClientFormPage basePath="/yard-clients" />
+            </ProtectedRoute>}/>
+        <Route path="yard-clients/:id/edit" element={<ProtectedRoute requiredPermission="clients.update">
+              <ClientFormPage basePath="/yard-clients" />
+            </ProtectedRoute>}/>
+        <Route path="yard-clients/:id" element={<ProtectedRoute requiredPermission="clients.show">
+              <ClientDetailPage basePath="/yard-clients" />
+            </ProtectedRoute>}/>
+        <Route path="yard-clients" element={<ProtectedRoute requiredPermission="clients.index">
+              <ClientsListPage basePath="/yard-clients" />
+            </ProtectedRoute>}/>
+        <Route path="yard-container-types" element={<ProtectedRoute requiredPermission="yard-container-types.index">
+              <YardContainerTypesPage />
             </ProtectedRoute>}/>
         <Route path="yard-services" element={<ProtectedRoute requiredPermission="yard-services.index">
               <YardServicesPage />

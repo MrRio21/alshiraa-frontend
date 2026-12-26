@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -17,15 +18,16 @@ import { t } from '@/i18n/t'
 const schema = z.object({
   code: z
     .string()
-    .min(1, 'كود الخدمة مطلوب')
     .max(100)
-    .regex(/^[a-z0-9_]+$/, 'حروف إنجليزية صغيرة وأرقام وشرطة سفلية فقط'),
+    .regex(/^[a-z0-9_]*$/, 'حروف إنجليزية صغيرة وأرقام وشرطة سفلية فقط'),
   name_ar: z.string().min(2, 'الاسم بالعربية مطلوب').max(255),
   name_en: z.string().max(255).optional().or(z.literal('')),
   billing_unit: z.enum(['fixed', 'day', 'unit', 'ton', 'hour']),
+  price: z.number({ message: 'أدخل سعر الخدمة' }).min(0, 'أدخل سعر الخدمة').nullable(),
   description: z.string().max(2000).optional().or(z.literal('')),
   is_active: z.boolean(),
-})
+  is_system: z.boolean(),
+}).refine((data) => data.is_system || data.price !== null, { path: ['price'], message: 'أدخل سعر الخدمة' })
 
 type FormInput = z.infer<typeof schema>
 
@@ -34,16 +36,19 @@ const DEFAULTS: FormInput = {
   name_ar: '',
   name_en: '',
   billing_unit: 'fixed',
+  price: null,
   description: '',
   is_active: true,
+  is_system: false,
 }
 
 interface YardServiceModalProps {
   service?: YardServiceItem | null
   onClose: () => void
+  onCreated?: (service: YardServiceItem) => void
 }
 
-export function YardServiceModal({ service, onClose }: YardServiceModalProps) {
+export function YardServiceModal({ service, onClose, onCreated }: YardServiceModalProps) {
   const isEdit = !!service
   const isSystem = !!service?.is_system
   const { mutate: create, isPending: isCreating } = useCreateYardService()
@@ -65,8 +70,10 @@ export function YardServiceModal({ service, onClose }: YardServiceModalProps) {
             name_ar: service.name_ar,
             name_en: service.name_en ?? '',
             billing_unit: service.billing_unit,
+            price: service.price == null ? null : Number(service.price),
             description: service.description ?? '',
             is_active: service.is_active,
+            is_system: service.is_system,
           }
         : DEFAULTS
     )
@@ -77,18 +84,28 @@ export function YardServiceModal({ service, onClose }: YardServiceModalProps) {
       name_ar: data.name_ar,
       name_en: data.name_en || null,
       description: data.description || null,
+      price: data.price,
       // Core services keep their code, unit and active state.
-      ...(isSystem ? {} : { code: data.code, billing_unit: data.billing_unit, is_active: data.is_active }),
+      ...(isSystem ? {} : { ...(data.code ? { code: data.code } : {}), billing_unit: data.billing_unit, is_active: data.is_active }),
     }
 
     if (service) {
       update({ id: service.id, data: payload }, { onSuccess: onClose })
     } else {
-      create({ ...payload, code: data.code, billing_unit: data.billing_unit, is_active: data.is_active }, { onSuccess: onClose })
+      create(
+        { ...payload, billing_unit: data.billing_unit, is_active: data.is_active },
+        {
+          onSuccess: (created) => {
+            onCreated?.(created)
+            onClose()
+          },
+        }
+      )
     }
   }
 
-  return (
+  // In a portal: it also opens from inside cards that clip and from other forms.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md mx-3 sm:mx-4 animate-slide-up max-h-[min(90vh,calc(100dvh-1.5rem))] overflow-y-auto">
         <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100">
@@ -104,11 +121,16 @@ export function YardServiceModal({ service, onClose }: YardServiceModalProps) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="p-4 space-y-4 sm:p-6">
+        <form
+          onSubmit={(event) => {
+            event.stopPropagation()
+            void handleSubmit(onSubmit)(event)
+          }}
+          className="p-4 space-y-4 sm:p-6">
           {isSystem && (
             <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
               <Lock className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>{t('خدمة أساسية يعتمد عليها حساب رسوم الخروج؛ يمكن تعديل اسمها ووصفها فقط.')}</span>
+              <span>{t('خدمة أساسية يعتمد عليها حساب رسوم الخروج؛ يمكن تعديل اسمها وسعرها ووصفها فقط.')}</span>
             </div>
           )}
 
@@ -125,12 +147,25 @@ export function YardServiceModal({ service, onClose }: YardServiceModalProps) {
             <Input {...register('name_en')} placeholder="Wrapping" dir="ltr" />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="service-price">
+              {t('سعر الخدمة (ر.س)')} {!isSystem && <span className="text-red-500">*</span>}
+            </Label>
+            <Input
+              id="service-price"
+              type="number"
+              step="0.01"
+              min={0}
+              {...register('price', { setValueAs: (value: unknown) => (value === '' || value == null ? null : Number(value)) })}
+              placeholder="0.00"
+            />
+            {errors.price && <p className="text-sm text-red-500">{t(errors.price.message ?? '')}</p>}
+          </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>
-                {t('كود الخدمة')} <span className="text-red-500">*</span>
-              </Label>
-              <Input {...register('code')} placeholder="wrapping" dir="ltr" disabled={isSystem} className="font-mono" />
+              <Label>{t('كود الخدمة')}</Label>
+              <Input {...register('code')} placeholder={t('تلقائي')} dir="ltr" disabled={isSystem} className="font-mono" />
               {errors.code && <p className="text-sm text-red-500">{t(errors.code.message ?? '')}</p>}
             </div>
             <div className="space-y-2">
@@ -171,6 +206,7 @@ export function YardServiceModal({ service, onClose }: YardServiceModalProps) {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

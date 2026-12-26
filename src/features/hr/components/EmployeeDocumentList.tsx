@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { toast } from 'sonner'
 import { Eye, FileText, Loader2, Trash2 } from 'lucide-react'
 import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownload'
@@ -46,7 +47,7 @@ export function EmployeeDocumentList({ employeeId }: { employeeId: number }) {
             <div className="min-w-0">
               <div className="truncate font-medium text-slate-800">{document.name}</div>
               <div className="text-[11.5px] text-slate-400">
-                <span dir="ltr">{document.created_at.slice(0, 10)}</span>
+                <span dir="ltr">{formatDate(document.created_at)}</span>
                 {document.uploaded_by ? ` · ${document.uploaded_by}` : ''} · {formatSize(document.size)}
               </div>
             </div>

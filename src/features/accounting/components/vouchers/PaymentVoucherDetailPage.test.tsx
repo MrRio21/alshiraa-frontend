@@ -61,12 +61,12 @@ describe('payment voucher details', () => {
 
     const details = await screen.findByTestId('pay-slip')
     expect(within(details).getByText(/بدل انتقال/)).toBeInTheDocument()
-    expect(within(details).getByText('2026-12-05')).toBeInTheDocument()
+    expect(within(details).getByText('05/12/2026')).toBeInTheDocument()
     expect(within(details).getByText(/غياب/)).toBeInTheDocument()
     expect(within(details).getByText('TRP-1')).toBeInTheDocument()
     expect(within(details).getByText('جدة ← الرياض')).toBeInTheDocument()
     expect(within(details).getByText('ADV-000001')).toBeInTheDocument()
-    expect(within(details).getByText('2026-11-20')).toBeInTheDocument()
+    expect(within(details).getByText('20/11/2026')).toBeInTheDocument()
     expect(screen.queryByText('JE-000001')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /طباعة القسيمة/ }))

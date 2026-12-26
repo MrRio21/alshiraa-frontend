@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Link, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Pencil, Handshake, Phone, Calendar } from 'lucide-react'
 import { useBroker } from '../hooks/useBrokers'
@@ -6,7 +7,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
 import { t } from '@/i18n/t'
-import { getDateLocale, localizedName } from '@/i18n/locale'
+import { localizedName } from '@/i18n/locale'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -133,11 +134,11 @@ export function BrokerDetailPage() {
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />
         <span>
-          {t('تم الإنشاء:')} {new Date(broker.created_at).toLocaleDateString(getDateLocale())}
+          {t('تم الإنشاء:')} {formatDate(broker.created_at)}
         </span>
         <span>•</span>
         <span>
-          {t('آخر تحديث:')} {new Date(broker.updated_at).toLocaleDateString(getDateLocale())}
+          {t('آخر تحديث:')} {formatDate(broker.updated_at)}
         </span>
       </div>
     </div>

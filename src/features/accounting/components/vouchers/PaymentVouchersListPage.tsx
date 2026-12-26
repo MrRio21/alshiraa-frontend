@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Banknote, FileStack, Paperclip, Pencil, Plus, Printer, Wallet, XCircle } from 'lucide-react'
@@ -172,14 +173,14 @@ export function PaymentVouchersListPage() {
                   >
                     {voucher.number}
                   </Link>
-                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{voucher.voucher_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(voucher.voucher_date)}</span>
                 </RegisterCell>
                 <RegisterCell>
                   <VoucherTypeChip type={voucher.type} />
                 </RegisterCell>
                 <RegisterCell>
                   {voucherTarget(voucher)}
-                  {voucher.salary_month ? <span className="ms-1 text-xs text-slate-500">({voucher.salary_month})</span> : null}
+                  {voucher.salary_month ? <span className="ms-1 text-xs text-slate-500">({formatDate(voucher.salary_month)})</span> : null}
                 </RegisterCell>
                 <RegisterCell>{voucher.cash_account ? localizedName(voucher.cash_account) : '—'}</RegisterCell>
                 <RegisterCell>

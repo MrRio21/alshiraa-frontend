@@ -1,9 +1,9 @@
+import { formatDateTime } from '@/lib/formatDate'
 import type { AuthUser } from '@/features/auth/types/auth.type'
 import { hasPrivilegedRole } from '@/lib/roles'
 import { SUPER_ROLES } from '@/store/authStore'
 import type { Todo, TodoStatus } from '../types/todo.type'
 import { t } from '@/i18n/t'
-import { getDateLocale } from '@/i18n/locale'
 
 export const TODO_PERMISSIONS = {
   index: 'todos.index',
@@ -50,16 +50,7 @@ export type TodoScope = 'my' | 'all'
 const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 export function formatTodoDate(value: string | null | undefined): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString(getDateLocale(), {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatDateTime(value)
 }
 
 export function isSuperTodoViewer(user: AuthUser | null | undefined): boolean {

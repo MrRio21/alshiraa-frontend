@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, Plus, Receipt } from 'lucide-react'
@@ -122,7 +123,7 @@ export function AccountingServicesPage() {
               <RegisterCell>
                 <span className="block font-mono font-semibold text-slate-800">{item.shipment?.transaction_number ?? '—'}</span>
                 <span className="block text-xs text-slate-500">
-                  {item.created_at.slice(0, 10)}
+                  {formatDate(item.created_at)}
                   {item.shipment?.client ? ` · ${localizedName(item.shipment.client)}` : ''}
                 </span>
               </RegisterCell>

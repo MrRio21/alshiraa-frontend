@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/formatDate'
 import { usePrintReceiptStore } from '@/store/printReceiptStore'
 import type { ReceiptEntryLine, ReceiptFinancialLine } from '@/features/yards/types/receipt.type'
 import { t } from '@/i18n/t'
@@ -14,7 +15,7 @@ export function PrintableReceipt() {
 
   if (!data) return null
 
-  const dateLabel = data.date ? new Date(data.date).toLocaleString(getDateLocale()) : '—'
+  const dateLabel = data.date ? formatDateTime(data.date) : '—'
   const entryRows: ReceiptEntryLine[] =
     data.entries ??
     data.batches?.flatMap((batch) => batch.entries) ??

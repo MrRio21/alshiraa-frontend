@@ -28,6 +28,8 @@ export const YARD_SLOT_STATUS_COLORS: Record<YardSlotStatus, string> = {
 export interface YardSlot {
   id: number
   yard_id: number
+  /** Set when a zone owns the slot: its code and number follow the zone. */
+  yard_zone_id?: number | null
   slot_code: string
   slot_type: string | null
   zone: string | null

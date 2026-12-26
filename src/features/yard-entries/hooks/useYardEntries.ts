@@ -10,6 +10,7 @@ import type {
   UpdateYardEntryInput,
   YardEntryListParams,
 } from '../types/yardEntry.type'
+import { todayDateOnly } from '@/lib/businessTime'
 import { t } from '@/i18n/t'
 
 export function useYardEntries(params?: YardEntryListParams, enabled = true) {
@@ -29,6 +30,18 @@ export function useYardEntry(id: number | undefined) {
   })
 }
 
+/** Under the lists key, so every saved or deleted entry refreshes it. */
+export function useNextEntryNumber(enteredAt?: string, enabled = true) {
+  const typed = enteredAt ? new Date(enteredAt) : new Date()
+  const day = todayDateOnly(Number.isNaN(typed.getTime()) ? new Date() : typed)
+  return useQuery({
+    queryKey: [...yardEntryKeys.lists(), 'next-number', day],
+    queryFn: () => yardEntryService.nextNumber(day),
+    enabled,
+    staleTime: 0,
+  })
+}
+
 export function useCreateYardEntry() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -38,7 +51,7 @@ export function useCreateYardEntry() {
       queryClient.setQueryData(yardEntryKeys.detail(newEntry.id), newEntry)
       const yardId = newEntry.yard_id ?? newEntry.yard_slot?.yard_id ?? newEntry.yardSlot?.yard_id
       if (yardId) {
-        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       }
       toast.success(t('تم تسجيل الدخول بنجاح'))
     },
@@ -82,7 +95,7 @@ export function useDeleteYardEntry() {
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       queryClient.removeQueries({ queryKey: yardEntryKeys.detail(deletedId) })
       if (yardId) {
-        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       }
       toast.success(t('تم حذف السجل بنجاح'))
     },
@@ -99,7 +112,7 @@ export function useCreateYardEntryBatch(yardId?: number) {
     onSuccess: (createdEntries) => {
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       if (yardId) {
-        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       }
       toast.success(`تم تسجيل دخول الدفعة بنجاح — ${createdEntries.length} طلبية`)
     },

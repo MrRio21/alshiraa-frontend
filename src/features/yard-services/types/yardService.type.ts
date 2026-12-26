@@ -10,8 +10,10 @@ export interface YardServiceItem {
   /** Localized display name. */
   name: string
   billing_unit: YardBillingUnit
+  /** Charged wherever the yard has no rate of its own. */
+  price?: number | string | null
   description: string | null
-  /** Core services (daily_storage, handling): only the name can change. */
+  /** Core services (daily_storage, handling): code, unit and active state are fixed. */
   is_system: boolean
   is_active: boolean
   /** Number of yards that price this service. */
@@ -23,10 +25,12 @@ export interface YardServiceItem {
 export type YardServiceListParams = PaginationParams
 
 export interface CreateYardServiceInput {
-  code: string
+  /** Left out: the server makes one. */
+  code?: string
   name_ar: string
   name_en?: string | null
   billing_unit: YardBillingUnit
+  price?: number | null
   description?: string | null
   is_active?: boolean
 }

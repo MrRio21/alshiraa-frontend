@@ -1,4 +1,5 @@
 
+import { formatDate } from '@/lib/formatDate'
 import { t } from '@/i18n/t'
 import { formatAmount } from '../shared/formatAmount'
 import type { PaySlip } from '../../types/paySlip.type'
@@ -16,7 +17,7 @@ function Money({ value, sign }: { value: string; sign?: '+' | '−' }) {
 }
 
 function DateCell({ value }: { value: string | null }) {
-  return <span dir="ltr" className="font-mono text-xs">{value ?? '—'}</span>
+  return <span dir="ltr" className="font-mono text-xs">{formatDate(value)}</span>
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

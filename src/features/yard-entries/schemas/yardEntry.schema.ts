@@ -1,16 +1,26 @@
 import { z } from 'zod'
+import type { YardCargoType, YardContainerLoad } from '@/features/yards/types/yardMap.type'
 import { ENTRY_TYPES } from '../types/yardEntry.type'
 
 const optionalText = (max: number) => z.string().max(max).optional().or(z.literal(''))
 const optionalId = z.number().int().positive().nullable().optional()
 const optionalAmount = z.number().nonnegative().nullable().optional()
 
+const CARGO_TYPES: YardCargoType[] = ['container', 'parcels', 'tank']
+const CONTAINER_LOADS: YardContainerLoad[] = ['full', 'empty']
+
 export const yardEntrySchema = z.object({
-  entry_number: z.string().min(1, 'رقم الدخول مطلوب').max(100),
+  /** Of the form only: a person's details are kept in the driver fields. */
+  owner_type: z.enum(['client', 'person']).optional(),
   entry_reference_number: optionalText(100),
   entry_type: z.enum(ENTRY_TYPES),
   yard_id: z.number().int().positive('الساحة مطلوبة').optional(),
   yard_slot_id: z.number().int().positive().nullable().optional(),
+  cargo_type: z.enum(CARGO_TYPES).nullable().optional(),
+  container_number: optionalText(50),
+  container_type_id: optionalId,
+  container_load: z.enum(CONTAINER_LOADS).nullable().optional(),
+  bayan_number: optionalText(100),
   client_id: optionalId,
   shipment_id: optionalId,
   shipment_container_id: optionalId,
@@ -27,6 +37,7 @@ export const yardEntrySchema = z.object({
   seal_number: optionalText(100),
   driver_name: optionalText(255),
   driver_phone: optionalText(50),
+  driver_id_number: optionalText(50),
   vehicle_plate: optionalText(50),
   transport_notice_number: optionalText(100),
   condition_status: z.number().int().nullable().optional(),
@@ -43,6 +54,9 @@ export const yardEntrySchema = z.object({
   free_days: z.number().int().nonnegative().optional(),
   condition_on_entry: optionalText(500),
   notes: optionalText(2000),
+}).refine((data) => data.owner_type !== 'person' || Boolean(data.driver_name?.trim()), {
+  path: ['driver_name'],
+  message: 'اكتب اسم الشخص',
 })
 
 export type YardEntryFormInput = z.infer<typeof yardEntrySchema>

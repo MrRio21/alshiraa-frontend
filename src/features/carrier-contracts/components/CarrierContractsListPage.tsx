@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Search, Pencil, Trash2, Eye, FileText } from 'lucide-react'
@@ -108,8 +109,8 @@ export function CarrierContractsListPage() {
                     <td className="table-cell">
                       {contract.carrier?.name_ar ?? `#${contract.transport_carrier_id}`}
                     </td>
-                    <td className="table-cell text-sm">{contract.start_date}</td>
-                    <td className="table-cell text-sm">{contract.end_date}</td>
+                    <td className="table-cell text-sm">{formatDate(contract.start_date)}</td>
+                    <td className="table-cell text-sm">{formatDate(contract.end_date)}</td>
                     <td className="table-cell text-sm">{contract.payment_terms_days}</td>
                     <td className="table-cell">
                       <span className="badge badge-secondary">

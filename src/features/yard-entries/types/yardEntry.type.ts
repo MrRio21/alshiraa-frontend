@@ -1,6 +1,8 @@
 import type { YardSlot } from '@/features/yards/types/yardSlot.type'
 import type { ShipmentContainer } from '@/features/transport/types/shipment.type'
 import type { Yard } from '@/features/yards/types/yard.type'
+import { CONTAINER_LOAD_LABELS, type YardCargoType, type YardContainerLoad } from '@/features/yards/types/yardMap.type'
+import type { YardContainerType } from '@/features/yard-container-types/types/yardContainerType.type'
 import { t } from '@/i18n/t'
 
 export type YardEntryType = 'shipment' | 'transport' | 'standalone'
@@ -57,6 +59,18 @@ export interface YardEntry {
   batch_reference: string | null
   yard_id: number
   yard_slot_id: number | null
+  slot_level?: number | null
+  /** e.g. A3-4: zone A, slot 3, fourth from the ground. */
+  place_label?: string | null
+  cargo_type?: YardCargoType | null
+  container_number?: string | null
+  container_type_id?: number | null
+  container_type?: YardContainerType | null
+  container_load?: YardContainerLoad | null
+  bayan_number?: string | null
+  agreed_days?: number | null
+  agreed_price?: number | string | null
+  extra_day_rate?: number | string | null
   shipment_id: number | null
   shipment_container_id: number | null
   container_id: number | null
@@ -76,6 +90,10 @@ export interface YardEntry {
   seal_number: string | null
   driver_name: string | null
   driver_phone: string | null
+  driver_id_number?: string | null
+  /** API path of the ID copy; needs the sign-in token. */
+  driver_id_image_url?: string | null
+  driver_id_image_name?: string | null
   vehicle_plate: string | null
   transport_notice_number: string | null
   condition_status: number | null
@@ -98,7 +116,13 @@ export interface YardEntry {
   yard?: Pick<Yard, 'id' | 'code' | 'name_ar' | 'name' | 'name_en'> | null
   yard_slot?: YardSlot
   yardSlot?: YardSlot
-  client?: { id: number; name?: string; name_ar: string } | null
+  client?: {
+    id: number
+    name?: string
+    name_ar: string
+    credit_days?: number | null
+    credit_limit?: number | string | null
+  } | null
   shipment_container?: ShipmentContainer | null
   shipment?: { id: number; transaction_number?: string; shipment_number?: string } | null
   created_by_user?: { id: number; name: string } | null
@@ -117,14 +141,22 @@ export function getEntryYardName(entry: YardEntry): string {
   return '—'
 }
 
-export function getEntryCargoLabel(entry: YardEntry): string {
+export function getEntryCargoLabel(
+  entry: Partial<Pick<YardEntry, 'container_number' | 'shipment_container' | 'item_description' | 'goods_description' | 'external_reference'>>
+): string {
   return (
+    entry.container_number ||
     entry.shipment_container?.container_number ||
     entry.item_description ||
     entry.goods_description ||
     entry.external_reference ||
     '—'
   )
+}
+
+/** e.g. «مبرد · فارغة»; empty when neither was recorded. */
+export function getEntryContainerNote(entry: { container_type?: { name: string } | null; container_load?: YardContainerLoad | null }): string {
+  return [entry.container_type?.name, entry.container_load && t(CONTAINER_LOAD_LABELS[entry.container_load])].filter(Boolean).join(' · ')
 }
 
 export function getConditionStatusLabel(value: number | null | undefined): string {
@@ -143,9 +175,19 @@ export function getPricingBasisLabel(value: number | null | undefined): string {
 }
 
 export interface CreateYardEntryInput {
-  entry_number: string
+  /** Left out: the server makes it from the place, the day and a counter. */
+  entry_number?: string
   yard_id: number
   yard_slot_id?: number | null
+  slot_level?: number | null
+  cargo_type?: YardCargoType | null
+  container_number?: string | null
+  container_type_id?: number | null
+  container_load?: YardContainerLoad | null
+  bayan_number?: string | null
+  agreed_days?: number | null
+  agreed_price?: number | null
+  extra_day_rate?: number | null
   shipment_id?: number | null
   shipment_container_id?: number | null
   transport_order_id?: number | null
@@ -166,6 +208,8 @@ export interface CreateYardEntryInput {
   seal_number?: string | null
   driver_name?: string | null
   driver_phone?: string | null
+  driver_id_number?: string | null
+  driver_id_image?: File
   vehicle_plate?: string | null
   transport_notice_number?: string | null
   condition_status?: number | null
@@ -186,10 +230,11 @@ export interface CreateYardEntryInput {
 
 export type UpdateYardEntryInput = Omit<
   CreateYardEntryInput,
-  'entry_number' | 'yard_id' | 'yard_slot_id'
+  'entry_number' | 'yard_id' | 'yard_slot_id' | 'slot_level'
 > & {
   entry_number?: string
   yard_id?: number
+  remove_driver_id_image?: boolean
 }
 
 export interface YardEntryListParams {

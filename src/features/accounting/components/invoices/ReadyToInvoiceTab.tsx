@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FilePlus2, PackageCheck } from 'lucide-react'
@@ -82,7 +83,7 @@ export function ReadyToInvoiceTab() {
                 </div>
               </RegisterCell>
               <RegisterCell>
-                <span className="text-xs tabular-nums text-slate-500">{shipment.last_completed_at ? shipment.last_completed_at.slice(0, 10) : '—'}</span>
+                <span className="text-xs tabular-nums text-slate-500">{shipment.last_completed_at ? formatDate(shipment.last_completed_at) : '—'}</span>
               </RegisterCell>
               <RegisterCell actions>
                 <Link

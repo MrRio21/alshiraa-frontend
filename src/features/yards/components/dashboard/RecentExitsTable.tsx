@@ -9,23 +9,20 @@ export function RecentExitsTable({ exits, isLoading }: { exits: YardExit[]; isLo
     <ActivityPanel
       title={t('أحدث عمليات الخروج')}
       icon={LogOut}
-      viewAllHref="/yard-entries?tab=exited"
+      viewAllHref="/yard-exits"
       isLoading={isLoading}
       isEmpty={exits.length === 0}
       emptyText={t('لا توجد عمليات خروج حتى الآن')}
     >
       {exits.map((exit) => {
         const receiver = getExitReceiverName(exit)
-        const context = [exit.yard_entry?.yard_name, receiver !== '—' ? `${t('المستلم:')} ${receiver}` : null]
-          .filter(Boolean)
-          .join(' · ')
 
         return (
           <ActivityRow
             key={exit.id}
             href={`/yard-entries/${exit.yard_entry_id}`}
             reference={exit.yard_entry?.entry_number ?? `#${exit.yard_entry_id}`}
-            context={context || '—'}
+            context={receiver !== '—' ? `${t('المستلم:')} ${receiver}` : '—'}
             aside={<span className="font-semibold text-navy-700">{formatYardMoney(exit.total_amount)}</span>}
             time={formatYardDateTime(exit.exited_at)}
           />

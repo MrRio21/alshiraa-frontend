@@ -132,6 +132,8 @@ export const yardKeys = createQueryKeys('yards')
 
 export const yardSlotKeys = {
   all: (yardId: number) => ['yards', yardId, 'yard-slots'] as const,
+  map: (yardId: number) => ['yards', yardId, 'yard-slots', 'map'] as const,
+  zones: (yardId: number) => ['yards', yardId, 'yard-slots', 'zones'] as const,
   lists: (yardId: number) => ['yards', yardId, 'yard-slots', 'list'] as const,
   list: (yardId: number, params?: Record<string, unknown>) =>
     ['yards', yardId, 'yard-slots', 'list', params] as const,
@@ -148,6 +150,10 @@ export const yardServiceRateKeys = createQueryKeys('yard-service-rates')
 export const yardServiceCatalogKeys = {
   ...createQueryKeys('yard-services'),
   options: ['yard-services', 'options'] as const,
+}
+export const yardContainerTypeKeys = {
+  ...createQueryKeys('yard-container-types'),
+  options: ['yard-container-types', 'options'] as const,
 }
 export const yardEntryChargeKeys = {
   all: (entryId: number) => ['yard-entries', entryId, 'services'] as const,

@@ -1,6 +1,8 @@
 import * as React from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { isDateInputType } from '@/lib/dateInput'
+import { DateInput } from './date-input'
 import { fieldClasses, ICON_PAD, type FieldSize } from './field-styles'
 
 export interface FieldInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
@@ -15,6 +17,18 @@ export interface FieldInputProps extends Omit<React.InputHTMLAttributes<HTMLInpu
 /** A text / date / search field with the shared look; icons sit on the right side for the language. */
 export const FieldInput = React.forwardRef<HTMLInputElement, FieldInputProps>(
   ({ size = 'md', invalid = false, startIcon: StartIcon, endIcon: EndIcon, className, ...props }, ref) => {
+    if (isDateInputType(props.type)) {
+      return (
+        <DateInput
+          {...props}
+          type={props.type}
+          ref={ref}
+          aria-invalid={invalid || undefined}
+          className={cn(fieldClasses(size, invalid), className)}
+        />
+      )
+    }
+
     const pad = ICON_PAD[size]
     const input = (
       <input

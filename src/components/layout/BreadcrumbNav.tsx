@@ -10,6 +10,7 @@ const ROUTE_LABELS: Record<string, string> = {
     'follow-up': 'متابعة العملاء',
     details: 'تفاصيل الشحنة',
     clients: 'العملاء',
+    'yard-clients': 'العملاء',
     'client-branches': 'المستوردون',
     contracts: 'العقود',
     'carrier-contracts': 'عقود الناقلين',
@@ -52,9 +53,11 @@ const ROUTE_LABELS: Record<string, string> = {
     dashboard: 'نظرة عامة',
     inbound: 'دخول دفعة',
     outbound: 'تسجيل خروج',
-    'yard-entries': 'سجلات الدخول والخروج',
+    'yard-entries': 'سجلات الدخول',
+    'yard-exits': 'سجلات الخروج',
     'yard-service-rates': 'أسعار الساحات',
     'yard-services': 'خدمات الساحات',
+    'yard-container-types': 'أنواع الحاويات',
     management: 'مركز التحكم',
     exceptions: 'التنبيهات التشغيلية',
     workloads: 'أحمال العمل',
@@ -83,10 +86,10 @@ function resolveCurrentLabel(segments: string[]): string {
     if (segments[0] === 'attachment-names' && last === 'edit') {
         return t('تعديل نوع المرفق');
     }
-    if (segments[0] === 'clients' && last === 'create') {
+    if (['clients', 'yard-clients'].includes(segments[0]) && last === 'create') {
         return t('عميل جديد');
     }
-    if (segments[0] === 'clients' && last === 'edit') {
+    if (['clients', 'yard-clients'].includes(segments[0]) && last === 'edit') {
         return t('تعديل العميل');
     }
     if (segments[0] === 'client-branches' && last === 'create') {
@@ -118,6 +121,9 @@ function resolveCurrentLabel(segments: string[]): string {
     }
     if (segments[0] === 'yards' && segments.length === 2 && /^\d+$/.test(last)) {
         return t('تفاصيل الساحة');
+    }
+    if (segments[0] === 'yards' && segments[1] === 'outbound') {
+        return t('تسجيل خروج');
     }
     if (segments[0] === 'yards' && last === 'new') {
         return t('إضافة ساحة');

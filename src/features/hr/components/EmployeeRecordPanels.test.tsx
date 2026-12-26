@@ -32,7 +32,7 @@ describe('EmployeeServicePanel', () => {
     await user.click(screen.getByRole('button', { name: 'إنهاء خدمة' }))
     const date = screen.getByLabelText('تاريخ إنهاء الخدمة')
     await user.clear(date)
-    await user.type(date, '2026-12-15')
+    await user.type(date, '15/12/2026')
     await user.click(screen.getByRole('button', { name: 'تأكيد إنهاء الخدمة' }))
     expect(screen.getByText('اختر سبب إنهاء الخدمة')).toBeInTheDocument()
     expect(terminate).not.toHaveBeenCalled()
@@ -53,7 +53,7 @@ describe('EmployeeServicePanel', () => {
     )
 
     expect(screen.getByTestId('termination-details')).toHaveTextContent('إقالة')
-    expect(screen.getByTestId('termination-details')).toHaveTextContent('2026-12-15')
+    expect(screen.getByTestId('termination-details')).toHaveTextContent('15/12/2026')
     expect(screen.queryByRole('button', { name: 'إعادة للخدمة' })).not.toBeInTheDocument()
   })
 })

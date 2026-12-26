@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Link, useParams } from 'react-router-dom'
 import {
   Loader2,
@@ -14,7 +15,6 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Can } from '@/components/shared/Can'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
 import { t } from '@/i18n/t'
-import { getDateLocale } from '@/i18n/locale'
 
 interface DetailCardProps {
   icon: React.ReactNode
@@ -148,9 +148,9 @@ export function AgentDetailPage() {
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />
-        <span>{t('تم الإنشاء:')} {new Date(agent.created_at).toLocaleDateString(getDateLocale())}</span>
+        <span>{t('تم الإنشاء:')} {formatDate(agent.created_at)}</span>
         <span>•</span>
-        <span>{t('آخر تحديث:')} {new Date(agent.updated_at).toLocaleDateString(getDateLocale())}</span>
+        <span>{t('آخر تحديث:')} {formatDate(agent.updated_at)}</span>
       </div>
     </div>
   )

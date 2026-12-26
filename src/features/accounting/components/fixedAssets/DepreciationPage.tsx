@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarCheck, Loader2, Undo2 } from 'lucide-react'
@@ -50,7 +51,7 @@ export function DepreciationPage() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-semibold text-slate-800">
-                {t('الشهر التالي')}: <span dir="ltr" className="font-mono">{preview.month}</span>
+                {t('الشهر التالي')}: <span dir="ltr" className="font-mono">{formatDate(preview.month)}</span>
                 <span className="ms-3 text-sm font-normal text-slate-500">{t('الإجمالي')}: <Money value={preview.total} bold /></span>
               </h2>
               {hasPermission(FIXED_ASSETS_DEPRECIATE) ? (
@@ -62,7 +63,7 @@ export function DepreciationPage() {
             </div>
             {!preview.can_run ? (
               <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-700">
-                {t('لم ينتهِ الشهر بعد؛ يمكنك تشغيله ابتداءً من يوم')} <span dir="ltr" className="font-mono">{preview.month_end}</span>
+                {t('لم ينتهِ الشهر بعد؛ يمكنك تشغيله ابتداءً من يوم')} <span dir="ltr" className="font-mono">{formatDate(preview.month_end)}</span>
               </p>
             ) : null}
             <div className="overflow-x-auto rounded-lg border border-slate-100">
@@ -119,7 +120,7 @@ export function DepreciationPage() {
               ) : (
                 (runs ?? []).map((item) => (
                   <tr key={item.id} className={REPORT_ROW}>
-                    <td className="p-2 font-mono" dir="ltr">{item.month}</td>
+                    <td className="p-2 font-mono" dir="ltr">{formatDate(item.month)}</td>
                     <td className="p-2 font-mono" dir="ltr">{item.number}</td>
                     <td className="p-2">{item.lines.length}</td>
                     <td className="p-2"><Money value={item.total} bold /></td>
@@ -160,7 +161,7 @@ function CancelRunDialog({ run, onClose }: { run: DepreciationRun; onClose: () =
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('إلغاء إهلاك شهر')} <span dir="ltr" className="font-mono">{run.month}</span></DialogTitle>
+          <DialogTitle>{t('إلغاء إهلاك شهر')} <span dir="ltr" className="font-mono">{formatDate(run.month)}</span></DialogTitle>
           <DialogDescription>{t('يُلغى القيد ويمكن تشغيل الشهر مرة أخرى. يُلغى آخر إهلاك فقط.')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1">

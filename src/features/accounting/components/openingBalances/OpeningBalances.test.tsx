@@ -78,9 +78,9 @@ describe('opening balances', () => {
     await waitFor(() => expect(add).toHaveBeenCalledWith({ kind: 'parties', party_type: 'supplier', party_id: 7, mode: 'balance', amount: '500' }))
 
     await user.click(within(form).getByRole('radio', { name: /فواتير مفتوحة/ }))
-    expect(within(form).getByLabelText('تاريخ الفاتورة')).toHaveAttribute('max', '2026-12-14')
+    expect(form.querySelector('input[type="date"][max="2026-12-14"]')).toBeInTheDocument()
     await user.type(within(form).getByLabelText('رقم فاتورة المورد'), 'INV-77')
-    await user.type(within(form).getByLabelText('تاريخ الفاتورة'), '2026-11-01')
+    await user.type(within(form).getByLabelText('تاريخ الفاتورة'), '01/11/2026')
     await user.type(within(form).getByLabelText('المتبقي على الفاتورة'), '300')
     await user.click(within(form).getByRole('button', { name: 'تسجيل الرصيد' }))
     await waitFor(() => expect(add).toHaveBeenLastCalledWith({
@@ -163,7 +163,7 @@ describe('opening balances', () => {
     vi.spyOn(openingBalancesService, 'overview').mockResolvedValue(overview({ opening_date: '2026-12-14' }))
     renderPage(['opening-balances.index'])
 
-    await waitFor(() => expect(screen.getByTestId('opening-date')).toHaveTextContent('2026-12-14'))
+    await waitFor(() => expect(screen.getByTestId('opening-date')).toHaveTextContent('14/12/2026'))
     expect(screen.queryByTestId('opening-client-form')).not.toBeInTheDocument()
     expect(screen.queryByTestId('opening-driver-form')).not.toBeInTheDocument()
     expect(openingBalancesService.partyOptions).not.toHaveBeenCalled()

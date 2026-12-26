@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Banknote, CircleDollarSign, Eye, FileText, Hourglass, Plus, Truck } from 'lucide-react'
@@ -139,7 +140,7 @@ export function PurchaseInvoicesListPage() {
                     <Link to={`/accounting/purchase-invoices/${invoice.id}`} className="hover:underline">{invoice.number}</Link>
                   </span>
                   <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">
-                    {invoice.invoice_date}
+                    {formatDate(invoice.invoice_date)}
                     {invoice.supplier_invoice_number ? <span className="ms-1.5 text-slate-400">· {invoice.supplier_invoice_number}</span> : null}
                   </span>
                 </RegisterCell>

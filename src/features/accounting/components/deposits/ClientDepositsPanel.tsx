@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, ArrowUpRight, FileText, Paperclip, Pencil, PiggyBank, Scale, Undo2, XCircle } from 'lucide-react'
@@ -145,7 +146,7 @@ export function ClientDepositsPanel() {
                     {deposit.type === 'receipt' ? <ArrowDownLeft className="h-4 w-4 text-emerald-600" aria-hidden /> : <ArrowUpRight className="h-4 w-4 text-amber-600" aria-hidden />}
                     {deposit.number}
                   </span>
-                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{deposit.deposit_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(deposit.deposit_date)}</span>
                 </RegisterCell>
                 <RegisterCell>{deposit.client ? localizedName(deposit.client) : '—'}</RegisterCell>
                 <RegisterCell>{deposit.cash_account ? localizedName(deposit.cash_account) : '—'}</RegisterCell>

@@ -1,4 +1,6 @@
 
+import { formatDateTime } from '@/lib/formatDate'
+import { formatDate } from '@/lib/formatDate'
 import { t } from '@/i18n/t'
 
 /** Display-only stay duration. Fee amounts always come from the backend exit response. */
@@ -24,17 +26,11 @@ export function formatYardStayDuration(
 }
 
 export function formatYardDateTime(value: string | null | undefined): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString(getDateLocale())
+  return formatDateTime(value)
 }
 
 export function formatYardDate(value: string | null | undefined): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString(getDateLocale())
+  return formatDate(value)
 }
 
 export function formatYardMoney(value: number | null | undefined): string {

@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useCallback, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -169,7 +170,7 @@ export function ContainerAssignDialog({
           <div className="grid grid-cols-1 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs text-slate-600">{t('موعد البدء المخطط (اختياري)')}</Label>
-              <input
+              <DateInput
                 type="datetime-local"
                 className="input py-2 text-sm"
                 dir="ltr"

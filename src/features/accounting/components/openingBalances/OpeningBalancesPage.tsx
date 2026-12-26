@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, Plus, Trash2, XCircle } from 'lucide-react'
@@ -82,7 +83,7 @@ export function OpeningBalancesPage() {
         <p className="text-sm font-medium text-slate-700" data-testid="opening-date">
           {data?.opening_date ? (
             <>
-              {t('تاريخ الأرصدة الافتتاحية:')} <span dir="ltr" className="whitespace-nowrap font-mono">{data.opening_date}</span>
+              {t('تاريخ الأرصدة الافتتاحية:')} <span dir="ltr" className="whitespace-nowrap font-mono">{formatDate(data.opening_date)}</span>
             </>
           ) : (
             t('سيُحدد التاريخ مع أول رصيد تسجله.')
@@ -386,8 +387,8 @@ function ClientsSection({ data, canManage, onCancel }: ListSectionProps) {
             <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{invoice.number}</span>,
             partyName(invoice.client),
             invoice.reference ?? '—',
-            <span key="d" dir="ltr" className="whitespace-nowrap font-mono">{invoice.invoice_date}</span>,
-            <span key="u" dir="ltr" className="whitespace-nowrap font-mono">{invoice.due_date}</span>,
+            <span key="d" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(invoice.invoice_date)}</span>,
+            <span key="u" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(invoice.due_date)}</span>,
             <Money key="a" value={invoice.amount} />,
             <Money key="c" value={invoice.collected_amount} />,
             <StatusCell key="s" cancelled={invoice.status === 'cancelled'} />,
@@ -469,8 +470,8 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
             <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{invoice.number}</span>,
             `${invoice.party_type === 'carrier' ? t('ناقل') : t('مورد')}: ${partyName(invoice.party)}`,
             invoice.reference ?? '—',
-            <span key="d" dir="ltr" className="whitespace-nowrap font-mono">{invoice.invoice_date}</span>,
-            <span key="u" dir="ltr" className="whitespace-nowrap font-mono">{invoice.due_date}</span>,
+            <span key="d" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(invoice.invoice_date)}</span>,
+            <span key="u" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(invoice.due_date)}</span>,
             <Money key="a" value={invoice.amount} />,
             <Money key="p" value={invoice.paid_amount} />,
             <StatusCell key="s" cancelled={invoice.status === 'cancelled'} />,
@@ -727,7 +728,7 @@ function AdvancesSection({ data, canManage, onCancel }: ListSectionProps) {
             <span key="v" dir="ltr" className="whitespace-nowrap font-mono">{balance.advance?.number ?? '—'}</span>,
             <Money key="a" value={balance.amount} />,
             balance.advance?.installments_count ?? '—',
-            <span key="m" dir="ltr" className="whitespace-nowrap font-mono">{balance.advance?.start_month ?? '—'}</span>,
+            <span key="m" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(balance.advance?.start_month)}</span>,
             balance.description ?? '—',
             <StatusCell key="s" cancelled={balance.status === 'cancelled'} />,
           ],

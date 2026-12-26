@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/formatDate'
 import {
   AUDIT_ACTIONS,
   AUDIT_CATEGORIES,
@@ -12,7 +13,6 @@ import {
   type AuditSeverity,
 } from '../types/audit.type'
 import { t } from '@/i18n/t'
-import { getDateLocale } from '@/i18n/locale'
 
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   USER_CREATED: 'إنشاء مستخدم',
@@ -61,6 +61,9 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   YARD_SERVICE_CREATED: 'إضافة خدمة لكتالوج الساحات',
   YARD_SERVICE_UPDATED: 'تعديل خدمة في كتالوج الساحات',
   YARD_SERVICE_DELETED: 'حذف خدمة من كتالوج الساحات',
+  YARD_CONTAINER_TYPE_CREATED: 'إضافة نوع حاوية',
+  YARD_CONTAINER_TYPE_UPDATED: 'تعديل نوع حاوية',
+  YARD_CONTAINER_TYPE_DELETED: 'حذف نوع حاوية',
   YARD_EXIT_CREATED: 'تسجيل خروج من الساحة',
   YARD_EXIT_UPDATED: 'تعديل خروج من الساحة',
   YARD_ENTRY_SERVICE_ADDED: 'إضافة خدمة لإدخال ساحة',
@@ -200,6 +203,7 @@ export const AUDIT_ENTITY_LABELS: Record<AuditEntityType, string> = {
   yard_exit: 'حركة خروج',
   yard_service_rate: 'سعر ساحة',
   yard_service: 'خدمة ساحة',
+  yard_container_type: 'نوع حاوية',
   agent: 'وكيل',
   broker: 'وسيط',
   supplier: 'مورد',
@@ -359,5 +363,5 @@ export function formatAuditDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return '—'
-  return parsed.toLocaleString(getDateLocale())
+  return formatDateTime(parsed)
 }

@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Lock, Pencil, Plus, Trash2, WalletCards } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -118,7 +119,7 @@ export function SalaryAdjustmentsListPage() {
                 <p className="font-mono text-xs text-slate-500" dir="ltr">{row.employee?.employee_number}</p>
               </RegisterCell>
               <RegisterCell>
-                <span className="font-mono text-sm" dir="ltr">{row.month}</span>
+                <span className="font-mono text-sm" dir="ltr">{formatDate(row.month)}</span>
               </RegisterCell>
               <RegisterCell>
                 <span

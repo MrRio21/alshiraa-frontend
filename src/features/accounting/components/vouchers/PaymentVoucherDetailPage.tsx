@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, Loader2, Pencil, Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -117,10 +118,10 @@ export function PaymentVoucherDetailPage() {
         </div>
 
         <dl className="grid grid-cols-1 gap-x-6 gap-y-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
-          <Info label={t('تاريخ الصرف')}><span dir="ltr" className="font-mono tabular-nums">{voucher.voucher_date ?? '—'}</span></Info>
+          <Info label={t('تاريخ الصرف')}><span dir="ltr" className="font-mono tabular-nums">{formatDate(voucher.voucher_date)}</span></Info>
           <Info label={t('الجهة / الحساب')}>
             {target(voucher)}
-            {voucher.salary_month ? <span className="ms-1 text-xs text-slate-500">({voucher.salary_month})</span> : null}
+            {voucher.salary_month ? <span className="ms-1 text-xs text-slate-500">({formatDate(voucher.salary_month)})</span> : null}
           </Info>
           <Info label={t('دُفع من')}>{voucher.cash_account ? localizedName(voucher.cash_account) : '—'}</Info>
           {voucher.shipment ? <Info label={t('الشحنة')}><span className="font-mono">{voucher.shipment.transaction_number}</span></Info> : null}

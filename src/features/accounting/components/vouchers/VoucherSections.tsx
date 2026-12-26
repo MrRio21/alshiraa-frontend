@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useEffect, useState } from 'react'
 import { ListTree } from 'lucide-react'
 import { Label } from '@/components/ui/label'
@@ -129,7 +130,7 @@ export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedNa
                         {invoice.number}
                         {invoice.supplier_invoice_number ? <span className="ms-1 text-xs text-slate-500">({invoice.supplier_invoice_number})</span> : null}
                       </td>
-                      <td className="py-1.5 text-xs text-slate-600">{invoice.invoice_date}</td>
+                      <td className="py-1.5 text-xs text-slate-600">{formatDate(invoice.invoice_date)}</td>
                       <td className="py-1.5 font-mono" dir="ltr">{invoice.total === null ? '—' : formatAmount(invoice.total)}</td>
                       <td className="py-1.5 font-mono font-semibold" dir="ltr">{invoice.remaining_amount === null ? '—' : formatAmount(invoice.remaining_amount)}</td>
                       <td className="py-1.5">
@@ -368,7 +369,7 @@ export function EmployeeAdvanceSection({ advanceId, onAdvanceChange, voucher, er
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('الأقساط')}</p>
-            <p>{selected.installments_count} {t('من')} <span dir="ltr">{selected.start_month}</span></p>
+            <p>{selected.installments_count} {t('من')} <span dir="ltr">{formatDate(selected.start_month)}</span></p>
           </div>
           <div>
             <p className="text-xs text-slate-500">{t('السبب')}</p>

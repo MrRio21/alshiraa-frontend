@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { forwardRef, useEffect, useImperativeHandle, type FormEvent, type ReactNode } from 'react'
 import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -100,7 +101,7 @@ export const TransportPodForm = forwardRef<TransportPodFormHandle, TransportPodF
               
               {t('وقت التسليم')}
             </Label>
-            <input
+            <DateInput
               id={fieldId('delivered_at')}
               type="datetime-local"
               className="input h-9 min-w-0 py-0"

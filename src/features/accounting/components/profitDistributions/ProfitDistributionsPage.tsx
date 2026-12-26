@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Eye, Loader2, PieChart, Plus, Printer, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -118,7 +119,7 @@ export function ProfitDistributionsPage() {
               <RegisterRow key={distribution.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{distribution.number}</span>
-                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{distribution.distribution_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(distribution.distribution_date)}</span>
                 </RegisterCell>
                 <RegisterCell>
                   <span className="block max-w-[18rem] truncate" title={distribution.description ?? undefined}>{distribution.description ?? '—'}</span>
@@ -325,7 +326,7 @@ function ViewDialog({ distribution, onClose }: { distribution: ProfitDistributio
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t('توزيع أرباح')} <span dir="ltr" className="font-mono">{distribution.number}</span></DialogTitle>
-          <DialogDescription>{`${distribution.distribution_date}${distribution.description ? ` — ${distribution.description}` : ''}`}</DialogDescription>
+          <DialogDescription>{`${formatDate(distribution.distribution_date)}${distribution.description ? ` — ${distribution.description}` : ''}`}</DialogDescription>
         </DialogHeader>
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-slate-600">

@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Search, Pencil, Eye, UserCog, ShieldCheck, Power } from 'lucide-react'
@@ -23,7 +24,6 @@ import {
   userMatchesStatusFilter,
 } from '../utils/userStatus'
 import { t } from '@/i18n/t'
-import { getDateLocale } from '@/i18n/locale'
 import { USER_PROTECTION_COPY, isLockedDeveloperAccount } from '../utils/privilegedUserProtection'
 
 const STATUS_FILTERS = [
@@ -205,7 +205,7 @@ export function UsersPage() {
                       <UserRoleBadges roles={user.roles} />
                     </td>
                     <td className="table-cell text-sm text-slate-500">
-                      {new Date(user.created_at).toLocaleDateString(getDateLocale())}
+                      {formatDate(user.created_at)}
                     </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1">

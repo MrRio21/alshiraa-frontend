@@ -34,12 +34,14 @@ export function useCreateYardExit(entryId: number, yardId?: number) {
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       if (yardId) {
-        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       }
       toast.success(t('تم تسجيل الخروج بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, t('حدث خطأ أثناء تسجيل الخروج')))
+      const fieldErrors = getValidationErrors(error)
+      const message = fieldErrors && Object.values(fieldErrors).flat()[0]
+      toast.error(message ?? getErrorMessage(error, t('حدث خطأ أثناء تسجيل الخروج')))
     },
   })
 }
@@ -76,7 +78,7 @@ export function useDeleteYardExit(entryId: number, yardId?: number) {
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       if (yardId) {
-        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       }
       toast.success(t('تم إلغاء الخروج — السجل عاد إلى "داخل الساحة"'))
     },

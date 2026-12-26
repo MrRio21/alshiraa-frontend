@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleDollarSign, Eye, FileText, Hourglass, Plus, Printer, ReceiptText } from 'lucide-react'
@@ -174,7 +175,7 @@ function IssuedInvoicesTab() {
                   >
                     {invoice.number}
                   </Link>
-                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{invoice.invoice_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(invoice.invoice_date)}</span>
                 </RegisterCell>
                 <RegisterCell>{invoice.client ? localizedName(invoice.client) : '—'}</RegisterCell>
                 <RegisterCell>

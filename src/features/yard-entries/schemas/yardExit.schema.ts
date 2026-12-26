@@ -13,6 +13,10 @@ export const yardExitSchema = z.object({
   released_to_name: optionalText(255),
   released_to_phone: optionalText(50),
   notes: optionalText(2000),
+  payment_type: z.enum(['cash', 'credit']).nullable().optional(),
+  payment_method: z.enum(['cash', 'card', 'bank_transfer']).nullable().optional(),
+  payment_reference: optionalText(100),
+  payment_due_date: z.string().optional(),
 })
 
 export type YardExitFormInput = z.infer<typeof yardExitSchema>

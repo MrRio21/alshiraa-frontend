@@ -88,6 +88,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'yard-exits': 'إخراجات الساحة',
   'yard-service-rates': 'أسعار خدمات الساحة',
   'yard-services': 'كتالوج خدمات الساحة',
+  'yard-container-types': 'أنواع الحاويات',
   'services': 'الخدمات',
   'management-dashboard': 'مركز التحكم',
   settings: 'الإعدادات',

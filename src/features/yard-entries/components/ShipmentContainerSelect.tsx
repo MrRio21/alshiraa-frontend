@@ -5,6 +5,8 @@ interface ShipmentContainerSelectProps {
   shipmentId: number | null
   value: number | null
   onChange: (containerId: number | null) => void
+  /** The chosen container's number, e.g. to fill the entry with it. */
+  onNumber?: (containerNumber: string) => void
   disabled?: boolean
   allowEmpty?: boolean
   emptyLabel?: string
@@ -16,6 +18,7 @@ export function ShipmentContainerSelect({
   shipmentId,
   value,
   onChange,
+  onNumber,
   disabled,
   allowEmpty = true,
   emptyLabel = t('— اختر الحاوية —'),
@@ -31,6 +34,8 @@ export function ShipmentContainerSelect({
       onChange={(e) => {
         const raw = e.target.value
         onChange(raw === '' ? null : Number(raw))
+        const number = containers.find((container) => String(container.id) === raw)?.container_number
+        if (number) onNumber?.(number)
       }}
     >
       {(allowEmpty || value == null) && <option value="">{emptyLabel}</option>}

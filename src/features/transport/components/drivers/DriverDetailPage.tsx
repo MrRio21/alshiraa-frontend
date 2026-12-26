@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Link, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Pencil, Users, IdCard } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
@@ -87,7 +88,7 @@ export function DriverDetailPage() {
           <div className="space-y-3">
             <DetailRow label={t('رقم الهوية:')} value={driver.identity_number ?? '—'} />
             <DetailRow label={t('رقم الرخصة:')} value={driver.license_number ?? '—'} />
-            <DetailRow label={t('انتهاء الرخصة:')} value={driver.license_expiry_date ?? '—'} />
+            <DetailRow label={t('انتهاء الرخصة:')} value={formatDate(driver.license_expiry_date)} />
           </div>
         </div>
       </div>

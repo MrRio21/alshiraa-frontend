@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useEffect, useRef, useState } from 'react'
 import { Calendar } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -79,7 +80,7 @@ export function HijriDatePicker({
           !value && 'text-slate-400'
         )}
       >
-        <span>{value || placeholder}</span>
+        <span>{value ? formatDate(value) : placeholder}</span>
         <Calendar className="h-4 w-4 text-slate-400 flex-shrink-0" />
       </button>
 
