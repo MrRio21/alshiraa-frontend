@@ -10,6 +10,8 @@ export interface Role extends BaseEntity {
   name: string
   guard_name: string
   permissions: Permission[]
+  /** Manager level or above: assigning it needs user-roles.assign-management. */
+  is_management?: boolean
 }
 
 export interface CreateRoleInput {

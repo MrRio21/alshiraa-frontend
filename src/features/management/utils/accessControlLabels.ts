@@ -141,6 +141,7 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   'change-status': 'تغيير الحالة',
   'sync-roles': 'تعيين الأدوار',
   'sync-permissions': 'تعيين الصلاحيات',
+  'assign-management': 'منح أو سحب دور مدير أو أعلى',
   'assign-privileged': 'منح أو سحب دور Super Admin / المطوّر',
   'manage-developers': 'إدارة حسابات المطوّرين',
   'create-account': 'إنشاء حساب دخول للموظف',

@@ -30,15 +30,21 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
   const currentUserId = useAuthStore((s) => s.user?.id)
   const isEditingSelf = currentUserId === userId
   const existingOwnedRoles = useMemo(() => access.roles.map((role) => role.name), [access.roles])
-  // A developer account is read-only for non-developers; super-admin / developer roles are dev-only.
-  const canSync =
-    hasPermission('user-roles.sync-roles') &&
-    !isLockedDeveloperAccount(existingOwnedRoles, hasPermission('users.manage-developers'))
   const canAssignPrivileged = hasPermission('user-roles.assign-privileged')
 
   const { data: rolesData, isLoading: isLoadingRoles } = useRoles({ per_page: 200 })
   const { mutate: syncRoles, isPending } = useSyncUserRoles()
   const allRoles = getPaginatedItems(rolesData)
+
+  // Without assign-management only the roles below the manager's are given, and a manager's own page is read-only.
+  const canAssignManagement = hasPermission('user-roles.assign-management')
+  const isManagementLocked =
+    !canAssignManagement && !isEditingSelf && allRoles.some((role) => role.is_management && existingOwnedRoles.includes(role.name))
+  // A developer account is read-only for non-developers; super-admin / developer roles are dev-only.
+  const canSync =
+    hasPermission('user-roles.sync-roles') &&
+    !isManagementLocked &&
+    !isLockedDeveloperAccount(existingOwnedRoles, hasPermission('users.manage-developers'))
 
   const [selected, setSelected] = useState<string[]>(() => access.roles.map((role) => role.name))
 
@@ -87,6 +93,13 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
         </p>
       </div>
 
+      {isManagementLocked && (
+        <p className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+          <Info className="h-4 w-4 shrink-0" />
+          {t(USER_PROTECTION_COPY.managementUserLocked)}
+        </p>
+      )}
+
       {access.roles.length > 0 && (
         <div className="card p-4">
           <p className="text-sm font-medium text-slate-700 text-start mb-2">{t('الأدوار المعينة حالياً')}</p>
@@ -114,8 +127,9 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
               existingOwnedRoles,
               isEditingSelf
             )
+            const managementBlocked = !canAssignManagement && Boolean(role.is_management)
             const blockedNewAssignment =
-              !assignment.canSelect || (!canAssignPrivileged && isPrivilegedAccountRole(role.name))
+              !assignment.canSelect || managementBlocked || (!canAssignPrivileged && isPrivilegedAccountRole(role.name))
             return (
               <div key={role.id}>
                 <label
@@ -150,6 +164,10 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
                   <p className="pe-10 pb-1 text-xs text-slate-500 text-start">
                     {assignment.blockedMessage}
                   </p>
+                ) : managementBlocked && !isManagementLocked ? (
+                  <p className="pe-10 pb-1 text-xs text-slate-500 text-start">
+                    {t(USER_PROTECTION_COPY.managementRoleForbidden)}
+                  </p>
                 ) : null}
               </div>
             )
@@ -171,7 +189,7 @@ export function UserRolesTab({ userId, access }: UserRolesTabProps) {
             
             {t('الأدوار المحددة:')} <span className="font-semibold text-navy-700">{selected.length}</span>
           </p>
-          <Button onClick={handleSave} disabled={isPending}>
+          <Button onClick={handleSave} disabled={isPending || isManagementLocked}>
             {isPending && <Loader2 className="h-4 w-4 animate-spin ms-2" />}
             <ShieldCheck className="h-4 w-4 ms-2" />
             

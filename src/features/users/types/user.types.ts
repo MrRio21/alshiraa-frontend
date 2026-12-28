@@ -33,6 +33,8 @@ export interface User extends BaseEntity {
   department: UserDepartmentSummary | null
   /** Public storage URL from UserResource; null when no image is stored. */
   profile_image_url: string | null
+  /** The viewer may see this account but not change it (developer, or manager level and above). */
+  is_locked?: boolean
 }
 
 /** Filter employees vs client portal users on GET /users. */

@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedAuthUser } from '@/test/authFixtures'
 
-const userFixture = {
+const userFixture: Record<string, unknown> = {
   id: 22,
   name: 'Ahmed Mohamed',
   email: 'ahmed@example.com',
@@ -65,5 +65,18 @@ describe('UserDetailPage access link', () => {
     })
     renderUser()
     expect(screen.queryByRole('link', { name: 'عرض صلاحيات المستخدم' })).not.toBeInTheDocument()
+  })
+
+  it('shows no edit controls for an account the viewer may not change', () => {
+    seedAuthUser({ roles: ['manager'], permissions: ['users.show', 'users.update', 'users.change-status', 'users.destroy'] })
+    const { unmount } = renderUser()
+    expect(screen.getByRole('button', { name: 'تعديل' })).toBeInTheDocument()
+    unmount()
+
+    userFixture.is_locked = true
+    renderUser()
+    expect(screen.queryByRole('button', { name: 'تعديل' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'إيقاف الحساب' })).not.toBeInTheDocument()
+    delete userFixture.is_locked
   })
 })

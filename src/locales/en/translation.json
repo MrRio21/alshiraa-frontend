@@ -5845,5 +5845,9 @@
   "تعديل المورد": "Edit supplier",
   "يعمل في": "Works at",
   "الإدارة العامة": "Head office",
-  "راتبه وسلفه تُحمَّل على الساحة المختارة في التقارير": "Salary and advances are charged to the chosen yard in the reports"
+  "راتبه وسلفه تُحمَّل على الساحة المختارة في التقارير": "Salary and advances are charged to the chosen yard in the reports",
+  "لا يمكنك منح أو سحب دور مدير أو أعلى.": "You cannot grant or remove the manager role or higher.",
+  "هذا الحساب يحمل دور مدير أو أعلى، ولا يمكنك تعديله.": "This account holds the manager role or higher, so you cannot change it.",
+  "هذا المستخدم يحمل دور مدير أو أعلى، ولا يمكنك تعديل أدواره.": "This user holds the manager role or higher, so you cannot change their roles.",
+  "منح أو سحب دور مدير أو أعلى": "Grant or remove manager roles"
 }

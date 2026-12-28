@@ -8,8 +8,8 @@ import { UserRolesTab } from './UserRolesTab'
 
 const catalog = [
   { id: 1, name: 'viewer', permissions: [] },
-  { id: 2, name: 'manager', permissions: [] },
-  { id: 3, name: 'admin', permissions: [] },
+  { id: 2, name: 'manager', permissions: [], is_management: true },
+  { id: 3, name: 'admin', permissions: [], is_management: true },
   { id: 4, name: 'super-admin', permissions: [] },
   { id: 5, name: 'developer', permissions: [] },
 ]
@@ -80,7 +80,7 @@ describe('UserRolesTab self-edit', () => {
     seedAuthUser({
       id: 10,
       roles: ['manager'],
-      permissions: ['user-roles.sync-roles'],
+      permissions: ['user-roles.sync-roles', 'user-roles.assign-management'],
     })
     render(<UserRolesTab userId={10} access={accessWith(['manager'])} />)
     const manager = checkbox('manager')
@@ -89,7 +89,7 @@ describe('UserRolesTab self-edit', () => {
   })
 
   it('keeps an existing admin selected and enabled', () => {
-    seedAuthUser({ id: 10, roles: ['admin'], permissions: ['user-roles.sync-roles'] })
+    seedAuthUser({ id: 10, roles: ['admin'], permissions: ['user-roles.sync-roles', 'user-roles.assign-management'] })
     render(<UserRolesTab userId={10} access={accessWith(['admin'])} />)
     const admin = checkbox('admin')
     expect(admin).toBeChecked()
@@ -126,7 +126,7 @@ describe('UserRolesTab other-user edit', () => {
     seedAuthUser({
       id: 1,
       roles: ['admin'],
-      permissions: ['user-roles.sync-roles', 'user-roles.show'],
+      permissions: ['user-roles.sync-roles', 'user-roles.show', 'user-roles.assign-management'],
     })
   })
 
@@ -168,5 +168,22 @@ describe('UserRolesTab other-user edit', () => {
 
     expect(checkbox('viewer')).toBeDisabled()
     expect(checkbox('developer')).toBeDisabled()
+  })
+})
+
+describe('UserRolesTab for a manager', () => {
+  beforeEach(() => seedAuthUser({ id: 1, roles: ['manager'], permissions: ['user-roles.sync-roles', 'user-roles.show'] }))
+
+  it('offers the roles below the manager only', () => {
+    render(<UserRolesTab userId={99} access={accessWith([])} />)
+    expect(checkbox('viewer')).toBeEnabled()
+    for (const role of ['manager', 'admin', 'super-admin', 'developer']) expect(checkbox(role)).toBeDisabled()
+  })
+
+  it('keeps another manager read-only', () => {
+    render(<UserRolesTab userId={99} access={accessWith(['manager'])} />)
+    expect(checkbox('viewer')).toBeDisabled()
+    expect(screen.getByText(USER_PROTECTION_COPY.managementUserLocked)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /حفظ الأدوار/ })).toBeDisabled()
   })
 })

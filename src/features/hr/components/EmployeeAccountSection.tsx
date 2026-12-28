@@ -67,9 +67,10 @@ function ModeSwitch({ draft, onChange, allowNone }: { draft: AccountDraft; onCha
 /** Email, password, department and roles of a new login account (HR and the administration). */
 export function CreateFields({ draft, onChange, errors, errorPrefix }: FieldsProps) {
   const canAssignRoles = useAuthStore((s) => s.hasPermission('user-roles.sync-roles'))
+  const canAssignManagement = useAuthStore((s) => s.hasPermission('user-roles.assign-management'))
   const { data: rolesData } = useRoles({ per_page: 200 })
   const roles = canAssignRoles
-    ? getPaginatedItems(rolesData).filter((role) => !HIDDEN_ROLES.includes(role.name))
+    ? getPaginatedItems(rolesData).filter((role) => !HIDDEN_ROLES.includes(role.name) && (canAssignManagement || !role.is_management))
     : []
   const err = (key: string) => errors[`${errorPrefix}${key}`]
   const set = (patch: Partial<AccountDraft>) => onChange({ ...draft, ...patch })

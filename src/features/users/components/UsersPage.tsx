@@ -220,7 +220,7 @@ export function UsersPage() {
                             </button>
                           </Link>
                         </Can>
-                        {!isLockedDeveloperAccount(user.roles, canManageDevelopers) && (<>
+                        {!(user.is_locked || isLockedDeveloperAccount(user.roles, canManageDevelopers)) && (<>
                         <Can permission="users.update">
                           <Link to={`/users/${user.id}/edit`}>
                             <button
@@ -255,7 +255,7 @@ export function UsersPage() {
                             </button>
                           </Link>
                         </Can>
-                        {!isLockedDeveloperAccount(user.roles, canManageDevelopers) && <Can permission="users.destroy">
+                        {!(user.is_locked || isLockedDeveloperAccount(user.roles, canManageDevelopers)) && <Can permission="users.destroy">
                           <UserDeleteControl
                             currentUserId={currentUserId}
                             targetUserId={user.id}

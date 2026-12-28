@@ -6,6 +6,7 @@ import { Loader2, ChevronLeft, UserCog } from 'lucide-react'
 import { useUser, useUpdateUser } from '../hooks/useUsers'
 import { updateUserSchema, type UpdateUserFormData } from '../schemas/user.schema'
 import type { User, UpdateUserInput } from '../types/user.types'
+import { USER_PROTECTION_COPY } from '../utils/privilegedUserProtection'
 import { isEmployeeUser } from '../utils/userRoles'
 import { ProfileImageField } from './ProfileImageField'
 import { DepartmentSelect } from '@/features/departments/components/DepartmentSelect'
@@ -126,6 +127,17 @@ export function UserEditPage() {
 
   if (!user) {
     return <div className="p-8 text-center text-slate-500">{t('المستخدم غير موجود')}</div>
+  }
+
+  if (user.is_locked) {
+    return (
+      <div className="p-8 text-center text-slate-500 space-y-4">
+        <p>{t(USER_PROTECTION_COPY.managementAccountProtected)}</p>
+        <Link to={`/users/${userId}`}>
+          <Button variant="outline">{t('العودة للتفاصيل')}</Button>
+        </Link>
+      </div>
+    )
   }
 
   return (

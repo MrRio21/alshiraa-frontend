@@ -36,6 +36,9 @@ export const USER_PROTECTION_COPY = {
   cannotSelfAssignPrivilegedRole: 'لا يمكنك منح هذا الدور لحسابك الحالي.',
   developerAccountProtected: 'حساب المطوّر لا يعدّله إلا مطوّر.',
   privilegedRoleForbidden: 'منح أو سحب دور Super Admin أو المطوّر للمطوّر فقط.',
+  managementRoleForbidden: 'لا يمكنك منح أو سحب دور مدير أو أعلى.',
+  managementAccountProtected: 'هذا الحساب يحمل دور مدير أو أعلى، ولا يمكنك تعديله.',
+  managementUserLocked: 'هذا المستخدم يحمل دور مدير أو أعلى، ولا يمكنك تعديل أدواره.',
   hiddenEmail: 'مخفي',
 } as const
 
@@ -43,6 +46,8 @@ const AUTH_ERROR_KEY_MESSAGES: Record<string, string> = {
   'auth.cannot_delete_self': USER_PROTECTION_COPY.cannotDeleteSelf,
   'auth.cannot_delete_super_admin': USER_PROTECTION_COPY.cannotDeleteSuperAdmin,
   'auth.developer_account_protected': USER_PROTECTION_COPY.developerAccountProtected,
+  'auth.management_account_protected': USER_PROTECTION_COPY.managementAccountProtected,
+  'permission.management_role_forbidden': USER_PROTECTION_COPY.managementRoleForbidden,
   'permission.privileged_role_forbidden': USER_PROTECTION_COPY.privilegedRoleForbidden,
 }
 

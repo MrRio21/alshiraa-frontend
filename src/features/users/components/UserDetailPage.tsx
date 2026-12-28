@@ -100,7 +100,7 @@ export function UserDetailPage() {
     if (access?.roles.length) return access.roles.map(getRoleName)
     return normalizeUserRoleList(user?.roles).map(getRoleName)
   }, [access, user])
-  const isLocked = isLockedDeveloperAccount(roleNames, canManageDevelopers)
+  const isLocked = user?.is_locked || isLockedDeveloperAccount(roleNames, canManageDevelopers)
 
   const rolesTabKey = access
     ? access.roles
