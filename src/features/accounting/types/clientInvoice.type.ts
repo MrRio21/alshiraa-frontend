@@ -41,7 +41,7 @@ export interface InvoiceNoteLine {
 
 export interface ClientInvoiceLine {
   id: number
-  type: 'trip' | 'service'
+  type: 'trip' | 'service' | 'yard_storage' | 'yard_service' | 'yard_extra'
   description: string
   quantity: string
   base_price: string
@@ -75,6 +75,8 @@ export interface ClientInvoice {
   is_cash: boolean
   client: (NamedRef & { code: string | null }) | null
   shipment: { id: number; transaction_number: string } | null
+  /** Yard invoices only. */
+  yard?: { id: number; name_ar: string; name_en: string | null } | null
   /** An opening balance: managed from the opening balances page only. */
   is_opening?: boolean
   /** Its own number from before the system (opening invoices). */

@@ -21,6 +21,8 @@ export const ProfitDistributionsPage = lazy(() => import('@/features/accounting/
 export const ClientInvoicesListPage = lazy(() => import('@/features/accounting/components/invoices/ClientInvoicesListPage').then((m) => ({ default: m.ClientInvoicesListPage })))
 export const ClientInvoiceFormPage = lazy(() => import('@/features/accounting/components/invoices/ClientInvoiceFormPage').then((m) => ({ default: m.ClientInvoiceFormPage })))
 export const ClientInvoiceDetailPage = lazy(() => import('@/features/accounting/components/invoices/ClientInvoiceDetailPage').then((m) => ({ default: m.ClientInvoiceDetailPage })))
+export const YardInvoicesListPage = lazy(() => import('@/features/accounting/components/yard-invoices/YardInvoicesListPage').then((m) => ({ default: m.YardInvoicesListPage })))
+export const YardInvoiceFormPage = lazy(() => import('@/features/accounting/components/yard-invoices/YardInvoiceFormPage').then((m) => ({ default: m.YardInvoiceFormPage })))
 export const PurchaseInvoicesListPage = lazy(() => import('@/features/accounting/components/purchases/PurchaseInvoicesListPage').then((m) => ({ default: m.PurchaseInvoicesListPage })))
 export const PurchaseInvoiceFormPage = lazy(() => import('@/features/accounting/components/purchases/PurchaseInvoiceFormPage').then((m) => ({ default: m.PurchaseInvoiceFormPage })))
 export const PurchaseInvoiceDetailPage = lazy(() => import('@/features/accounting/components/purchases/PurchaseInvoiceDetailPage').then((m) => ({ default: m.PurchaseInvoiceDetailPage })))

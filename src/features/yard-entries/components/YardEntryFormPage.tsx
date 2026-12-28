@@ -31,7 +31,7 @@ import { getPaginatedItems } from '@/lib/normalizePagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { YardClientSelect } from './YardClientSelect'
 import { ShipmentSelect } from '@/features/transport/components/shared/ShipmentSelect'
 import { TransportOrderSelect } from '@/features/transport/components/shared/TransportOrderSelect'
 import { ShipmentContainerSelect } from './ShipmentContainerSelect'
@@ -333,11 +333,9 @@ export function YardEntryFormPage() {
                 name="client_id"
                 control={control}
                 render={({ field }) => (
-                  <ClientSelect
+                  <YardClientSelect
                     value={field.value ?? null}
                     onChange={field.onChange}
-                    allowEmpty
-                    emptyLabel={t('— بدون عميل —')}
                     className={selectClassName}
                   />
                 )}

@@ -24,6 +24,8 @@ export const ROLE_LABELS: Record<AccessKnownRole, string> = {
   client: 'عميل',
   accounts: 'حسابات',
   transport: 'نقل',
+  'yard-operator': 'موظف ساحة',
+  'yard-accountant': 'محاسب ساحات',
 }
 
 export const USER_TYPE_LABELS: Record<string, string> = {
@@ -96,6 +98,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'service-expenses': 'مصروفات الخدمات',
   'client-deposits': 'أمانات العملاء',
   'client-invoices': 'فواتير العملاء',
+  'yard-invoices': 'فواتير الساحات',
   'client-receipts': 'سندات القبض',
   'financial-reports': 'التقارير المالية',
   'purchase-invoices': 'فواتير المشتريات',

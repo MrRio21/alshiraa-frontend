@@ -18,6 +18,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   USER_CREATED: 'إنشاء مستخدم',
   USER_UPDATED: 'تعديل مستخدم',
   USER_DEPARTMENT_CHANGED: 'تغيير قسم موظف',
+  USER_YARDS_CHANGED: 'تغيير ساحات مستخدم',
   USER_ACTIVATED: 'تفعيل مستخدم',
   USER_DEACTIVATED: 'إيقاف مستخدم',
   USER_DELETED: 'حذف مستخدم',

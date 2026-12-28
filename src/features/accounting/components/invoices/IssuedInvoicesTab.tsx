@@ -1,0 +1,190 @@
+import { Link } from 'react-router-dom'
+import { CircleDollarSign, Eye, FileText, Hourglass, Printer, ReceiptText } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { SelectField } from '@/components/ui/select-field'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { hideCols } from '@/components/shared/listTableVisibility'
+import { getPaginatedItems } from '@/lib/normalizePagination'
+import { localizedName } from '@/i18n/locale'
+import {
+  RegisterCell,
+  RegisterRow,
+  RegisterSkeleton,
+  RegisterTable,
+} from '@/features/transport/components/shared/TransportRegisterTable'
+import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
+import {
+  TransportFilterField,
+  TransportListFilters,
+} from '@/features/transport/components/shared/TransportListFilters'
+import { t } from '@/i18n/t'
+import type { PaginatedResponse } from '@/types/api.type'
+import { INVOICE_SIDES, type InvoiceSide } from '../../constants/invoiceSides'
+import type { ClientInvoice, ClientInvoiceStatus, ClientInvoiceSummary } from '../../types/clientInvoice.type'
+import { printClientInvoice } from '../vouchers/printPdf'
+import { AmountText } from '../shared/AmountText'
+import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
+import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
+
+const PAYMENT_LABELS = { get unpaid() { return t('غير محصّلة') }, get partial() { return t('محصّلة جزئياً') }, get paid() { return t('محصّلة') } } as const
+const PAYMENT_TONES: Record<keyof typeof PAYMENT_LABELS, DocStatusTone> = { unpaid: 'pending', partial: 'done', paid: 'active' }
+
+const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
+const CARD_AMOUNT = 'text-base sm:text-lg'
+
+export interface IssuedInvoicesFilters {
+  page: number
+  search?: string
+  status?: ClientInvoiceStatus
+  yard_id?: number
+}
+
+interface IssuedInvoicesTabProps {
+  side: InvoiceSide
+  filters: IssuedInvoicesFilters
+  onFiltersChange: (filters: IssuedInvoicesFilters) => void
+  query: {
+    data?: PaginatedResponse<ClientInvoice> & { summary: ClientInvoiceSummary | null }
+    isLoading: boolean
+    error: unknown
+  }
+  /** Filters of this side only, before the status. */
+  extraFilter?: React.ReactNode
+}
+
+/** Issued invoices of one side, newest first, with a summary of the filtered ones. */
+export function IssuedInvoicesTab({ side, filters, onFiltersChange, query, extraFilter }: IssuedInvoicesTabProps) {
+  const { data, isLoading, error } = query
+  const { path } = INVOICE_SIDES[side]
+  const yards = side === 'yards'
+  // a new filter starts from the first page
+  const setFilter = (patch: Partial<IssuedInvoicesFilters>) => onFiltersChange({ ...filters, page: 1, ...patch })
+  const invoices = getPaginatedItems(data)
+  const cols = 8
+  const summary = data?.summary ?? null
+  const summaryCards: SummaryCardItem[] = summary
+    ? [
+        { key: 'balance', label: t('إجمالي الفواتير'), value: <AmountText value={summary.balance_total} className={CARD_AMOUNT} />, hint: t('المصدرة بعد الإشعارات'), icon: ReceiptText, tone: 'bg-navy-50 text-navy-700' },
+        { key: 'collected', label: t('المحصّل'), value: <AmountText value={summary.collected} className={CARD_AMOUNT} />, icon: CircleDollarSign, tone: 'bg-emerald-50 text-emerald-600' },
+        { key: 'remaining', label: t('المتبقي على العملاء'), value: <AmountText value={summary.remaining} className={CARD_AMOUNT} />, icon: Hourglass, tone: 'bg-amber-50 text-amber-600' },
+        { key: 'count', label: t('عدد الفواتير المصدرة'), value: summary.issued_count.toLocaleString('en-US'), icon: FileText, tone: 'bg-slate-100 text-slate-600' },
+      ]
+    : []
+
+  return (
+    <div className="space-y-3">
+      <TransportListFilters
+        search={filters.search ?? ''}
+        onSearchChange={(value) => setFilter({ search: value || undefined })}
+        searchPlaceholder={yards ? t('ابحث برقم الفاتورة أو اسم العميل...') : t('ابحث برقم الفاتورة أو الشحنة أو اسم العميل...')}
+        panelId={`${side}-invoices-filters`}
+      >
+        {extraFilter}
+        <TransportFilterField label={t('الحالة')}>
+          <SelectField
+            size="sm"
+            aria-label={t('الحالة')}
+            className="lg:w-40"
+            placeholder={t('الكل')}
+            options={[
+              { value: 'issued', label: t('مصدرة') },
+              { value: 'cancelled', label: t('ملغاة') },
+            ]}
+            value={filters.status ?? ''}
+            onChange={(next) => setFilter({ status: (next || undefined) as ClientInvoiceStatus | undefined })}
+          />
+        </TransportFilterField>
+      </TransportListFilters>
+
+      <SummaryCards items={summaryCards} loading={isLoading && !data} />
+
+      {error ? <p className="text-sm text-red-500">{t('تعذر تحميل فواتير العملاء')}</p> : null}
+
+      <RegisterTable
+        tableClassName={yards ? hideCols({ 4: 'xl' }) : hideCols({ 3: 'lg', 4: 'xl' })}
+        columns={[
+          { key: 'number', label: t('الرقم / التاريخ') },
+          { key: 'client', label: t('العميل') },
+          yards ? { key: 'yard', label: t('الساحة') } : { key: 'shipment', label: t('الشحنة') },
+          { key: 'total', label: t('الإجمالي') },
+          { key: 'balance', label: t('بعد الإشعارات') },
+          { key: 'payment', label: t('التحصيل') },
+          { key: 'status', label: t('الحالة') },
+          { key: 'actions', label: t('الإجراءات') },
+        ]}
+        footer={!isLoading && invoices.length > 0 ? <TransportTablePaginationFooter meta={data?.meta} onPageChange={(page) => onFiltersChange({ ...filters, page })} /> : null}
+      >
+        {isLoading ? (
+          <RegisterSkeleton cols={cols} />
+        ) : invoices.length === 0 ? (
+          <EmptyState title={yards ? t('لا توجد فواتير ساحات') : t('لا توجد فواتير عملاء')} description={yards ? t('الحاويات الخارجة التي لم تُفوتر تظهر في «جاهزة للفوترة»') : t('اختر عميلاً وشحنة وأصدر فاتورتها')} icon={FileText} colSpan={cols} />
+        ) : (
+          invoices.map((invoice) => {
+            const cancelled = invoice.status === 'cancelled'
+            return (
+              <RegisterRow key={invoice.id} className={cn(cancelled && 'opacity-70')}>
+                <RegisterCell>
+                  <Link
+                    to={`${path}/${invoice.id}`}
+                    className={cn('font-mono font-semibold hover:underline', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}
+                  >
+                    {invoice.number}
+                  </Link>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{invoice.invoice_date}</span>
+                </RegisterCell>
+                <RegisterCell>{invoice.client ? localizedName(invoice.client) : '—'}</RegisterCell>
+                <RegisterCell>
+                  {yards ? (invoice.yard ? localizedName(invoice.yard) : '—') : <span className="font-mono text-xs">{invoice.shipment?.transaction_number ?? '—'}</span>}
+                </RegisterCell>
+                <RegisterCell>
+                  <AmountText value={invoice.total} muted={cancelled} className="font-medium text-slate-500" />
+                </RegisterCell>
+                <RegisterCell>
+                  <AmountText value={invoice.balance_total} muted={cancelled} className={cn(!cancelled && invoice.balance_total !== invoice.total && 'text-amber-700')} />
+                </RegisterCell>
+                <RegisterCell>
+                  {!cancelled && invoice.payment_status ? (
+                    <div className="space-y-0.5">
+                      <DocStatusBadge tone={PAYMENT_TONES[invoice.payment_status]} label={PAYMENT_LABELS[invoice.payment_status]} />
+                      {invoice.payment_status === 'partial' && invoice.remaining_amount !== null ? (
+                        <span className="block text-[11px] text-slate-500">
+                          {t('المتبقي')} <AmountText value={invoice.remaining_amount} size="sm" className="font-medium text-slate-600" />
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : (
+                    '—'
+                  )}
+                </RegisterCell>
+                <RegisterCell>
+                  <DocStatusBadge tone={cancelled ? 'cancelled' : 'active'} label={cancelled ? t('ملغاة') : t('مصدرة')} />
+                </RegisterCell>
+                <RegisterCell actions>
+                  <div className="flex items-center gap-0.5">
+                    <Link
+                      to={`${path}/${invoice.id}`}
+                      className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
+                      aria-label={`${t('عرض')} ${invoice.number}`}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Link>
+                    {!invoice.is_opening ? (
+                      <button
+                        type="button"
+                        className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-800')}
+                        onClick={() => void printClientInvoice(invoice.id, side)}
+                        aria-label={`${t('طباعة')} ${invoice.number}`}
+                      >
+                        <Printer className="h-4 w-4" />
+                      </button>
+                    ) : null}
+                  </div>
+                </RegisterCell>
+              </RegisterRow>
+            )
+          })
+        )}
+      </RegisterTable>
+    </div>
+  )
+}

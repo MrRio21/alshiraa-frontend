@@ -55,6 +55,7 @@ const ROUTE_LABELS: Record<string, string> = {
     'yard-entries': 'سجلات الدخول والخروج',
     'yard-service-rates': 'أسعار الساحات',
     'yard-services': 'خدمات الساحات',
+    'yard-invoices': 'فواتير الساحات',
     management: 'مركز التحكم',
     exceptions: 'التنبيهات التشغيلية',
     workloads: 'أحمال العمل',
@@ -127,6 +128,9 @@ function resolveCurrentLabel(segments: string[]): string {
     }
     if (segments[0] === 'yard-entries' && segments.length === 2 && /^\d+$/.test(last)) {
         return t('تفاصيل الدخول');
+    }
+    if (segments[1] === 'yard-invoices' && last === 'new') {
+        return t('فاتورة ساحة جديدة');
     }
     if (segments[0] === 'management' && segments[1] === 'access-control' && segments[2] === 'users') {
         return t('وصول المستخدم');

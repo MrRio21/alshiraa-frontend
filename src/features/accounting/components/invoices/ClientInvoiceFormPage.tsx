@@ -81,6 +81,7 @@ export function ClientInvoiceFormPage() {
           <div className="space-y-2">
             <Label>{t('العميل')} <span className="text-red-500">*</span></Label>
             <ClientSelect
+              activity="transport"
               value={clientId}
               onChange={(id) => {
                 setClientId(id)

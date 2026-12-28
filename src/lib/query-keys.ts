@@ -120,6 +120,7 @@ export const attachmentKeys = createQueryKeys('attachments')
 export const userKeys = {
   ...createQueryKeys('users'),
   access: (userId: number) => ['users', 'detail', userId, 'access'] as const,
+  yards: (userId: number) => ['users', 'detail', userId, 'yards'] as const,
 }
 export const roleKeys = createQueryKeys('roles')
 export const permissionKeys = {

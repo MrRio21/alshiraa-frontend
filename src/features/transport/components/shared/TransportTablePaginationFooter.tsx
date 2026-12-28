@@ -28,8 +28,8 @@ export function TransportTablePaginationFooter({
   const pages = getPageNumbers(current_page, last_page)
   const countLabel =
     from != null && to != null
-      ? `عرض ${from}–${to} من ${total} نتيجة`
-      : `إجمالي ${total} نتيجة`
+      ? t('عرض {{from}}–{{to}} من {{total}} نتيجة', { from, to, total })
+      : t('إجمالي {{total}} نتيجة', { total })
 
   return (
     <div className="flex min-h-12 flex-col items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-2 sm:flex-row sm:gap-3">
@@ -47,7 +47,7 @@ export function TransportTablePaginationFooter({
               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
           )}
         >
-          <ChevronRight className="h-3.5 w-3.5" />
+          <ChevronRight className="ltr:rotate-180 h-3.5 w-3.5" />
           
           {t('السابق')}
         </button>
@@ -81,7 +81,7 @@ export function TransportTablePaginationFooter({
         >
           
           {t('التالي')}
-          <ChevronLeft className="h-3.5 w-3.5" />
+          <ChevronLeft className="ltr:rotate-180 h-3.5 w-3.5" />
         </button>
       </div>
     </div>

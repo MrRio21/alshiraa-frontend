@@ -79,7 +79,7 @@ describe('ChartOfAccountsPage', () => {
     await user.type(screen.getByLabelText(/اسم الحساب/), 'خزينة الفرع')
     await user.click(screen.getByRole('button', { name: 'حفظ' }))
 
-    await waitFor(() => expect(create).toHaveBeenCalledWith({ parent_id: 3, name_ar: 'خزينة الفرع', name_en: null }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ parent_id: 3, name_ar: 'خزينة الفرع', name_en: null, works_with_transport: true, works_with_yards: false }))
   })
 
   it('a new bank takes its IBAN (spaces ignored), SWIFT and logo after it is saved', async () => {
@@ -109,7 +109,7 @@ describe('ChartOfAccountsPage', () => {
     await user.click(screen.getByRole('button', { name: 'حفظ' }))
 
     await waitFor(() => expect(uploadLogo).toHaveBeenCalledWith(12, logo))
-    expect(create).toHaveBeenCalledWith({ parent_id: 5, name_ar: 'مصرف الراجحي', name_en: null })
+    expect(create).toHaveBeenCalledWith({ parent_id: 5, name_ar: 'مصرف الراجحي', name_en: null, works_with_transport: true, works_with_yards: false })
     expect(saveBank).toHaveBeenCalledWith(12, { iban: 'SA0380000000608010167519', account_number: null, swift_code: 'RJHISARI', is_public: true })
   })
 })

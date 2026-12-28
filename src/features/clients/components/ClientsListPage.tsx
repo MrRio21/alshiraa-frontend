@@ -16,6 +16,7 @@ import { Can } from '@/components/shared/Can'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { t } from '@/i18n/t'
 import type { Client } from '../types/client.type'
+import type { ClientActivity } from '../types/clientActivity'
 
 const INVOICE_STYLES: Record<InvoiceType, string> = {
   [InvoiceType.TaxInvoice]: 'badge-info',
@@ -23,7 +24,7 @@ const INVOICE_STYLES: Record<InvoiceType, string> = {
   [InvoiceType.Proforma]: 'badge-warning',
 }
 
-const COLUMN_COUNT = 6
+const COLUMN_COUNT = 7
 
 function clientPrimaryName(client: Client): string {
   return client.name || client.name_ar
@@ -38,17 +39,25 @@ function clientSecondaryName(client: Client): string | null {
   return null
 }
 
-export function ClientsListPage() {
+interface ClientsListPageProps {
+  /** Fixed side of the business (the yards' client list); otherwise a filter is shown. */
+  activity?: ClientActivity
+}
+
+export function ClientsListPage({ activity }: ClientsListPageProps = {}) {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<ActiveStatusFilterValue>('all')
+  const [activityFilter, setActivityFilter] = useState<ClientActivity | ''>('')
+  const createPath = activity === 'yards' ? '/clients/create?activity=yards' : '/clients/create'
   const debouncedSearch = useDebouncedValue(search, 400)
   const { data, isLoading, error } = useClients({
     page,
     per_page: 10,
     search: debouncedSearch || undefined,
     status: statusFilter,
+    activity: activity ?? (activityFilter || undefined),
   })
   const { mutate: deleteClient } = useDeleteClient()
 
@@ -74,13 +83,13 @@ export function ClientsListPage() {
     <div className="space-y-5 animate-slide-up">
       <div className="list-page-header">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-slate-800">{t('قائمة العملاء')}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{activity === 'yards' ? t('عملاء الساحات') : t('قائمة العملاء')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">
             {t('إدارة بيانات العملاء —')} {total} {t('سجل')}
           </p>
         </div>
         <Can permission="clients.store">
-          <Link to="/clients/create">
+          <Link to={createPath}>
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
               {t('عميل جديد')}
@@ -110,6 +119,21 @@ export function ClientsListPage() {
               setPage(1)
             }}
           />
+          {!activity && (
+            <select
+              className="input w-full sm:w-40"
+              aria-label={t('يتعامل مع')}
+              value={activityFilter}
+              onChange={(e) => {
+                setActivityFilter(e.target.value as ClientActivity | '')
+                setPage(1)
+              }}
+            >
+              <option value="">{t('النقل والساحات')}</option>
+              <option value="transport">{t('النقل')}</option>
+              <option value="yards">{t('الساحات')}</option>
+            </select>
+          )}
         </div>
       </div>
 
@@ -120,6 +144,7 @@ export function ClientsListPage() {
               <tr>
                 <th className="table-header-cell">{t('كود العميل')}</th>
                 <th className="table-header-cell">{t('العميل')}</th>
+                <th className="table-header-cell">{t('يتعامل مع')}</th>
                 <th className="table-header-cell">{t('نوع الفاتورة')}</th>
                 <th className="table-header-cell">{t('الحالة')}</th>
                 <th className="table-header-cell">{t('الهاتف')}</th>
@@ -137,7 +162,7 @@ export function ClientsListPage() {
                   colSpan={COLUMN_COUNT}
                   action={{
                     label: t('إضافة عميل جديد'),
-                    onClick: () => navigate('/clients/create'),
+                    onClick: () => navigate(createPath),
                   }}
                 />
               ) : (
@@ -174,6 +199,12 @@ export function ClientsListPage() {
                               {secondaryName}
                             </span>
                           )}
+                        </div>
+                      </td>
+                      <td className="table-cell">
+                        <div className="flex flex-wrap gap-1">
+                          {client.works_with_transport && <span className="badge-info">{t('النقل')}</span>}
+                          {client.works_with_yards && <span className="badge-warning">{t('الساحات')}</span>}
                         </div>
                       </td>
                       <td className="table-cell">

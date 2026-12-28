@@ -160,6 +160,7 @@ export function TransportEmptyReturnsPage() {
         <TransportFilterField label={t('العميل')} className="col-span-2 sm:col-span-1">
           <div className="lg:w-[180px]">
             <ClientSelect
+              activity="transport"
               value={clientId}
               onChange={(id) => {
                 setClientId(id)

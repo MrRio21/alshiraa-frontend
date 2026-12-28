@@ -12,10 +12,11 @@ import { useAuthStore } from '@/store/authStore'
 
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
-import { CLIENT_INVOICES_CANCEL, CLIENT_INVOICES_EDIT_DETAILS, CLIENT_INVOICES_NOTES, CLIENT_RECEIPTS_STORE, SHIPMENT_SERVICES_INDEX } from '../../constants/permissions'
+import { INVOICE_SIDES, type InvoiceSide } from '../../constants/invoiceSides'
+import { CLIENT_RECEIPTS_STORE, SHIPMENT_SERVICES_INDEX } from '../../constants/permissions'
 import { RowActionsMenu } from '@/components/shared/RowActionsMenu'
 import { useAddClientInvoiceNote, useCancelClientInvoice, useClientInvoice, useUpdateClientInvoiceDueDate } from '../../hooks/useClientInvoices'
-import type { ClientInvoice, ClientInvoiceNoteType } from '../../types/clientInvoice.type'
+import type { ClientInvoice, ClientInvoiceLine, ClientInvoiceNoteType } from '../../types/clientInvoice.type'
 import { fieldErrors, fromCents, today } from '../expenses/expenseFormUtils'
 import { NoteLinesTable } from './NoteLinesTable'
 import { draftNoteLines, lineErrors, type NoteLineRow } from './noteLines'
@@ -23,7 +24,13 @@ import { printClientInvoice, printClientInvoiceNote, printClientReceipt } from '
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
 
-const LIST = '/accounting/client-invoices'
+const LINE_TYPES: Record<ClientInvoiceLine['type'], { label: () => string; tone: string }> = {
+  trip: { label: () => t('رحلة'), tone: 'bg-sky-50 text-sky-700' },
+  service: { label: () => t('خدمة'), tone: 'bg-violet-50 text-violet-700' },
+  yard_storage: { label: () => t('تخزين'), tone: 'bg-sky-50 text-sky-700' },
+  yard_service: { label: () => t('خدمة'), tone: 'bg-violet-50 text-violet-700' },
+  yard_extra: { label: () => t('رسوم إضافية'), tone: 'bg-amber-50 text-amber-700' },
+}
 
 const PAYMENT_BADGE: Record<'unpaid' | 'partial' | 'paid', { tone: DocStatusTone; label: () => string }> = {
   unpaid: { tone: 'pending', label: () => t('غير محصّلة') },
@@ -47,12 +54,12 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
 }
 
 /** One client invoice: its lines, notes, printing, a reduction / addition note and cancelling. */
-export function ClientInvoiceDetailPage() {
+export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: InvoiceSide }) {
   const params = useParams()
   const id = Number(params.invoiceId)
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const { data: invoice, isLoading } = useClientInvoice(id)
+  const { data: invoice, isLoading } = useClientInvoice(id, side)
   const [noteType, setNoteType] = useState<ClientInvoiceNoteType | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -65,10 +72,14 @@ export function ClientInvoiceDetailPage() {
     )
   }
 
+  const { path, title, ...can } = INVOICE_SIDES[side]
+  const yards = side === 'yards'
+  // paid as it was issued: its receipt is cancelled with it, and nothing is left to collect or postpone
+  const yardCash = yards && invoice.is_cash
   const cancelled = invoice.status === 'cancelled'
   const opening = invoice.is_opening === true
   const notes = invoice.invoice_notes ?? []
-  const collected = Number(invoice.collected_amount ?? 0) > 0
+  const collected = !yardCash && Number(invoice.collected_amount ?? 0) > 0
 
   const lines = invoice.lines ?? []
   const receipts = invoice.receipts ?? []
@@ -76,10 +87,11 @@ export function ClientInvoiceDetailPage() {
   const net = Number(invoice.balance_total ?? 0)
   const collectedAmount = Number(invoice.collected_amount ?? 0)
   const collectedPercent = net > 0 ? Math.min(100, Math.round((collectedAmount / net) * 100)) : 0
-  const canCollect = !cancelled && Number(invoice.remaining_amount ?? 0) > 0 && hasPermission(CLIENT_RECEIPTS_STORE)
-  const canEdit = !cancelled && hasPermission(CLIENT_INVOICES_EDIT_DETAILS)
-  const canNote = !cancelled && !opening && hasPermission(CLIENT_INVOICES_NOTES)
-  const canCancel = !cancelled && !opening && hasPermission(CLIENT_INVOICES_CANCEL)
+  // yard invoices are collected on the yards' own receipts, not on transport's
+  const canCollect = !yards && !cancelled && Number(invoice.remaining_amount ?? 0) > 0 && hasPermission(CLIENT_RECEIPTS_STORE)
+  const canEdit = !cancelled && !yardCash && hasPermission(can.editDetails)
+  const canNote = !cancelled && !opening && hasPermission(can.notes)
+  const canCancel = !cancelled && !opening && hasPermission(can.cancel)
   const menuItem = 'flex w-full items-center gap-2 px-3 py-2 text-start text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'
 
   return (
@@ -90,9 +102,9 @@ export function ClientInvoiceDetailPage() {
             <ReceiptText className="h-5 w-5" aria-hidden />
           </span>
           <div className="min-w-0">
-            <Link to={LIST} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-navy-700">
-              <ArrowRight className="h-3.5 w-3.5" />
-              {t('فواتير العملاء')}
+            <Link to={path} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-navy-700">
+              <ArrowRight className="h-3.5 w-3.5 ltr:rotate-180" />
+              {title}
             </Link>
             <h1 className="flex flex-wrap items-center gap-2">
               <span className={cn('font-mono text-xl font-bold', cancelled ? 'text-slate-400 line-through' : 'text-slate-900')}>{invoice.number}</span>
@@ -112,7 +124,7 @@ export function ClientInvoiceDetailPage() {
             </Button>
           ) : null}
           {!opening ? (
-            <Button variant="outline" onClick={() => void printClientInvoice(invoice.id)}>
+            <Button variant="outline" onClick={() => void printClientInvoice(invoice.id, side)}>
               <Printer className="ms-1 h-4 w-4" />
               {t('طباعة الفاتورة')}
             </Button>
@@ -137,10 +149,12 @@ export function ClientInvoiceDetailPage() {
                         <FileMinus className="h-4 w-4 text-amber-600" />
                         {NOTE_TYPE_META.reduction.label}
                       </button>
-                      <button type="button" className={menuItem} onClick={() => { close(); setNoteType('addition') }}>
-                        <FilePlus className="h-4 w-4 text-sky-600" />
-                        {NOTE_TYPE_META.addition.label}
-                      </button>
+                      {!yardCash ? (
+                        <button type="button" className={menuItem} onClick={() => { close(); setNoteType('addition') }}>
+                          <FilePlus className="h-4 w-4 text-sky-600" />
+                          {NOTE_TYPE_META.addition.label}
+                        </button>
+                      ) : null}
                     </>
                   ) : null}
                   {canCancel ? (
@@ -170,7 +184,7 @@ export function ClientInvoiceDetailPage() {
             <p className="font-semibold text-slate-800">{invoice.client ? localizedName(invoice.client) : '—'}</p>
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4 xl:grid-cols-2">
-            <Info label={t('الشحنة')}>
+            {yards ? <Info label={t('الساحة')}>{invoice.yard ? localizedName(invoice.yard) : '—'}</Info> : <Info label={t('الشحنة')}>
               {invoice.shipment && hasPermission(SHIPMENT_SERVICES_INDEX) ? (
                 <Link to={`/accounting/shipments/${invoice.shipment.id}`} className="font-mono text-navy-700 hover:underline">
                   {invoice.shipment.transaction_number}
@@ -178,7 +192,7 @@ export function ClientInvoiceDetailPage() {
               ) : (
                 <span className="font-mono">{invoice.shipment?.transaction_number ?? '—'}</span>
               )}
-            </Info>
+            </Info>}
             <Info label={t('أصدرها')}>{invoice.created_by ?? '—'}</Info>
             <Info label={t('تاريخ الفاتورة')}><span className="tabular-nums">{invoice.invoice_date}</span></Info>
             <Info label={t('تاريخ الاستحقاق')}>
@@ -240,10 +254,10 @@ export function ClientInvoiceDetailPage() {
                         <span
                           className={cn(
                             'me-1.5 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium',
-                            line.type === 'trip' ? 'bg-sky-50 text-sky-700' : 'bg-violet-50 text-violet-700'
+                            LINE_TYPES[line.type].tone
                           )}
                         >
-                          {line.type === 'trip' ? t('رحلة') : t('خدمة')}
+                          {LINE_TYPES[line.type].label()}
                         </span>
                         {line.description}
                         {line.unit_price !== line.base_price ? (
@@ -287,14 +301,14 @@ export function ClientInvoiceDetailPage() {
                     {receipts.map((receipt) => (
                       <tr key={receipt.id} className="border-t border-slate-100">
                         <td className="px-2 py-1.5">
-                          <button
+                          {yards ? <span className="font-mono font-semibold text-slate-700">{receipt.number}</span> : <button
                             type="button"
                             className="font-mono font-semibold text-navy-700 hover:underline"
                             onClick={() => void printClientReceipt(receipt.id)}
                             title={t('عرض السند')}
                           >
                             {receipt.number}
-                          </button>
+                          </button>}
                           <span className="block text-[11px] tabular-nums text-slate-500">{receipt.receipt_date}</span>
                         </td>
                         <td className="px-2 py-1.5">
@@ -304,14 +318,14 @@ export function ClientInvoiceDetailPage() {
                         </td>
                         <td className="px-2 py-1.5"><AmountText value={receipt.amount} /></td>
                         <td className="px-2 py-1.5 text-end">
-                          <button
+                          {!yards ? <button
                             type="button"
                             className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
                             onClick={() => void printClientReceipt(receipt.id)}
                             aria-label={`${t('طباعة')} ${receipt.number}`}
                           >
                             <Printer className="h-4 w-4" />
-                          </button>
+                          </button> : null}
                         </td>
                       </tr>
                     ))}
@@ -356,7 +370,7 @@ export function ClientInvoiceDetailPage() {
                           <button
                             type="button"
                             className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-                            onClick={() => void printClientInvoiceNote(note.id)}
+                            onClick={() => void printClientInvoiceNote(note.id, side)}
                             aria-label={`${t('طباعة')} ${note.number}`}
                           >
                             <Printer className="h-4 w-4" />
@@ -372,9 +386,9 @@ export function ClientInvoiceDetailPage() {
         </div>
       </div>
 
-      {noteType ? <NoteDialog invoice={invoice} type={noteType} onClose={() => setNoteType(null)} /> : null}
-      {detailsOpen ? <DueDateDialog invoice={invoice} onClose={() => setDetailsOpen(false)} /> : null}
-      {cancelOpen ? <CancelDialog invoice={invoice} onClose={() => setCancelOpen(false)} /> : null}
+      {noteType ? <NoteDialog side={side} invoice={invoice} type={noteType} onClose={() => setNoteType(null)} /> : null}
+      {detailsOpen ? <DueDateDialog side={side} invoice={invoice} onClose={() => setDetailsOpen(false)} /> : null}
+      {cancelOpen ? <CancelDialog side={side} invoice={invoice} onClose={() => setCancelOpen(false)} /> : null}
     </TransportListPageLayout>
   )
 }
@@ -398,8 +412,8 @@ function Totals({ invoice }: { invoice: ClientInvoice }) {
   )
 }
 
-function NoteDialog({ invoice, type, onClose }: { invoice: ClientInvoice; type: ClientInvoiceNoteType; onClose: () => void }) {
-  const add = useAddClientInvoiceNote()
+function NoteDialog({ side, invoice, type, onClose }: { side: InvoiceSide; invoice: ClientInvoice; type: ClientInvoiceNoteType; onClose: () => void }) {
+  const add = useAddClientInvoiceNote(side)
   const rows: NoteLineRow[] = (invoice.lines ?? []).map((line) => ({ id: line.id, description: line.description, quantity: line.quantity, currentUnitPrice: line.current_unit_price ?? line.unit_price }))
   const [prices, setPrices] = useState<Record<number, string>>({})
   const [date, setDate] = useState(today())
@@ -474,8 +488,8 @@ function NoteDialog({ invoice, type, onClose }: { invoice: ClientInvoice; type: 
   )
 }
 
-function CancelDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: () => void }) {
-  const cancel = useCancelClientInvoice()
+function CancelDialog({ side, invoice, onClose }: { side: InvoiceSide; invoice: ClientInvoice; onClose: () => void }) {
+  const cancel = useCancelClientInvoice(side)
   const [reason, setReason] = useState('')
 
   return (
@@ -484,7 +498,11 @@ function CancelDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: (
         <DialogHeader>
           <DialogTitle>{t('إلغاء الفاتورة')} {invoice.number}</DialogTitle>
           <DialogDescription>
-            {t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود البنود متاحة للفوترة، ويُعكس رد السائق.')}{' '}
+            {side === 'transport'
+              ? t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود البنود متاحة للفوترة، ويُعكس رد السائق.')
+              : invoice.is_cash
+                ? t('سيُصدر إشعار تخفيض تلقائياً بقيمة الفاتورة، ويُلغى سند القبض الذي سُددت به، وتعود الحاويات متاحة للفوترة.')
+                : t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود الحاويات متاحة للفوترة.')}{' '}
             <span dir="ltr" className="font-mono font-semibold">{formatAmount(invoice.balance_total)}</span>
           </DialogDescription>
         </DialogHeader>
@@ -510,8 +528,8 @@ function CancelDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: (
 }
 
 /** Only the due date: everything printed on the tax invoice changes by a note. */
-function DueDateDialog({ invoice, onClose }: { invoice: ClientInvoice; onClose: () => void }) {
-  const update = useUpdateClientInvoiceDueDate()
+function DueDateDialog({ side, invoice, onClose }: { side: InvoiceSide; invoice: ClientInvoice; onClose: () => void }) {
+  const update = useUpdateClientInvoiceDueDate(side)
   const [dueDate, setDueDate] = useState(invoice.due_date ?? invoice.invoice_date)
   const [error, setError] = useState<string | null>(null)
 

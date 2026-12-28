@@ -7,6 +7,7 @@ interface TransportListPageLayoutProps {
   footer?: ReactNode
   className?: string
   contentClassName?: string
+  /** Only to force a direction; by default the page follows the site's language. */
   dir?: 'rtl' | 'ltr'
 }
 
@@ -19,7 +20,7 @@ export function TransportListPageLayout({
   footer,
   className,
   contentClassName = 'space-y-3',
-  dir = 'rtl',
+  dir,
 }: TransportListPageLayoutProps) {
   return (
     <div

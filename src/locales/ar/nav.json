@@ -54,6 +54,7 @@
     "overview": "نظرة عامة",
     "yards": "الساحات",
     "entries": "سجلات الدخول والخروج",
+    "clients": "عملاء الساحات",
     "services": "خدمات الساحات",
     "rates": "أسعار الساحات"
   },
@@ -99,6 +100,8 @@
     "serviceExpenses": "مصروفات الخدمات",
     "expenses": "المصروفات",
     "clientInvoices": "فواتير العملاء",
+    "yardAccounts": "حسابات الساحات",
+    "yardInvoices": "فواتير الساحات",
     "clientReceipts": "سندات القبض",
     "financialReports": "التقارير المالية",
     "taxes": "الضريبة والزكاة",

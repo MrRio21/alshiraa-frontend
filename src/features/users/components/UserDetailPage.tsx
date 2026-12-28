@@ -25,6 +25,7 @@ import {
   MANAGEMENT_ACCESS_CONTROL_USER_VIEW,
   MANAGEMENT_AUDIT_VIEW,
 } from '@/features/management/constants/permissions'
+import { UserYardsTab } from './UserYardsTab'
 import { UserDirectPermissionsTab } from './UserDirectPermissionsTab'
 import { UserRoleBadges } from './UserRoleBadges'
 import { UserAvatar } from '@/components/shared/UserAvatar'
@@ -221,6 +222,9 @@ export function UserDetailPage() {
               {t('الصلاحيات المباشرة')}
             </TabsTrigger>
           </Can>
+          <Can permission="user-yards.show" fallback={null}>
+            <TabsTrigger value="yards">{t('الساحات')}</TabsTrigger>
+          </Can>
           <Can permission={MANAGEMENT_AUDIT_VIEW} fallback={null}>
             <TabsTrigger value="audit" className="text-right">
               
@@ -305,6 +309,10 @@ export function UserDetailPage() {
           ) : (
             <UserDirectPermissionsTab key={permissionsTabKey} userId={user.id} access={access} />
           )}
+        </TabsContent>
+
+        <TabsContent value="yards" dir="rtl">
+          {hasPermission('user-yards.show') ? <UserYardsTab userId={user.id} locked={isLocked} /> : <NoAccessNotice />}
         </TabsContent>
 
         <TabsContent value="audit" dir="rtl">

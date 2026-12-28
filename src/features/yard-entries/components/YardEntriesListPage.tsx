@@ -163,6 +163,7 @@ export function YardEntriesListPage() {
             className={`${selectClassName} w-full min-w-0 sm:w-auto`}
           />
           <ClientSelect
+            activity="yards"
             value={clientId}
             onChange={(id) => {
               setClientId(id)

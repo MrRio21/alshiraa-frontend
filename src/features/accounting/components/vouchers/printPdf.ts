@@ -7,6 +7,8 @@ import { manualEntriesService } from '../../api/manualEntriesService'
 import { profitDistributionsService } from '../../api/profitDistributionsService'
 import { cashTransfersService } from '../../api/cashTransfersService'
 import { clientInvoicesService } from '../../api/clientInvoicesService'
+import { yardInvoicesService } from '../../api/yardInvoicesService'
+import type { InvoiceSide } from '../../constants/invoiceSides'
 import { clientReceiptsService } from '../../api/clientReceiptsService'
 import { financialReportsService, reportQuery } from '../../api/financialReportsService'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
@@ -34,13 +36,13 @@ export function printRun(runId: number, mode: PayrollRunPrintMode) {
 }
 
 /** A client invoice as PDF (tax invoice with the ZATCA QR). */
-export function printClientInvoice(invoiceId: number) {
-  return openPdf(clientInvoicesService.pdfPath(invoiceId))
+export function printClientInvoice(invoiceId: number, side: InvoiceSide = 'transport') {
+  return openPdf((side === 'yards' ? yardInvoicesService : clientInvoicesService).pdfPath(invoiceId))
 }
 
 /** A reduction / addition note as PDF. */
-export function printClientInvoiceNote(noteId: number) {
-  return openPdf(clientInvoicesService.notePdfPath(noteId))
+export function printClientInvoiceNote(noteId: number, side: InvoiceSide = 'transport') {
+  return openPdf((side === 'yards' ? yardInvoicesService : clientInvoicesService).notePdfPath(noteId))
 }
 
 /** A client receipt (سند قبض) as PDF. */

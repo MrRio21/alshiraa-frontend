@@ -1,6 +1,7 @@
 import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { Country } from '@/features/countries/types/country.type'
 import type { ClientAttachment } from './clientAttachment.type'
+import type { ClientActivity } from './clientActivity'
 
 /** Linked portal user summary on a Client (when `user_id` is set). */
 export interface ClientLinkedUser {
@@ -62,6 +63,8 @@ export interface Client extends BaseEntity {
   address?: string | null
   relationship_started_at?: string | null
   show_in_all_branches: boolean
+  works_with_transport: boolean
+  works_with_yards: boolean
   is_active: boolean
   /** Present when `attachments` is loaded (ClientResource whenLoaded). */
   attachments?: ClientAttachment[]
@@ -72,6 +75,7 @@ export interface ClientListParams extends PaginationParams {
   default_agent_id?: number
   default_follow_up_user_id?: number
   group_type?: string
+  activity?: ClientActivity
 }
 
 export interface CreateClientInput {
@@ -98,6 +102,8 @@ export interface CreateClientInput {
   address?: string | null
   relationship_started_at?: string | null
   show_in_all_branches?: boolean
+  works_with_transport?: boolean
+  works_with_yards?: boolean
   is_active?: boolean
 }
 

@@ -10,7 +10,7 @@ import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
 import { useBankLogo, useCreateAccount, useSaveBankDetails, useUpdateAccount } from '../../hooks/useAccounts'
 import { accountSchema, normalizeIban, type AccountFormInput } from '../../schemas/account.schema'
-import type { Account } from '../../types/account.type'
+import { PAYMENT_SOURCE_KINDS, type Account } from '../../types/account.type'
 
 /** Add a sub-account under `parent`, or edit `account`. */
 export type AccountDialogState = { mode: 'create'; parent: Account } | { mode: 'edit'; account: Account } | null
@@ -29,6 +29,8 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
   const isPending = create.isPending || update.isPending || saveBank.isPending
   // a bank account that holds money (no sub-accounts) carries IBAN and logo
   const isBank = editing ? editing.kind === 'bank' && !editing.children?.length : parent?.kind === 'bank'
+  // an account that holds money belongs to transport, the yards or both
+  const holdsMoney = editing ? PAYMENT_SOURCE_KINDS.includes(editing.kind) && !editing.children?.length : parent !== null && PAYMENT_SOURCE_KINDS.includes(parent.kind)
   const [logo, setLogo] = useState<File | 'remove' | null>(null)
   const logoInput = useRef<HTMLInputElement>(null)
   const { data: savedLogo } = useBankLogo(editing?.id ?? null, Boolean(editing?.bank?.has_logo))
@@ -50,7 +52,7 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
     formState: { errors },
   } = useForm<AccountFormInput>({
     resolver: zodResolver(accountSchema),
-    defaultValues: { name_ar: '', name_en: '', is_active: true, iban: '', account_number: '', swift_code: '', is_public: true },
+    defaultValues: { name_ar: '', name_en: '', is_active: true, iban: '', account_number: '', swift_code: '', is_public: true, works_with_transport: true, works_with_yards: false },
   })
 
   useEffect(() => {
@@ -65,21 +67,27 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
             account_number: editing.bank?.account_number ?? '',
             swift_code: editing.bank?.swift_code ?? '',
             is_public: editing.bank?.is_public ?? true,
+            works_with_transport: editing.works_with_transport ?? true,
+            works_with_yards: editing.works_with_yards ?? false,
           }
-        : { name_ar: '', name_en: '', is_active: true, iban: '', account_number: '', swift_code: '', is_public: true }
+        : { name_ar: '', name_en: '', is_active: true, iban: '', account_number: '', swift_code: '', is_public: true, works_with_transport: true, works_with_yards: false }
     )
   }, [state, editing, reset])
 
   const onServerError = (error: unknown) => {
     for (const [field, messages] of Object.entries(getValidationErrors(error) ?? {})) {
-      if (field === 'name_ar' || field === 'name_en' || field === 'iban' || field === 'account_number' || field === 'swift_code') {
+      if (field === 'name_ar' || field === 'name_en' || field === 'iban' || field === 'account_number' || field === 'swift_code' || field === 'works_with_transport') {
         setError(field, { type: 'server', message: messages[0] })
       }
     }
   }
 
   const onSubmit = async (form: AccountFormInput) => {
-    const names = { name_ar: form.name_ar.trim(), name_en: form.name_en?.trim() || null }
+    const names = {
+      name_ar: form.name_ar.trim(),
+      name_en: form.name_en?.trim() || null,
+      ...(holdsMoney ? { works_with_transport: form.works_with_transport, works_with_yards: form.works_with_yards } : {}),
+    }
     const iban = form.iban?.trim() ? normalizeIban(form.iban) : ''
     if (isBank && logo instanceof File && !iban) {
       setError('iban', { type: 'manual', message: t('سجّل رقم الآيبان أولاً لتتمكن من رفع الشعار') })
@@ -143,6 +151,23 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
             <Input id="account-name-en" dir="ltr" {...register('name_en')} />
             {errors.name_en ? <p className="text-sm text-red-500">{errors.name_en.message}</p> : null}
           </div>
+
+          {holdsMoney ? (
+            <fieldset className="space-y-1.5 rounded-lg border border-slate-200 px-3 pb-3 pt-1">
+              <legend className="px-1 text-sm font-medium text-slate-700">{t('يستخدمه')}</legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" {...register('works_with_transport')} />
+                  {t('النقل')}
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" {...register('works_with_yards')} />
+                  {t('الساحات')}
+                </label>
+              </div>
+              {errors.works_with_transport ? <p className="text-sm text-red-500">{errors.works_with_transport.message}</p> : null}
+            </fieldset>
+          ) : null}
 
           {isBank ? (
             <div className="space-y-3 rounded-lg border border-slate-200 p-3" data-testid="bank-details">

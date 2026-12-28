@@ -248,6 +248,7 @@ function TransportTripsListPageSite() {
         <TransportFilterField label={t('العميل')} className="col-span-2 sm:col-span-1">
           <div className="lg:w-[160px]">
             <ClientSelect
+              activity="transport"
               value={clientId}
               onChange={(id) => {
                 setClientId(id)

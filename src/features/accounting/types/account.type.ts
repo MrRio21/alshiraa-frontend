@@ -16,6 +16,9 @@ export interface Account {
   level: number
   is_system: boolean
   is_active: boolean
+  /** Which side of the business uses a cash box, bank, wallet or partner account. */
+  works_with_transport?: boolean
+  works_with_yards?: boolean
   has_entries: boolean
   is_postable: boolean
   can_add_child: boolean
@@ -53,10 +56,14 @@ export interface AccountCreateInput {
   parent_id: number
   name_ar: string
   name_en?: string | null
+  works_with_transport?: boolean
+  works_with_yards?: boolean
 }
 
 export interface AccountUpdateInput {
   name_ar?: string
   name_en?: string | null
   is_active?: boolean
+  works_with_transport?: boolean
+  works_with_yards?: boolean
 }

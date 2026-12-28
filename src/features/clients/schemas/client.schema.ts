@@ -22,7 +22,12 @@ export const clientSchema = z.object({
   address: z.string().max(500).optional().or(z.literal('')),
   relationship_started_at: z.string().optional().or(z.literal('')),
   show_in_all_branches: z.boolean(),
+  works_with_transport: z.boolean(),
+  works_with_yards: z.boolean(),
   is_active: z.boolean(),
+}).refine((client) => client.works_with_transport || client.works_with_yards, {
+  message: 'اختر نشاطاً واحداً على الأقل: النقل أو الساحات',
+  path: ['works_with_transport'],
 })
 
 export type ClientFormInput = z.infer<typeof clientSchema>

@@ -34,6 +34,8 @@ export function useCreateYardEntry() {
   return useMutation({
     mutationFn: (data: CreateYardEntryInput) => yardEntryService.create(data),
     onSuccess: (newEntry) => {
+      // a client may have joined the yards picker
+      queryClient.invalidateQueries({ queryKey: ['resource-options', 'clients'] })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       queryClient.setQueryData(yardEntryKeys.detail(newEntry.id), newEntry)
       const yardId = newEntry.yard_id ?? newEntry.yard_slot?.yard_id ?? newEntry.yardSlot?.yard_id
@@ -59,6 +61,8 @@ export function useUpdateYardEntry() {
     mutationFn: ({ id, data }: { id: number; data: UpdateYardEntryInput }) =>
       yardEntryService.update(id, data),
     onSuccess: (updatedEntry) => {
+      // a client may have joined the yards picker
+      queryClient.invalidateQueries({ queryKey: ['resource-options', 'clients'] })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       queryClient.setQueryData(yardEntryKeys.detail(updatedEntry.id), updatedEntry)
       toast.success(t('تم تحديث السجل بنجاح'))
@@ -97,6 +101,8 @@ export function useCreateYardEntryBatch(yardId?: number) {
   return useMutation({
     mutationFn: (data: CreateYardEntryBatchInput) => yardEntryBatchService.create(data),
     onSuccess: (createdEntries) => {
+      // a client may have joined the yards picker
+      queryClient.invalidateQueries({ queryKey: ['resource-options', 'clients'] })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       if (yardId) {
         queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })

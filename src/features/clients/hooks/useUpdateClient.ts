@@ -13,6 +13,8 @@ export function useUpdateClient() {
     mutationFn: ({ id, data }: { id: number; data: UpdateClientInput }) =>
       clientService.update(id, data),
     onSuccess: (updatedClient) => {
+      // a client may have joined the yards / transport pickers
+      queryClient.invalidateQueries({ queryKey: ['resource-options', 'clients'] })
       queryClient.invalidateQueries({ queryKey: clientKeys.lists() })
       queryClient.setQueryData(clientKeys.detail(updatedClient.id), updatedClient)
       toast.success(t('تم تحديث العميل بنجاح'))

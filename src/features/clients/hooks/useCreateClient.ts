@@ -12,6 +12,8 @@ export function useCreateClient() {
   return useMutation({
     mutationFn: (data: CreateClientInput) => clientService.create(data),
     onSuccess: (newClient) => {
+      // a client may have joined the yards / transport pickers
+      queryClient.invalidateQueries({ queryKey: ['resource-options', 'clients'] })
       queryClient.invalidateQueries({ queryKey: clientKeys.lists() })
       queryClient.setQueryData(clientKeys.detail(newClient.id), newClient)
       toast.success(t('تم إضافة العميل بنجاح'))

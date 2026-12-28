@@ -1,5 +1,6 @@
 import { ResourceOptionSelect } from '@/components/shared/ResourceOptionSelect'
 import { t } from '@/i18n/t'
+import type { ClientActivity } from '../types/clientActivity'
 
 interface ClientSelectProps {
   value: number | null
@@ -10,6 +11,8 @@ interface ClientSelectProps {
   className?: string
   /** Kept for call-site compatibility; options already return active records. */
   activeOnly?: boolean
+  /** Only clients dealing with this side of the business; all clients when omitted. */
+  activity?: ClientActivity
 }
 
 export function ClientSelect({
@@ -19,10 +22,12 @@ export function ClientSelect({
   allowEmpty = true,
   emptyLabel = t('— اختر العميل —'),
   className = 'input w-full',
+  activity,
 }: ClientSelectProps) {
   return (
     <ResourceOptionSelect
       resourcePath="clients"
+      params={activity ? { activity } : undefined}
       value={value}
       onChange={onChange}
       disabled={disabled}

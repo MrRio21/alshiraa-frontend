@@ -19,7 +19,7 @@ import { getValidationErrors } from '@/lib/axios'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ClientSelect } from '@/features/clients/components/ClientSelect'
+import { YardClientSelect } from './YardClientSelect'
 import { useCreateYardEntryBatch } from '../hooks/useCreateYardEntryBatch'
 import {
   parseBatchRowErrors,
@@ -278,11 +278,9 @@ export function YardInboundPage() {
             </div>
             <div className="space-y-2">
               <Label>{t('العميل')}</Label>
-              <ClientSelect
+              <YardClientSelect
                 value={clientId}
                 onChange={(id) => setValue('client_id', id)}
-                allowEmpty
-                emptyLabel={t('— بدون عميل —')}
                 className={selectClassName}
               />
             </div>

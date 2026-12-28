@@ -138,6 +138,7 @@ export function ContractFormPage() {
               control={control}
               render={({ field }) => (
                 <ClientSelect
+                  activity="transport"
                   value={field.value || null}
                   onChange={(id) => field.onChange(id ?? 0)}
                   allowEmpty

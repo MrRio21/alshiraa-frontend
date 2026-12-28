@@ -31,8 +31,8 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-slate-500">
         {from != null && to != null
-          ? `عرض ${from}-${to} من ${total} نتيجة`
-          : `إجمالي ${total} نتيجة`}
+          ? t('عرض {{from}}-{{to}} من {{total}} نتيجة', { from, to, total })
+          : t('إجمالي {{total}} نتيجة', { total })}
       </p>
 
       <div className="flex flex-wrap items-center gap-1">
@@ -42,7 +42,7 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
           disabled={current_page <= 1}
           className="btn-secondary btn-sm"
         >
-          <ChevronRight className="w-4 h-4" />
+          <ChevronRight className="ltr:rotate-180 w-4 h-4" />
           
           {t('السابق')}
         </button>
@@ -71,7 +71,7 @@ export function Pagination({ meta, onPageChange }: PaginationProps) {
         >
           
           {t('التالي')}
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className="ltr:rotate-180 w-4 h-4" />
         </button>
       </div>
     </div>

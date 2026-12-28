@@ -321,7 +321,11 @@ export function YardEntryDetailPage() {
             <LogOut className="h-5 w-5 text-navy-700" />
             <h2 className="font-semibold text-slate-800">{t('الخروج')}</h2>
           </div>
-          {exit && (
+          {exit?.is_invoiced ? (
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+              {t('صدرت فاتورته؛ لا يُعدَّل إلا بعد إلغائها')}
+            </span>
+          ) : exit && (
             <div className="flex items-center gap-2">
               <Can permission="yard-exits.update">
                 <button

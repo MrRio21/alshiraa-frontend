@@ -116,6 +116,12 @@ export function ClientDetailPage() {
               }
             />
             <DetailRow
+              label={t('يتعامل مع:')}
+              value={[client.works_with_transport && t('النقل'), client.works_with_yards && t('الساحات')]
+                .filter(Boolean)
+                .join('، ')}
+            />
+            <DetailRow
               label={t('نوع الفاتورة:')}
               value={getInvoiceTypeLabel(client.invoice_type)}
             />

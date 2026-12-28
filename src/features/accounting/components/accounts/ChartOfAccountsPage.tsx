@@ -90,6 +90,11 @@ export function ChartOfAccountsPage() {
               {ACCOUNT_KIND_LABELS[node.kind]}
             </span>
           ) : null}
+          {node.works_with_yards && !children.length ? (
+            <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700">
+              {node.works_with_transport ? t('النقل والساحات') : t('الساحات')}
+            </span>
+          ) : null}
           {node.is_system ? <Lock className="h-3 w-3 text-slate-400" aria-label={t('حساب نظام')} /> : null}
           {!node.is_active ? <span className="text-[11px] text-slate-500">{t('موقوف')}</span> : null}
 

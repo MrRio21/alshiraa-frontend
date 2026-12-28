@@ -6,11 +6,12 @@ import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type { CreateYardInput, UpdateYardInput, YardListParams } from '../types/yard.type'
 import { t } from '@/i18n/t'
 
-export function useYards(params?: YardListParams) {
+export function useYards(params?: YardListParams, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: yardKeys.list(params),
     queryFn: () => yardService.getAll(params),
     placeholderData: keepPreviousData,
+    enabled: options?.enabled ?? true,
   })
 }
 

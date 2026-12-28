@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Loader2,
   ChevronLeft,
@@ -59,6 +59,8 @@ const CREATE_DEFAULTS: ClientFormInput = {
   address: '',
   relationship_started_at: '',
   show_in_all_branches: true,
+  works_with_transport: true,
+  works_with_yards: false,
 }
 
 function toFormValues(client: Client): ClientFormInput {
@@ -81,6 +83,8 @@ function toFormValues(client: Client): ClientFormInput {
     address: client.address ?? '',
     relationship_started_at: toDateInputValue(client.relationship_started_at),
     show_in_all_branches: client.show_in_all_branches ?? true,
+    works_with_transport: client.works_with_transport ?? true,
+    works_with_yards: client.works_with_yards ?? false,
   }
 }
 
@@ -103,6 +107,8 @@ function toPayload(data: ClientFormInput): CreateClientInput {
     address: data.address || null,
     relationship_started_at: data.relationship_started_at || null,
     show_in_all_branches: data.show_in_all_branches,
+    works_with_transport: data.works_with_transport,
+    works_with_yards: data.works_with_yards,
     is_active: data.is_active,
   }
 }
@@ -128,6 +134,9 @@ function FormSectionCard({ icon, title, children }: FormSectionCardProps) {
 export function ClientFormPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  // Opened from the yards' client list: the new client starts as a yard client.
+  const [searchParams] = useSearchParams()
+  const forYards = searchParams.get('activity') === 'yards'
   const isEdit = !!id
   const clientId = id ? parseInt(id, 10) : 0
 
@@ -147,7 +156,9 @@ export function ClientFormPage() {
     formState: { errors },
   } = useForm<ClientFormInput>({
     resolver: zodResolver(clientSchema),
-    defaultValues: CREATE_DEFAULTS,
+    defaultValues: forYards
+      ? { ...CREATE_DEFAULTS, works_with_transport: false, works_with_yards: true }
+      : CREATE_DEFAULTS,
   })
 
   useEffect(() => {
@@ -294,6 +305,34 @@ export function ClientFormPage() {
             <div className="space-y-2">
               <Label>{t('بداية التعامل')}</Label>
               <Input type="date" {...register('relationship_started_at')} />
+            </div>
+            <div className="space-y-2">
+              <Label>
+                {t('يتعامل مع')} <span className="text-red-500">*</span>
+              </Label>
+              <div className="flex h-10 items-center gap-5 text-sm text-slate-700">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    {...register('works_with_transport')}
+                    className="h-5 w-5 rounded border-slate-300"
+                  />
+                  {t('النقل')}
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    {...register('works_with_yards')}
+                    className="h-5 w-5 rounded border-slate-300"
+                  />
+                  {t('الساحات')}
+                </label>
+              </div>
+              {(errors.works_with_transport ?? errors.works_with_yards) && (
+                <p className="text-sm text-red-500">
+                  {t((errors.works_with_transport ?? errors.works_with_yards)?.message ?? '')}
+                </p>
+              )}
             </div>
           </div>
         </FormSectionCard>

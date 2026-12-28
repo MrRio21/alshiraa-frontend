@@ -1,6 +1,8 @@
 export interface YardExit {
   id: number
   yard_entry_id: number
+  /** On an issued invoice: the exit cannot change until it is cancelled. */
+  is_invoiced?: boolean
   /** Present on list responses. */
   yard_entry?: { id: number; entry_number: string; yard_id: number; yard_name: string | null } | null
   exited_at: string

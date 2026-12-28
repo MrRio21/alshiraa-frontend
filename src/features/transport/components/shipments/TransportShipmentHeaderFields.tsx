@@ -157,6 +157,7 @@ export function TransportShipmentHeaderFields({
               render={({ field }) => (
                 <ResourceOptionSelect
                   resourcePath="clients"
+                  params={{ activity: 'transport' }}
                   value={field.value ?? null}
                   onChange={(id) => {
                     field.onChange(id)

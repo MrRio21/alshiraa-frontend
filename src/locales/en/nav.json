@@ -54,6 +54,7 @@
     "overview": "Overview",
     "yards": "Yards",
     "entries": "In/out records",
+    "clients": "Yard clients",
     "services": "Yard services",
     "rates": "Yard service rates"
   },
@@ -99,6 +100,8 @@
     "serviceExpenses": "Service expenses",
     "expenses": "Expenses",
     "clientInvoices": "Client invoices",
+    "yardAccounts": "Yard accounts",
+    "yardInvoices": "Yard invoices",
     "clientReceipts": "Client receipts",
     "financialReports": "Financial reports",
     "taxes": "VAT & zakat",

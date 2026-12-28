@@ -29,6 +29,7 @@ export const API_ROUTES = {
     status: (id: number) => `/users/${id}/status`,
     roles: (id: number) => `/users/${id}/roles`,
     permissions: (id: number) => `/users/${id}/permissions`,
+    yards: (id: number) => `/users/${id}/yards`,
   },
   roles: {
     list: '/roles',
