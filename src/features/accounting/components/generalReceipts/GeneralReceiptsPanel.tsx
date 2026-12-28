@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Coins, FileText, Handshake, Paperclip, Printer, Receipt, TrendingUp, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -121,7 +122,7 @@ export function GeneralReceiptsPanel() {
               <RegisterRow key={receipt.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{receipt.number}</span>
-                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{receipt.receipt_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(receipt.receipt_date)}</span>
                 </RegisterCell>
                 <RegisterCell>
                   <span className={cn('inline-block rounded-md px-2 py-0.5 text-[11px] font-medium', receipt.type === 'partner_deposit' ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700')}>

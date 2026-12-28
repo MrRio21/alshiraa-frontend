@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { accountingKeys, yardEntryKeys } from '@/lib/query-keys'
+import { accountingKeys, yardEntryKeys, yardExitKeys } from '@/lib/query-keys'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
@@ -76,6 +76,7 @@ function useInvalidate() {
     void queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
     // cancelling a yard invoice unlocks its exits
     if (side === 'yards') void queryClient.invalidateQueries({ queryKey: yardEntryKeys.all })
+    if (side === 'yards') void queryClient.invalidateQueries({ queryKey: yardExitKeys.all })
   }
 }
 

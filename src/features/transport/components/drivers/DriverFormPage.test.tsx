@@ -84,8 +84,8 @@ describe('DriverFormPage papers', () => {
     expect(screen.getByRole('button', { name: /^الرخصة/ })).toHaveAttribute('aria-expanded', 'false')
 
     await user.type(screen.getByLabelText('رقم كارت التشغيل'), 'CARD-7')
-    await user.type(screen.getByLabelText('تاريخ الإصدار', { selector: '#driver_card_issue_date' }), '2026-02-01')
-    await user.type(screen.getByLabelText('تاريخ الانتهاء', { selector: '#driver_card_expiry_date' }), '2027-02-01')
+    await user.type(screen.getByLabelText('تاريخ الإصدار', { selector: '#driver_card_issue_date' }), '01/02/2026')
+    await user.type(screen.getByLabelText('تاريخ الانتهاء', { selector: '#driver_card_expiry_date' }), '01/02/2027')
     await user.click(screen.getByRole('button', { name: /^الرخصة/ }))
     const copy = new File(['x'], 'new-licence.pdf', { type: 'application/pdf' })
     await user.upload(screen.getByLabelText(/مرفق الرخصة/), copy)
@@ -115,8 +115,8 @@ describe('DriverFormPage papers', () => {
     renderPage()
 
     await user.click(screen.getByRole('button', { name: /كارت تشغيل السائق/ }))
-    await user.type(screen.getByLabelText('تاريخ الإصدار', { selector: '#driver_card_issue_date' }), '2026-05-01')
-    await user.type(screen.getByLabelText('تاريخ الانتهاء', { selector: '#driver_card_expiry_date' }), '2026-04-01')
+    await user.type(screen.getByLabelText('تاريخ الإصدار', { selector: '#driver_card_issue_date' }), '01/05/2026')
+    await user.type(screen.getByLabelText('تاريخ الانتهاء', { selector: '#driver_card_expiry_date' }), '01/04/2026')
     await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
 
     expect(await screen.findByText('تاريخ الانتهاء قبل تاريخ الإصدار')).toBeInTheDocument()

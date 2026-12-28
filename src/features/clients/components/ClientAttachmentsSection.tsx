@@ -1,10 +1,10 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Loader2, Trash2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuthStore } from '@/store/authStore'
-import { getDateLocale } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import {
   useClientAttachments,
@@ -163,7 +163,7 @@ export function ClientAttachmentsSection({
                   <td className="py-1.5 pe-3 text-slate-600">{item.uploadedBy}</td>
                   <td className="py-1.5 pe-3 text-slate-600">
                     {item.createdAt
-                      ? new Date(item.createdAt).toLocaleDateString(getDateLocale())
+                      ? formatDate(item.createdAt)
                       : '—'}
                   </td>
                   <td className="py-1.5">

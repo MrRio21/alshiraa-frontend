@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Loader2, RotateCcw, UserX } from 'lucide-react'
 import { getValidationErrors } from '@/lib/axios'
@@ -30,13 +31,13 @@ export function EmployeeServicePanel({ employee }: { employee: Employee }) {
           <div className="flex items-center gap-2">
             <EmployeeStatusPill status={employee.status} />
             <span className="text-slate-500">
-              {t('تاريخ التوظيف')}: <span dir="ltr">{employee.hire_date || '—'}</span>
+              {t('تاريخ التوظيف')}: <span dir="ltr">{formatDate(employee.hire_date)}</span>
             </span>
           </div>
           {!active && (
             <div className="space-y-0.5 text-slate-600" data-testid="termination-details">
               <div>
-                {t('تاريخ إنهاء الخدمة')}: <span dir="ltr">{employee.termination_date ?? '—'}</span>
+                {t('تاريخ إنهاء الخدمة')}: <span dir="ltr">{formatDate(employee.termination_date)}</span>
                 {' · '}
                 {t('السبب')}: {getTerminationReasonLabel(employee.termination_reason)}
               </div>

@@ -99,11 +99,12 @@ export function CitiesListPage() {
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'xl' })}`}>
+          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'xl' })}`}>
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">{t('الكود')}</th>
-                <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('الاسم بالعربية')}</th>
+                <th className="table-header-cell">{t('الاسم بالإنجليزية')}</th>
                 <th className="table-header-cell">{t('الدولة')}</th>
                 <th className="table-header-cell">{t('الحالة')}</th>
                 <th className="table-header-cell w-28">{t('الإجراءات')}</th>
@@ -111,13 +112,13 @@ export function CitiesListPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={5} />
+                <TableSkeleton rows={8} cols={6} />
               ) : cities.length === 0 ? (
                 <EmptyState
                   title={t('لا توجد مدن')}
                   description={t('أضف مدينة جديدة للبدء')}
                   icon={MapPin}
-                  colSpan={5}
+                  colSpan={6}
                   action={{
                     label: t('إضافة مدينة'),
                     onClick: () => navigate('/cities/create'),
@@ -127,13 +128,9 @@ export function CitiesListPage() {
                 cities.map((city) => (
                   <tr key={city.id} className="table-row">
                     <td className="table-cell font-mono text-sm">{city.code ?? '—'}</td>
-                    <td className="table-cell">
-                      <div className="font-medium">{city.name || city.name_ar}</div>
-                      {city.name_en && (
-                        <div className="text-xs text-slate-400" dir="ltr">
-                          {city.name_en}
-                        </div>
-                      )}
+                    <td className="table-cell font-medium">{city.name_ar}</td>
+                    <td className="table-cell text-slate-600">
+                      <span dir="ltr">{city.name_en || '—'}</span>
                     </td>
                     <td className="table-cell">
                       {city.country?.name_ar ?? countryName(city.country_id)}

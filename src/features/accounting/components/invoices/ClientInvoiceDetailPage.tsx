@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -194,9 +195,9 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
               )}
             </Info>}
             <Info label={t('أصدرها')}>{invoice.created_by ?? '—'}</Info>
-            <Info label={t('تاريخ الفاتورة')}><span className="tabular-nums">{invoice.invoice_date}</span></Info>
+            <Info label={t('تاريخ الفاتورة')}><span className="tabular-nums">{formatDate(invoice.invoice_date)}</span></Info>
             <Info label={t('تاريخ الاستحقاق')}>
-              <span className="tabular-nums">{invoice.due_date ?? '—'}</span>{' '}
+              <span className="tabular-nums">{formatDate(invoice.due_date)}</span>{' '}
               <span className="text-xs text-slate-500">({invoice.is_cash ? t('نقدي') : t('آجل')})</span>
             </Info>
           </dl>
@@ -309,7 +310,7 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
                           >
                             {receipt.number}
                           </button>}
-                          <span className="block text-[11px] tabular-nums text-slate-500">{receipt.receipt_date}</span>
+                          <span className="block text-[11px] tabular-nums text-slate-500">{formatDate(receipt.receipt_date)}</span>
                         </td>
                         <td className="px-2 py-1.5">
                           {receipt.source === 'deposits' ? (
@@ -363,7 +364,7 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
                           <p className="text-xs text-slate-400">{note.formal_label}{note.automatic ? ` · ${t('تلقائي عند الإلغاء')}` : ''}</p>
                         </td>
                         <td className="px-2 py-1.5 font-mono">{note.number}</td>
-                        <td className="px-2 py-1.5 text-xs tabular-nums">{note.note_date}</td>
+                        <td className="px-2 py-1.5 text-xs tabular-nums">{formatDate(note.note_date)}</td>
                         <td className="px-2 py-1.5">{note.reason}</td>
                         <td className="px-2 py-1.5 font-mono tabular-nums" dir="ltr">{note.type === 'reduction' ? '−' : '+'}{formatAmount(note.total)}</td>
                         <td className="px-2 py-1.5 text-end">

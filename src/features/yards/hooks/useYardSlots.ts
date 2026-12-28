@@ -15,12 +15,19 @@ export function useYardSlots(yardId: number, params?: Record<string, unknown>, e
   })
 }
 
+export function useYardSlot(yardId: number, id: number) {
+  return useQuery({
+    queryKey: yardSlotKeys.detail(yardId, id),
+    queryFn: () => yardSlotService.getById(yardId, id),
+  })
+}
+
 export function useCreateYardSlot(yardId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (data: CreateYardSlotInput) => yardSlotService.create(yardId, data),
     onSuccess: (newSlot) => {
-      queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+      queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       queryClient.setQueryData(yardSlotKeys.detail(yardId, newSlot.id), newSlot)
       toast.success(t('تم إضافة الموقع بنجاح'))
     },
@@ -41,7 +48,7 @@ export function useUpdateYardSlot(yardId: number) {
     mutationFn: ({ id, data }: { id: number; data: UpdateYardSlotInput }) =>
       yardSlotService.update(yardId, id, data),
     onSuccess: (updatedSlot) => {
-      queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+      queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       queryClient.setQueryData(yardSlotKeys.detail(yardId, updatedSlot.id), updatedSlot)
       toast.success(t('تم تحديث الموقع بنجاح'))
     },
@@ -61,7 +68,7 @@ export function useDeleteYardSlot(yardId: number) {
   return useMutation({
     mutationFn: (id: number) => yardSlotService.remove(yardId, id),
     onSuccess: (_void, deletedId) => {
-      queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+      queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       queryClient.removeQueries({ queryKey: yardSlotKeys.detail(yardId, deletedId) })
       toast.success(t('تم حذف الموقع بنجاح'))
     },

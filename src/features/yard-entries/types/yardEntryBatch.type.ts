@@ -1,31 +1,12 @@
-import type { YardEntryType } from './yardEntry.type'
+import type { CreateYardEntryInput } from './yardEntry.type'
 
-export interface BatchEntryItemInput {
-  entry_number: string
-  yard_slot_id?: number | null
-  entry_type?: YardEntryType
-  entered_at?: string
-  expected_exit_at?: string | null
-  shipment_id?: number | null
-  shipment_container_id?: number | null
-  item_description?: string | null
-  free_days?: number
-  condition_on_entry?: string | null
-  notes?: string | null
-}
+type OwnField = 'entry_number' | 'yard_slot_id' | 'slot_level'
+type SharedField = 'yard_id' | 'client_id' | 'transport_order_id' | 'driver_id_image'
 
-export interface CreateYardEntryBatchInput {
-  yard_id: number
-  client_id?: number | null
-  shipment_id?: number | null
-  shipment_container_id?: number | null
-  transport_order_id?: number | null
-  entry_type?: YardEntryType
-  entered_at?: string
-  external_reference?: string | null
-  external_customer_name?: string | null
-  item_description?: string | null
-  free_days?: number
+/** What the entry sets itself; anything left out comes from the shared data. */
+export type BatchEntryItemInput = Partial<Omit<CreateYardEntryInput, SharedField>>
+
+export interface CreateYardEntryBatchInput extends Omit<CreateYardEntryInput, OwnField> {
   entries: BatchEntryItemInput[]
 }
 

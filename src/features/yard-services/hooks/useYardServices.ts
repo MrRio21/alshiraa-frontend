@@ -28,10 +28,10 @@ export function useYardServices(params?: YardServiceListParams) {
 }
 
 /** Active catalog services, for pickers. */
-export function useYardServiceOptions(enabled = true) {
+export function useYardServiceOptions(enabled = true, yardId?: number) {
   return useQuery({
-    queryKey: yardServiceCatalogKeys.options,
-    queryFn: () => yardServiceCatalogService.options(),
+    queryKey: [...yardServiceCatalogKeys.options, yardId ?? null],
+    queryFn: () => yardServiceCatalogService.options(yardId),
     enabled,
     staleTime: 60_000,
   })

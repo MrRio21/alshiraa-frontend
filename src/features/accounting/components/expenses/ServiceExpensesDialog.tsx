@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Eye, FileText, Pencil, Plus, Receipt, XCircle } from 'lucide-react'
@@ -138,7 +139,7 @@ export function ServiceExpensesDialog({ item, view: startView = 'list', onClose 
                   <span className={cn('rounded-full px-2 py-0.5 text-[11px]', expense.payment_method === 'credit' ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700')}>
                     {expense.payment_method === 'credit' ? t('آجل') : expense.cash_account?.name ?? t('نقداً')}
                   </span>
-                  <span className="text-xs text-slate-500">{expense.expense_date}</span>
+                  <span className="text-xs text-slate-500">{formatDate(expense.expense_date)}</span>
                   {expense.journal_entry ? <span className="font-mono text-xs text-slate-400">{expense.journal_entry.entry_number}</span> : null}
                   <span className="ms-auto font-mono font-semibold" dir="ltr">{formatAmount(expense.total ?? '0')}</span>
                   {expense.purchase_invoice ? (

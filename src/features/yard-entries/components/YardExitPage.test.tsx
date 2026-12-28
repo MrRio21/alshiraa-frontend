@@ -1,0 +1,112 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { useYardChoice } from '@/features/yards/hooks/useCurrentYard'
+import { axiosInstance } from '@/lib/axios'
+import { seedAuthUser } from '@/test/authFixtures'
+import { YardExitPage } from './YardExitPage'
+import { YardOutboundPage } from './YardOutboundPage'
+
+const cashClient = { id: 1, name_ar: 'شركة النور', credit_days: 0, credit_limit: '0.00' }
+const creditClient = { ...cashClient, credit_days: 30 }
+const entry = {
+  id: 9, entry_number: '26122001', yard_id: 5, yard: { id: 5, name: 'ساحة جدة' }, container_number: 'MSCU1', status: 'active',
+  entered_at: '2026-12-15T10:00:00Z', free_days: 0, client_id: 1 as number | null, client: cashClient as typeof cashClient | null, exit: null as object | null,
+}
+const costs = { storage_days: 5, storage_amount: 300, services_amount: 50, extra_fees: 0, total_amount: 350 }
+let asked: Record<string, unknown>[]
+
+function InvoicePage() {
+  return <p>invoice {useLocation().search}</p>
+}
+
+function open(path: string, data: typeof entry, permissions?: string[]) {
+  asked = []
+  vi.spyOn(axiosInstance, 'get').mockImplementation(async (url, config) => {
+    if (url === '/yards/options') return { data: [{ id: 5, code: 'JED', name: 'ساحة جدة' }] }
+    if (url === '/yard-entries/9') return { data }
+    if (url !== '/yard-entries') return { data: [] }
+    asked.push(config?.params)
+    return { data: { items: [data], pagination: { total: 1, current_page: 1, last_page: 1, per_page: 12 } } }
+  })
+  const post = vi.spyOn(axiosInstance, 'post').mockImplementation(async (url) => ({ data: url.endsWith('/preview') ? costs : { ...costs, id: 3 } }))
+  const put = vi.spyOn(axiosInstance, 'put').mockResolvedValue({ data: { id: 3 } })
+  seedAuthUser(permissions ? { roles: ['employee'], permissions } : { roles: ['super-admin'], permissions: [] })
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/yards/outbound" element={<YardOutboundPage />} />
+          <Route path="/yards/outbound/:entryId" element={<YardExitPage />} />
+          <Route path="/accounting/yard-invoices/new" element={<InvoicePage />} />
+          <Route path="/yard-exits" element={<p>exits</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+  return { put, saved: () => post.mock.calls.filter(([url]) => url === '/yard-entries/9/exit').map(([, body]) => body) }
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+  useYardChoice.setState({ yardId: null })
+})
+
+it('opens the page of a container from its row, and goes on to its invoice after the exit', async () => {
+  const user = userEvent.setup()
+  const { saved } = open('/yards/outbound', entry)
+
+  await user.type(await screen.findByRole('textbox', { name: 'بحث' }), 'SCU1')
+  await waitFor(() => expect(asked[asked.length - 1]).toMatchObject({ search: 'SCU1', status: 'active', yard_id: 5 }))
+  await user.click(await screen.findByText('شركة النور'))
+
+  expect(await screen.findByText(/عميل نقدي: يُسدد المبلغ كاملاً/)).toBeInTheDocument()
+  expect(await screen.findByText(/350/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'تأكيد الخروج' }))
+
+  await waitFor(() => expect(saved()).toHaveLength(1))
+  expect(Object.keys(saved()[0] as object).filter((key) => key.startsWith('payment'))).toEqual([])
+  expect(await screen.findByText('invoice ?client_id=1&yard_id=5')).toBeInTheDocument()
+})
+
+it('goes back to the list when the user does not issue yard invoices', async () => {
+  const user = userEvent.setup()
+  const { saved } = open('/yards/outbound/9', { ...entry, client: creditClient }, ['yard-exits.store'])
+
+  expect(await screen.findByText(/عميل آجل/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'تأكيد الخروج' }))
+  await waitFor(() => expect(saved()).toHaveLength(1))
+  expect(await screen.findByRole('heading', { name: 'تسجيل الخروج من الساحة' })).toBeInTheDocument()
+})
+
+it('lets a person who is not a client leave, and says a client is needed for the invoice', async () => {
+  const user = userEvent.setup()
+  const { saved } = open('/yards/outbound/9', { ...entry, client_id: null, client: null, external_customer_name: 'أحمد سالم' } as typeof entry)
+
+  expect(await screen.findByText(/الفاتورة لا تصدر إلا لعميل مسجل/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'اختيار العميل' })).toHaveAttribute('href', expect.stringMatching(/\/yard-entries\/9\/edit$/))
+  await user.click(screen.getByRole('button', { name: 'تأكيد الخروج' }))
+
+  await waitFor(() => expect(saved()).toHaveLength(1))
+  expect(await screen.findByRole('heading', { name: 'تسجيل الخروج من الساحة' })).toBeInTheDocument()
+})
+
+it('corrects a saved exit, unless it is invoiced', async () => {
+  const user = userEvent.setup()
+  const exit = { ...costs, id: 3, yard_entry_id: 9, exited_at: '2026-12-20T10:00:00Z', storage_amount: '300.00', released_to_name: 'أحمد', is_invoiced: false }
+  const { put } = open('/yards/outbound/9', { ...entry, status: 'exited', client: creditClient, exit })
+
+  await user.type(await screen.findByDisplayValue('أحمد'), ' علي')
+  await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
+  await waitFor(() => expect(put).toHaveBeenCalled())
+  expect(put.mock.calls[0][1]).toMatchObject({ released_to_name: 'أحمد علي', storage_amount: 300 })
+  expect(await screen.findByText('exits')).toBeInTheDocument()
+
+  cleanup()
+  open('/yards/outbound/9', { ...entry, status: 'exited', exit: { ...exit, is_invoiced: true } })
+  expect(await screen.findByText(/صدرت فاتورته/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'حفظ التعديلات' })).not.toBeInTheDocument()
+})

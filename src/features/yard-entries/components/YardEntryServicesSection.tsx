@@ -1,19 +1,19 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Layers, Loader2, Plus, Trash2, Lock, Check, X } from 'lucide-react'
+import { Loader2, Plus, Trash2, Lock, Check, X } from 'lucide-react'
 import {
   useAddYardEntryCharge,
   useRemoveYardEntryCharge,
   useUpdateYardEntryCharge,
   useYardEntryCharges,
 } from '../hooks/useYardEntryCharges'
-import { useYardServiceRates } from '@/features/yard-service-rates/hooks/useYardServiceRates'
-import { getBillingUnitLabel, getServiceRateName } from '@/features/yard-service-rates/types/yardServiceRate.type'
-import { getPaginatedItems } from '@/lib/normalizePagination'
+import { useYardServiceOptions } from '@/features/yard-services/hooks/useYardServices'
+import { YardServiceModal } from '@/features/yard-services/components/YardServiceModal'
+import { getBillingUnitLabel } from '@/features/yard-service-rates/types/yardServiceRate.type'
 import { formatYardMoney } from '../utils/yardStay'
 import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SelectField } from '@/components/ui/select-field'
 import { t } from '@/i18n/t'
 
 interface YardEntryServicesSectionProps {
@@ -25,15 +25,11 @@ interface YardEntryServicesSectionProps {
 
 /**
  * Services added to one yard entry (wrapping, unloading, ...). Each line takes
- * the yard's current rate for that service; the exit sums them automatically.
+ * the service's current price (the yard's own rate if it has one); the exit sums them automatically.
  */
 export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryServicesSectionProps) {
   const { data: charges = [], isLoading } = useYardEntryCharges(entryId)
-  const { data: ratesData } = useYardServiceRates(
-    { per_page: 200, ...(yardId ? { yard_id: yardId } : {}) },
-    !!yardId && !locked
-  )
-  const rates = getPaginatedItems(ratesData)
+  const { data: services = [], isLoading: isLoadingServices } = useYardServiceOptions(!locked, yardId)
 
   const { mutate: addCharge, isPending: isAdding } = useAddYardEntryCharge(entryId)
   const { mutate: updateCharge, isPending: isUpdating } = useUpdateYardEntryCharge(entryId)
@@ -41,11 +37,26 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
 
   const [serviceId, setServiceId] = useState(0)
   const [quantity, setQuantity] = useState('1')
+  const [creatingService, setCreatingService] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editQuantity, setEditQuantity] = useState('')
 
-  const selectedRate = rates.find((r) => r.yard_service_id === serviceId)
-  const preview = selectedRate ? Number(selectedRate.rate) * (Number(quantity) || 0) : null
+  const added = new Set(charges.map((charge) => charge.yard_service_id))
+  const options = services
+    // Storage has its own line in the exit; as a service it would be charged twice.
+    .filter((service) => service.code !== 'daily_storage')
+    .map((service) => ({
+      value: service.id,
+      label: service.name,
+      hint: added.has(service.id)
+        ? t('مضافة')
+        : service.price == null
+          ? t('بدون سعر')
+          : `${formatYardMoney(Number(service.price))} / ${getBillingUnitLabel(service.billing_unit)}`,
+      disabled: added.has(service.id) || service.price == null,
+    }))
+  const selected = services.find((service) => service.id === serviceId)
+  const preview = selected?.price != null ? Number(selected.price) * (Number(quantity) || 0) : null
   const total = charges.reduce((sum, c) => sum + Number(c.total_amount), 0)
 
   const handleAdd = () => {
@@ -70,11 +81,8 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
 
   return (
     <div className="card overflow-hidden">
-      <div className="bg-slate-50 px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <Layers className="h-5 w-5 text-navy-700" />
-          <h2 className="font-semibold text-slate-800">{t('خدمات الإدخال')}</h2>
-        </div>
+      <div className="px-4 py-4 sm:px-6 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+        <h2 className="font-semibold text-navy-700">{t('خدمات الإدخال')}</h2>
         {locked && (
           <span className="inline-flex items-center gap-1 text-xs text-slate-500">
             <Lock className="h-3.5 w-3.5" />
@@ -83,6 +91,9 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
         )}
       </div>
 
+      {!isLoading && charges.length === 0 ? (
+        <p className="px-4 py-4 text-sm text-slate-500 sm:px-6">{t('لا توجد خدمات مضافة لهذا الإدخال.')}</p>
+      ) : (
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="table-header">
@@ -100,12 +111,6 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
               <tr>
                 <td colSpan={6} className="py-8 text-center">
                   <Loader2 className="h-5 w-5 animate-spin text-navy-700 mx-auto" />
-                </td>
-              </tr>
-            ) : charges.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="py-8 text-center text-sm text-slate-500">
-                  {t('لا توجد خدمات مضافة لهذا الإدخال.')}
                 </td>
               </tr>
             ) : (
@@ -198,6 +203,7 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
           )}
         </table>
       </div>
+      )}
 
       {!locked && (
         <Can permission="yard-entries.update">
@@ -205,20 +211,15 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex-1 min-w-[200px] space-y-1">
                 <label className="text-xs font-medium text-slate-600">{t('الخدمة')}</label>
-                <select
-                  value={serviceId}
-                  onChange={(e) => setServiceId(Number(e.target.value))}
-                  className="input h-9 w-full"
-                >
-                  <option value={0}>{t('اختر خدمة مسعّرة في هذه الساحة')}</option>
-                  {rates
-                    .filter((r) => r.yard_service_id != null)
-                    .map((rate) => (
-                      <option key={rate.id} value={rate.yard_service_id!}>
-                        {getServiceRateName(rate)} — {formatYardMoney(Number(rate.rate))} / {getBillingUnitLabel(rate.billing_unit)}
-                      </option>
-                    ))}
-                </select>
+                <SelectField<number>
+                  aria-label={t('الخدمة')}
+                  size="sm"
+                  options={options}
+                  value={serviceId || null}
+                  onChange={(value) => setServiceId(value ?? 0)}
+                  loading={isLoadingServices}
+                  placeholder={t('اختر خدمة')}
+                />
               </div>
               <div className="w-28 space-y-1">
                 <label className="text-xs font-medium text-slate-600">{t('الكمية')}</label>
@@ -236,6 +237,12 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
                 {isAdding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 {t('إضافة')}
               </Button>
+              <Can permission="yard-services.store">
+                <Button type="button" variant="outline" onClick={() => setCreatingService(true)} className="h-9">
+                  <Plus className="h-4 w-4" />
+                  {t('خدمة جديدة')}
+                </Button>
+              </Can>
             </div>
             <p className="text-xs text-slate-500">
               {preview != null && (
@@ -243,13 +250,19 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
                   {t('المبلغ:')} {formatYardMoney(preview)} ·{' '}
                 </span>
               )}
-              {t('السعر يؤخذ من أسعار الساحة وقت الإضافة، ويُجمع تلقائياً في رسوم الخروج. لإضافة خدمة جديدة:')}{' '}
-              <Link to="/yard-services" className="text-navy-700 font-medium hover:underline">
-                {t('خدمات الساحات')}
-              </Link>
+              {t('سعر الخدمة يُضاف تلقائياً إلى حساب الخروج.')}
             </p>
           </div>
         </Can>
+      )}
+
+      {creatingService && (
+        <YardServiceModal
+          onClose={() => setCreatingService(false)}
+          onCreated={(service) => {
+            if (service.is_active) setServiceId(service.id)
+          }}
+        />
       )}
     </div>
   )

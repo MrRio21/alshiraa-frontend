@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Fragment, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, Loader2, Send } from 'lucide-react'
@@ -155,7 +156,7 @@ export function YardInvoiceLinesForm({ billable, cashAccounts }: YardInvoiceLine
                           <span className="font-mono font-semibold text-slate-800">{exit.container ?? exit.entry_number}</span>
                           {exit.container ? <span className="font-mono text-xs text-slate-500">{exit.entry_number}</span> : null}
                           <span className="text-xs tabular-nums text-slate-500">
-                            {t('دخول')} {exit.entered_at ?? '—'} · {t('خروج')} {exit.exited_at} · {exit.storage_days} {t('يوم')}
+                            {t('دخول')} {formatDate(exit.entered_at)} · {t('خروج')} {formatDate(exit.exited_at)} · {exit.storage_days} {t('يوم')}
                           </span>
                         </label>
                       </td>

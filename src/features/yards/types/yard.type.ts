@@ -20,6 +20,14 @@ export interface Yard {
   updated_at: string
 }
 
+/** An active yard to choose, from `/yards/options`. */
+export interface YardOption {
+  id: number
+  name: string
+  code: string
+  city_id: number | null
+}
+
 export interface CreateYardInput {
   code: string
   name_ar: string

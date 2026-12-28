@@ -26,7 +26,7 @@ function greetingKey(hour: number): string {
 function formatToday(now: Date, language: string): string {
     // Gregorian even in ar-SA (whose default calendar is Hijri).
     // Latin digits in Arabic too: the system never shows ٠١٢٣.
-    const locale = language.startsWith('ar') ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US-u-ca-gregory';
+    const locale = language.startsWith('ar') ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB-u-ca-gregory';
     return new Intl.DateTimeFormat(locale, {
         weekday: 'long',
         day: 'numeric',

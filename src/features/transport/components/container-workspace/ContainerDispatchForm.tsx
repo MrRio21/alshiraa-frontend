@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Anchor, ArrowDown, Building2, ExternalLink, Loader2, MapPin, Play, Truck } from 'lucide-react'
@@ -607,7 +608,7 @@ export function ContainerDispatchForm({
             <h3 className="mb-3 text-xs font-semibold text-slate-500">{t('بيانات التشغيل')}</h3>
             <div className="grid grid-cols-1 gap-3">
               <Field label={t('موعد البدء المخطط')} hint={t('اختياري')}>
-                <input
+                <DateInput
                   type="datetime-local"
                   className="input py-2 text-sm"
                   dir="ltr"

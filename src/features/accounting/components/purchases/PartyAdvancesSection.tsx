@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, Wallet } from 'lucide-react'
@@ -48,7 +49,7 @@ export function PartyAdvancesSection({ invoice }: { invoice: PurchaseInvoice }) 
                 <Link to={`/accounting/payment-vouchers/${advance.id}`} className="font-mono font-semibold text-navy-700 hover:underline">
                   {advance.number}
                 </Link>
-                <span className="text-xs tabular-nums text-slate-500">{advance.voucher_date}</span>
+                <span className="text-xs tabular-nums text-slate-500">{formatDate(advance.voucher_date)}</span>
                 <span className="text-xs text-slate-500">
                   {t('المتاح')}: <AmountText value={advance.unallocated} size="sm" className="font-semibold text-teal-700" />
                 </span>

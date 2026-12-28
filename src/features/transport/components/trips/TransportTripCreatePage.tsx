@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useCallback, useEffect, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -231,7 +232,7 @@ export function TransportTripCreatePage() {
                   <label className="text-sm font-semibold text-slate-800" htmlFor="planned_start_at">
                     {t('موعد بدء الرحلة')}
                   </label>
-                  <input
+                  <DateInput
                     id="planned_start_at"
                     type="datetime-local"
                     className="input h-10 w-full"

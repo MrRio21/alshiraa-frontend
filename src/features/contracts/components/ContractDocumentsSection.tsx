@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Download, Trash2, Upload, Loader2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
@@ -24,7 +25,6 @@ import {
   DOCUMENT_STATUS_LABELS,
 } from '../utils/contractLabels'
 import { t } from '@/i18n/t'
-import { getDateLocale } from '@/i18n/locale'
 
 interface ContractDocumentsSectionProps {
   contractId: number
@@ -158,7 +158,7 @@ export function ContractDocumentsSection({ contractId, owner = 'contract' }: Con
                     </td>
                     <td className="table-cell text-sm">
                       {doc.created_at
-                        ? new Date(doc.created_at).toLocaleDateString(getDateLocale())
+                        ? formatDate(doc.created_at)
                         : '—'}
                     </td>
                     <td className="table-cell">

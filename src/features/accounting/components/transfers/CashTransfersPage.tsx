@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { ArrowLeftRight, Loader2, Paperclip, Plus, Printer, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -135,7 +136,7 @@ export function CashTransfersPage() {
               <RegisterRow key={transfer.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{transfer.number}</span>
-                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{transfer.transfer_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(transfer.transfer_date)}</span>
                 </RegisterCell>
                 <RegisterCell>{accountName(transfer.from_account)}</RegisterCell>
                 <RegisterCell>

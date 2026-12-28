@@ -40,6 +40,13 @@ export function getPaymentResponsibilityLabel(value: number): string {
   return t(PAYMENT_RESPONSIBILITY_LABELS[value as PaymentResponsibility]) ?? String(value)
 }
 
+export type ClientPaymentType = 'cash' | 'credit'
+
+/** Invoices fall due after the client's credit days; a client without any pays the whole invoice as it is issued. */
+export function getClientPaymentType(client: { credit_days: number | null }): ClientPaymentType {
+  return (client.credit_days ?? 0) > 0 ? 'credit' : 'cash'
+}
+
 export function parseCreditLimit(value: number | string | null | undefined): number | null {
   if (value == null || value === '') return null
   const n = typeof value === 'number' ? value : Number(value)

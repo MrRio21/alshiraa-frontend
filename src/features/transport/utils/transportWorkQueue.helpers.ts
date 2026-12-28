@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { formatQty } from '@/features/transport/utils/shipmentLabels'
 import type { TransportLocation } from '../types/transportLocation.type'
 import type {
@@ -229,10 +230,5 @@ export function formatExpectedDepartureDisplay(iso: string | null | undefined): 
   if (dayDiff === 1) return `غداً ${time}`
   if (dayDiff === -1) return `أمس ${time}`
 
-  const datePart = date.toLocaleDateString(getDateLocale(), {
-    day: 'numeric',
-    month: 'short',
-    ...(date.getFullYear() !== today.getFullYear() ? { year: 'numeric' as const } : {}),
-  })
-  return `${datePart} ${time}`
+  return `${formatDate(date)} ${time}`
 }

@@ -75,7 +75,7 @@ describe('VehicleFormPage papers', () => {
     expect(screen.getByText('reg.pdf')).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('رقم وثيقة التأمين'), 'INS-9')
-    await user.type(screen.getByLabelText('تاريخ الانتهاء', { selector: '#insurance_expiry_date' }), '2027-02-01')
+    await user.type(screen.getByLabelText('تاريخ الانتهاء', { selector: '#insurance_expiry_date' }), '01/02/2027')
     const copy = new File(['x'], 'ins.pdf', { type: 'application/pdf' })
     await user.upload(screen.getByLabelText(/مرفق التأمين/), copy)
 

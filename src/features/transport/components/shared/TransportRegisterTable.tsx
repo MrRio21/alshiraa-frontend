@@ -304,7 +304,7 @@ export function ExpiryBadge({ date }: { date?: string | null }) {
   if (!isValid(parsed)) return <span className="font-mono text-xs">{date}</span>
 
   const days = differenceInCalendarDays(parsed, new Date())
-  const formatted = format(parsed, 'yyyy/MM/dd')
+  const formatted = format(parsed, 'dd/MM/yyyy')
 
   const state =
     days < 0

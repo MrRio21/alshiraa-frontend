@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, FileMinus, FilePlus, FileText, Loader2, Pencil, Truck, XCircle } from 'lucide-react'
@@ -147,15 +148,15 @@ export function PurchaseInvoiceDetailPage() {
         </div>
 
         <dl className="grid grid-cols-1 gap-x-6 gap-y-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
-          <Info label={t('تاريخ الفاتورة')}><span className="tabular-nums">{invoice.invoice_date}</span></Info>
+          <Info label={t('تاريخ الفاتورة')}><span className="tabular-nums">{formatDate(invoice.invoice_date)}</span></Info>
           <Info label={t('تاريخ الاستحقاق')}>
-            <span className="tabular-nums">{invoice.due_date ?? '—'}</span>{' '}
+            <span className="tabular-nums">{formatDate(invoice.due_date)}</span>{' '}
             <span className="text-xs text-slate-500">({invoice.payment_method === 'credit' ? t('آجل') : t('نقدي')})</span>
           </Info>
           <Info label={t('طريقة الدفع')}>{invoice.payment_method === 'credit' ? t('آجل (ذمم)') : invoice.cash_account ? localizedName(invoice.cash_account) : t('نقداً')}</Info>
           <Info label={t('رقم فاتورة المورد')}>
             <span className="font-mono">{invoice.supplier_invoice_number ?? '—'}</span>
-            {invoice.supplier_invoice_date ? <span className="ms-1.5 text-xs tabular-nums text-slate-500">({invoice.supplier_invoice_date})</span> : null}
+            {invoice.supplier_invoice_date ? <span className="ms-1.5 text-xs tabular-nums text-slate-500">({formatDate(invoice.supplier_invoice_date)})</span> : null}
           </Info>
           {invoice.description ? <div className="col-span-full rounded-lg bg-slate-50 px-4 py-3"><Info label={t('البيان')}>{invoice.description}</Info></div> : null}
         </dl>
@@ -220,7 +221,7 @@ export function PurchaseInvoiceDetailPage() {
                     <p className="text-xs text-slate-400">{note.formal_label}{note.automatic ? ` · ${t('تلقائي عند الإلغاء')}` : ''}</p>
                   </td>
                   <td className="p-2 font-mono">{note.number}</td>
-                  <td className="p-2 text-xs">{note.note_date}</td>
+                  <td className="p-2 text-xs">{formatDate(note.note_date)}</td>
                   <td className="p-2 text-xs">{note.lines.length ? note.lines.map((line) => line.description).join('، ') : '—'}</td>
                   <td className="p-2">{note.reason}</td>
                   <td className="p-2 font-mono" dir="ltr">{note.type === 'reduction' ? '−' : '+'}{formatAmount(note.total)}</td>

@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HandCoins, Pencil, Plus, XCircle } from 'lucide-react'
@@ -102,7 +103,7 @@ export function EmployeeAdvancesListPage() {
             <RegisterRow key={advance.id}>
               <RegisterCell>
                 <p className="font-mono text-sm font-semibold text-slate-800" dir="ltr">{advance.number}</p>
-                <p className="text-xs text-slate-500">{advance.request_date}</p>
+                <p className="text-xs text-slate-500">{formatDate(advance.request_date)}</p>
               </RegisterCell>
               <RegisterCell>
                 <p className="text-sm font-medium text-slate-800">{advance.employee?.name}</p>
@@ -113,7 +114,7 @@ export function EmployeeAdvancesListPage() {
               </RegisterCell>
               <RegisterCell>
                 <p className="text-sm text-slate-700">{advance.installments_count} {t('قسط')}</p>
-                <p className="text-xs text-slate-500">{t('من')} <span dir="ltr">{advance.start_month}</span></p>
+                <p className="text-xs text-slate-500">{t('من')} <span dir="ltr">{formatDate(advance.start_month)}</span></p>
               </RegisterCell>
               <RegisterCell>
                 <span className={cn('inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1', STATUS_TONE[advance.status])}>

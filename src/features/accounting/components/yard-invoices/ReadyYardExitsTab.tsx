@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, FilePlus2, PackageCheck } from 'lucide-react'
@@ -91,7 +92,7 @@ export function ReadyYardExitsTab() {
               <RegisterCell>{localizedName(row.yard)}</RegisterCell>
               <RegisterCell><span className="tabular-nums">{row.exits}</span></RegisterCell>
               <RegisterCell><AmountText value={row.amount} /></RegisterCell>
-              <RegisterCell><span className="text-xs tabular-nums text-slate-500">{row.last_exited_at}</span></RegisterCell>
+              <RegisterCell><span className="text-xs tabular-nums text-slate-500">{formatDate(row.last_exited_at)}</span></RegisterCell>
               <RegisterCell actions>
                 <Link
                   to={`/accounting/yard-invoices/new?client_id=${row.client.id}&yard_id=${row.yard.id}`}

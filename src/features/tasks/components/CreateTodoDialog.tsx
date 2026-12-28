@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import {
@@ -157,7 +158,7 @@ export function CreateTodoDialog({ open, onOpenChange, todo = null }: Props) {
           ) : null}
           <div>
             <Label htmlFor="todo-due">{t('الاستحقاق')}</Label>
-            <input
+            <DateInput
               id="todo-due"
               type="datetime-local"
               className="input mt-1 w-full"

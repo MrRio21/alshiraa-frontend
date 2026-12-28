@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { CheckCircle2, Eye, Loader2, Lock, Printer, Undo2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -186,7 +187,7 @@ function ReturnTable({ title, side }: { title: string; side: VatReturnSide }) {
               side.lines.map((line, index) => (
                 <tr key={`${line.kind}-${line.number}-${index}`} className={REPORT_ROW}>
                   <td className="p-2">{index + 1}</td>
-                  <td className="p-2 font-mono" dir="ltr">{line.date}</td>
+                  <td className="p-2 font-mono" dir="ltr">{formatDate(line.date)}</td>
                   <td className="p-2">{documentLabel(line)} {line.number ? <span className="font-mono text-slate-500">· {line.number}</span> : null}</td>
                   <td className="p-2"><Money value={line.taxable_amount} /></td>
                   <td className="p-2"><Money value={line.vat} /></td>

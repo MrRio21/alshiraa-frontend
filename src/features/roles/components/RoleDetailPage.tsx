@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, ChevronLeft, Pencil, Trash2, ShieldCheck, Calendar } from 'lucide-react'
 import { useRole, useDeleteRole } from '../hooks/useRoles'
@@ -6,7 +7,6 @@ import { groupPermissionsByResource, getPermissionActionDisplay, getPermissionGr
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { t } from '@/i18n/t'
-import { getDateLocale } from '@/i18n/locale'
 
 export function RoleDetailPage() {
   const navigate = useNavigate()
@@ -125,9 +125,9 @@ export function RoleDetailPage() {
 
       <div className="flex items-center gap-3 text-sm text-slate-500 pb-4">
         <Calendar className="h-4 w-4" />
-        <span>{t('تم الإنشاء:')} {new Date(role.created_at).toLocaleDateString(getDateLocale())}</span>
+        <span>{t('تم الإنشاء:')} {formatDate(role.created_at)}</span>
         <span>•</span>
-        <span>{t('آخر تحديث:')} {new Date(role.updated_at).toLocaleDateString(getDateLocale())}</span>
+        <span>{t('آخر تحديث:')} {formatDate(role.updated_at)}</span>
       </div>
     </div>
   )

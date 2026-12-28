@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -28,7 +29,7 @@ export function PayrollDetailsDialog({ employeeId, month, line, open, onClose }:
         <DialogHeader>
           <DialogTitle>
             {t('تفاصيل المستحق')} — {line.name}
-            <span className="ms-2 font-mono text-sm font-normal text-slate-500">{month}</span>
+            <span className="ms-2 font-mono text-sm font-normal text-slate-500">{formatDate(month)}</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -45,8 +46,8 @@ export function PayrollDetailsDialog({ employeeId, month, line, open, onClose }:
                     {data.contract ? (
                       <span className="ms-2 text-xs text-slate-500">
                         {t('عقد')} <span className="font-mono">{data.contract.number ?? `#${data.contract.id}`}</span>
-                        {' · '}<span className="tabular-nums">{data.contract.start_date}</span>
-                        {data.contract.end_date ? <> – <span className="tabular-nums">{data.contract.end_date}</span></> : null}
+                        {' · '}<span className="tabular-nums">{formatDate(data.contract.start_date)}</span>
+                        {data.contract.end_date ? <> – <span className="tabular-nums">{formatDate(data.contract.end_date)}</span></> : null}
                       </span>
                     ) : (
                       <span className="ms-2 text-xs text-red-600">{t('لا يوجد عقد ساري في هذا الشهر')}</span>
@@ -96,7 +97,7 @@ export function PayrollDetailsDialog({ employeeId, month, line, open, onClose }:
                       <tbody className="divide-y divide-slate-100">
                         {data.allowance.lines.map((row, index) => (
                           <tr key={`${row.number}-${index}`}>
-                            <td className="px-3 py-1.5 text-xs tabular-nums text-slate-600">{row.date}</td>
+                            <td className="px-3 py-1.5 text-xs tabular-nums text-slate-600">{formatDate(row.date)}</td>
                             <td className="px-3 py-1.5">
                               <span className="text-xs text-slate-500">{row.document}</span>{' '}
                               <span className="font-mono text-xs">{row.number}</span>

@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useState } from 'react'
 import {
   Dialog,
@@ -171,7 +172,7 @@ export function TransportExpenseFormDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('تاريخ المصروف')}</Label>
-            <input type="date" className="input" {...register('expense_date')} />
+            <DateInput type="date" className="input" {...register('expense_date')} />
             {errors.expense_date && (
               <p className="text-sm text-red-500">{errors.expense_date.message}</p>
             )}

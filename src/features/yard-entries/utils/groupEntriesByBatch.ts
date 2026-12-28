@@ -33,15 +33,14 @@ export function groupEntriesByBatch(entries: YardEntry[]): EntryBatchGroup[] {
     const sorted = [...list].sort((a, b) => a.id - b.id)
     const first = sorted[0]
     const containerNumber =
-      sorted.find((e) => e.shipment_container?.container_number)?.shipment_container
-        ?.container_number ?? null
+      sorted.map((e) => e.container_number || e.shipment_container?.container_number).find(Boolean) ?? null
 
     groups.push({
       key,
       externalReference: first.external_reference,
       reference: first.external_reference || first.entry_number,
       entries: sorted,
-      clientName: first.client?.name_ar || first.client?.name || `#${first.client_id}`,
+      clientName: first.client?.name_ar || first.client?.name || first.external_customer_name || '—',
       clientId: first.client_id ?? 0,
       containerNumber,
       goodsDescription: first.item_description,
@@ -65,5 +64,5 @@ export function estimateDaysSince(dateStr: string): number {
 }
 
 export function entrySlotLabel(entry: YardEntry): string {
-  return getEntrySlot(entry)?.slot_code ?? `#${entry.yard_slot_id}`
+  return entry.place_label ?? getEntrySlot(entry)?.slot_code ?? '—'
 }

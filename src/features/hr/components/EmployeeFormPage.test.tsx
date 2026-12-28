@@ -155,7 +155,7 @@ describe('EmployeeFormPage', () => {
     const textbox = (label: string) =>
       screen.getByText(label).closest('div')?.querySelector('input') as HTMLInputElement
     await user.type(textbox('رقم الجواز'), 'A1234567')
-    await user.type(textbox('تاريخ انتهاء الجواز'), '2030-06-30')
+    await user.type(textbox('تاريخ انتهاء الجواز'), '30/06/2030')
     const passportCopy = new File(['pdf'], 'passport.pdf', { type: 'application/pdf' })
     await user.upload(container.querySelector('#passport_file') as HTMLInputElement, passportCopy)
 

@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useMemo, useState } from 'react'
 import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -321,7 +322,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
                           <td className="px-2 py-1.5">
                             <span className="font-mono font-medium text-slate-800">{invoice.number}</span>
                             <span className="block text-xs text-slate-500">
-                              {invoice.invoice_date}
+                              {formatDate(invoice.invoice_date)}
                               {invoice.shipment ? <> · <span className="font-mono">{invoice.shipment}</span></> : null}
                             </span>
                           </td>

@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useState, type FormEvent } from 'react'
 import { Loader2, Paperclip, Trash2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
@@ -193,7 +194,7 @@ export function TransportTripExpenseForm({
         </div>
         <div className="space-y-1.5">
           <Label className="text-xs text-slate-600">{t('تاريخ المصروف')}</Label>
-          <input
+          <DateInput
             type="date"
             className="input py-2 text-sm"
             dir="ltr"

@@ -1,3 +1,5 @@
+import { formatDate } from '@/lib/formatDate'
+import { DateInput } from '@/components/ui/date-input'
 import { useMemo, useState } from 'react'
 import { formatAmount } from '../shared/formatAmount'
 import { today } from '../expenses/expenseFormUtils'
@@ -173,7 +175,7 @@ export function PayrollPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="payroll-date">{t('تاريخ الصرف')}</Label>
-              <input id="payroll-date" type="date" max={today()} className="input w-full" value={voucherDate} onChange={(event) => setVoucherDate(event.target.value)} />
+              <DateInput id="payroll-date" type="date" max={today()} className="input w-full" value={voucherDate} onChange={(event) => setVoucherDate(event.target.value)} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="payroll-cash">{t('دُفع من')}</Label>
@@ -218,7 +220,7 @@ function PayrollRuns({ month }: { month: string }) {
           <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span className="flex items-center gap-3">
               <span className="font-mono font-semibold text-slate-800">{run.number}</span>
-              <span dir="ltr" className="font-mono text-xs text-slate-500">{run.voucher_date}</span>
+              <span dir="ltr" className="font-mono text-xs text-slate-500">{formatDate(run.voucher_date)}</span>
               <span className="text-xs text-slate-500">{run.vouchers_count} {t('موظف')}</span>
               <span dir="ltr" className="font-mono font-semibold">{formatAmount(run.total)}</span>
             </span>

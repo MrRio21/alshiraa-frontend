@@ -1,3 +1,4 @@
+import { invoiceKeys } from '@/features/accounting/hooks/useClientInvoices'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { yardExitService } from '../api/yardExitService'
@@ -30,16 +31,20 @@ export function useCreateYardExit(entryId: number, yardId?: number) {
     mutationFn: (data: CreateYardExitInput) => yardExitService.create(entryId, data),
     onSuccess: (newExit) => {
       queryClient.invalidateQueries({ queryKey: yardExitKeys.lists() })
+      // the containers ready to invoice changed
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
       queryClient.setQueryData(yardExitKeys.detail(entryId), newExit)
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       if (yardId) {
-        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       }
       toast.success(t('تم تسجيل الخروج بنجاح'))
     },
     onError: (error: unknown) => {
-      toast.error(getErrorMessage(error, t('حدث خطأ أثناء تسجيل الخروج')))
+      const fieldErrors = getValidationErrors(error)
+      const message = fieldErrors && Object.values(fieldErrors).flat()[0]
+      toast.error(message ?? getErrorMessage(error, t('حدث خطأ أثناء تسجيل الخروج')))
     },
   })
 }
@@ -51,6 +56,8 @@ export function useUpdateYardExit(entryId: number) {
     onSuccess: (updatedExit) => {
       queryClient.setQueryData(yardExitKeys.detail(entryId), updatedExit)
       queryClient.invalidateQueries({ queryKey: yardExitKeys.lists() })
+      // the containers ready to invoice changed
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       toast.success(t('تم تحديث بيانات الخروج بنجاح'))
@@ -73,10 +80,12 @@ export function useDeleteYardExit(entryId: number, yardId?: number) {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: yardExitKeys.detail(entryId) })
       queryClient.invalidateQueries({ queryKey: yardExitKeys.lists() })
+      // the containers ready to invoice changed
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
       queryClient.invalidateQueries({ queryKey: yardEntryKeys.lists() })
       if (yardId) {
-        queryClient.invalidateQueries({ queryKey: yardSlotKeys.lists(yardId) })
+        queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       }
       toast.success(t('تم إلغاء الخروج — السجل عاد إلى "داخل الساحة"'))
     },

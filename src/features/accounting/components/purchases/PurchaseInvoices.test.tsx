@@ -171,7 +171,7 @@ describe('purchase invoices', () => {
     await pickOption(user, screen.getByLabelText(/الناقل/), '5')
     fireEvent.change(screen.getByLabelText(/تاريخ الفاتورة/), { target: { value: '2026-12-10' } })
     expect(await screen.findByTestId('pi-due-source')).toHaveTextContent('مدة السداد من عقد الناقل: 30')
-    expect(screen.getByLabelText('تاريخ الاستحقاق')).toHaveValue('2027-01-09')
+    expect(screen.getByLabelText('تاريخ الاستحقاق')).toHaveValue('09/01/2027')
 
     await user.click(screen.getByRole('button', { name: /اختيار الرحلات/ }))
     const dialog = await screen.findByRole('dialog')

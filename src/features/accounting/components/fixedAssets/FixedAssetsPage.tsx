@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Ban, Eye, HandCoins, Landmark, Loader2, Package, Pencil, Plus, Printer, TrendingDown, Wallet } from 'lucide-react'
@@ -157,7 +158,7 @@ export function FixedAssetsPage() {
               <RegisterRow key={asset.id} className={cn((cancelled || disposed) && 'opacity-70')}>
                 <RegisterCell>
                   <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')} dir="ltr">{asset.number}</span>
-                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{asset.in_service_date}</span>
+                  <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(asset.in_service_date)}</span>
                 </RegisterCell>
                 <RegisterCell>
                   <span className={cn('font-medium', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{asset.name}</span>
@@ -170,7 +171,7 @@ export function FixedAssetsPage() {
                   )}
                   {asset.disposal ? (
                     <span className="mt-0.5 inline-block rounded bg-amber-50 px-1.5 text-[11px] text-amber-800">
-                      {asset.disposal.type === 'sale' ? t('مُباع') : t('مُكهَّن')} <span dir="ltr" className="font-mono">{asset.disposal.number}</span> · <span dir="ltr" className="font-mono">{asset.disposal.disposal_date}</span>
+                      {asset.disposal.type === 'sale' ? t('مُباع') : t('مُكهَّن')} <span dir="ltr" className="font-mono">{asset.disposal.number}</span> · <span dir="ltr" className="font-mono">{formatDate(asset.disposal.disposal_date)}</span>
                     </span>
                   ) : null}
                 </RegisterCell>
@@ -414,8 +415,8 @@ function AssetDialog({ id, onClose }: { id: number; onClose: () => void }) {
         ) : (
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-2 gap-2">
-              <p>{t('تاريخ الشراء')}: <span dir="ltr" className="font-mono">{asset.acquisition_date}</span></p>
-              <p>{t('بداية الاستخدام')}: <span dir="ltr" className="font-mono">{asset.in_service_date}</span></p>
+              <p>{t('تاريخ الشراء')}: <span dir="ltr" className="font-mono">{formatDate(asset.acquisition_date)}</span></p>
+              <p>{t('بداية الاستخدام')}: <span dir="ltr" className="font-mono">{formatDate(asset.in_service_date)}</span></p>
               <p>{t('العمر الإنتاجي')}: {asset.useful_life_months} {t('شهر')}</p>
               <p>{t('القيمة المتبقية')}: <Money value={asset.salvage_value} /></p>
               <p>{t('التكلفة')}: <Money value={asset.cost} /></p>
@@ -440,7 +441,7 @@ function AssetDialog({ id, onClose }: { id: number; onClose: () => void }) {
                     ) : (
                       (asset.depreciation_history ?? []).map((row) => (
                         <tr key={row.month} className="border-t border-slate-100">
-                          <td className="p-2 font-mono" dir="ltr">{row.month}</td>
+                          <td className="p-2 font-mono" dir="ltr">{formatDate(row.month)}</td>
                           <td className="p-2"><Money value={row.amount} /></td>
                         </tr>
                       ))
@@ -468,7 +469,7 @@ function DisposalBlock({ disposal }: { disposal: NonNullable<FixedAsset['disposa
     <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3" data-testid="asset-disposal">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-amber-900">
-          {disposal.type === 'sale' ? t('بِيع') : t('كُهِّن')} <span dir="ltr" className="font-mono">{disposal.number}</span> · <span dir="ltr" className="font-mono">{disposal.disposal_date}</span>
+          {disposal.type === 'sale' ? t('بِيع') : t('كُهِّن')} <span dir="ltr" className="font-mono">{disposal.number}</span> · <span dir="ltr" className="font-mono">{formatDate(disposal.disposal_date)}</span>
         </p>
         <div className="flex gap-1">
           <Button size="sm" variant="outline" onClick={() => void printAssetDisposal(disposal.id)}>

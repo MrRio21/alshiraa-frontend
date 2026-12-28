@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Fragment, useState } from 'react'
 import { ChevronDown, Container, Loader2, Paperclip, Plus, Save, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -164,7 +165,7 @@ export function TransportShipmentContainersCard({
                       aria-label={t('موعد الرجوع')}
                     />
                   ) : (
-                    toDateInput(container.return_due_at) || '—'
+                    formatDate(toDateInput(container.return_due_at))
                   )}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-end">

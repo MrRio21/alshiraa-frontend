@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { Fragment } from 'react'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/t'
@@ -33,7 +34,7 @@ export function TrialBalanceTable({ data }: { data: TrialBalanceReport }) {
   const balanced = data.totals.debit === data.totals.credit && data.totals.closing_debit === data.totals.closing_credit
   return (
     <div className="space-y-2" data-testid="trial-balance-result">
-      <Period from={data.from} to={data.to} />
+      <Period from={formatDate(data.from)} to={formatDate(data.to)} />
       <div className={REPORT_WRAP}>
         <table className={REPORT_TABLE}>
           <thead className={REPORT_HEAD}>
@@ -178,7 +179,7 @@ export function IncomeStatementResult({ data }: { data: IncomeStatementReport })
   const loss = Number(data.net_profit) < 0
   return (
     <div className="space-y-2" data-testid="income-statement-result">
-      <Period from={data.from} to={data.to} />
+      <Period from={formatDate(data.from)} to={formatDate(data.to)} />
       <AmountTable
         footer={(
           <tr className={REPORT_TOTAL_ROW}>
@@ -197,7 +198,7 @@ export function IncomeStatementResult({ data }: { data: IncomeStatementReport })
 export function BalanceSheetResult({ data }: { data: BalanceSheetReport }) {
   return (
     <div className="space-y-2" data-testid="balance-sheet-result">
-      <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{data.as_of}</span></p>
+      <p className="text-sm text-slate-600">{t('حتى تاريخ')} <span dir="ltr">{formatDate(data.as_of)}</span></p>
       <AmountTable
         footer={(
           <tr className={REPORT_TOTAL_ROW}>
@@ -230,7 +231,7 @@ export function AccountLedgerTable({ data }: { data: AccountLedgerReport }) {
       <p className="text-sm text-slate-600">
         <span className="font-semibold text-slate-800">{data.party.name}</span>
         <span className="ms-1 font-mono text-slate-400">· {data.party.code}</span>
-        <span className="ms-3">{t('من')} <span dir="ltr">{data.from}</span> {t('إلى')} <span dir="ltr">{data.to}</span></span>
+        <span className="ms-3">{t('من')} <span dir="ltr">{formatDate(data.from)}</span> {t('إلى')} <span dir="ltr">{formatDate(data.to)}</span></span>
       </p>
       <div className={REPORT_WRAP}>
         <table className={REPORT_TABLE}>
@@ -254,7 +255,7 @@ export function AccountLedgerTable({ data }: { data: AccountLedgerReport }) {
               <tr><td colSpan={7} className={REPORT_EMPTY_CELL}>{t('لا توجد حركات في الفترة')}</td></tr>
             ) : data.lines.map((line, index) => (
               <tr key={`${line.number}-${index}`} className={REPORT_ROW}>
-                <td className="p-2" dir="ltr">{line.date}</td>
+                <td className="p-2" dir="ltr">{formatDate(line.date)}</td>
                 <td className="p-2">{line.document}</td>
                 <td className="p-2 font-mono">{line.number}</td>
                 <td className="p-2 text-slate-600">{line.description ?? '—'}</td>

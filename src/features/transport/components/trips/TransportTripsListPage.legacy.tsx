@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { getErrorMessage } from '@/lib/axios'
@@ -110,7 +111,7 @@ export function TransportTripsListPageLegacy() {
             className={cn(FILTER_CONTROL, 'w-full')}
           />
         </div>
-        <input
+        <DateInput
           type="date"
           title={t('من تاريخ')}
           className={cn(FILTER_CONTROL, 'w-[124px]')}
@@ -120,7 +121,7 @@ export function TransportTripsListPageLegacy() {
             setPage(1)
           }}
         />
-        <input
+        <DateInput
           type="date"
           title={t('إلى تاريخ')}
           className={cn(FILTER_CONTROL, 'w-[124px]')}

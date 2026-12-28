@@ -17,6 +17,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { t } from '@/i18n/t'
 import type { Client } from '../types/client.type'
 import type { ClientActivity } from '../types/clientActivity'
+import type { ClientPageProps } from '../types/clientPage.type'
 
 const INVOICE_STYLES: Record<InvoiceType, string> = {
   [InvoiceType.TaxInvoice]: 'badge-info',
@@ -39,18 +40,14 @@ function clientSecondaryName(client: Client): string | null {
   return null
 }
 
-interface ClientsListPageProps {
-  /** Fixed side of the business (the yards' client list); otherwise a filter is shown. */
-  activity?: ClientActivity
-}
-
-export function ClientsListPage({ activity }: ClientsListPageProps = {}) {
+export function ClientsListPage({ basePath = '/clients' }: ClientPageProps) {
   const navigate = useNavigate()
+  // Inside the yards module the list is its own clients; elsewhere a filter is shown.
+  const activity: ClientActivity | undefined = basePath === '/yard-clients' ? 'yards' : undefined
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<ActiveStatusFilterValue>('all')
   const [activityFilter, setActivityFilter] = useState<ClientActivity | ''>('')
-  const createPath = activity === 'yards' ? '/clients/create?activity=yards' : '/clients/create'
   const debouncedSearch = useDebouncedValue(search, 400)
   const { data, isLoading, error } = useClients({
     page,
@@ -89,7 +86,7 @@ export function ClientsListPage({ activity }: ClientsListPageProps = {}) {
           </p>
         </div>
         <Can permission="clients.store">
-          <Link to={createPath}>
+          <Link to={`${basePath}/create`}>
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
               {t('عميل جديد')}
@@ -162,7 +159,7 @@ export function ClientsListPage({ activity }: ClientsListPageProps = {}) {
                   colSpan={COLUMN_COUNT}
                   action={{
                     label: t('إضافة عميل جديد'),
-                    onClick: () => navigate(createPath),
+                    onClick: () => navigate(`${basePath}/create`),
                   }}
                 />
               ) : (
@@ -188,7 +185,7 @@ export function ClientsListPage({ activity }: ClientsListPageProps = {}) {
                             }
                           >
                             <Link
-                              to={`/clients/${client.id}`}
+                              to={`${basePath}/${client.id}`}
                               className="block truncate font-medium text-slate-800 hover:text-navy-700 hover:underline"
                             >
                               {displayName}
@@ -231,7 +228,7 @@ export function ClientsListPage({ activity }: ClientsListPageProps = {}) {
                       <td className="table-cell">
                         <div className="flex items-center gap-1">
                           <Can permission="clients.show">
-                            <Link to={`/clients/${client.id}`}>
+                            <Link to={`${basePath}/${client.id}`}>
                               <button
                                 type="button"
                                 className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
@@ -242,7 +239,7 @@ export function ClientsListPage({ activity }: ClientsListPageProps = {}) {
                             </Link>
                           </Can>
                           <Can permission="clients.update">
-                            <Link to={`/clients/${client.id}/edit`}>
+                            <Link to={`${basePath}/${client.id}/edit`}>
                               <button
                                 type="button"
                                 className="rounded-md p-1.5 text-blue-600 hover:bg-blue-50"

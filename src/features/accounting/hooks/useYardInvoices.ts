@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { yardEntryKeys } from '@/lib/query-keys'
+import { yardEntryKeys, yardExitKeys } from '@/lib/query-keys'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
@@ -61,6 +61,7 @@ export function useIssueYardInvoice() {
       void queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
       // its exits are locked now
       void queryClient.invalidateQueries({ queryKey: yardEntryKeys.all })
+      void queryClient.invalidateQueries({ queryKey: yardExitKeys.all })
       toast.success(t('تم إصدار الفاتورة'))
     },
     onError: (error: unknown) => toastUnlessFieldErrors(error, t('تعذر إصدار الفاتورة')),

@@ -1,5 +1,5 @@
+import { formatDate } from '@/lib/formatDate'
 import { AlertTriangle, CalendarClock, Clock } from 'lucide-react'
-import { getDateLocale } from '@/i18n/locale'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/t'
 import {
@@ -43,9 +43,7 @@ export function ContainerReturnDate({ date, mixed = false, className, today }: C
   const daysLeft = daysUntilReturn(date, today)
   const urgency = returnUrgency(daysLeft)
   const Icon = URGENCY_ICONS[urgency]
-  const formatted = parsed
-    ? parsed.toLocaleDateString(getDateLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
-    : date
+  const formatted = parsed ? formatDate(parsed) : date
 
   return (
     <span

@@ -1,10 +1,42 @@
-export interface YardExit {
+import type { YardCargoType, YardContainerLoad } from '@/features/yards/types/yardMap.type'
+
+/** What left, as the exits list shows it. */
+export interface YardExitEntry {
+  id: number
+  entry_number: string
+  yard_id: number
+  yard_name: string | null
+  /** Null: nobody registered, so it cannot be invoiced yet. */
+  client_id?: number | null
+  client_name?: string | null
+  cargo_type?: YardCargoType | null
+  container_number?: string | null
+  container_type?: { id: number; name: string } | null
+  container_load?: YardContainerLoad | null
+  item_description?: string | null
+  external_reference?: string | null
+  entered_at?: string
+}
+
+/** Only on exits recorded while the exit page asked for the payment; it is on the invoice now. */
+export type YardPaymentType = 'cash' | 'credit'
+export type YardPaymentMethod = 'cash' | 'card' | 'bank_transfer'
+
+export interface YardExitPayment {
+  payment_type?: YardPaymentType | null
+  payment_method?: YardPaymentMethod | null
+  payment_reference?: string | null
+  /** YYYY-MM-DD */
+  payment_due_date?: string | null
+}
+
+export interface YardExit extends YardExitPayment {
   id: number
   yard_entry_id: number
   /** On an issued invoice: the exit cannot change until it is cancelled. */
   is_invoiced?: boolean
   /** Present on list responses. */
-  yard_entry?: { id: number; entry_number: string; yard_id: number; yard_name: string | null } | null
+  yard_entry?: YardExitEntry | null
   exited_at: string
   exit_date: string | null
   storage_days: number | null
@@ -19,6 +51,7 @@ export interface YardExit {
   extra_fees: number | null
   services_amount: number | null
   total_amount: number | null
+  extra_days?: number | null
   inspection_notes: string | null
   condition_on_exit: string | null
   released_to_name: string | null

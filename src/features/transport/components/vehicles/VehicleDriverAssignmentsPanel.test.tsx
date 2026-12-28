@@ -57,7 +57,7 @@ describe('VehicleDriverAssignmentsPanel', () => {
     renderPanel(['transport-vehicles.show', 'transport-vehicles.update'])
 
     await user.click(await screen.findByRole('button', { name: 'تعديل الفترة' }))
-    expect(screen.getByLabelText('من')).toHaveValue('2026-11-01T08:00')
+    expect(screen.getByLabelText('من')).toHaveValue('01/11/2026 08:00')
     await user.type(screen.getByLabelText('ملاحظات'), 'تصحيح')
     await user.click(screen.getByRole('button', { name: 'حفظ' }))
 

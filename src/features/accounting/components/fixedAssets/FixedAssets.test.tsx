@@ -56,7 +56,7 @@ describe('fixed assets', () => {
     await user.click(screen.getByRole('button', { name: /أصل قديم/ }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('اسم الأصل'), 'مكتب')
-    await user.type(within(dialog).getByLabelText('تاريخ الشراء'), '2025-11-01')
+    await user.type(within(dialog).getByLabelText('تاريخ الشراء'), '01/11/2025')
     await user.type(within(dialog).getByLabelText('التكلفة الأصلية'), '12000')
     await user.type(within(dialog).getByLabelText('الإهلاك المتراكم'), '2200')
     await user.click(within(dialog).getByRole('button', { name: 'حفظ' }))

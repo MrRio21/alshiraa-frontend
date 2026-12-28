@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BadgeCheck, CalendarDays, IdCard, Phone, Plus, Truck, Users } from 'lucide-react'
@@ -215,7 +216,7 @@ export function EmployeesListPage() {
                       {employee.phone}
                     </MetaLine>
                     <MetaLine icon={CalendarDays} mono muted>
-                      {employee.hire_date}
+                      {formatDate(employee.hire_date)}
                     </MetaLine>
                   </MetaStack>
                 </RegisterCell>

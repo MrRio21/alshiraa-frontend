@@ -1,3 +1,4 @@
+import { DateInput } from '@/components/ui/date-input'
 import { useState } from 'react'
 import { CalendarClock, Loader2, Save, X } from 'lucide-react'
 import { getValidationErrors } from '@/lib/axios'
@@ -64,7 +65,7 @@ export function ExpectedDepartureControl({ shipmentId, value }: ExpectedDepartur
         {editing ? (
           <div className="flex flex-col items-end gap-1">
             <div className="flex flex-wrap items-center justify-end gap-1">
-              <input
+              <DateInput
                 type="datetime-local"
                 className="input w-full max-w-full py-1 text-xs sm:max-w-[11.5rem]"
                 dir="ltr"

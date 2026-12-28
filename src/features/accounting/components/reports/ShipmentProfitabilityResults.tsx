@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { Loader2, TrendingUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -104,7 +105,7 @@ export function ShipmentProfitDialog({ shipmentId, period, onClose }: { shipment
         <DialogHeader>
           <DialogTitle>{t('ربحية الشحنة')} <span dir="ltr" className="font-mono">{data?.shipment.transaction_number}</span></DialogTitle>
           <DialogDescription>
-            {period?.from ? `${t('من')} ${period.from} ${t('إلى')} ${period.to}` : t('حتى اليوم')}
+            {period?.from ? `${t('من')} ${formatDate(period.from)} ${t('إلى')} ${formatDate(period.to)}` : t('حتى اليوم')}
           </DialogDescription>
         </DialogHeader>
         {isLoading || !data ? (
@@ -125,7 +126,7 @@ export function ShipmentProfitDialog({ shipmentId, period, onClose }: { shipment
               <tbody>
                 {data.lines.map((line, index) => (
                   <tr key={index} className={REPORT_ROW}>
-                    <td className="p-2" dir="ltr">{line.date}</td>
+                    <td className="p-2" dir="ltr">{formatDate(line.date)}</td>
                     <td className="p-2">{line.document} {line.number ? <span className="font-mono text-slate-500">{line.number}</span> : null}</td>
                     <td className="p-2">{line.account.name} <span className="text-slate-400">· {line.account.code}</span></td>
                     <td className="p-2">{line.description ?? '—'}</td>

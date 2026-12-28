@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useState } from 'react'
 import { formatAmount } from '../shared/formatAmount'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -154,7 +155,7 @@ function InvoiceReceiptsPanel() {
                   <span className="block text-xs text-slate-500">{receipt.allocations_count ?? 0} {t('فاتورة')}</span>
                 </RegisterCell>
                 <RegisterCell>
-                  <span className="text-xs text-slate-600">{receipt.receipt_date}</span>
+                  <span className="text-xs text-slate-600">{formatDate(receipt.receipt_date)}</span>
                 </RegisterCell>
                 <RegisterCell>{receipt.client ? localizedName(receipt.client) : '—'}</RegisterCell>
                 <RegisterCell>

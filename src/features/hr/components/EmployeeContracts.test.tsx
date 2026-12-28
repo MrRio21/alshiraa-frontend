@@ -52,7 +52,7 @@ describe('EmployeeContractsPanel', () => {
     expect(screen.getByText('أدخل المرتب الأساسي')).toBeInTheDocument()
     expect(create).not.toHaveBeenCalled()
 
-    await user.type(screen.getByLabelText('تاريخ بداية العقد'), '2027-01-01')
+    await user.type(screen.getByLabelText('تاريخ بداية العقد'), '01/01/2027')
     await user.type(screen.getByLabelText('المرتب الأساسي (ريال)'), '5000')
     await user.click(screen.getByRole('button', { name: 'حفظ' }))
 

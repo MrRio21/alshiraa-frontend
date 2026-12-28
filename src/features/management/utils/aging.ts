@@ -1,6 +1,6 @@
 
+import { formatDateTime } from '@/lib/formatDate'
 import { t } from '@/i18n/t'
-import { getDateLocale } from '@/i18n/locale'
 
 const MINUTES_PER_HOUR = 60
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
@@ -65,5 +65,5 @@ export function formatGeneratedAt(iso: string | null | undefined): string {
   if (!iso) return '—'
   const parsed = new Date(iso)
   if (Number.isNaN(parsed.getTime())) return '—'
-  return parsed.toLocaleString(getDateLocale())
+  return formatDateTime(parsed)
 }

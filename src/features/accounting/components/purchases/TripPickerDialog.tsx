@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/formatDate'
 import { useMemo, useState } from 'react'
 import { formatAmount } from '../shared/formatAmount'
 import { Loader2 } from 'lucide-react'
@@ -94,7 +95,7 @@ export function TripPickerDialog({ open, carrierId, excludeIds, onClose, onPick 
                       {trip.trip_number}
                       {trip.status !== 'completed' ? <span className="ms-1 rounded bg-amber-50 px-1 text-[10px] text-amber-700">{t('لم تكتمل')}</span> : null}
                     </td>
-                    <td className="p-2 text-xs text-slate-600">{trip.date ?? '—'}</td>
+                    <td className="p-2 text-xs text-slate-600">{formatDate(trip.date)}</td>
                     <td className="p-2">
                       <span className="font-mono">{trip.shipment?.transaction_number ?? '—'}</span>
                       {trip.shipment?.client ? <span className="block text-xs text-slate-500">{localizedName(trip.shipment.client)}</span> : null}
