@@ -22,6 +22,16 @@ export function useReportDrivers(enabled: boolean) {
   })
 }
 
+/** The yards a sided report can be run for. */
+export function useReportYards(enabled: boolean) {
+  return useQuery({
+    queryKey: [...accountingKeys.all, 'financial-reports', 'yards'],
+    queryFn: () => financialReportsService.yards(),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
 /** A report's result; runs only once the page submitted its filters. */
 export function useFinancialReport(report: FinancialReportKey | null, params: FinancialReportParams | null) {
   return useQuery({

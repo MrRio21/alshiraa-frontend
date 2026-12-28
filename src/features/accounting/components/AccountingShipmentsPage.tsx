@@ -98,7 +98,7 @@ export function AccountingShipmentsPage() {
                   onClick={() => navigate(`/accounting/shipments/${shipment.id}`)}
                 >
                   {t('الخدمات')}
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
                 </button>
               </RegisterCell>
             </RegisterRow>

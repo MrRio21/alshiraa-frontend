@@ -11,7 +11,8 @@ import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
-import { PURCHASE_INVOICES_CANCEL, PURCHASE_INVOICES_EDIT_DETAILS, PURCHASE_INVOICES_NOTES } from '../../constants/permissions'
+import { PURCHASE_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
 import { useAddPurchaseInvoiceNote, useCancelPurchaseInvoice, usePurchaseInvoice, useUpdatePurchaseInvoiceDetails } from '../../hooks/usePurchaseInvoices'
 import type { PurchaseInvoice, PurchaseInvoiceNoteType } from '../../types/purchaseInvoice.type'
 import { fieldErrors, fromCents, today } from '../expenses/expenseFormUtils'
@@ -21,8 +22,6 @@ import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
 import { formatAmount } from '../shared/formatAmount'
 import { draftNoteLines, lineErrors, type NoteLineRow } from '../invoices/noteLines'
 import { PartyAdvancesSection } from './PartyAdvancesSection'
-
-const LIST = '/accounting/purchase-invoices'
 
 const PAYMENT_BADGE: Record<'unpaid' | 'partial' | 'paid', { tone: DocStatusTone; label: () => string }> = {
   unpaid: { tone: 'pending', label: () => t('غير مسددة') },
@@ -46,11 +45,12 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
 }
 
 /** One purchase invoice: its lines, its notes, a reduction / addition note and cancelling. Never edited. */
-export function PurchaseInvoiceDetailPage() {
+export function PurchaseInvoiceDetailPage({ side = 'transport' }: { side?: InvoiceSide }) {
+  const { path, ...can } = PURCHASE_SIDES[side]
   const params = useParams()
   const id = Number(params.invoiceId)
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const { data: invoice, isLoading } = usePurchaseInvoice(id)
+  const { data: invoice, isLoading } = usePurchaseInvoice(id, side)
   const [noteType, setNoteType] = useState<PurchaseInvoiceNoteType | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -72,20 +72,20 @@ export function PurchaseInvoiceDetailPage() {
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <Link to={LIST} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
+          <Link to={path} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
             <ArrowRight className="h-4 w-4 ltr:rotate-180" />
-            {t('فواتير المشتريات')}
+            {side === 'yards' ? t('فواتير موردي الساحات') : t('فواتير المشتريات')}
           </Link>
           <h1 className="sr-only">{t('فاتورة مشتريات')} {invoice.number}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!cancelled && hasPermission(PURCHASE_INVOICES_EDIT_DETAILS) ? (
+          {!cancelled && hasPermission(can.editDetails) ? (
             <Button variant="outline" onClick={() => setDetailsOpen(true)}>
               <Pencil className="ms-1 h-4 w-4" />
               {t('تعديل البيانات')}
             </Button>
           ) : null}
-          {!cancelled && !opening && hasPermission(PURCHASE_INVOICES_NOTES) ? (
+          {!cancelled && !opening && hasPermission(can.notes) ? (
             <>
               <Button variant="outline" onClick={() => setNoteType('reduction')}>
                 <FileMinus className="ms-1 h-4 w-4" />
@@ -97,7 +97,7 @@ export function PurchaseInvoiceDetailPage() {
               </Button>
             </>
           ) : null}
-          {!cancelled && !opening && hasPermission(PURCHASE_INVOICES_CANCEL) ? (
+          {!cancelled && !opening && hasPermission(can.cancel) ? (
             <Button
               variant="outline"
               className="text-red-600 hover:bg-red-50"
@@ -130,6 +130,7 @@ export function PurchaseInvoiceDetailPage() {
               <p className="text-sm font-medium text-slate-600">
                 <span className="text-xs font-normal text-slate-400">{invoice.party_type === 'carrier' ? t('الناقل') : t('المورد العمومي')}: </span>
                 {invoice.party ? localizedName(invoice.party) : '—'}
+                {invoice.yard ? <span className="font-normal text-slate-500"> · {localizedName(invoice.yard)}</span> : null}
               </p>
             </div>
           </div>
@@ -162,7 +163,7 @@ export function PurchaseInvoiceDetailPage() {
         </dl>
       </section>
 
-      <PartyAdvancesSection invoice={invoice} />
+      <PartyAdvancesSection side={side} invoice={invoice} />
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-sm">
@@ -232,9 +233,9 @@ export function PurchaseInvoiceDetailPage() {
         )}
       </div>
 
-      {noteType ? <NoteDialog invoice={invoice} type={noteType} onClose={() => setNoteType(null)} /> : null}
-      {detailsOpen ? <DetailsDialog invoice={invoice} onClose={() => setDetailsOpen(false)} /> : null}
-      {cancelOpen ? <CancelDialog invoice={invoice} onClose={() => setCancelOpen(false)} /> : null}
+      {noteType ? <NoteDialog side={side} invoice={invoice} type={noteType} onClose={() => setNoteType(null)} /> : null}
+      {detailsOpen ? <DetailsDialog side={side} invoice={invoice} onClose={() => setDetailsOpen(false)} /> : null}
+      {cancelOpen ? <CancelDialog side={side} invoice={invoice} onClose={() => setCancelOpen(false)} /> : null}
     </TransportListPageLayout>
   )
 }
@@ -264,8 +265,8 @@ function Totals({ invoice }: { invoice: PurchaseInvoice }) {
   )
 }
 
-function NoteDialog({ invoice, type, onClose }: { invoice: PurchaseInvoice; type: PurchaseInvoiceNoteType; onClose: () => void }) {
-  const add = useAddPurchaseInvoiceNote()
+function NoteDialog({ side, invoice, type, onClose }: { side: InvoiceSide; invoice: PurchaseInvoice; type: PurchaseInvoiceNoteType; onClose: () => void }) {
+  const add = useAddPurchaseInvoiceNote(side)
   const rows: NoteLineRow[] = (invoice.lines ?? []).map((line) => ({ id: line.id, description: line.description, quantity: line.quantity, currentUnitPrice: line.current_unit_price ?? line.unit_price ?? '0' }))
   const [prices, setPrices] = useState<Record<number, string>>({})
   const [date, setDate] = useState(today())
@@ -340,8 +341,8 @@ function NoteDialog({ invoice, type, onClose }: { invoice: PurchaseInvoice; type
   )
 }
 
-function CancelDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose: () => void }) {
-  const cancel = useCancelPurchaseInvoice()
+function CancelDialog({ side, invoice, onClose }: { side: InvoiceSide; invoice: PurchaseInvoice; onClose: () => void }) {
+  const cancel = useCancelPurchaseInvoice(side)
   const [reason, setReason] = useState('')
 
   return (
@@ -350,7 +351,7 @@ function CancelDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose:
         <DialogHeader>
           <DialogTitle>{t('إلغاء الفاتورة')} {invoice.number}</DialogTitle>
           <DialogDescription>
-            {t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود رحلات الناقل متاحة للفوترة.')}{' '}
+            {side === 'yards' ? t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة.') : t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود رحلات الناقل متاحة للفوترة.')}{' '}
             <span dir="ltr" className="font-mono font-semibold">{formatAmount(invoice.balance_total)}</span>
           </DialogDescription>
         </DialogHeader>
@@ -376,8 +377,8 @@ function CancelDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose:
 }
 
 /** Data outside the journal entry only; amounts, lines and dates that move the entry change by a note. */
-function DetailsDialog({ invoice, onClose }: { invoice: PurchaseInvoice; onClose: () => void }) {
-  const update = useUpdatePurchaseInvoiceDetails()
+function DetailsDialog({ side, invoice, onClose }: { side: InvoiceSide; invoice: PurchaseInvoice; onClose: () => void }) {
+  const update = useUpdatePurchaseInvoiceDetails(side)
   const credit = invoice.payment_method === 'credit'
   const [number, setNumber] = useState(invoice.supplier_invoice_number ?? '')
   const [supplierDate, setSupplierDate] = useState(invoice.supplier_invoice_date ?? '')

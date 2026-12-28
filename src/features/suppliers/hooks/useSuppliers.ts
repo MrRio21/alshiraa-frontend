@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { keepPreviousData } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { supplierService } from '../api/supplierService'
-import { supplierKeys } from '@/lib/query-keys'
+import { accountingKeys, supplierKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
 import type {
   SupplierListParams,
@@ -27,12 +27,24 @@ export function useSupplier(id: number | undefined) {
   })
 }
 
+/** The code suggested on the create form. */
+export function useNextSupplierCode(enabled: boolean) {
+  return useQuery({
+    queryKey: [...supplierKeys.all, 'next-code'],
+    queryFn: supplierService.getNextCode,
+    enabled,
+    staleTime: 0,
+  })
+}
+
 export function useCreateSupplier() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (data: CreateSupplierInput) => supplierService.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: supplierKeys.lists() })
+      // the yards' purchase and voucher forms pick from it
+      queryClient.invalidateQueries({ queryKey: accountingKeys.all })
       toast.success(t('تم إضافة المورد بنجاح'))
     },
     onError: (error: unknown) => {

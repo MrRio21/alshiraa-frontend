@@ -32,3 +32,4 @@ export const PaymentVouchersListPage = lazy(() => import('@/features/accounting/
 export const PayrollPage = lazy(() => import('@/features/accounting/components/payroll/PayrollPage').then((m) => ({ default: m.PayrollPage })))
 export const PaymentVoucherFormPage = lazy(() => import('@/features/accounting/components/vouchers/PaymentVoucherFormPage').then((m) => ({ default: m.PaymentVoucherFormPage })))
 export const PaymentVoucherDetailPage = lazy(() => import('@/features/accounting/components/vouchers/PaymentVoucherDetailPage').then((m) => ({ default: m.PaymentVoucherDetailPage })))
+export const YardVoucherFormPage = lazy(() => import('@/features/accounting/components/yard-accounts/YardVoucherFormPage').then((m) => ({ default: m.YardVoucherFormPage })))

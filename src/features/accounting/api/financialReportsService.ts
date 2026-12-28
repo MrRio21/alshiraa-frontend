@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import type { FinancialReportKey, FinancialReportOption, FinancialReportParams, FinancialReportResult, ReportDriverOption, ShipmentProfitability } from '../types/financialReport.type'
+import type { FinancialReportKey, FinancialReportOption, FinancialReportParams, FinancialReportResult, ReportDriverOption, ReportYardOption, ShipmentProfitability } from '../types/financialReport.type'
 
 const BASE = '/accounting/financial-reports'
 
@@ -25,6 +25,12 @@ export const financialReportsService = {
   /** The drivers the driver statement can be run for, former ones too. */
   drivers: async (): Promise<ReportDriverOption[]> => {
     const res = await axiosInstance.get<ReportDriverOption[]>(`${BASE}/drivers`)
+    return res.data
+  },
+
+  /** The yards a report can be run for. */
+  yards: async (): Promise<ReportYardOption[]> => {
+    const res = await axiosInstance.get<ReportYardOption[]>(`${BASE}/yards`)
     return res.data
   },
 

@@ -11,6 +11,8 @@ const ROUTE_LABELS: Record<string, string> = {
     details: 'تفاصيل الشحنة',
     clients: 'العملاء',
     'yard-clients': 'العملاء',
+    'yard-suppliers': 'موردو الساحات',
+    'financial-reports': 'التقارير المالية',
     'client-branches': 'المستوردون',
     contracts: 'العقود',
     'carrier-contracts': 'عقود الناقلين',
@@ -58,6 +60,10 @@ const ROUTE_LABELS: Record<string, string> = {
     'yard-service-rates': 'أسعار الساحات',
     'yard-services': 'خدمات الساحات',
     'yard-invoices': 'فواتير الساحات',
+    'yard-receipts': 'سندات قبض الساحات',
+    'yard-vouchers': 'مصروفات وسندات صرف الساحات',
+    'yard-purchases': 'فواتير موردي الساحات',
+    'yard-transfers': 'تحويلات الساحات',
     'yard-container-types': 'أنواع الحاويات',
     management: 'مركز التحكم',
     exceptions: 'التنبيهات التشغيلية',
@@ -92,6 +98,18 @@ function resolveCurrentLabel(segments: string[]): string {
     }
     if (['clients', 'yard-clients'].includes(segments[0]) && last === 'edit') {
         return t('تعديل العميل');
+    }
+    if (['suppliers', 'yard-suppliers'].includes(segments[0]) && last === 'create') {
+        return t('إضافة مورد');
+    }
+    if (['suppliers', 'yard-suppliers'].includes(segments[0]) && last === 'edit') {
+        return t('تعديل المورد');
+    }
+    if (['suppliers', 'yard-suppliers'].includes(segments[0]) && segments.length === 2 && /^\d+$/.test(last)) {
+        return t('تفاصيل المورد');
+    }
+    if (['clients', 'yard-clients'].includes(segments[0]) && segments.length === 2 && /^\d+$/.test(last)) {
+        return t('تفاصيل العميل');
     }
     if (segments[0] === 'client-branches' && last === 'create') {
         return t('إضافة مستورد جديد');
@@ -137,6 +155,10 @@ function resolveCurrentLabel(segments: string[]): string {
     }
     if (segments[1] === 'yard-invoices' && last === 'new') {
         return t('فاتورة ساحة جديدة');
+    }
+    // a new or opened accounting document: its section's name, not «new» or a number
+    if (segments[0] === 'accounting' && segments.length > 2 && (last === 'new' || /^\d+$/.test(last)) && ROUTE_LABELS[segments[1]]) {
+        return t(ROUTE_LABELS[segments[1]]);
     }
     if (segments[0] === 'management' && segments[1] === 'access-control' && segments[2] === 'users') {
         return t('وصول المستخدم');

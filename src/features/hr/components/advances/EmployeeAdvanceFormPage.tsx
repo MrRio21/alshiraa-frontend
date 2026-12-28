@@ -132,7 +132,7 @@ function AdvanceForm({ advance }: { advance: EmployeeAdvance | null }) {
       <div>
         <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
           <Link to={LIST} className="transition-colors hover:text-navy-700">{t('طلبات السلف')}</Link>
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
           <span>{advance ? t('تعديل') : t('طلب جديد')}</span>
         </div>
         <h1 className="text-xl font-bold text-slate-800">{advance ? `${t('تعديل')} ${advance.number}` : t('طلب سلفة')}</h1>

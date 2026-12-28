@@ -37,7 +37,7 @@ export function PlaceDialog({
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <DialogContent className="sm:overflow-visible">
-        <DialogHeader className="px-6 sm:pe-0">
+        <DialogHeader className="px-6 sm:ps-0">
           <DialogTitle>
             {t('المكان')} <bdi dir="ltr" className="font-mono">{level.label}</bdi>
           </DialogTitle>

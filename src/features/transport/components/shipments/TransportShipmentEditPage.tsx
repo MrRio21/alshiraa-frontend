@@ -114,7 +114,7 @@ export function TransportShipmentEditPage() {
             <Link to="/transport/work-queue" className="transition-colors hover:text-navy-700">
               {t('شحنات النقل')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span dir="ltr">{item.transaction_number}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">

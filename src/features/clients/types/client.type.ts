@@ -2,6 +2,7 @@ import type { BaseEntity, PaginationParams } from '@/types/api.type'
 import type { Country } from '@/features/countries/types/country.type'
 import type { ClientAttachment } from './clientAttachment.type'
 import type { ClientActivity } from './clientActivity'
+import type { LegalType } from '@/features/parties/types/party.type'
 
 /** Linked portal user summary on a Client (when `user_id` is set). */
 export interface ClientLinkedUser {
@@ -40,6 +41,8 @@ export interface Client extends BaseEntity {
   name: string
   name_ar: string
   name_en: string | null
+  legal_type: LegalType | null
+  identity_number: string | null
   group_type: string | null
   invoice_type: number
   phone: string | null
@@ -83,6 +86,8 @@ export interface CreateClientInput {
   user_id?: number | null
   name_ar: string
   name_en?: string | null
+  legal_type?: LegalType | null
+  identity_number?: string | null
   group_type?: string | null
   invoice_type?: number
   commercial_registration?: string | null

@@ -24,11 +24,13 @@ import {
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
-import { clientDepositsService } from '../../api/clientDepositsService'
-import { CLIENT_DEPOSITS_CANCEL, CLIENT_DEPOSITS_UPDATE, PAYMENT_VOUCHERS_DEPOSIT_REFUND, PAYMENT_VOUCHERS_INDEX } from '../../constants/permissions'
+import { clientDepositsService, yardDepositsService } from '../../api/clientDepositsService'
+import { DEPOSIT_SIDES, VOUCHER_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
 import { ClientDepositDialog } from './ClientDepositForm'
 import { useCancelClientDeposit, useClientDeposits } from '../../hooks/useClientDeposits'
 import type { ClientDeposit, ClientDepositType } from '../../types/clientDeposit.type'
+import { YardAccountsFilter, YardName } from '../yard-accounts/YardFields'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge } from '../shared/DocStatusBadge'
 import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
@@ -36,23 +38,26 @@ import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 const CARD_AMOUNT = 'text-base sm:text-lg'
 
-async function openAttachment(deposit: ClientDeposit) {
+async function openAttachment(deposit: ClientDeposit, side: InvoiceSide) {
   try {
-    openBlobInNewTab(await downloadAuthorizedFile(clientDepositsService.attachmentPath(deposit.id)))
+    openBlobInNewTab(await downloadAuthorizedFile((side === 'yards' ? yardDepositsService : clientDepositsService).attachmentPath(deposit.id)))
   } catch {
     toast.error(t('تعذر فتح المرفق'))
   }
 }
 
 /** Client deposits (أمانات العملاء), a tab of the receipts page: every receipt and old refund, newest first. */
-export function ClientDepositsPanel() {
+export function ClientDepositsPanel({ side = 'transport' }: { side?: InvoiceSide }) {
+  const can = DEPOSIT_SIDES[side]
+  const vouchers = VOUCHER_SIDES[side]
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [type, setType] = useState<ClientDepositType | ''>('')
-  const { data, isLoading, error } = useClientDeposits({ page, per_page: 15, search: search || undefined, type: type || undefined })
-  const cancel = useCancelClientDeposit()
+  const [yardId, setYardId] = useState<number | undefined>()
+  const { data, isLoading, error } = useClientDeposits({ page, per_page: 15, search: search || undefined, type: type || undefined, yard_id: yardId }, side)
+  const cancel = useCancelClientDeposit(side)
   // Editing a receipt opens it in a popup.
   const [dialog, setDialog] = useState<{ deposit: ClientDeposit } | null>(null)
   const deposits = getPaginatedItems(data)
@@ -66,20 +71,20 @@ export function ClientDepositsPanel() {
         { key: 'count', label: t('عدد السندات النشطة'), value: summary.active_count.toLocaleString('en-US'), icon: FileText, tone: 'bg-slate-100 text-slate-600' },
       ]
     : []
-  const canRefund = hasPermission(PAYMENT_VOUCHERS_DEPOSIT_REFUND)
+  const canRefund = hasPermission(vouchers.refund)
 
   return (
     <div className="space-y-4">
       {/* A refund is money out: a payment voucher «رد أمانة عميل». */}
-      {canRefund || hasPermission(PAYMENT_VOUCHERS_INDEX) ? (
+      {canRefund || hasPermission(vouchers.index) ? (
         <div className="flex flex-wrap items-center justify-end gap-3">
-          {hasPermission(PAYMENT_VOUCHERS_INDEX) ? (
-            <Link to="/accounting/payment-vouchers?type=deposit_refund" className="text-sm font-medium text-navy-700 hover:underline">
+          {hasPermission(vouchers.index) ? (
+            <Link to={`${vouchers.path}?type=deposit_refund`} className="text-sm font-medium text-navy-700 hover:underline">
               {t('ردود الأمانات في سندات الصرف')}
             </Link>
           ) : null}
           {canRefund ? (
-            <Button variant="outline" size="sm" onClick={() => navigate('/accounting/payment-vouchers/new?type=deposit_refund')}>
+            <Button variant="outline" size="sm" onClick={() => navigate(`${vouchers.path}/new?type=deposit_refund`)}>
               <Undo2 className="ms-1 h-4 w-4" />
               {t('رد أمانة')}
             </Button>
@@ -96,6 +101,15 @@ export function ClientDepositsPanel() {
         searchPlaceholder={t('ابحث برقم السند أو اسم العميل...')}
         panelId="client-deposits-filters"
       >
+        {side === 'yards' ? (
+          <YardAccountsFilter
+            value={yardId}
+            onChange={(next) => {
+              setYardId(next)
+              setPage(1)
+            }}
+          />
+        ) : null}
         <TransportFilterField label={t('النوع')}>
           <SelectField
             size="sm"
@@ -148,7 +162,10 @@ export function ClientDepositsPanel() {
                   </span>
                   <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(deposit.deposit_date)}</span>
                 </RegisterCell>
-                <RegisterCell>{deposit.client ? localizedName(deposit.client) : '—'}</RegisterCell>
+                <RegisterCell>
+                  {deposit.client ? localizedName(deposit.client) : '—'}
+                  <YardName yard={deposit.yard} />
+                </RegisterCell>
                 <RegisterCell>{deposit.cash_account ? localizedName(deposit.cash_account) : '—'}</RegisterCell>
                 <RegisterCell>
                   <span dir="ltr" className="inline-flex items-center">
@@ -168,14 +185,14 @@ export function ClientDepositsPanel() {
                       <button
                         type="button"
                         className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')}
-                        onClick={() => void openAttachment(deposit)}
+                        onClick={() => void openAttachment(deposit, side)}
                         aria-label={`${t('المرفق')} ${deposit.number}`}
                       >
                         <Paperclip className="h-4 w-4" />
                       </button>
                     ) : null}
                     {/* An old refund (RF-) is only cancelled: new refunds are payment vouchers. */}
-                    {!cancelled && deposit.type === 'receipt' && hasPermission(CLIENT_DEPOSITS_UPDATE) ? (
+                    {!cancelled && deposit.type === 'receipt' && hasPermission(can.update) ? (
                       <button
                         type="button"
                         className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
@@ -185,7 +202,7 @@ export function ClientDepositsPanel() {
                         <Pencil className="h-4 w-4" />
                       </button>
                     ) : null}
-                    {!cancelled && hasPermission(CLIENT_DEPOSITS_CANCEL) ? (
+                    {!cancelled && hasPermission(can.cancel) ? (
                       <button
                         type="button"
                         className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}
@@ -204,7 +221,7 @@ export function ClientDepositsPanel() {
           })
         )}
       </RegisterTable>
-      {dialog ? <ClientDepositDialog key={dialog.deposit.id} deposit={dialog.deposit} onClose={() => setDialog(null)} /> : null}
+      {dialog ? <ClientDepositDialog key={dialog.deposit.id} side={side} deposit={dialog.deposit} onClose={() => setDialog(null)} /> : null}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import type { YardRef } from './yardInvoice.type'
 import type { PaginationParams } from '@/types/api.type'
 
 interface NamedRef {
@@ -22,6 +23,10 @@ export interface ClientReceipt {
   status: 'active' | 'cancelled'
   client_id: number
   client: (NamedRef & { code: string | null }) | null
+  /** The yard a yards document belongs to; null on transport's. */
+  yard?: YardRef | null
+  /** Taken as a cash yard invoice was issued: cancelled with that invoice only. */
+  issued_with_invoice?: boolean
   receipt_date: string
   amount: string
   source: ClientReceiptSource
@@ -39,6 +44,7 @@ export interface ClientReceipt {
 export interface ClientReceiptListParams extends PaginationParams {
   search?: string
   client_id?: number
+  yard_id?: number
 }
 
 export interface OpenClientInvoice {
@@ -57,6 +63,8 @@ export interface OpenClientInvoices {
 }
 
 export interface ClientReceiptInput {
+  /** Yards only, and only when new. */
+  yard_id?: number
   client_id?: number
   receipt_date: string
   source: ClientReceiptSource

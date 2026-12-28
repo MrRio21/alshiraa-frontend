@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Anchor, LogOut, Container, Undo2, Warehouse, Users, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, Banknote, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Lock, Scale, ArrowLeftRight, NotebookPen, PieChart, PackageOpen, Fuel } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, SETTINGS_SHOW, } from '@/features/management/constants/permissions';
-import { YARD_INVOICES_INDEX, ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SHIPMENT_SERVICES_INDEX, CLIENT_INVOICES_INDEX, CLIENT_RECEIPTS_INDEX, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
+import { YARD_INVOICES_INDEX, YARD_RECEIPTS_INDEX, YARD_DEPOSITS_INDEX, YARD_VOUCHERS_INDEX, YARD_PURCHASES_INDEX, YARD_TRANSFERS_INDEX, ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SHIPMENT_SERVICES_INDEX, CLIENT_INVOICES_INDEX, CLIENT_RECEIPTS_INDEX, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
 export interface ModuleNavItem {
     path: string;
     label: string;
@@ -226,7 +226,13 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 path: '/yard-clients',
                 label: 'yards.clients',
                 icon: Users,
-                permission: 'clients.index',
+                anyPermissions: ['clients.index', 'yard-clients.index'],
+            },
+            {
+                path: '/yard-suppliers',
+                label: 'yards.suppliers',
+                icon: Building2,
+                anyPermissions: ['suppliers.index', 'yard-suppliers.index'],
             },
             {
                 path: '/yard-container-types',
@@ -315,6 +321,30 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                         label: 'accounting.yardInvoices',
                         icon: FileText,
                         permission: YARD_INVOICES_INDEX,
+                    },
+                    {
+                        path: '/accounting/yard-receipts',
+                        label: 'accounting.yardReceipts',
+                        icon: HandCoins,
+                        anyPermissions: [YARD_RECEIPTS_INDEX, YARD_DEPOSITS_INDEX],
+                    },
+                    {
+                        path: '/accounting/yard-vouchers',
+                        label: 'accounting.yardVouchers',
+                        icon: Wallet,
+                        permission: YARD_VOUCHERS_INDEX,
+                    },
+                    {
+                        path: '/accounting/yard-purchases',
+                        label: 'accounting.yardPurchases',
+                        icon: Receipt,
+                        permission: YARD_PURCHASES_INDEX,
+                    },
+                    {
+                        path: '/accounting/yard-transfers',
+                        label: 'accounting.yardTransfers',
+                        icon: ArrowLeftRight,
+                        permission: YARD_TRANSFERS_INDEX,
                     },
                 ],
             },

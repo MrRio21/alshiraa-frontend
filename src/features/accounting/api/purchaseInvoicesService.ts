@@ -16,8 +16,8 @@ import type {
 
 const BASE = '/accounting/purchase-invoices'
 
-/** Purchase invoices from carriers (trip lines) and general suppliers. */
-export const purchaseInvoicesService = {
+/** What both sides do with a purchase invoice; each side has its own address. */
+const purchaseDocuments = (BASE: string) => ({
   list: async (params?: PurchaseInvoiceListParams): Promise<PaginatedResponse<PurchaseInvoice> & { summary: PurchaseInvoiceSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<PurchaseInvoice>>(BASE, { params })
     return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<PurchaseInvoiceSummary>(res.data) }
@@ -25,22 +25,6 @@ export const purchaseInvoicesService = {
 
   get: async (id: number): Promise<PurchaseInvoice> => {
     const res = await axiosInstance.get<PurchaseInvoice>(`${BASE}/${id}`)
-    return res.data
-  },
-
-  billableTrips: async (params: BillableTripParams): Promise<BillableTrip[]> => {
-    const res = await axiosInstance.get<BillableTrip[]>(`${BASE}/billable-trips`, { params })
-    return res.data
-  },
-
-  add: async (data: PurchaseInvoiceInput): Promise<PurchaseInvoice> => {
-    const res = await axiosInstance.post<PurchaseInvoice>(BASE, data, { timeout: 60_000 })
-    return res.data
-  },
-
-  /** Suggested credit days: carrier contract, else the supplier's credit days, else cash (same day). */
-  paymentTerms: async (params: { party_type: PartyType; party_id: number; invoice_date: string }): Promise<PurchasePaymentTerms> => {
-    const res = await axiosInstance.get<PurchasePaymentTerms>(`${BASE}/payment-terms`, { params })
     return res.data
   },
 
@@ -59,6 +43,45 @@ export const purchaseInvoicesService = {
   /** Cancelling issues an automatic reduction note for what is left. */
   cancel: async (id: number, reason: string | null = null): Promise<PurchaseInvoice> => {
     const res = await axiosInstance.post<PurchaseInvoice>(`${BASE}/${id}/cancel`, { reason })
+    return res.data
+  },
+})
+
+/** Purchase invoices from carriers (trip lines) and general suppliers. */
+export const purchaseInvoicesService = {
+  ...purchaseDocuments(BASE),
+
+  billableTrips: async (params: BillableTripParams): Promise<BillableTrip[]> => {
+    const res = await axiosInstance.get<BillableTrip[]>(`${BASE}/billable-trips`, { params })
+    return res.data
+  },
+
+  add: async (data: PurchaseInvoiceInput): Promise<PurchaseInvoice> => {
+    const res = await axiosInstance.post<PurchaseInvoice>(BASE, data, { timeout: 60_000 })
+    return res.data
+  },
+
+  /** Suggested credit days: carrier contract, else the supplier's credit days, else cash (same day). */
+  paymentTerms: async (params: { party_type: PartyType; party_id: number; invoice_date: string }): Promise<PurchasePaymentTerms> => {
+    const res = await axiosInstance.get<PurchasePaymentTerms>(`${BASE}/payment-terms`, { params })
+    return res.data
+  },
+}
+
+const YARDS = '/accounting/yard-purchases'
+
+/** Suppliers' invoices to the yards. */
+export const yardPurchasesService = {
+  ...purchaseDocuments(YARDS),
+
+  add: async ({ party_id: supplierId, ...data }: PurchaseInvoiceInput): Promise<PurchaseInvoice> => {
+    const res = await axiosInstance.post<PurchaseInvoice>(YARDS, { ...data, party_type: undefined, supplier_id: supplierId }, { timeout: 60_000 })
+    return res.data
+  },
+
+  /** Suggested credit days: the supplier's, else cash (same day). */
+  paymentTerms: async (params: { party_type: PartyType; party_id: number; invoice_date: string }): Promise<PurchasePaymentTerms> => {
+    const res = await axiosInstance.get<PurchasePaymentTerms>(`${YARDS}/payment-terms`, { params: { party_id: params.party_id, invoice_date: params.invoice_date } })
     return res.data
   },
 }

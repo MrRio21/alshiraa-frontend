@@ -1,3 +1,5 @@
+import type { InvoiceSide } from '../constants/invoiceSides'
+import type { YardRef } from './yardInvoice.type'
 import type { PartyType } from './serviceExpense.type'
 
 export type PaymentVoucherType =
@@ -36,8 +38,15 @@ export interface PaymentVoucherSummary {
   by_type: { type: PaymentVoucherType; count: number; amount: string | null }[]
 }
 
+/** What the yards pay. */
+export const YARD_VOUCHER_TYPES: PaymentVoucherType[] = ['general_expense', 'supplier_payment', 'deposit_refund']
+
+/** The types one side pays. */
+export const voucherTypesOf = (side: InvoiceSide): PaymentVoucherType[] => (side === 'yards' ? YARD_VOUCHER_TYPES : PAYMENT_VOUCHER_TYPES)
+
 /** The permission that lets a user create and edit vouchers of this type. */
-export function voucherTypePermission(type: PaymentVoucherType): string {
+export function voucherTypePermission(type: PaymentVoucherType, side: InvoiceSide = 'transport'): string {
+  if (side === 'yards') return `yard-vouchers.${type.replace(/_/g, '-')}`
   // A shipment service expense keeps the shipment services' own permission.
   if (type === 'service_expense') return 'service-expenses.store'
   return `payment-vouchers.${type.replace(/_/g, '-')}`
@@ -75,6 +84,8 @@ export interface PaymentVoucherAllocation {
 export interface PaymentVoucher {
   id: number
   number: string
+  /** The yard a yards document belongs to; null on transport's. */
+  yard?: YardRef | null
   type: PaymentVoucherType
   voucher_date: string | null
   amount: string | null
@@ -108,6 +119,8 @@ export interface PaymentVoucher {
 
 export interface PaymentVoucherInput {
   type?: PaymentVoucherType
+  /** Yards only, and only when new. */
+  yard_id?: number
   voucher_date: string
   /** Ignored for a salary: the server computes it from HR (payroll). */
   amount: number
@@ -137,6 +150,7 @@ export interface PaymentVoucherListParams {
   per_page?: number
   search?: string
   type?: PaymentVoucherType
+  yard_id?: number
   from?: string
   to?: string
 }

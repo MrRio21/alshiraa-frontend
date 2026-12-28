@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { checkIdentity, identityFields } from '@/features/parties/utils/partyIdentity'
 
 /**
  * Frontend validation aligned with Backend StoreClientRequest / UpdateClientRequest.
@@ -9,8 +10,7 @@ export const clientSchema = z.object({
   name_ar: z.string().min(1, 'الاسم بالعربية مطلوب').max(255),
   name_en: z.string().max(255).optional().or(z.literal('')),
   invoice_type: z.number().int().min(0),
-  commercial_registration: z.string().max(100).optional().or(z.literal('')),
-  tax_number: z.string().max(100).optional().or(z.literal('')),
+  ...identityFields,
   cr_expiry_date: z.string().optional().or(z.literal('')),
   phone: z.string().max(50).optional().or(z.literal('')),
   email: z.string().email('بريد غير صالح').max(255).optional().or(z.literal('')),
@@ -33,6 +33,6 @@ export const clientSchema = z.object({
 }).refine((data) => data.payment_type !== 'credit' || (data.credit_days ?? 0) > 0, {
   path: ['credit_days'],
   message: 'أدخل أيام الائتمان للعميل الآجل',
-})
+}).superRefine(checkIdentity)
 
 export type ClientFormInput = z.infer<typeof clientSchema>

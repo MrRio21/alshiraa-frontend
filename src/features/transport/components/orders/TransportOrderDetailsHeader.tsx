@@ -57,7 +57,7 @@ export function TransportOrderDetailsHeader({
           <Link to="/transport/orders" className="hover:text-white">
             {t('أوامر النقل')}
           </Link>
-          <ChevronLeft className="h-3.5 w-3.5" />
+          <ChevronLeft className="h-3.5 w-3.5 ltr:rotate-180" />
           <span className="text-white/90">{t('تفاصيل الأمر')}</span>
         </nav>
 

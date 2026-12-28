@@ -3,11 +3,10 @@ import { normalizePaginatedResponse, type LaravelPaginatedPayload } from '@/lib/
 import type { PaginatedResponse } from '@/types/api.type'
 import type { ClientReceipt, ClientReceiptInput, ClientReceiptListParams, OpenClientInvoices } from '../types/clientReceipt.type'
 
-const BASE = '/accounting/client-receipts'
-
 /** Multipart body (the attachment is optional). */
 function toForm(data: ClientReceiptInput): FormData {
   const form = new FormData()
+  if (data.yard_id) form.append('yard_id', String(data.yard_id))
   if (data.client_id) form.append('client_id', String(data.client_id))
   form.append('receipt_date', data.receipt_date)
   form.append('source', data.source)
@@ -22,8 +21,8 @@ function toForm(data: ClientReceiptInput): FormData {
   return form
 }
 
-/** Client receipts (سند قبض) on client invoices. */
-export const clientReceiptsService = {
+/** Client receipts (سند قبض) on client invoices; each side has its own address. */
+const receiptsApi = (BASE: string) => ({
   list: async (params?: ClientReceiptListParams): Promise<PaginatedResponse<ClientReceipt>> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<ClientReceipt>>(BASE, { params })
     return normalizePaginatedResponse(res.data)
@@ -34,8 +33,8 @@ export const clientReceiptsService = {
     return res.data
   },
 
-  openInvoices: async (clientId: number, receiptId?: number | null): Promise<OpenClientInvoices> => {
-    const res = await axiosInstance.get<OpenClientInvoices>(`${BASE}/open-invoices`, { params: { client_id: clientId, receipt_id: receiptId ?? undefined } })
+  openInvoices: async (clientId: number, receiptId?: number | null, yardId?: number | null): Promise<OpenClientInvoices> => {
+    const res = await axiosInstance.get<OpenClientInvoices>(`${BASE}/open-invoices`, { params: { client_id: clientId, receipt_id: receiptId ?? undefined, yard_id: yardId ?? undefined } })
     return res.data
   },
 
@@ -46,7 +45,7 @@ export const clientReceiptsService = {
 
   /** POST (multipart) so a new attachment can travel with the edit. */
   update: async (id: number, data: ClientReceiptInput): Promise<ClientReceipt> => {
-    const res = await axiosInstance.post<ClientReceipt>(`${BASE}/${id}`, toForm({ ...data, client_id: undefined }), { timeout: 60_000 })
+    const res = await axiosInstance.post<ClientReceipt>(`${BASE}/${id}`, toForm({ ...data, client_id: undefined, yard_id: undefined }), { timeout: 60_000 })
     return res.data
   },
 
@@ -57,4 +56,8 @@ export const clientReceiptsService = {
 
   pdfPath: (id: number): string => `${BASE}/${id}/pdf`,
   attachmentPath: (id: number): string => `${BASE}/${id}/attachment`,
-}
+})
+
+export const clientReceiptsService = receiptsApi('/accounting/client-receipts')
+/** The yards' receipts: only the user's own yards. */
+export const yardReceiptsService: typeof clientReceiptsService = receiptsApi('/accounting/yard-receipts')

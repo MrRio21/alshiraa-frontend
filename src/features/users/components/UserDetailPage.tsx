@@ -147,7 +147,7 @@ export function UserDetailPage() {
               
               {t('المستخدمون')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span>{t('تفاصيل المستخدم')}</span>
           </div>
           <div className="flex items-center gap-3">

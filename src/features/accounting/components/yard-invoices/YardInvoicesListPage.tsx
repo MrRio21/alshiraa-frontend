@@ -2,16 +2,14 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { SelectField } from '@/components/ui/select-field'
-import { TransportFilterField } from '@/features/transport/components/shared/TransportListFilters'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
-import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
 import { YARD_INVOICES_STORE } from '../../constants/permissions'
 import { useYardInvoiceOptions, useYardInvoices } from '../../hooks/useYardInvoices'
 import { InvoiceTabs, type InvoicesTab } from '../invoices/InvoiceTabs'
 import { IssuedInvoicesTab, type IssuedInvoicesFilters } from '../invoices/IssuedInvoicesTab'
+import { YardFilterField } from '../yard-accounts/YardFields'
 import { ReadyYardExitsTab } from './ReadyYardExitsTab'
 
 /** Yard invoices: the issued ones, and the exits ready to invoice (?tab=ready). Only the user's yards. */
@@ -62,20 +60,5 @@ function IssuedYardInvoices() {
 /** The user's own yards; nothing to choose with a single one. */
 export function YardFilter({ value, onChange }: { value: number | undefined; onChange: (yardId: number | undefined) => void }) {
   const { data } = useYardInvoiceOptions()
-  const yards = data?.yards ?? []
-  if (yards.length < 2) return null
-
-  return (
-    <TransportFilterField label={t('الساحة')}>
-      <SelectField
-        size="sm"
-        aria-label={t('الساحة')}
-        className="lg:w-44"
-        placeholder={t('الكل')}
-        options={yards.map((yard) => ({ value: yard.id, label: localizedName(yard) }))}
-        value={value ?? null}
-        onChange={(next) => onChange(next ?? undefined)}
-      />
-    </TransportFilterField>
-  )
+  return <YardFilterField yards={data?.yards ?? []} value={value} onChange={onChange} />
 }

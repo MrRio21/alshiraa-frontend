@@ -1,5 +1,6 @@
 import { formatDate } from '@/lib/formatDate'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BarChart3, Loader2, Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FieldInput } from '@/components/ui/field-input'
@@ -9,12 +10,13 @@ import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { ShipmentProfitabilityTable } from './ShipmentProfitabilityResults'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { TransportVehicleSelect } from '@/features/transport/components/shared/TransportVehicleSelect'
+import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { formatAmount } from '../shared/formatAmount'
 import { REPORT_EMPTY_CELL, REPORT_HEAD, REPORT_ROW, REPORT_TABLE, REPORT_TOTAL_ROW, REPORT_WRAP } from '../shared/reportStyles'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
 import type { AccountKind } from '../../types/account.type'
-import { useAvailableFinancialReports, useFinancialReport, useReportDrivers } from '../../hooks/useFinancialReports'
+import { useAvailableFinancialReports, useFinancialReport, useReportDrivers, useReportYards } from '../../hooks/useFinancialReports'
 import type {
   AgingBucket,
   AgingReport,
@@ -22,11 +24,14 @@ import type {
   FinancialReportOption,
   FinancialReportParams,
   FinancialReportResult,
+  ReportSide,
   StatementReport,
   VehicleReport,
 } from '../../types/financialReport.type'
 import { AccountSelect } from '../expenses/AccountSelect'
 import { AccountLedgerTable, BalanceSheetResult, IncomeStatementResult, TrialBalanceTable } from './LedgerReportResults'
+import { sideLabel } from './reportSide'
+import { SideBadge, SideSummary } from './ReportSideParts'
 import { today } from '../expenses/expenseFormUtils'
 import { printFinancialReport } from '../vouchers/printPdf'
 
@@ -55,15 +60,25 @@ function monthStart(): string {
 /** One page for every financial report: pick the report, its party and period, then view or print. */
 export function FinancialReportsPage() {
   const { data: reports = [], isLoading } = useAvailableFinancialReports()
-  const [reportKey, setReportKey] = useState<FinancialReportKey | null>(null)
+  // A link from a client's or supplier's page names the report and the party.
+  const [searchParams] = useSearchParams()
+  const linkedReport = searchParams.get('report') as FinancialReportKey | null
+  const linkedParty = Number(searchParams.get('party_id')) || null
+  const [reportKey, setReportKey] = useState<FinancialReportKey | null>(linkedReport)
   const report = reports.find((option) => option.key === reportKey) ?? reports[0] ?? null
-  const [partyId, setPartyId] = useState<number | null>(null)
+  const [partyId, setPartyId] = useState<number | null>(linkedParty)
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(today())
   const [asOf, setAsOf] = useState(today())
   const [showParties, setShowParties] = useState(false)
-  const [submitted, setSubmitted] = useState<{ key: FinancialReportKey; params: FinancialReportParams } | null>(null)
+  /** '' the whole company, a side, or a yard's id. */
+  const [scope, setScope] = useState('')
+  const [submitted, setSubmitted] = useState<{ key: FinancialReportKey; params: FinancialReportParams } | null>(
+    linkedReport && linkedParty ? { key: linkedReport, params: { party_id: linkedParty, from: monthStart(), to: today() } } : null,
+  )
   const [formError, setFormError] = useState<string | null>(null)
+
+  const { data: yards = [] } = useReportYards(Boolean(report?.sides))
 
   const result = useFinancialReport(submitted?.key ?? null, submitted?.params ?? null)
 
@@ -80,7 +95,9 @@ export function FinancialReportsPage() {
     setFormError(null)
     const party = report.party ? { party_id: partyId } : {}
     const parties = report.parties_option && showParties ? { show_parties: 1 as const } : {}
-    return report.period === 'as_of' ? { ...party, ...parties, as_of: asOf } : { ...party, ...parties, from, to }
+    const sides = report.sides && scope ? (Number(scope) ? { yard_id: Number(scope) } : { side: scope as ReportSide }) : {}
+    const filters = { ...party, ...parties, ...sides }
+    return report.period === 'as_of' ? { ...filters, as_of: asOf } : { ...filters, from, to }
   }
 
   const onShow = () => {
@@ -104,7 +121,7 @@ export function FinancialReportsPage() {
         {isLoading ? <Loader2 className="h-5 w-5 animate-spin text-slate-400" /> : null}
         {!isLoading && reports.length === 0 ? <p className="text-sm text-slate-500">{t('لا توجد تقارير متاحة لصلاحياتك')}</p> : null}
         {report ? (
-          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.2fr)_minmax(12rem,1fr)_minmax(15rem,1fr)_auto]">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:flex xl:flex-wrap xl:[&>*]:min-w-44 xl:[&>*:not(:last-child)]:flex-1">
             <div className="space-y-2">
               <Label htmlFor="fr-report">{t('التقرير')}</Label>
               <SelectField<FinancialReportKey>
@@ -118,6 +135,7 @@ export function FinancialReportsPage() {
                   if (!next) return
                   setReportKey(next.key)
                   if (next.party !== report.party) setPartyId(null)
+                  if (scope === 'general' && next.party && next.party !== 'account') setScope('')
                   setSubmitted(null)
                   setFormError(null)
                 }}
@@ -136,16 +154,30 @@ export function FinancialReportsPage() {
                 <input type="checkbox" className="h-4 w-4" checked={showParties} onChange={(event) => setShowParties(event.target.checked)} />
                 {t('إظهار العملاء والموردين والناقلين')}
               </label>
-            ) : (
-              <div className="hidden lg:block" />
-            )}
+            ) : null}
+            {report.sides ? (
+              <div className="space-y-2">
+                <Label htmlFor="fr-scope">{t('تبع')}</Label>
+                <select id="fr-scope" className="input w-full" value={scope} onChange={(event) => setScope(event.target.value)}>
+                  <option value="">{t('الكل')}</option>
+                  <option value="transport">{t('النقل')}</option>
+                  <option value="yards">{t('كل الساحات')}</option>
+                  {!report.party || report.party === 'account' ? <option value="general">{t('عام')}</option> : null}
+                  {yards.length > 0 ? (
+                    <optgroup label={t('ساحة واحدة')}>
+                      {yards.map((yard) => <option key={yard.id} value={yard.id}>{localizedName(yard)}</option>)}
+                    </optgroup>
+                  ) : null}
+                </select>
+              </div>
+            ) : null}
             {report.period === 'as_of' ? (
               <div className="space-y-2">
                 <Label htmlFor="fr-as-of">{t('حتى تاريخ')}</Label>
                 <FieldInput id="fr-as-of" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 xl:min-w-[19rem]">
                 <div className="space-y-2">
                   <Label htmlFor="fr-from">{t('من')}</Label>
                   <FieldInput id="fr-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
@@ -248,6 +280,8 @@ const money = (value: string | number | null | undefined) => (
 )
 
 function StatementTable({ data }: { data: StatementReport }) {
+  const sided = data.lines.some((line) => line.side)
+  const lead = sided ? 6 : 5
   return (
     <div className="space-y-2" data-testid="statement-result">
       <p className="text-sm text-slate-600">
@@ -255,6 +289,7 @@ function StatementTable({ data }: { data: StatementReport }) {
         {data.party.code ? <span className="ms-1 text-slate-400">· {data.party.code}</span> : null}
         <span className="ms-3">{t('من')} {formatDate(data.from)} {t('إلى')} {formatDate(data.to)}</span>
       </p>
+      {data.sides ? <SideSummary sides={data.sides} total={data.closing} totalLabel={t('رصيد آخر المدة')} /> : null}
       <div className={REPORT_WRAP}>
         <table className={REPORT_TABLE}>
           <thead className={REPORT_HEAD}>
@@ -262,6 +297,7 @@ function StatementTable({ data }: { data: StatementReport }) {
               <th className="p-2 text-start">{t('التاريخ')}</th>
               <th className="p-2 text-start">{t('المستند')}</th>
               <th className="p-2 text-start">{t('الرقم')}</th>
+              {sided && <th className="p-2 text-start">{t('تبع')}</th>}
               <th className="p-2 text-start">{t('الشحنة')}</th>
               <th className="p-2 text-start">{t('البيان')}</th>
               <th className="p-2 text-start">{t('مدين')}</th>
@@ -271,16 +307,17 @@ function StatementTable({ data }: { data: StatementReport }) {
           </thead>
           <tbody>
             <tr className="border-t border-slate-100 bg-amber-50/60">
-              <td className="p-2 font-semibold" colSpan={7}>{t('رصيد أول المدة')}</td>
+              <td className="p-2 font-semibold" colSpan={lead + 2}>{t('رصيد أول المدة')}</td>
               <td className="p-2 font-semibold">{money(data.opening)}</td>
             </tr>
             {data.lines.length === 0 ? (
-              <tr><td colSpan={8} className={REPORT_EMPTY_CELL}>{t('لا توجد حركات في الفترة')}</td></tr>
+              <tr><td colSpan={lead + 3} className={REPORT_EMPTY_CELL}>{t('لا توجد حركات في الفترة')}</td></tr>
             ) : data.lines.map((line, index) => (
               <tr key={`${line.number}-${index}`} className={REPORT_ROW}>
                 <td className="p-2" dir="ltr">{formatDate(line.date)}</td>
                 <td className="p-2">{line.document}</td>
-                <td className="p-2 font-mono">{line.number}</td>
+                <td className="whitespace-nowrap p-2 font-mono">{line.number}</td>
+                {sided && <td className="p-2">{line.side && <SideBadge side={line.side} yard={line.yard} />}</td>}
                 <td className="p-2 font-mono">{line.shipment ?? '—'}</td>
                 <td className="p-2 text-slate-600">{line.description ?? '—'}</td>
                 <td className="p-2">{Number(line.debit) ? money(line.debit) : ''}</td>
@@ -289,7 +326,7 @@ function StatementTable({ data }: { data: StatementReport }) {
               </tr>
             ))}
             <tr className={REPORT_TOTAL_ROW}>
-              <td className="p-2" colSpan={5}>{t('الإجمالي / رصيد آخر المدة')}</td>
+              <td className="p-2" colSpan={lead}>{t('الإجمالي / رصيد آخر المدة')}</td>
               <td className="p-2">{money(data.total_debit)}</td>
               <td className="p-2">{money(data.total_credit)}</td>
               <td className="p-2" data-testid="statement-closing">{money(data.closing)}</td>
@@ -312,8 +349,9 @@ const AGING_PARTY_LABELS: Record<AgingReport['report'], string> = {
 }
 
 function AgingTable({ data }: { data: AgingReport }) {
-  const columns = useMemo(() => ['balance', 'not_due', ...data.buckets] as const, [data.buckets])
-  const label = (key: (typeof columns)[number]) => (key === 'balance' ? t('الرصيد') : key === 'not_due' ? t('غير مستحقة') : t(BUCKET_LABELS[key]))
+  const split = data.side === null && data.totals.transport !== undefined
+  const columns = useMemo(() => [...(split ? (['transport', 'yards'] as const) : []), 'balance' as const, 'not_due' as const, ...data.buckets], [data.buckets, split])
+  const label = (key: (typeof columns)[number]) => (key === 'transport' || key === 'yards' ? sideLabel(key) : key === 'balance' ? (split ? t('الإجمالي') : t('الرصيد')) : key === 'not_due' ? t('غير مستحقة') : t(BUCKET_LABELS[key]))
 
   return (
     <div className="space-y-2" data-testid="aging-result">

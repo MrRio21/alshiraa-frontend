@@ -68,6 +68,7 @@ export function EmployeeFormPage() {
   const onSubmit = (values: EmployeeFormValues) => {
     const payload = {
       ...employeeFormToPayload(values, isEdit),
+      ...(isDriverTitle ? { yard_id: null } : {}),
       // The driver row keeps how the driver is paid (salary on the contract).
       ...(isDriverTitle && values.compensation_type ? { compensation_type: values.compensation_type } : {}),
     }
@@ -96,7 +97,7 @@ export function EmployeeFormPage() {
             <Link to="/hr/employees" className="hover:text-navy-700 transition-colors">
               {t('الموظفين')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">
@@ -116,6 +117,8 @@ export function EmployeeFormPage() {
             errors={errors}
             isEdit={isEdit}
             lockJobTitle={!!employee?.is_driver}
+            isDriver={isDriverTitle || !!employee?.is_driver}
+            savedYard={employee?.yard}
           />
         </FormSectionCard>
 

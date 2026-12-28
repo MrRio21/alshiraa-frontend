@@ -155,7 +155,7 @@ export function CarrierFormPage() {
             <Link to="/transport/carriers" className="transition-colors hover:text-navy-700">
               {t('موردين النقل')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span>{isEdit ? t('تعديل') : t('إضافة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">

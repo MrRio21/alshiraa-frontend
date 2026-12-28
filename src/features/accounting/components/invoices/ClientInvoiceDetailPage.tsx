@@ -14,7 +14,8 @@ import { useAuthStore } from '@/store/authStore'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { INVOICE_SIDES, type InvoiceSide } from '../../constants/invoiceSides'
-import { CLIENT_RECEIPTS_STORE, SHIPMENT_SERVICES_INDEX } from '../../constants/permissions'
+import { SHIPMENT_SERVICES_INDEX } from '../../constants/permissions'
+import { RECEIPT_SIDES } from '../../constants/documentSides'
 import { RowActionsMenu } from '@/components/shared/RowActionsMenu'
 import { useAddClientInvoiceNote, useCancelClientInvoice, useClientInvoice, useUpdateClientInvoiceDueDate } from '../../hooks/useClientInvoices'
 import type { ClientInvoice, ClientInvoiceLine, ClientInvoiceNoteType } from '../../types/clientInvoice.type'
@@ -88,8 +89,10 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
   const net = Number(invoice.balance_total ?? 0)
   const collectedAmount = Number(invoice.collected_amount ?? 0)
   const collectedPercent = net > 0 ? Math.min(100, Math.round((collectedAmount / net) * 100)) : 0
-  // yard invoices are collected on the yards' own receipts, not on transport's
-  const canCollect = !yards && !cancelled && Number(invoice.remaining_amount ?? 0) > 0 && hasPermission(CLIENT_RECEIPTS_STORE)
+  // each side collects on its own receipts
+  const receiptSide = RECEIPT_SIDES[side]
+  const canCollect = !yardCash && !cancelled && Number(invoice.remaining_amount ?? 0) > 0 && hasPermission(receiptSide.store)
+  const canPrintReceipts = !yards || hasPermission(receiptSide.index)
   const canEdit = !cancelled && !yardCash && hasPermission(can.editDetails)
   const canNote = !cancelled && !opening && hasPermission(can.notes)
   const canCancel = !cancelled && !opening && hasPermission(can.cancel)
@@ -119,7 +122,7 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canCollect ? (
-            <Button onClick={() => navigate(`/accounting/client-receipts/new?client_id=${invoice.client?.id ?? ''}&invoice_id=${invoice.id}`)}>
+            <Button onClick={() => navigate(`${receiptSide.path}/new?client_id=${invoice.client?.id ?? ''}&invoice_id=${invoice.id}${yards ? `&yard_id=${invoice.yard?.id ?? ''}` : ''}`)}>
               <HandCoins className="ms-1 h-4 w-4" />
               {t('تحصيل')}
             </Button>
@@ -302,10 +305,10 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
                     {receipts.map((receipt) => (
                       <tr key={receipt.id} className="border-t border-slate-100">
                         <td className="px-2 py-1.5">
-                          {yards ? <span className="font-mono font-semibold text-slate-700">{receipt.number}</span> : <button
+                          {!canPrintReceipts ? <span className="font-mono font-semibold text-slate-700">{receipt.number}</span> : <button
                             type="button"
                             className="font-mono font-semibold text-navy-700 hover:underline"
-                            onClick={() => void printClientReceipt(receipt.id)}
+                            onClick={() => void printClientReceipt(receipt.id, side)}
                             title={t('عرض السند')}
                           >
                             {receipt.number}
@@ -319,10 +322,10 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
                         </td>
                         <td className="px-2 py-1.5"><AmountText value={receipt.amount} /></td>
                         <td className="px-2 py-1.5 text-end">
-                          {!yards ? <button
+                          {canPrintReceipts ? <button
                             type="button"
                             className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-                            onClick={() => void printClientReceipt(receipt.id)}
+                            onClick={() => void printClientReceipt(receipt.id, side)}
                             aria-label={`${t('طباعة')} ${receipt.number}`}
                           >
                             <Printer className="h-4 w-4" />

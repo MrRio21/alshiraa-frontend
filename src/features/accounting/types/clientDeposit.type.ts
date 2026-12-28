@@ -1,3 +1,4 @@
+import type { YardRef } from './yardInvoice.type'
 import type { PaginationParams } from '@/types/api.type'
 
 export type ClientDepositType = 'receipt' | 'refund'
@@ -24,6 +25,8 @@ export interface ClientDeposit {
   type: ClientDepositType
   client_id: number
   client?: NamedRef | null
+  /** The yard a yards document belongs to; null on transport's. */
+  yard?: YardRef | null
   deposit_date: string
   amount: string | null
   cash_account?: (NamedRef & { code: string }) | null
@@ -39,9 +42,12 @@ export interface ClientDeposit {
 export interface ClientDepositListParams extends PaginationParams {
   search?: string
   type?: ClientDepositType
+  yard_id?: number
 }
 
 export interface ClientDepositInput {
+  /** Yards only, and only when new. */
+  yard_id?: number
   client_id?: number
   deposit_date: string
   amount: number

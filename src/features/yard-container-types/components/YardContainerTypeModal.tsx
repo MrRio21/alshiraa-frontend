@@ -44,7 +44,7 @@ export function YardContainerTypeModal({ type, onClose }: { type: YardContainerT
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent aria-describedby={undefined}>
-        <DialogHeader className="ps-6">
+        <DialogHeader className="pe-6">
           <DialogTitle>{type ? t('تعديل نوع الحاوية') : t('إضافة نوع حاوية')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

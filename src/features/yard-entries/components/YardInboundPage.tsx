@@ -286,7 +286,7 @@ export function YardInboundPage() {
               
               {t('سجلات الدخول')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span>{t('دخول دفعة')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{t('تسجيل دخول دفعة')}</h1>

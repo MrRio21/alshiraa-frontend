@@ -4,29 +4,33 @@ import { accountingKeys } from '@/lib/query-keys'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
-import { paymentVouchersService } from '../api/paymentVouchersService'
-import { PAYMENT_VOUCHERS_INDEX } from '../constants/permissions'
+import { paymentVouchersService, yardVouchersService } from '../api/paymentVouchersService'
+import { VOUCHER_SIDES } from '../constants/documentSides'
+import type { InvoiceSide } from '../constants/invoiceSides'
 import type { PartyType } from '../types/serviceExpense.type'
 import type { PaymentVoucherInput, PaymentVoucherListParams } from '../types/paymentVoucher.type'
 
+/** `side` says who pays: transport or the yards. */
+const vouchersService = (side: InvoiceSide) => (side === 'yards' ? yardVouchersService : paymentVouchersService)
+
 const voucherKeys = {
   all: [...accountingKeys.all, 'payment-vouchers'] as const,
-  list: (params: PaymentVoucherListParams) => [...voucherKeys.all, 'list', params] as const,
-  detail: (id: number) => [...voucherKeys.all, 'detail', id] as const,
+  list: (params: PaymentVoucherListParams, side: InvoiceSide) => [...voucherKeys.all, 'list', side, params] as const,
+  detail: (id: number, side: InvoiceSide = 'transport') => [...voucherKeys.all, 'detail', side, id] as const,
   types: () => [...voucherKeys.all, 'types'] as const,
-  openInvoices: (partyType: PartyType, partyId: number, voucherId: number | null) => [...voucherKeys.all, 'open-invoices', partyType, partyId, voucherId] as const,
+  openInvoices: (partyType: PartyType, partyId: number, voucherId: number | null, yardId: number | null) => [...voucherKeys.all, 'open-invoices', partyType, yardId, partyId, voucherId] as const,
   driverStatement: (driverId: number, voucherId: number | null) => [...voucherKeys.all, 'driver-statement', driverId, voucherId] as const,
   parties: (type: string) => [...voucherKeys.all, 'parties', type] as const,
   payableAdvances: () => [...voucherKeys.all, 'payable-advances'] as const,
 }
 
 /** Vouchers of the user's types, newest first. */
-export function usePaymentVouchers(params: PaymentVoucherListParams) {
-  const canView = useAuthStore((state) => state.hasPermission(PAYMENT_VOUCHERS_INDEX))
+export function usePaymentVouchers(params: PaymentVoucherListParams, side: InvoiceSide = 'transport') {
+  const canView = useAuthStore((state) => state.hasPermission(VOUCHER_SIDES[side].index))
 
   return useQuery({
-    queryKey: voucherKeys.list(params),
-    queryFn: () => paymentVouchersService.list(params),
+    queryKey: voucherKeys.list(params, side),
+    queryFn: () => vouchersService(side).list(params),
     enabled: canView,
     placeholderData: keepPreviousData,
   })
@@ -37,10 +41,10 @@ export function usePaymentVoucherTypes() {
   return useQuery({ queryKey: voucherKeys.types(), queryFn: paymentVouchersService.types, staleTime: 5 * 60 * 1000 })
 }
 
-export function usePaymentVoucher(id: number | null) {
+export function usePaymentVoucher(id: number | null, side: InvoiceSide = 'transport') {
   return useQuery({
-    queryKey: voucherKeys.detail(id ?? 0),
-    queryFn: () => paymentVouchersService.get(id ?? 0),
+    queryKey: voucherKeys.detail(id ?? 0, side),
+    queryFn: () => vouchersService(side).get(id ?? 0),
     enabled: (id ?? 0) > 0,
   })
 }
@@ -54,10 +58,11 @@ export function usePaySlip(id: number | null, enabled = true) {
   })
 }
 
-export function useOpenInvoices(partyType: PartyType | null, partyId: number | null, voucherId: number | null) {
+/** The party's open invoices; with `yardId`, what that yard owes the supplier. */
+export function useOpenInvoices(partyType: PartyType | null, partyId: number | null, voucherId: number | null, yardId: number | null = null) {
   return useQuery({
-    queryKey: voucherKeys.openInvoices(partyType ?? 'carrier', partyId ?? 0, voucherId),
-    queryFn: () => paymentVouchersService.openInvoices(partyType as PartyType, partyId as number, voucherId),
+    queryKey: voucherKeys.openInvoices(partyType ?? 'carrier', partyId ?? 0, voucherId, yardId),
+    queryFn: () => (yardId ? yardVouchersService.openInvoices(yardId, partyId as number, voucherId) : paymentVouchersService.openInvoices(partyType as PartyType, partyId as number, voucherId)),
     enabled: partyType !== null && (partyId ?? 0) > 0,
   })
 }
@@ -88,6 +93,8 @@ function useInvalidateVouchers() {
   const queryClient = useQueryClient()
   return () => {
     void queryClient.invalidateQueries({ queryKey: voucherKeys.all })
+    // a refund lowers the client's deposits
+    void queryClient.invalidateQueries({ queryKey: [...accountingKeys.all, 'client-deposits'] })
     void queryClient.invalidateQueries({ queryKey: [...accountingKeys.all, 'purchase-invoices'] })
     void queryClient.invalidateQueries({ queryKey: ['employee-advances'] })
   }
@@ -98,12 +105,12 @@ function toastUnlessFieldErrors(error: unknown, fallback: string) {
   toast.error(getErrorMessage(error, fallback))
 }
 
-export function useSavePaymentVoucher() {
+export function useSavePaymentVoucher(side: InvoiceSide = 'transport') {
   const invalidate = useInvalidateVouchers()
 
   return useMutation({
     mutationFn: ({ id, data }: { id: number | null; data: PaymentVoucherInput }) =>
-      id ? paymentVouchersService.update(id, data) : paymentVouchersService.add(data),
+      id ? vouchersService(side).update(id, data) : vouchersService(side).add(data),
     onSuccess: (_voucher, { id }) => {
       invalidate()
       toast.success(id ? t('تم تعديل سند الصرف') : t('تم تسجيل سند الصرف'))
@@ -122,20 +129,20 @@ export function useGeneralExpenseAccounts() {
 }
 
 /** The party's payments with money on account (needs the payment type permission and prices). */
-export function usePartyAdvances(partyType: PartyType | null, partyId: number | null, enabled = true) {
+export function usePartyAdvances(partyType: PartyType | null, partyId: number | null, enabled = true, yardId: number | null = null) {
   return useQuery({
-    queryKey: [...voucherKeys.all, 'advances', partyType, partyId] as const,
-    queryFn: () => paymentVouchersService.advances(partyType as PartyType, partyId as number),
+    queryKey: [...voucherKeys.all, 'advances', partyType, yardId, partyId] as const,
+    queryFn: () => (yardId ? yardVouchersService.advances(yardId, partyId as number) : paymentVouchersService.advances(partyType as PartyType, partyId as number)),
     enabled: enabled && partyType !== null && (partyId ?? 0) > 0,
   })
 }
 
-export function useAllocateAdvance() {
+export function useAllocateAdvance(side: InvoiceSide = 'transport') {
   const invalidate = useInvalidateVouchers()
 
   return useMutation({
     mutationFn: ({ voucherId, invoiceId, amount }: { voucherId: number; invoiceId: number; amount: number }) =>
-      paymentVouchersService.allocate(voucherId, { purchase_invoice_id: invoiceId, amount }),
+      vouchersService(side).allocate(voucherId, { purchase_invoice_id: invoiceId, amount }),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم خصم المبلغ من الدفعة المقدمة'))
@@ -144,11 +151,11 @@ export function useAllocateAdvance() {
   })
 }
 
-export function useCancelPaymentVoucher() {
+export function useCancelPaymentVoucher(side: InvoiceSide = 'transport') {
   const invalidate = useInvalidateVouchers()
 
   return useMutation({
-    mutationFn: (id: number) => paymentVouchersService.cancel(id),
+    mutationFn: (id: number) => vouchersService(side).cancel(id),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم إلغاء سند الصرف'))

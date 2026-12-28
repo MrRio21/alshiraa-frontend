@@ -1,3 +1,4 @@
+import type { YardRef } from './yardInvoice.type'
 export interface TransferAccountRef {
   id: number
   code: string
@@ -9,6 +10,8 @@ export interface TransferAccountRef {
 export interface CashTransfer {
   id: number
   number: string
+  /** The yard a yards document belongs to; null on transport's. */
+  yard?: YardRef | null
   transfer_date: string
   from_account: TransferAccountRef | null
   to_account: TransferAccountRef | null
@@ -37,6 +40,8 @@ export interface TransferAccountOption {
 }
 
 export interface CashTransferInput {
+  /** Yards only. */
+  yard_id?: number
   transfer_date: string
   from_account_id: number
   to_account_id: number
@@ -53,5 +58,6 @@ export interface CashTransferListParams {
   from?: string
   to?: string
   account_id?: number
+  yard_id?: number
   status?: 'active' | 'cancelled'
 }

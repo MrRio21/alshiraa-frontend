@@ -168,7 +168,7 @@ export function TransportTripCreatePage() {
               {t('الرحلات')}
             </Link>
           )}
-          <ChevronLeft className="h-3.5 w-3.5" />
+          <ChevronLeft className="h-3.5 w-3.5 ltr:rotate-180" />
           <span className="text-slate-700">{t('رحلة جديدة')}</span>
         </nav>
 

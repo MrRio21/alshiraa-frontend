@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { FieldInput } from '@/components/ui/field-input'
 import { Label } from '@/components/ui/label'
@@ -10,23 +11,24 @@ import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useAddClientDeposit, useClientDepositBalance, useUpdateClientDeposit } from '../../hooks/useClientDeposits'
 import type { ClientDeposit, ClientDepositInput, ClientDepositType } from '../../types/clientDeposit.type'
-import { AccountSelect } from '../expenses/AccountSelect'
+import type { InvoiceSide } from '../../constants/invoiceSides'
+import { useYardChoice } from '../../hooks/useYardAccounting'
+import { CashAccountField, YardField } from '../yard-accounts/YardFields'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
-import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import { formatAmount } from '../shared/formatAmount'
 
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 
 /** A deposit receipt (new, or an edit) in a popup over the deposits list. */
-export function ClientDepositDialog({ deposit, onClose }: { deposit: ClientDeposit | null; onClose: () => void }) {
+export function ClientDepositDialog({ side = 'transport', deposit, onClose }: { side?: InvoiceSide; deposit: ClientDeposit | null; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{deposit ? `${t('تعديل')} ${deposit.number}` : t('سند قبض أمانة')}</DialogTitle>
-          <DialogDescription>{journalHint(deposit?.type ?? 'receipt')}</DialogDescription>
+          <DialogDescription>{side === 'yards' ? t('مدين: الخزينة أو البنك — دائن: أمانات عملاء الساحات') : journalHint(deposit?.type ?? 'receipt')}</DialogDescription>
         </DialogHeader>
-        <ClientDepositForm deposit={deposit} onDone={onClose} />
+        <ClientDepositForm side={side} deposit={deposit} onDone={onClose} />
       </DialogContent>
     </Dialog>
   )
@@ -37,10 +39,12 @@ function journalHint(type: ClientDepositType): string {
 }
 
 /** The deposit receipt form itself (also a type on the new receipt page). */
-export function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit | null; onDone: () => void }) {
+export function ClientDepositForm({ side = 'transport', deposit, onDone }: { side?: InvoiceSide; deposit: ClientDeposit | null; onDone: () => void }) {
   const type: ClientDepositType = deposit?.type ?? 'receipt'
-  const add = useAddClientDeposit(type)
-  const update = useUpdateClientDeposit()
+  const add = useAddClientDeposit(type, side)
+  const update = useUpdateClientDeposit(side)
+  const yards = side === 'yards'
+  const [yardId, setYardId] = useYardChoice(yards, deposit?.yard?.id ?? null)
   const isPending = add.isPending || update.isPending
 
   const [clientId, setClientId] = useState<number | null>(deposit?.client_id ?? null)
@@ -51,11 +55,12 @@ export function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit 
   const [file, setFile] = useState<File | null>(null)
   const [removeAttachment, setRemoveAttachment] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const { data: balance } = useClientDepositBalance(clientId)
+  const { data: balance } = useClientDepositBalance(clientId, side, yardId)
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     const missing: Record<string, string> = {}
+    if (yards && !yardId) missing.yard_id = t('اختر الساحة')
     if (!clientId) missing.client_id = t('اختر العميل')
     if (!cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك')
     if (!(Number(amount) > 0)) missing.amount = t('أدخل المبلغ')
@@ -65,6 +70,7 @@ export function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit 
     }
     const data: ClientDepositInput = {
       client_id: deposit ? undefined : (clientId as number),
+      yard_id: deposit ? undefined : (yardId ?? undefined),
       deposit_date: date,
       amount: Number(amount),
       cash_account_id: cashAccountId as number,
@@ -85,7 +91,8 @@ export function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit 
   return (
       <form onSubmit={submit} className="space-y-4" data-testid="client-deposit-form">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="space-y-2 md:col-span-2">
+          {yards ? <YardField id="cd-yard" fixed={deposit?.yard} value={yardId} onChange={setYardId} error={errors.yard_id} /> : null}
+          <div className={cn('space-y-2', !yards && 'md:col-span-2')}>
             <Label htmlFor="cd-client">{t('العميل')} <span className="text-red-500">*</span></Label>
             {deposit ? (
               <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">{deposit.client ? localizedName(deposit.client) : '—'}</p>
@@ -94,7 +101,7 @@ export function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit 
             )}
             {clientId && balance !== undefined && balance !== null ? (
               <p className="text-sm text-slate-600" data-testid="deposit-balance">
-                {t('رصيد أمانات العميل')}: <span dir="ltr" className="font-mono font-semibold">{formatAmount(balance)}</span>
+                {yards ? t('رصيد أمانات العميل في الساحة') : t('رصيد أمانات العميل')}: <span dir="ltr" className="font-mono font-semibold">{formatAmount(balance)}</span>
               </p>
             ) : null}
             {error('client_id')}
@@ -113,7 +120,7 @@ export function ClientDepositForm({ deposit, onDone }: { deposit: ClientDeposit 
             <Label htmlFor="cd-cash">
               {type === 'receipt' ? t('استُلم في') : t('صُرف من')} <span className="text-red-500">*</span>
             </Label>
-            <AccountSelect id="cd-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
+            <CashAccountField side={side} id="cd-cash" value={cashAccountId} onChange={setCashAccountId} />
             {error('cash_account_id')}
           </div>
         </div>

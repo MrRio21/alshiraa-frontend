@@ -15,19 +15,18 @@ import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { useClientReceipt, useOpenClientInvoices, useSaveClientReceipt } from '../../hooks/useClientReceipts'
 import type { ClientReceipt, ClientReceiptInput, ClientReceiptSource } from '../../types/clientReceipt.type'
-import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
-import { AccountSelect } from '../expenses/AccountSelect'
+import { DEPOSIT_SIDES, RECEIPT_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
+import { useYardChoice } from '../../hooks/useYardAccounting'
+import { CashAccountField, YardField } from '../yard-accounts/YardFields'
 import { GeneralReceiptForm } from '../generalReceipts/GeneralReceiptForm'
 import { GENERAL_RECEIPT_TYPE_LABELS, useAllowedGeneralReceiptTypes } from '../generalReceipts/generalReceiptTypes'
 import type { GeneralReceiptType } from '../../types/generalReceipt.type'
 import { fieldErrors, fromCents, toCents, today } from '../expenses/expenseFormUtils'
 import { ClientDepositForm } from '../deposits/ClientDepositForm'
 import { ClientSearchSelect } from '../shared/ClientSearchSelect'
-import { CLIENT_DEPOSITS_STORE, CLIENT_RECEIPTS_STORE } from '../../constants/permissions'
 
-const LIST = '/accounting/client-receipts'
 const GENERAL_LIST = '/accounting/client-receipts?tab=general'
-const DEPOSITS_LIST = '/accounting/client-receipts?tab=deposits'
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 
 type ReceiptKind = 'client' | 'deposit' | GeneralReceiptType
@@ -36,20 +35,21 @@ type ReceiptKind = 'client' | 'deposit' | GeneralReceiptType
  * New receipt (optionally ?client_id=&invoice_id= from an invoice) or edit (/:receiptId/edit).
  * A new receipt picks its type first: collecting client invoices (this form),
  * a client deposit (its own RV- document and rules), or a general receipt —
- * other income or a partner deposit — when allowed.
+ * other income or a partner deposit — when allowed (transport only).
  */
-export function ClientReceiptFormPage() {
+export function ClientReceiptFormPage({ side = 'transport' }: { side?: InvoiceSide }) {
+  const list = RECEIPT_SIDES[side].path
   const params = useParams()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const editId = params.receiptId ? Number(params.receiptId) : null
-  const { data: receipt, isLoading } = useClientReceipt(editId)
+  const { data: receipt, isLoading } = useClientReceipt(editId, side)
   const general = useAllowedGeneralReceiptTypes()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const kinds: ReceiptKind[] = [
-    ...(hasPermission(CLIENT_RECEIPTS_STORE) ? (['client'] as const) : []),
-    ...(hasPermission(CLIENT_DEPOSITS_STORE) ? (['deposit'] as const) : []),
-    ...general,
+    ...(hasPermission(RECEIPT_SIDES[side].store) ? (['client'] as const) : []),
+    ...(hasPermission(DEPOSIT_SIDES[side].store) ? (['deposit'] as const) : []),
+    ...(side === 'transport' ? general : []),
   ]
   const asked = searchParams.get('kind') as ReceiptKind | null
   const [kind, setKind] = useState<ReceiptKind>(editId ? 'client' : asked && kinds.includes(asked) ? asked : (kinds[0] ?? 'client'))
@@ -66,11 +66,12 @@ export function ClientReceiptFormPage() {
 
   if (kind !== 'client') {
     const deposit = kind === 'deposit'
+    const depositsList = `${list}?tab=deposits`
     return (
       <TransportListPageLayout contentClassName="space-y-4">
         <ReceiptHeader
-          back={deposit ? DEPOSITS_LIST : GENERAL_LIST}
-          backLabel={t('سندات القبض')}
+          back={deposit ? depositsList : GENERAL_LIST}
+          backLabel={side === 'yards' ? t('سندات قبض الساحات') : t('سندات القبض')}
           title={deposit ? t('سند قبض أمانة') : t('سند قبض جديد')}
           hint={null}
         />
@@ -78,18 +79,18 @@ export function ClientReceiptFormPage() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
           <section className="rounded-xl border border-slate-200 bg-white p-4">
             {deposit ? (
-              <ClientDepositForm deposit={null} onDone={() => navigate(DEPOSITS_LIST)} />
+              <ClientDepositForm side={side} deposit={null} onDone={() => navigate(depositsList)} />
             ) : (
               <GeneralReceiptForm key={kind} type={kind} onDone={() => navigate(GENERAL_LIST)} onCancel={() => navigate(GENERAL_LIST)} />
             )}
           </section>
-          <KindNote kind={kind} />
+          <KindNote kind={kind} side={side} />
         </div>
       </TransportListPageLayout>
     )
   }
 
-  return <ClientReceiptForm key={receipt?.id ?? 'new'} receipt={receipt ?? null} chooser={chooser} />
+  return <ClientReceiptForm key={receipt?.id ?? 'new'} side={side} receipt={receipt ?? null} chooser={chooser} />
 }
 
 /** The page title: back link, icon and the journal line. */
@@ -158,8 +159,8 @@ function ReceiptKindChoice({ value, kinds, onChange }: { value: ReceiptKind; kin
 }
 
 /** Beside a deposit or general receipt: the entry it posts. */
-function KindNote({ kind }: { kind: ReceiptKind }) {
-  const meta = KINDS[kind]
+function KindNote({ kind, side }: { kind: ReceiptKind; side: InvoiceSide }) {
+  const meta = side === 'yards' ? { ...KINDS[kind], credit: 'أمانات عملاء الساحات' } : KINDS[kind]
   return (
     <aside className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 xl:sticky xl:top-4" data-testid="receipt-kind-note">
       <p className="text-sm font-semibold text-slate-700">{t('القيد')}</p>
@@ -183,11 +184,20 @@ const SOURCES: { value: ClientReceiptSource; label: string }[] = [
   { value: 'deposits', label: 'من رصيد أمانات العميل' },
 ]
 
-function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null; chooser: React.ReactNode }) {
+/** The entry a receipt on invoices posts; each side has its own client accounts. */
+function journalHint(side: InvoiceSide, source: ClientReceiptSource): string {
+  if (side === 'yards') return source === 'deposits' ? t('مدين: أمانات عملاء الساحات — دائن: عملاء الساحات') : t('مدين: الخزينة أو البنك — دائن: عملاء الساحات')
+  return source === 'deposits' ? t('مدين: أمانات العملاء — دائن: العملاء') : t('مدين: الخزينة أو البنك — دائن: العملاء')
+}
+
+function ClientReceiptForm({ side, receipt, chooser }: { side: InvoiceSide; receipt: ClientReceipt | null; chooser: React.ReactNode }) {
   const navigate = useNavigate()
+  const yards = side === 'yards'
+  const list = RECEIPT_SIDES[side].path
   const [searchParams] = useSearchParams()
   const presetInvoice = Number(searchParams.get('invoice_id')) || null
-  const save = useSaveClientReceipt(receipt?.id ?? null)
+  const save = useSaveClientReceipt(receipt?.id ?? null, side)
+  const [yardId, setYardId] = useYardChoice(yards, receipt?.yard?.id ?? (Number(searchParams.get('yard_id')) || null))
 
   const [clientId, setClientId] = useState<number | null>(receipt?.client_id ?? (Number(searchParams.get('client_id')) || null))
   const [date, setDate] = useState(receipt?.receipt_date ?? today())
@@ -202,7 +212,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
   )
   const [prefilled, setPrefilled] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const { data: open, isLoading: openLoading } = useOpenClientInvoices(clientId, receipt?.id ?? null)
+  const { data: open, isLoading: openLoading } = useOpenClientInvoices(clientId, receipt?.id ?? null, side, yardId)
   const invoices = useMemo(() => open?.invoices ?? [], [open])
 
   // From an invoice page: its remaining amount is filled in once.
@@ -218,6 +228,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     const missing: Record<string, string> = {}
+    if (yards && !yardId) missing.yard_id = t('اختر الساحة')
     if (!clientId) missing.client_id = t('اختر العميل')
     if (source === 'cash' && !cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك')
     const allocations = invoices
@@ -234,6 +245,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
     }
     const data: ClientReceiptInput = {
       client_id: receipt ? undefined : (clientId as number),
+      yard_id: receipt ? undefined : (yardId ?? undefined),
       receipt_date: date,
       source,
       cash_account_id: source === 'cash' ? cashAccountId : null,
@@ -242,7 +254,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
       attachment: file,
       remove_attachment: removeAttachment && !file,
     }
-    save.mutate(data, { onSuccess: () => navigate(LIST), onError: (error: unknown) => setErrors(fieldErrors(error)) })
+    save.mutate(data, { onSuccess: () => navigate(list), onError: (error: unknown) => setErrors(fieldErrors(error)) })
   }
 
   const error = (field: string) => (errors[field] ? <p className="text-sm text-red-500">{errors[field]}</p> : null)
@@ -254,23 +266,37 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
   return (
     <TransportListPageLayout contentClassName="space-y-4">
       <ReceiptHeader
-        back={LIST}
-        backLabel={t('سندات القبض')}
+        back={list}
+        backLabel={yards ? t('سندات قبض الساحات') : t('سندات القبض')}
         title={receipt ? `${t('تعديل')} ${receipt.number}` : t('سند قبض جديد')}
-        hint={source === 'deposits' ? t('مدين: أمانات العملاء — دائن: العملاء') : t('مدين: الخزينة أو البنك — دائن: العملاء')}
+        hint={journalHint(side, source)}
       />
       {chooser}
 
       <form onSubmit={submit} className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start" data-testid="client-receipt-form">
         {/* the client and its open invoices */}
         <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-          <div className="max-w-md space-y-2">
+          <div className={cn('grid grid-cols-1 gap-3', yards ? 'md:grid-cols-2' : 'max-w-md')}>
+          {yards ? (
+            <YardField
+              id="cr-yard"
+              fixed={receipt?.yard}
+              value={yardId}
+              error={errors.yard_id}
+              onChange={(id) => {
+                setYardId(id)
+                setAmounts({})
+              }}
+            />
+          ) : null}
+          <div className="space-y-2">
             <Label htmlFor="cr-client">{t('العميل')} <span className="text-red-500">*</span></Label>
             {receipt ? (
               <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">{receipt.client ? localizedName(receipt.client) : '—'}</p>
             ) : (
               <ClientSearchSelect
                 id="cr-client"
+                activity={yards ? 'yards' : undefined}
                 value={clientId}
                 invalid={Boolean(errors.client_id)}
                 onChange={(id) => {
@@ -280,6 +306,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
               />
             )}
             {error('client_id')}
+          </div>
           </div>
 
           <div className="space-y-2">
@@ -296,7 +323,9 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
                 </Button>
               ) : null}
             </div>
-            {!clientId ? (
+            {yards && !yardId ? (
+              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-500">{t('اختر الساحة والعميل لعرض فواتيره المستحقة.')}</p>
+            ) : !clientId ? (
               <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-sm text-slate-500">{t('اختر العميل لعرض فواتيره المستحقة.')}</p>
             ) : openLoading ? (
               <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
@@ -320,7 +349,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
                       return (
                         <tr key={invoice.id} className={cn('border-t border-slate-100 align-middle', taken && 'bg-emerald-50/50')}>
                           <td className="px-2 py-1.5">
-                            <span className="font-mono font-medium text-slate-800">{invoice.number}</span>
+                            <span className="whitespace-nowrap font-mono font-medium text-slate-800">{invoice.number}</span>
                             <span className="block text-xs text-slate-500">
                               {formatDate(invoice.invoice_date)}
                               {invoice.shipment ? <> · <span className="font-mono">{invoice.shipment}</span></> : null}
@@ -330,7 +359,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
                           <td className="px-2 py-1.5 font-mono tabular-nums text-slate-500" dir="ltr">{formatAmount(invoice.collected_amount)}</td>
                           <td className="px-2 py-1.5 font-mono font-semibold tabular-nums" dir="ltr">{formatAmount(invoice.remaining_amount)}</td>
                           <td className="space-y-1 px-2 py-1.5">
-                            <div className="flex gap-1">
+                            <div className="flex min-w-44 gap-1">
                               <NumberInput
                                 aria-label={`${t('المبلغ على')} ${invoice.number}`}
                                 value={amounts[invoice.id] ?? ''}
@@ -392,7 +421,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
             {source === 'cash' ? (
               <div className="space-y-2 md:col-span-2 xl:col-span-1">
                 <Label htmlFor="cr-cash">{t('الخزينة / البنك')} <span className="text-red-500">*</span></Label>
-                <AccountSelect id="cr-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
+                <CashAccountField side={side} id="cr-cash" value={cashAccountId} onChange={setCashAccountId} />
                 {error('cash_account_id')}
               </div>
             ) : null}
@@ -427,7 +456,7 @@ function ClientReceiptForm({ receipt, chooser }: { receipt: ClientReceipt | null
             {error('attachment')}
           </div>
           <div className="flex gap-2 [&>button]:flex-1">
-            <Button type="button" variant="outline" onClick={() => navigate(LIST)}>{t('إلغاء')}</Button>
+            <Button type="button" variant="outline" onClick={() => navigate(list)}>{t('إلغاء')}</Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
               {t('حفظ السند')}

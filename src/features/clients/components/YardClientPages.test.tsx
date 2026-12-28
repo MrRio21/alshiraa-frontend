@@ -14,6 +14,12 @@ beforeEach(() => {
   vi.spyOn(axiosInstance, 'get').mockResolvedValue({ data: [] })
 })
 
+/** The client's type and number, needed before its name. */
+async function identify(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('radio', { name: 'شركة' }))
+  await user.type(screen.getByLabelText(/السجل التجاري/), '1010101010')
+}
+
 function renderForm(basePath: '/clients' | '/yard-clients') {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -33,11 +39,12 @@ it('adds a client from the yards module and stays in it', async () => {
   renderForm('/yard-clients')
 
   expect(screen.getByRole('link', { name: 'العملاء' })).toHaveAttribute('href', '/yard-clients')
+  await identify(user)
   await user.type(screen.getByPlaceholderText('شركة العميل'), 'عميل الساحة')
   await user.click(screen.getByRole('button', { name: 'إنشاء العميل' }))
 
   await waitFor(() => expect(create).toHaveBeenCalled())
-  expect(create.mock.calls[0][0]).toMatchObject({ works_with_yards: true, works_with_transport: false, credit_days: 0 })
+  expect(create.mock.calls[0][0]).toMatchObject({ legal_type: 'company', commercial_registration: '1010101010', identity_number: null, works_with_yards: true, works_with_transport: false, credit_days: 0 })
   expect(await screen.findByText('saved in yard')).toBeInTheDocument()
   expect(getModuleIdFromPath('/yard-clients/create')).toBe('yards')
 })
@@ -46,6 +53,7 @@ it('asks a credit client for the credit days and sends none for a cash one', asy
   const create = vi.spyOn(clientService, 'create').mockResolvedValue({ id: 7 } as Client)
   const user = userEvent.setup()
   renderForm('/yard-clients')
+  await identify(user)
   await user.type(screen.getByPlaceholderText('شركة العميل'), 'عميل الساحة')
   expect(screen.getByRole('radio', { name: 'نقدي' })).toBeChecked()
   expect(screen.queryByPlaceholderText('30')).not.toBeInTheDocument()
@@ -67,6 +75,7 @@ it('sends the credit days of a credit client', async () => {
   const create = vi.spyOn(clientService, 'create').mockResolvedValue({ id: 7 } as Client)
   const user = userEvent.setup()
   renderForm('/yard-clients')
+  await identify(user)
   await user.type(screen.getByPlaceholderText('شركة العميل'), 'عميل الساحة')
   await user.click(screen.getByRole('radio', { name: 'آجل' }))
   await user.type(screen.getByPlaceholderText('30'), '45')

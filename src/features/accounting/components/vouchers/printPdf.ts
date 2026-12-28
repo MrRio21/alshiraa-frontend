@@ -5,11 +5,11 @@ import { generalReceiptsService } from '../../api/generalReceiptsService'
 import { fixedAssetsService } from '../../api/fixedAssetsService'
 import { manualEntriesService } from '../../api/manualEntriesService'
 import { profitDistributionsService } from '../../api/profitDistributionsService'
-import { cashTransfersService } from '../../api/cashTransfersService'
+import { cashTransfersService, yardTransfersService } from '../../api/cashTransfersService'
 import { clientInvoicesService } from '../../api/clientInvoicesService'
 import { yardInvoicesService } from '../../api/yardInvoicesService'
 import type { InvoiceSide } from '../../constants/invoiceSides'
-import { clientReceiptsService } from '../../api/clientReceiptsService'
+import { clientReceiptsService, yardReceiptsService } from '../../api/clientReceiptsService'
 import { financialReportsService, reportQuery } from '../../api/financialReportsService'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
 import { payrollService } from '../../api/payrollService'
@@ -46,13 +46,13 @@ export function printClientInvoiceNote(noteId: number, side: InvoiceSide = 'tran
 }
 
 /** A client receipt (سند قبض) as PDF. */
-export function printClientReceipt(receiptId: number) {
-  return openPdf(clientReceiptsService.pdfPath(receiptId))
+export function printClientReceipt(receiptId: number, side: InvoiceSide = 'transport') {
+  return openPdf((side === 'yards' ? yardReceiptsService : clientReceiptsService).pdfPath(receiptId))
 }
 
 /** A cash transfer (سند تحويل نقدية) as PDF. */
-export function printCashTransfer(transferId: number) {
-  return openPdf(cashTransfersService.pdfPath(transferId))
+export function printCashTransfer(transferId: number, side: InvoiceSide = 'transport') {
+  return openPdf((side === 'yards' ? yardTransfersService : cashTransfersService).pdfPath(transferId))
 }
 
 export function printGeneralReceipt(receiptId: number) {

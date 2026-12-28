@@ -4,24 +4,28 @@ import { accountingKeys } from '@/lib/query-keys'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
-import { clientDepositsService } from '../api/clientDepositsService'
-import { CLIENT_DEPOSITS_INDEX } from '../constants/permissions'
+import { clientDepositsService, yardDepositsService } from '../api/clientDepositsService'
+import { DEPOSIT_SIDES } from '../constants/documentSides'
+import type { InvoiceSide } from '../constants/invoiceSides'
 import type { ClientDepositInput, ClientDepositListParams, ClientDepositType } from '../types/clientDeposit.type'
+
+/** `side` says who holds the deposit: transport or the yards. */
+const depositsService = (side: InvoiceSide) => (side === 'yards' ? yardDepositsService : clientDepositsService)
 
 const depositKeys = {
   all: [...accountingKeys.all, 'client-deposits'] as const,
-  list: (params: ClientDepositListParams) => [...depositKeys.all, 'list', params] as const,
+  list: (params: ClientDepositListParams, side: InvoiceSide) => [...depositKeys.all, 'list', side, params] as const,
   detail: (id: number) => [...depositKeys.all, 'detail', id] as const,
-  balance: (clientId: number) => [...depositKeys.all, 'balance', clientId] as const,
+  balance: (clientId: number, side: InvoiceSide, yardId: number | null) => [...depositKeys.all, 'balance', side, yardId, clientId] as const,
 }
 
 /** Receipts and refunds, newest first. */
-export function useClientDeposits(params: ClientDepositListParams) {
-  const canView = useAuthStore((state) => state.hasPermission(CLIENT_DEPOSITS_INDEX))
+export function useClientDeposits(params: ClientDepositListParams, side: InvoiceSide = 'transport') {
+  const canView = useAuthStore((state) => state.hasPermission(DEPOSIT_SIDES[side].index))
 
   return useQuery({
-    queryKey: depositKeys.list(params),
-    queryFn: () => clientDepositsService.list(params),
+    queryKey: depositKeys.list(params, side),
+    queryFn: () => depositsService(side).list(params),
     enabled: canView,
     placeholderData: keepPreviousData,
   })
@@ -35,18 +39,19 @@ export function useClientDeposit(id: number | null) {
   })
 }
 
-/** The client's deposit balance (receipts − refunds). */
-export function useClientDepositBalance(clientId: number | null) {
+/** The client's deposit balance (receipts − refunds), in one yard for yards. */
+export function useClientDepositBalance(clientId: number | null, side: InvoiceSide = 'transport', yardId: number | null = null) {
   return useQuery({
-    queryKey: depositKeys.balance(clientId ?? 0),
-    queryFn: () => clientDepositsService.balance(clientId ?? 0),
-    enabled: (clientId ?? 0) > 0,
+    queryKey: depositKeys.balance(clientId ?? 0, side, yardId),
+    queryFn: () => depositsService(side).balance(clientId ?? 0, yardId),
+    enabled: (clientId ?? 0) > 0 && (side === 'transport' || (yardId ?? 0) > 0),
   })
 }
 
+/** A deposit also changes what receipts and yard invoices may be paid from: refresh all accounting. */
 function useInvalidateDeposits() {
   const queryClient = useQueryClient()
-  return () => void queryClient.invalidateQueries({ queryKey: depositKeys.all })
+  return () => void queryClient.invalidateQueries({ queryKey: accountingKeys.all })
 }
 
 function toastUnlessFieldErrors(error: unknown, fallback: string) {
@@ -54,11 +59,11 @@ function toastUnlessFieldErrors(error: unknown, fallback: string) {
   toast.error(getErrorMessage(error, fallback))
 }
 
-export function useAddClientDeposit(type: ClientDepositType) {
+export function useAddClientDeposit(type: ClientDepositType, side: InvoiceSide = 'transport') {
   const invalidate = useInvalidateDeposits()
 
   return useMutation({
-    mutationFn: (data: ClientDepositInput) => clientDepositsService.add(type, data),
+    mutationFn: (data: ClientDepositInput) => depositsService(side).add(type, data),
     onSuccess: () => {
       invalidate()
       toast.success(type === 'receipt' ? t('تم تسجيل سند القبض') : t('تم تسجيل رد الأمانة'))
@@ -67,11 +72,11 @@ export function useAddClientDeposit(type: ClientDepositType) {
   })
 }
 
-export function useUpdateClientDeposit() {
+export function useUpdateClientDeposit(side: InvoiceSide = 'transport') {
   const invalidate = useInvalidateDeposits()
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: ClientDepositInput }) => clientDepositsService.update(id, data),
+    mutationFn: ({ id, data }: { id: number; data: ClientDepositInput }) => depositsService(side).update(id, data),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم تعديل السند'))
@@ -80,11 +85,11 @@ export function useUpdateClientDeposit() {
   })
 }
 
-export function useCancelClientDeposit() {
+export function useCancelClientDeposit(side: InvoiceSide = 'transport') {
   const invalidate = useInvalidateDeposits()
 
   return useMutation({
-    mutationFn: (id: number) => clientDepositsService.cancel(id),
+    mutationFn: (id: number) => depositsService(side).cancel(id),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم إلغاء السند'))

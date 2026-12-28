@@ -264,7 +264,7 @@ export function TransportShipmentCreatePage() {
           <Link to="/transport/work-queue" className="transition-colors hover:text-navy-700">
             {t('شحنات النقل')}
           </Link>
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
           <span>{t('شحنة جديدة')}</span>
         </div>
         <h1 className="text-xl font-bold text-slate-800">{t('تسجيل شحنة نقل جديدة')}</h1>

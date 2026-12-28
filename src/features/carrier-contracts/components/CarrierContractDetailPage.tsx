@@ -69,7 +69,7 @@ export function CarrierContractDetailPage() {
             
             {t('عقود الناقلين')}
           </Link>
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
           <span>{contract.contract_number}</span>
         </div>
         <div className="flex items-start justify-between gap-4">

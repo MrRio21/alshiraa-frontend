@@ -56,6 +56,7 @@
     "entries": "Entry records",
     "exits": "Exit records",
     "clients": "Yard clients",
+    "suppliers": "Yard suppliers",
     "containerTypes": "Container types",
     "services": "Yard services",
     "rates": "Yard service rates"
@@ -104,6 +105,10 @@
     "clientInvoices": "Client invoices",
     "yardAccounts": "Yard accounts",
     "yardInvoices": "Yard invoices",
+    "yardReceipts": "Receipts",
+    "yardVouchers": "Expenses & vouchers",
+    "yardPurchases": "Supplier invoices",
+    "yardTransfers": "Transfers",
     "clientReceipts": "Client receipts",
     "financialReports": "Financial reports",
     "taxes": "VAT & zakat",

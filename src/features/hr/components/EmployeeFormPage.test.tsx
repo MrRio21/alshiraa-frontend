@@ -27,6 +27,9 @@ vi.mock('./EmployeeAccountSection', () => ({
   EmployeeAccountPanel: () => null,
 }))
 
+vi.mock('@/features/places/hooks/usePlaceOptions', () => ({
+  usePlaceOptions: () => ({ data: [{ id: 90, type: 'yard', source_id: 3, city_id: 1, name: 'ساحة جدة' }], isLoading: false }),
+}))
 vi.mock('./EmployeeServicePanel', () => ({ EmployeeServicePanel: () => null }))
 vi.mock('./EmployeeContractsPanel', () => ({ EmployeeContractsPanel: () => null }))
 vi.mock('./EmployeeDocumentList', () => ({ EmployeeDocumentList: () => <p>stored-documents</p> }))
@@ -247,5 +250,18 @@ describe('EmployeeFormPage', () => {
     expect(updateEmployee).not.toHaveBeenCalled()
     expect(container.querySelector('#paper-iqama')).toBeVisible()
     expect(container.querySelector('#paper-passport')).not.toBeVisible()
+  })
+
+  it('puts an employee on a yard, but not a driver', async () => {
+    const user = userEvent.setup()
+    currentEmployee = { id: 5, name_ar: 'عامل', phone: '05', job_title_id: 1, hire_date: '2026-01-01', iqama_number: '1', iqama_expiry_date: '2030-01-01', iqama_file_name: 'a.pdf', status: 'active', yard_id: null }
+    renderPage('/hr/employees/5/edit')
+    await user.selectOptions(screen.getByLabelText('يعمل في'), 'ساحة جدة')
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
+    await vi.waitFor(() => expect(updateEmployee).toHaveBeenCalled())
+    expect(updateEmployee.mock.calls[0][0].data.yard_id).toBe(3)
+
+    await user.selectOptions(titleSelect(), '2')
+    expect(screen.queryByLabelText('يعمل في')).not.toBeInTheDocument()
   })
 })

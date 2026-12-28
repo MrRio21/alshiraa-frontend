@@ -20,12 +20,15 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
 import { TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
-import { CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, GENERAL_RECEIPTS_INDEX, CLIENT_RECEIPTS_CANCEL, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE } from '../../constants/permissions'
+import { DEPOSIT_SIDES, RECEIPT_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
+import { GENERAL_RECEIPTS_INDEX } from '../../constants/permissions'
 import { ClientDepositsPanel } from '../deposits/ClientDepositsPanel'
 import { GeneralReceiptsPanel } from '../generalReceipts/GeneralReceiptsPanel'
 import { useAllowedGeneralReceiptTypes } from '../generalReceipts/generalReceiptTypes'
 import { useCancelClientReceipt, useClientReceipts } from '../../hooks/useClientReceipts'
 import { printClientReceipt } from '../vouchers/printPdf'
+import { YardAccountsFilter, YardName } from '../yard-accounts/YardFields'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
@@ -45,31 +48,35 @@ const TABS: Record<ReceiptsTab, { label: string; icon: LucideIcon; hint: string 
  * Every receipt (سندات القبض), newest first, in tabs: collecting client
  * invoices, client deposits (?tab=deposits) and general receipts (?tab=general).
  * Each tab shows by its own permission; all are made from «سند قبض جديد».
+ * The yards (`side`) have their own page, without general receipts.
  */
-export function ClientReceiptsListPage() {
+export function ClientReceiptsListPage({ side = 'transport' }: { side?: InvoiceSide }) {
+  const { path, ...can } = RECEIPT_SIDES[side]
+  const canDeposit = DEPOSIT_SIDES[side]
+  const title = side === 'yards' ? t('سندات قبض الساحات') : t('سندات القبض')
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const general = useAllowedGeneralReceiptTypes()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabs: ReceiptsTab[] = [
-    ...(hasPermission(CLIENT_RECEIPTS_INDEX) ? (['invoices'] as const) : []),
-    ...(hasPermission(CLIENT_DEPOSITS_INDEX) ? (['deposits'] as const) : []),
-    ...(hasPermission(GENERAL_RECEIPTS_INDEX) ? (['general'] as const) : []),
+    ...(hasPermission(can.index) ? (['invoices'] as const) : []),
+    ...(hasPermission(canDeposit.index) ? (['deposits'] as const) : []),
+    ...(side === 'transport' && hasPermission(GENERAL_RECEIPTS_INDEX) ? (['general'] as const) : []),
   ]
   const asked = searchParams.get('tab') as ReceiptsTab | null
   const tab: ReceiptsTab = asked && tabs.includes(asked) ? asked : (tabs[0] ?? 'invoices')
   // «سند قبض جديد» opens on the type of the tab
-  const newKind = tab === 'deposits' ? (hasPermission(CLIENT_DEPOSITS_STORE) ? 'deposit' : null) : tab === 'general' ? (general[0] ?? null) : hasPermission(CLIENT_RECEIPTS_STORE) ? 'client' : null
+  const newKind = tab === 'deposits' ? (hasPermission(canDeposit.store) ? 'deposit' : null) : tab === 'general' ? (general[0] ?? null) : hasPermission(can.store) ? 'client' : null
 
   return (
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('سندات القبض')}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{title}</h1>
           <p className="mt-0.5 text-sm text-slate-500">{t(TABS[tab].hint)}</p>
         </div>
         {newKind ? (
-          <Button onClick={() => navigate(newKind === 'client' ? '/accounting/client-receipts/new' : `/accounting/client-receipts/new?kind=${newKind}`)}>
+          <Button onClick={() => navigate(newKind === 'client' ? `${path}/new` : `${path}/new?kind=${newKind}`)}>
             <Plus className="ms-1 h-4 w-4" />
             {t('سند قبض جديد')}
           </Button>
@@ -77,7 +84,7 @@ export function ClientReceiptsListPage() {
       </div>
 
       {tabs.length > 1 ? (
-        <div className="flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist" aria-label={t('سندات القبض')}>
+        <div className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200" role="tablist" aria-label={title}>
           {tabs.map((key) => {
             const Icon = TABS[key].icon
             return (
@@ -100,18 +107,20 @@ export function ClientReceiptsListPage() {
         </div>
       ) : null}
 
-      {tab === 'deposits' ? <ClientDepositsPanel /> : tab === 'general' ? <GeneralReceiptsPanel /> : <InvoiceReceiptsPanel />}
+      {tab === 'deposits' ? <ClientDepositsPanel side={side} /> : tab === 'general' ? <GeneralReceiptsPanel /> : <InvoiceReceiptsPanel side={side} />}
     </TransportListPageLayout>
   )
 }
 
 /** The receipts that collect client invoices. */
-function InvoiceReceiptsPanel() {
+function InvoiceReceiptsPanel({ side }: { side: InvoiceSide }) {
+  const { path, ...can } = RECEIPT_SIDES[side]
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const { data, isLoading, error } = useClientReceipts({ page, per_page: 15, search: search || undefined })
-  const cancel = useCancelClientReceipt()
+  const [yardId, setYardId] = useState<number | undefined>()
+  const { data, isLoading, error } = useClientReceipts({ page, per_page: 15, search: search || undefined, yard_id: yardId }, side)
+  const cancel = useCancelClientReceipt(side)
   const receipts = getPaginatedItems(data)
   const cols = 7
 
@@ -125,7 +134,17 @@ function InvoiceReceiptsPanel() {
         }}
         searchPlaceholder={t('ابحث برقم السند أو اسم العميل...')}
         panelId="client-receipts-filters"
-      />
+      >
+        {side === 'yards' ? (
+          <YardAccountsFilter
+            value={yardId}
+            onChange={(next) => {
+              setYardId(next)
+              setPage(1)
+            }}
+          />
+        ) : undefined}
+      </TransportListFilters>
 
       {error ? <p className="text-sm text-red-500">{t('تعذر تحميل سندات القبض')}</p> : null}
 
@@ -148,6 +167,8 @@ function InvoiceReceiptsPanel() {
         ) : (
           receipts.map((receipt) => {
             const cancelled = receipt.status === 'cancelled'
+            // the payment of a cash yard invoice changes only with its invoice
+            const locked = cancelled || receipt.issued_with_invoice === true
             return (
               <RegisterRow key={receipt.id}>
                 <RegisterCell>
@@ -157,7 +178,10 @@ function InvoiceReceiptsPanel() {
                 <RegisterCell>
                   <span className="text-xs text-slate-600">{formatDate(receipt.receipt_date)}</span>
                 </RegisterCell>
-                <RegisterCell>{receipt.client ? localizedName(receipt.client) : '—'}</RegisterCell>
+                <RegisterCell>
+                  {receipt.client ? localizedName(receipt.client) : '—'}
+                  <YardName yard={receipt.yard} />
+                </RegisterCell>
                 <RegisterCell>
                   <span className={cn('rounded-full px-2 py-0.5 text-[11px]', receipt.source === 'deposits' ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700')}>
                     {receipt.source === 'deposits' ? t('من الأمانات') : receipt.cash_account ? localizedName(receipt.cash_account) : '—'}
@@ -176,21 +200,21 @@ function InvoiceReceiptsPanel() {
                     <button
                       type="button"
                       className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-800')}
-                      onClick={() => void printClientReceipt(receipt.id)}
+                      onClick={() => void printClientReceipt(receipt.id, side)}
                       aria-label={`${t('طباعة')} ${receipt.number}`}
                     >
                       <Printer className="h-4 w-4" />
                     </button>
-                    {!cancelled && hasPermission(CLIENT_RECEIPTS_UPDATE) ? (
+                    {!locked && hasPermission(can.update) ? (
                       <Link
-                        to={`/accounting/client-receipts/${receipt.id}/edit`}
+                        to={`${path}/${receipt.id}/edit`}
                         className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
                         aria-label={`${t('تعديل')} ${receipt.number}`}
                       >
                         <Pencil className="h-4 w-4" />
                       </Link>
                     ) : null}
-                    {!cancelled && hasPermission(CLIENT_RECEIPTS_CANCEL) ? (
+                    {!locked && hasPermission(can.cancel) ? (
                       <button
                         type="button"
                         className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}

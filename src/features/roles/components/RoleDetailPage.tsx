@@ -48,7 +48,7 @@ export function RoleDetailPage() {
               
               {t('الأدوار والصلاحيات')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span>{t('تفاصيل الدور')}</span>
           </div>
           <div className="flex items-center gap-2">

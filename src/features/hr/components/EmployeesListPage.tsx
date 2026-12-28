@@ -209,6 +209,7 @@ export function EmployeesListPage() {
                   <RegisterTag tone={employee.is_driver ? 'navy' : 'neutral'} icon={employee.is_driver ? Truck : BadgeCheck}>
                     {employee.job_title?.name ?? '—'}
                   </RegisterTag>
+                  {employee.yard && <span className="mt-1 block text-xs text-slate-500">{employee.yard.name}</span>}
                 </RegisterCell>
                 <RegisterCell>
                   <MetaStack>

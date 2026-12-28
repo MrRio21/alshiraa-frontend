@@ -28,7 +28,7 @@ export function RecentShipments({ shipments, isLoading }: RecentShipmentsProps) 
         >
           
           {t('عرض الكل')}
-          <ChevronLeft className="w-3 h-3" />
+          <ChevronLeft className="w-3 h-3 ltr:rotate-180" />
         </Link>
       </div>
 

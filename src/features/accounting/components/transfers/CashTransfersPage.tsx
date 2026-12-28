@@ -18,12 +18,15 @@ import { downloadAuthorizedFile, openBlobInNewTab } from '@/lib/authorizedDownlo
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
-import { cashTransfersService } from '../../api/cashTransfersService'
-import { CASH_TRANSFERS_CANCEL, CASH_TRANSFERS_STORE } from '../../constants/permissions'
+import { cashTransfersService, yardTransfersService } from '../../api/cashTransfersService'
+import { TRANSFER_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
 import { useAddCashTransfer, useCancelCashTransfer, useCashTransfers, useTransferAccounts } from '../../hooks/useCashTransfers'
+import { useYardChoice } from '../../hooks/useYardAccounting'
 import type { CashTransfer, CashTransferListParams, TransferAccountOption, TransferAccountRef } from '../../types/cashTransfer.type'
 import { today } from '../expenses/expenseFormUtils'
 import { printCashTransfer } from '../vouchers/printPdf'
+import { YardAccountsFilter, YardField, YardName } from '../yard-accounts/YardFields'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge } from '../shared/DocStatusBadge'
 import { cashKindLabel } from '../shared/cashKindLabels'
@@ -41,15 +44,18 @@ function accountName(account: TransferAccountRef | null): string {
 /**
  * التحويلات: money moved between treasuries, banks and wallets. A transfer is
  * never edited; it is cancelled with a reason. An optional bank fee is an
- * expense paid from the source account.
+ * expense paid from the source account. The yards move money only between
+ * their own accounts, on their own page.
  */
-export function CashTransfersPage() {
+export function CashTransfersPage({ side = 'transport' }: { side?: InvoiceSide }) {
+  const yards = side === 'yards'
+  const attachments = yards ? yardTransfersService : cashTransfersService
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const canAdd = hasPermission(CASH_TRANSFERS_STORE)
-  const canCancel = hasPermission(CASH_TRANSFERS_CANCEL)
+  const canAdd = hasPermission(TRANSFER_SIDES[side].store)
+  const canCancel = hasPermission(TRANSFER_SIDES[side].cancel)
   const [filters, setFilters] = useState<CashTransferListParams>({ page: 1 })
-  const { data, isLoading } = useCashTransfers(filters)
-  const { data: accounts = [] } = useTransferAccounts(canAdd)
+  const { data, isLoading } = useCashTransfers(filters, side)
+  const { data: accounts = [] } = useTransferAccounts(canAdd, side)
   const [adding, setAdding] = useState(false)
   const [cancelling, setCancelling] = useState<CashTransfer | null>(null)
   const transfers = data?.data ?? []
@@ -61,10 +67,12 @@ export function CashTransfersPage() {
         <div className="space-y-1">
           <h1 className="flex items-center gap-2 text-xl font-bold text-slate-800">
             <ArrowLeftRight className="h-5 w-5 text-slate-500" />
-            {t('التحويل بين الخزائن والبنوك')}
+            {yards ? t('تحويلات الساحات') : t('التحويل بين الخزائن والبنوك')}
           </h1>
           <p className="text-sm text-slate-500">
-            {t('نقل أموال من خزينة أو بنك أو محفظة إلى حساب آخر. لا يُعدَّل التحويل، ويُلغى مع ذكر السبب. لا يجوز أن يصبح رصيد الخزينة أو المحفظة سالباً.')}
+            {yards
+              ? t('نقل أموال بين خزائن وبنوك الساحات فقط؛ لا تحويل من الساحات إلى النقل أو العكس.')
+              : t('نقل أموال من خزينة أو بنك أو محفظة إلى حساب آخر. لا يُعدَّل التحويل، ويُلغى مع ذكر السبب. لا يجوز أن يصبح رصيد الخزينة أو المحفظة سالباً.')}
           </p>
         </div>
         {canAdd ? (
@@ -76,6 +84,7 @@ export function CashTransfersPage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-2.5 lg:items-center" data-testid="transfer-filters">
+        {yards ? <YardAccountsFilter value={filters.yard_id} onChange={(next) => set({ yard_id: next })} /> : null}
         <TransportFilterField label={t('من')} inlineLabel>
           <FieldInput id="tr-filter-from" size="sm" type="date" aria-label={t('من تاريخ')} className="lg:w-[150px]" value={filters.from ?? ''} onChange={(event) => set({ from: event.target.value || undefined })} />
         </TransportFilterField>
@@ -137,6 +146,7 @@ export function CashTransfersPage() {
                 <RegisterCell>
                   <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{transfer.number}</span>
                   <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(transfer.transfer_date)}</span>
+                  <YardName yard={transfer.yard} />
                 </RegisterCell>
                 <RegisterCell>{accountName(transfer.from_account)}</RegisterCell>
                 <RegisterCell>
@@ -159,7 +169,7 @@ export function CashTransfersPage() {
                 </RegisterCell>
                 <RegisterCell actions>
                   <div className="flex items-center gap-0.5">
-                    <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} aria-label={`${t('طباعة')} ${transfer.number}`} onClick={() => void printCashTransfer(transfer.id)}>
+                    <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} aria-label={`${t('طباعة')} ${transfer.number}`} onClick={() => void printCashTransfer(transfer.id, side)}>
                       <Printer className="h-4 w-4" />
                     </button>
                     {transfer.has_attachment ? (
@@ -167,7 +177,7 @@ export function CashTransfersPage() {
                         type="button"
                         className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')}
                         aria-label={`${t('المرفق')} ${transfer.number}`}
-                        onClick={() => void downloadAuthorizedFile(cashTransfersService.attachmentPath(transfer.id)).then(openBlobInNewTab)}
+                        onClick={() => void downloadAuthorizedFile(attachments.attachmentPath(transfer.id)).then(openBlobInNewTab)}
                       >
                         <Paperclip className="h-4 w-4" />
                       </button>
@@ -185,8 +195,8 @@ export function CashTransfersPage() {
         )}
       </RegisterTable>
 
-      {adding ? <TransferDialog accounts={accounts} onClose={() => setAdding(false)} /> : null}
-      {cancelling ? <CancelDialog transfer={cancelling} onClose={() => setCancelling(null)} /> : null}
+      {adding ? <TransferDialog side={side} accounts={accounts} onClose={() => setAdding(false)} /> : null}
+      {cancelling ? <CancelDialog side={side} transfer={cancelling} onClose={() => setCancelling(null)} /> : null}
     </TransportListPageLayout>
   )
 }
@@ -220,8 +230,10 @@ function AccountPicker({ id, label, accounts, value, onChange, exclude }: {
   )
 }
 
-function TransferDialog({ accounts, onClose }: { accounts: TransferAccountOption[]; onClose: () => void }) {
-  const add = useAddCashTransfer()
+function TransferDialog({ side, accounts, onClose }: { side: InvoiceSide; accounts: TransferAccountOption[]; onClose: () => void }) {
+  const add = useAddCashTransfer(side)
+  const yards = side === 'yards'
+  const [yardId, setYardId] = useYardChoice(yards)
   const [date, setDate] = useState(today())
   const [fromId, setFromId] = useState<number | null>(null)
   const [toId, setToId] = useState<number | null>(null)
@@ -235,9 +247,9 @@ function TransferDialog({ accounts, onClose }: { accounts: TransferAccountOption
   const short = from !== undefined && from.kind !== 'bank' && total > Number(from.balance)
 
   const submit = () => {
-    if (fromId === null || toId === null || !amount) return
+    if (fromId === null || toId === null || !amount || (yards && yardId === null)) return
     add.mutate(
-      { transfer_date: date, from_account_id: fromId, to_account_id: toId, amount, fee: fee || undefined, reference: reference || undefined, description: description || undefined, attachment },
+      { yard_id: yardId ?? undefined, transfer_date: date, from_account_id: fromId, to_account_id: toId, amount, fee: fee || undefined, reference: reference || undefined, description: description || undefined, attachment },
       { onSuccess: onClose },
     )
   }
@@ -250,6 +262,7 @@ function TransferDialog({ accounts, onClose }: { accounts: TransferAccountOption
           <DialogDescription>{t('القيد: مدين الحساب المحوَّل له، ودائن الحساب المحوَّل منه بالمبلغ والعمولة.')}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {yards ? <div className="md:col-span-2"><YardField id="tr-yard" value={yardId} onChange={setYardId} /></div> : null}
           <AccountPicker id="tr-from" label={t('من حساب')} accounts={accounts} value={fromId} onChange={setFromId} exclude={toId} />
           <AccountPicker id="tr-to" label={t('إلى حساب')} accounts={accounts} value={toId} onChange={setToId} exclude={fromId} />
           <div className="space-y-1">
@@ -285,7 +298,7 @@ function TransferDialog({ accounts, onClose }: { accounts: TransferAccountOption
         {short ? <p className="text-sm text-red-600">{t('رصيد الحساب المحوَّل منه غير كافٍ.')}</p> : null}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('رجوع')}</Button>
-          <Button type="button" onClick={submit} disabled={fromId === null || toId === null || !Number(amount) || short || add.isPending}>
+          <Button type="button" onClick={submit} disabled={fromId === null || toId === null || (yards && yardId === null) || !Number(amount) || short || add.isPending}>
             {add.isPending ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : null}
             {t('تسجيل التحويل')}
           </Button>
@@ -295,8 +308,8 @@ function TransferDialog({ accounts, onClose }: { accounts: TransferAccountOption
   )
 }
 
-function CancelDialog({ transfer, onClose }: { transfer: CashTransfer; onClose: () => void }) {
-  const cancel = useCancelCashTransfer()
+function CancelDialog({ side, transfer, onClose }: { side: InvoiceSide; transfer: CashTransfer; onClose: () => void }) {
+  const cancel = useCancelCashTransfer(side)
   const [reason, setReason] = useState('')
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>

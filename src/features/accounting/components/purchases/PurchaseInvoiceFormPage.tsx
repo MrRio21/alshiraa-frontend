@@ -19,11 +19,14 @@ import { usePurchasePaymentTerms, useSavePurchaseInvoice } from '../../hooks/use
 import { useExpenseParties, useExpenseTaxSettings } from '../../hooks/useServiceExpenses'
 import type { BillableTrip, PurchaseInvoiceInput } from '../../types/purchaseInvoice.type'
 import type { PartyType, PaymentMethod } from '../../types/serviceExpense.type'
+import { PURCHASE_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
+import { useYardAccountingOptions, useYardChoice } from '../../hooks/useYardAccounting'
+import { CashAccountField, YardAccountSelect, YardField } from '../yard-accounts/YardFields'
 import { AccountSelect } from '../expenses/AccountSelect'
 import { addDays, fieldErrors, fromCents, paymentTermsLabel, toCents, today } from '../expenses/expenseFormUtils'
 import { LineLinkFields } from './LineLinkFields'
 import { TripPickerDialog } from './TripPickerDialog'
-import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 
 interface TripLine {
   tripId: number
@@ -58,21 +61,28 @@ const EMPTY_FREE: FreeLine = {
   assetCategoryId: null, assetLife: '', assetSalvage: '', assetInService: '',
 }
 
-/** New carrier / supplier purchase invoice (?party=). Issued invoices are never edited: changes go through notes. */
-export function PurchaseInvoiceFormPage() {
+/** New carrier / supplier purchase invoice (?party=); the yards (`side`) buy from suppliers only. Issued invoices are never edited: changes go through notes. */
+export function PurchaseInvoiceFormPage({ side = 'transport' }: { side?: InvoiceSide }) {
   const [searchParams] = useSearchParams()
-  const party: PartyType = searchParams.get('party') === 'supplier' ? 'supplier' : 'carrier'
-  return <PurchaseInvoiceForm key={`new-${party}`} party={party} />
+  const party: PartyType = side === 'yards' || searchParams.get('party') === 'supplier' ? 'supplier' : 'carrier'
+  return <PurchaseInvoiceForm key={`new-${party}`} side={side} party={party} />
 }
 
-function PurchaseInvoiceForm({ party }: { party: PartyType }) {
+function PurchaseInvoiceForm({ side, party }: { side: InvoiceSide; party: PartyType }) {
   const navigate = useNavigate()
+  const yards = side === 'yards'
+  const list = PURCHASE_SIDES[side].path
+  const { data: yardOptions, isLoading: yardOptionsLoading } = useYardAccountingOptions(yards)
+  const [yardId, setYardId] = useYardChoice(yards)
   const canEditTripPrice = useAuthStore((state) => state.hasPermission(PURCHASE_INVOICES_EDIT_TRIP_PRICE))
-  const canBuyAssets = useAuthStore((state) => state.hasPermission(FIXED_ASSETS_INDEX)) && party === 'supplier'
+  const canBuyAssets = useAuthStore((state) => state.hasPermission(FIXED_ASSETS_INDEX)) && party === 'supplier' && !yards
   const { data: categories } = useFixedAssetCategories(canBuyAssets)
-  const save = useSavePurchaseInvoice()
-  const { data: parties = [], isLoading: partiesLoading } = useExpenseParties(party, true)
-  const { data: taxSettings } = useExpenseTaxSettings()
+  const save = useSavePurchaseInvoice(side)
+  const { data: companyParties = [], isLoading: companyPartiesLoading } = useExpenseParties(party, !yards)
+  const parties = yards ? (yardOptions?.suppliers ?? []).map((supplier) => ({ id: supplier.id, name: localizedName(supplier) })) : companyParties
+  const partiesLoading = yards ? yardOptionsLoading : companyPartiesLoading
+  const { data: companyTax } = useExpenseTaxSettings(!yards)
+  const taxSettings = yards ? yardOptions : companyTax
 
   const [partyId, setPartyId] = useState<number | null>(null)
   const [date, setDate] = useState(today())
@@ -84,7 +94,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
   const [description, setDescription] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [dueTouched, setDueTouched] = useState(false)
-  const { data: terms } = usePurchasePaymentTerms(party, partyId, date, method === 'credit')
+  const { data: terms } = usePurchasePaymentTerms(party, partyId, date, method === 'credit', side)
   const suggestedDue = terms ? addDays(date, terms.days) : ''
   const shownDue = dueTouched ? dueDate : suggestedDue
   const [tripLines, setTripLines] = useState<TripLine[]>([])
@@ -123,6 +133,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     const missing: Record<string, string> = {}
+    if (yards && !yardId) missing.yard_id = t('اختر الساحة')
     if (!partyId) missing.party_id = party === 'carrier' ? t('اختر الناقل') : t('اختر المورد')
     if (method === 'cash' && !cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك')
     if (party === 'carrier' && tripLines.length === 0) missing.lines = t('اختر رحلة واحدة على الأقل')
@@ -135,6 +146,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
     }
 
     const data: PurchaseInvoiceInput = {
+      yard_id: yardId ?? undefined,
       party_type: party,
       party_id: partyId as number,
       invoice_date: date,
@@ -176,7 +188,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
             })),
     }
     save.mutate(data, {
-      onSuccess: () => navigate('/accounting/purchase-invoices'),
+      onSuccess: () => navigate(list),
       onError: (error: unknown) => setErrors(fieldErrors(error)),
     })
   }
@@ -187,9 +199,9 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
   return (
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="space-y-1">
-        <Link to="/accounting/purchase-invoices" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
+        <Link to={list} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-700">
           <ArrowRight className="h-4 w-4 ltr:rotate-180" />
-          {t('فواتير المشتريات')}
+          {yards ? t('فواتير موردي الساحات') : t('فواتير المشتريات')}
         </Link>
         <div className="flex items-center gap-3">
           <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', party === 'carrier' ? 'bg-sky-50 text-sky-700' : 'bg-violet-50 text-violet-700')}>
@@ -197,10 +209,10 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
           </span>
           <div>
             <h1 className="text-xl font-bold text-slate-800">
-              {party === 'carrier' ? t('فاتورة مشتريات ناقل') : t('فاتورة مشتريات مورد عمومي')}
+              {yards ? t('فاتورة مورد للساحة') : party === 'carrier' ? t('فاتورة مشتريات ناقل') : t('فاتورة مشتريات مورد عمومي')}
             </h1>
             <p className="text-sm text-slate-500">
-              {party === 'carrier' ? t('تكلفة رحلات الناقل بسعر العقد؛ آجلة على ذمم الناقلين أو مدفوعة فوراً') : t('مشتريات من مورد عمومي: مصروف أو أصل ثابت، آجلة أو مدفوعة فوراً')}
+              {yards ? t('مصروف على الساحة من مورد، بفاتورة وضريبة؛ آجلة على موردي الساحات أو مدفوعة فوراً') : party === 'carrier' ? t('تكلفة رحلات الناقل بسعر العقد؛ آجلة على ذمم الناقلين أو مدفوعة فوراً') : t('مشتريات من مورد عمومي: مصروف أو أصل ثابت، آجلة أو مدفوعة فوراً')}
             </p>
           </div>
         </div>
@@ -209,7 +221,8 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
       <form onSubmit={submit} className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start" data-testid="purchase-invoice-form">
         {/* who is paid and for what, on the wide side */}
         <div className="min-w-0 space-y-4">
-          <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+          <section className={cn('rounded-xl border border-slate-200 bg-white p-4', yards ? 'grid grid-cols-1 gap-3 md:grid-cols-2' : 'space-y-3')}>
+            {yards ? <YardField id="pi-yard" value={yardId} onChange={setYardId} error={errors.yard_id} /> : null}
             <div className="space-y-2">
               <Label htmlFor="pi-party">{party === 'carrier' ? t('الناقل') : t('المورد العمومي')} <span className="text-red-500">*</span></Label>
               <SelectField
@@ -225,7 +238,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                   setTripLines([])
                 }}
               />
-              {error('party_id')}
+              {error('party_id') ?? error('supplier_id')}
             </div>
           </section>
 
@@ -353,6 +366,8 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                               if (next) setFreeLine(index, { assetCategoryId: next })
                             }}
                           />
+                        ) : yards ? (
+                          <YardAccountSelect id={`pi-line-account-${index}`} of="expense" value={line.expenseAccountId} onChange={(id) => setFreeLine(index, { expenseAccountId: id })} placeholder={t('— حساب الصرف —')} />
                         ) : (
                           <AccountSelect id={`pi-line-account-${index}`} kinds={['expense']} value={line.expenseAccountId} onChange={(id) => setFreeLine(index, { expenseAccountId: id })} placeholder={t('— حساب الصرف —')} />
                         )}
@@ -367,12 +382,14 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                         <Trash2 className="mx-auto h-4 w-4" />
                       </button>
                     </div>
+                    {yards ? null : (
                     <LineLinkFields
                       shipmentId={line.shipmentId}
                       shipmentLabel={line.shipmentLabel}
                       tripId={line.tripId}
                       onChange={(link) => setFreeLine(index, link)}
                     />
+                    )}
                     {canBuyAssets ? (
                       <div className="space-y-2 rounded-md bg-slate-50 p-2">
                         <label className="flex items-center gap-2 text-sm">
@@ -409,6 +426,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                         ) : null}
                       </div>
                     ) : null}
+                    {yards ? null : (
                     <div className="max-w-sm space-y-1">
                       <Label className="text-xs text-slate-500">{t('المركبة (اختياري)')}</Label>
                       <TransportVehicleSelect
@@ -418,6 +436,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
                         placeholder={t('— بدون مركبة (أو مركبة الرحلة) —')}
                       />
                     </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -470,7 +489,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
             {method === 'cash' ? (
               <div className="space-y-2">
                 <Label htmlFor="pi-cash">{t('دُفعت من (خزينة / بنك / محفظة / جاري شريك)')} <span className="text-red-500">*</span></Label>
-                <AccountSelect id="pi-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
+                <CashAccountField side={side} id="pi-cash" value={cashAccountId} onChange={setCashAccountId} />
                 {error('cash_account_id')}
               </div>
             ) : null}
@@ -513,7 +532,7 @@ function PurchaseInvoiceForm({ party }: { party: PartyType }) {
             <span dir="ltr" className="font-mono text-lg font-bold" data-testid="pi-total">{formatAmount(fromCents(subtotal + tax))}</span>
           </div>
           <div className="flex gap-2 [&>button]:flex-1">
-            <Button type="button" variant="outline" onClick={() => navigate('/accounting/purchase-invoices')}>{t('إلغاء')}</Button>
+            <Button type="button" variant="outline" onClick={() => navigate(list)}>{t('إلغاء')}</Button>
             <Button type="submit" disabled={save.isPending}>
               {save.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}
               {t('حفظ الفاتورة')}

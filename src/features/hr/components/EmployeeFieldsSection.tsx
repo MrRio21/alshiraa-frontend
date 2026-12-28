@@ -1,6 +1,7 @@
 import { Controller, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { EmployeeYardSelect } from './EmployeeYardSelect'
 import { JobTitleSelect } from './JobTitleSelect'
 import { t } from '@/i18n/t'
 import type { EmployeeFormFields } from '../utils/employeeForm'
@@ -20,6 +21,9 @@ interface Props<T extends EmployeeFormFields> {
   isEdit: boolean
   /** A driver keeps the «سائق» title (its driver row and trips hang on it). */
   lockJobTitle?: boolean
+  /** A driver's pay is transport's, so it has no yard. */
+  isDriver?: boolean
+  savedYard?: { id: number; name: string } | null
 }
 
 export function EmployeeFieldsSection<T extends EmployeeFormFields>({
@@ -28,6 +32,8 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
   errors: errorsProp,
   isEdit,
   lockJobTitle = false,
+  isDriver = false,
+  savedYard,
 }: Props<T>) {
   // The section only touches the shared employee fields, so narrow to the base shape.
   const register = registerProp as unknown as UseFormRegister<EmployeeFormFields>
@@ -79,6 +85,18 @@ export function EmployeeFieldsSection<T extends EmployeeFormFields>({
         <Input type="date" {...register('hire_date', required)} />
         <FieldError message={errors.hire_date?.message} />
       </div>
+      {!isDriver && (
+        <div className="space-y-2">
+          <Label htmlFor="employee-yard">{t('يعمل في')}</Label>
+          <Controller
+            name="yard_id"
+            control={control}
+            render={({ field }) => <EmployeeYardSelect id="employee-yard" value={field.value} onChange={field.onChange} saved={savedYard} />}
+          />
+          <p className="text-xs text-slate-500">{t('راتبه وسلفه تُحمَّل على الساحة المختارة في التقارير')}</p>
+          <FieldError message={errors.yard_id?.message} />
+        </div>
+      )}
       <div className="space-y-2">
         <Label>{t('الجنسية')}</Label>
         <Input {...register('nationality')} />

@@ -64,7 +64,7 @@ export function ZoneFormDialog({ yardId, zone, onClose }: { yardId: number; zone
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <DialogContent>
-        <DialogHeader className="px-6 sm:pe-0">
+        <DialogHeader className="px-6 sm:ps-0">
           <DialogTitle>{zone ? t('تعديل المنطقة') : t('إضافة منطقة')}</DialogTitle>
           <DialogDescription>
             {zone

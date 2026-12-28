@@ -194,11 +194,11 @@ export function EditTransportOrderPage() {
           <Link to="/transport/orders" className="hover:text-navy-700">
             {t('أوامر النقل')}
           </Link>
-          <ChevronLeft className="h-3 w-3" />
+          <ChevronLeft className="h-3 w-3 ltr:rotate-180" />
           <Link to={transportOrderDetailsPath(order.id)} className="hover:text-navy-700">
             {t('تفاصيل أمر النقل')}
           </Link>
-          <ChevronLeft className="h-3 w-3" />
+          <ChevronLeft className="h-3 w-3 ltr:rotate-180" />
           <span className="text-slate-600">{t('تعديل')}</span>
         </nav>
         <div className="mt-1 flex flex-wrap items-center gap-2.5">

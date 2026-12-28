@@ -2,6 +2,7 @@ import { Label } from '@/components/ui/label'
 import { SelectField } from '@/components/ui/select-field'
 import { useResourceOptions } from '@/lib/resourceOptions'
 import { t } from '@/i18n/t'
+import type { ClientActivity } from '@/features/clients/types/clientActivity'
 import { formatAmount } from '../shared/formatAmount'
 
 /**
@@ -17,6 +18,7 @@ export function DepositRefundSection({
   amount,
   onAmountChange,
   error,
+  activity,
 }: {
   clientId: number | null
   onClientChange: (id: number | null) => void
@@ -26,8 +28,10 @@ export function DepositRefundSection({
   amount: string
   onAmountChange: (amount: string) => void
   error?: string
+  /** Only one side's clients. */
+  activity?: ClientActivity
 }) {
-  const { data: clients = [], isLoading } = useResourceOptions('clients', undefined, { enabled: fixedName === null, skipGlobalErrorHandler: true })
+  const { data: clients = [], isLoading } = useResourceOptions('clients', activity ? { activity } : undefined, { enabled: fixedName === null, skipGlobalErrorHandler: true })
   const over = available !== null && Number(amount) > available
 
   return (

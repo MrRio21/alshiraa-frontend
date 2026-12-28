@@ -74,7 +74,7 @@ export function ChartOfAccountsPage() {
               className="rounded p-0.5 text-slate-400 hover:text-slate-700"
               aria-label={isOpen ? t('طي') : t('توسيع')}
             >
-              {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4 ltr:rotate-180" />}
             </button>
           ) : (
             <span className="w-5" />

@@ -9,6 +9,7 @@ export interface EmployeeFormFields {
   phone: string
   nationality: string
   job_title_id: number | null
+  yard_id: number | null
   hire_date: string
   iqama_number: string
   iqama_expiry_date: string
@@ -39,6 +40,7 @@ export const EMPLOYEE_FORM_DEFAULTS: EmployeeFormFields = {
   phone: '',
   nationality: '',
   job_title_id: null,
+  yard_id: null,
   hire_date: '',
   iqama_number: '',
   iqama_expiry_date: '',
@@ -63,6 +65,7 @@ export function employeeToFormValues(employee: Employee): EmployeeFormFields {
     phone: employee.phone ?? '',
     nationality: employee.nationality ?? '',
     job_title_id: employee.job_title_id,
+    yard_id: employee.yard_id ?? null,
     hire_date: employee.hire_date ?? '',
     iqama_number: employee.iqama_number ?? '',
     iqama_expiry_date: employee.iqama_expiry_date ?? '',
@@ -88,6 +91,7 @@ export function employeeFormToPayload(values: EmployeeFormFields, isEdit: boolea
     phone: values.phone,
     nationality: nullIfEmpty(values.nationality),
     job_title_id: values.job_title_id,
+    yard_id: values.yard_id,
     hire_date: values.hire_date,
     iqama_number: values.iqama_number,
     iqama_expiry_date: values.iqama_expiry_date,

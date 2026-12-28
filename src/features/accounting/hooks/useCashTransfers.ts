@@ -3,21 +3,25 @@ import { toast } from 'sonner'
 import { accountingKeys } from '@/lib/query-keys'
 import { getErrorMessage } from '@/lib/axios'
 import { t } from '@/i18n/t'
-import { cashTransfersService } from '../api/cashTransfersService'
+import { cashTransfersService, yardTransfersService } from '../api/cashTransfersService'
+import type { InvoiceSide } from '../constants/invoiceSides'
 import type { CashTransferInput, CashTransferListParams } from '../types/cashTransfer.type'
+
+/** `side` says whose accounts the money moves between: transport's or the yards'. */
+const transfersService = (side: InvoiceSide) => (side === 'yards' ? yardTransfersService : cashTransfersService)
 
 const transferKeys = {
   all: [...accountingKeys.all, 'cash-transfers'] as const,
-  list: (params: CashTransferListParams) => [...accountingKeys.all, 'cash-transfers', 'list', params] as const,
-  accounts: [...accountingKeys.all, 'cash-transfers', 'accounts'] as const,
+  list: (params: CashTransferListParams, side: InvoiceSide) => [...accountingKeys.all, 'cash-transfers', 'list', side, params] as const,
+  accounts: (side: InvoiceSide) => [...accountingKeys.all, 'cash-transfers', 'accounts', side] as const,
 }
 
-export function useCashTransfers(params: CashTransferListParams) {
-  return useQuery({ queryKey: transferKeys.list(params), queryFn: () => cashTransfersService.list(params) })
+export function useCashTransfers(params: CashTransferListParams, side: InvoiceSide = 'transport') {
+  return useQuery({ queryKey: transferKeys.list(params, side), queryFn: () => transfersService(side).list(params) })
 }
 
-export function useTransferAccounts(enabled = true) {
-  return useQuery({ queryKey: transferKeys.accounts, queryFn: () => cashTransfersService.accounts(), enabled })
+export function useTransferAccounts(enabled = true, side: InvoiceSide = 'transport') {
+  return useQuery({ queryKey: transferKeys.accounts(side), queryFn: () => transfersService(side).accounts(), enabled })
 }
 
 /** A transfer moves two balances: refresh all accounting. */
@@ -26,10 +30,10 @@ function useInvalidate() {
   return () => void queryClient.invalidateQueries({ queryKey: accountingKeys.all })
 }
 
-export function useAddCashTransfer() {
+export function useAddCashTransfer(side: InvoiceSide = 'transport') {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (data: CashTransferInput) => cashTransfersService.add(data),
+    mutationFn: (data: CashTransferInput) => transfersService(side).add(data),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم تسجيل التحويل'))
@@ -38,10 +42,10 @@ export function useAddCashTransfer() {
   })
 }
 
-export function useCancelCashTransfer() {
+export function useCancelCashTransfer(side: InvoiceSide = 'transport') {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: ({ id, reason }: { id: number; reason: string }) => cashTransfersService.cancel(id, reason),
+    mutationFn: ({ id, reason }: { id: number; reason: string }) => transfersService(side).cancel(id, reason),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم إلغاء التحويل'))

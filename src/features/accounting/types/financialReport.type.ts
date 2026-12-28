@@ -13,6 +13,21 @@ export type FinancialReportKey =
   | 'account-ledger'
   | 'shipment-profitability'
 
+/** Whose a figure is: transport, the yards, or the company's general costs. */
+export type ReportSide = 'transport' | 'yards' | 'general'
+
+/** What a sided report was filtered to; both null: the whole company. */
+export interface SideFiltered {
+  side?: ReportSide | null
+  yard_id?: number | null
+}
+
+export interface ReportYardOption {
+  id: number
+  name_ar: string
+  name_en: string | null
+}
+
 /** A report the user may run, with the party and period it needs. */
 export interface FinancialReportOption {
   key: FinancialReportKey
@@ -23,6 +38,8 @@ export interface FinancialReportOption {
   party_optional: boolean
   /** The report can split receivables, payables and deposits per client / supplier / carrier. */
   parties_option?: boolean
+  /** The report can run for one side, or one yard. */
+  sides?: boolean
 }
 
 /** A driver in the driver statement's picker. */
@@ -39,6 +56,8 @@ export interface FinancialReportParams {
   as_of?: string
   /** 1: split the party accounts per client / supplier / carrier. */
   show_parties?: 1 | null
+  side?: ReportSide | null
+  yard_id?: number | null
 }
 
 export interface ReportParty {
@@ -56,9 +75,12 @@ export interface StatementLine {
   debit: string
   credit: string
   balance: string
+  side?: ReportSide
+  /** The yard's name, on a yard's movement. */
+  yard?: string | null
 }
 
-export interface StatementReport {
+export interface StatementReport extends SideFiltered {
   report: 'client-statement' | 'supplier-statement' | 'carrier-statement' | 'driver-statement'
   party: ReportParty
   from: string
@@ -71,13 +93,15 @@ export interface StatementReport {
   total_credit: string
   closing: string
   deposits_balance: string | null
+  /** The closing balance of each side. */
+  sides?: Partial<Record<ReportSide, string>> | null
 }
 
 export type AgingBucket = 'days_90' | 'days_180' | 'days_360' | 'over_360'
 
-export type AgingAmounts = { balance: string; not_due: string } & Record<AgingBucket, string>
+export type AgingAmounts = { balance: string; not_due: string; transport?: string; yards?: string } & Record<AgingBucket, string>
 
-export interface AgingReport {
+export interface AgingReport extends SideFiltered {
   report: 'client-aging' | 'supplier-aging' | 'carrier-aging'
   party: ReportParty | null
   as_of: string
@@ -112,26 +136,29 @@ export interface TrialAmounts {
   closing_credit: string
 }
 
+/** Each side's part of a figure. */
+export type SideAmounts = Partial<Record<ReportSide, string>>
+
 /** Leaf accounts under their main group (the chart's second level), inside their type. */
 export interface ReportGroup<Amounts> {
   code: string
   name: string
-  rows: (Amounts & { account_id: number; code: string; name: string; parties?: (Amounts & { party_id: number | null; name: string })[] })[]
-  totals: Amounts
+  rows: (Amounts & SideAmounts & { account_id: number; code: string; name: string; parties?: (Amounts & { party_id: number | null; name: string })[] })[]
+  totals: Amounts & SideAmounts
 }
 
-export interface TrialBalanceReport {
+export interface TrialBalanceReport extends SideFiltered {
   report: 'trial-balance'
   from: string
   to: string
   show_parties: boolean
-  sections: { code: string; name: string; type: string; groups: ReportGroup<TrialAmounts>[]; totals: TrialAmounts }[]
+  sections: { code: string; name: string; type: string; groups: ReportGroup<TrialAmounts>[]; totals: TrialAmounts & SideAmounts }[]
   totals: TrialAmounts
 }
 
 export type AmountGroup = ReportGroup<{ amount: string }>
 
-export interface IncomeStatementReport {
+export interface IncomeStatementReport extends SideFiltered {
   report: 'income-statement'
   from: string
   to: string
@@ -140,9 +167,10 @@ export interface IncomeStatementReport {
   total_revenue: string
   total_expenses: string
   net_profit: string
+  sides?: Record<ReportSide, { revenue: string; expenses: string; net_profit: string }>
 }
 
-export interface BalanceSheetReport {
+export interface BalanceSheetReport extends SideFiltered {
   report: 'balance-sheet'
   as_of: string
   show_parties: boolean
@@ -156,9 +184,10 @@ export interface BalanceSheetReport {
   total_equity: string
   total_liabilities_equity: string
   balanced: boolean
+  sides?: Record<ReportSide, { assets: string; liabilities: string; equity: string; unclosed_profit: string; liabilities_equity: string }>
 }
 
-export interface AccountLedgerReport {
+export interface AccountLedgerReport extends SideFiltered {
   report: 'account-ledger'
   party: ReportParty
   from: string
@@ -169,6 +198,7 @@ export interface AccountLedgerReport {
   total_debit: string
   total_credit: string
   closing: string
+  sides?: Partial<Record<ReportSide, string>> | null
 }
 
 export type FinancialReportResult =

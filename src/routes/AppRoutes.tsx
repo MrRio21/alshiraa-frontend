@@ -26,6 +26,7 @@ import { CityFormPage } from '@/features/cities/components/CityFormPage';
 import { DepartmentsListPage } from '@/features/departments/components/DepartmentsListPage';
 import { DepartmentFormPage } from '@/features/departments/components/DepartmentFormPage';
 import { SuppliersListPage } from '@/features/suppliers/components/SuppliersListPage';
+import { SupplierDetailPage } from '@/features/suppliers/components/SupplierDetailPage';
 import { SupplierFormPage } from '@/features/suppliers/components/SupplierFormPage';
 import { PortsListPage } from '@/features/ports/components/PortsListPage';
 import { PortFormPage } from '@/features/ports/components/PortFormPage';
@@ -96,8 +97,8 @@ import TasksPage from '@/features/tasks/components/TasksPage';
 import { NotificationsPage } from '@/features/notifications/components/NotificationsPage';
 import { CompanySettingsPage } from '@/features/management/components/settings/CompanySettingsPage';
 import { AccountingSettingsPage } from '@/features/management/components/settings/AccountingSettingsPage';
-import { AccountingShipmentsPage, AccountingServicesPage, ChartOfAccountsPage, ShipmentServicesPage, LegacyDepositRedirect, ClientReceiptsListPage, ClientReceiptFormPage, FinancialReportsPage, TaxesPage, FixedAssetsPage, DepreciationPage, YearClosePage, OpeningBalancesPage, CashTransfersPage, LegacyGeneralReceiptsRedirect, ManualEntriesPage, ProfitDistributionsPage, ClientInvoicesListPage, ClientInvoiceFormPage, ClientInvoiceDetailPage, YardInvoicesListPage, YardInvoiceFormPage, PurchaseInvoicesListPage, PurchaseInvoiceFormPage, PurchaseInvoiceDetailPage, FuelImportsListPage, FuelImportDetailPage, PaymentVouchersListPage, PayrollPage, PaymentVoucherFormPage, PaymentVoucherDetailPage } from './accountingPages';
-import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, YARD_INVOICES_INDEX, YARD_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, GENERAL_RECEIPTS_OTHER_INCOME, GENERAL_RECEIPTS_PARTNER_DEPOSIT, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
+import { AccountingShipmentsPage, AccountingServicesPage, ChartOfAccountsPage, ShipmentServicesPage, LegacyDepositRedirect, ClientReceiptsListPage, ClientReceiptFormPage, FinancialReportsPage, TaxesPage, FixedAssetsPage, DepreciationPage, YearClosePage, OpeningBalancesPage, CashTransfersPage, LegacyGeneralReceiptsRedirect, ManualEntriesPage, ProfitDistributionsPage, ClientInvoicesListPage, ClientInvoiceFormPage, ClientInvoiceDetailPage, YardInvoicesListPage, YardInvoiceFormPage, PurchaseInvoicesListPage, PurchaseInvoiceFormPage, PurchaseInvoiceDetailPage, FuelImportsListPage, FuelImportDetailPage, PaymentVouchersListPage, PayrollPage, PaymentVoucherFormPage, PaymentVoucherDetailPage, YardVoucherFormPage } from './accountingPages';
+import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, YARD_INVOICES_INDEX, YARD_DEPOSITS_INDEX, YARD_DEPOSITS_STORE, YARD_PURCHASES_INDEX, YARD_PURCHASES_STORE, YARD_RECEIPTS_INDEX, YARD_RECEIPTS_STORE, YARD_RECEIPTS_UPDATE, YARD_TRANSFERS_INDEX, YARD_VOUCHERS_DEPOSIT_REFUND, YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_INDEX, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, GENERAL_RECEIPTS_OTHER_INCOME, GENERAL_RECEIPTS_PARTNER_DEPOSIT, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
@@ -228,6 +229,9 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="suppliers/:id/edit" element={<ProtectedRoute requiredPermission="suppliers.update">
               <SupplierFormPage />
+            </ProtectedRoute>}/>
+        <Route path="suppliers/:id" element={<ProtectedRoute requiredPermission="suppliers.show">
+              <SupplierDetailPage />
             </ProtectedRoute>}/>
         <Route path="suppliers" element={<ProtectedRoute requiredPermission="suppliers.index">
               <SuppliersListPage />
@@ -468,17 +472,29 @@ export function AppRoutes() {
         <Route path="tasks" element={<ProtectedRoute requiredAnyPermission={['todos.my', 'todos.index', 'todos.store']}>
               <TasksPage />
             </ProtectedRoute>}/>
-        <Route path="yard-clients/create" element={<ProtectedRoute requiredPermission="clients.store">
+        <Route path="yard-clients/create" element={<ProtectedRoute requiredAnyPermission={['clients.store', 'yard-clients.store']}>
               <ClientFormPage basePath="/yard-clients" />
             </ProtectedRoute>}/>
         <Route path="yard-clients/:id/edit" element={<ProtectedRoute requiredPermission="clients.update">
               <ClientFormPage basePath="/yard-clients" />
             </ProtectedRoute>}/>
-        <Route path="yard-clients/:id" element={<ProtectedRoute requiredPermission="clients.show">
+        <Route path="yard-clients/:id" element={<ProtectedRoute requiredAnyPermission={['clients.show', 'yard-clients.show']}>
               <ClientDetailPage basePath="/yard-clients" />
             </ProtectedRoute>}/>
-        <Route path="yard-clients" element={<ProtectedRoute requiredPermission="clients.index">
+        <Route path="yard-clients" element={<ProtectedRoute requiredAnyPermission={['clients.index', 'yard-clients.index']}>
               <ClientsListPage basePath="/yard-clients" />
+            </ProtectedRoute>}/>
+        <Route path="yard-suppliers/create" element={<ProtectedRoute requiredAnyPermission={['suppliers.store', 'yard-suppliers.store']}>
+              <SupplierFormPage basePath="/yard-suppliers" />
+            </ProtectedRoute>}/>
+        <Route path="yard-suppliers/:id/edit" element={<ProtectedRoute requiredPermission="suppliers.update">
+              <SupplierFormPage basePath="/yard-suppliers" />
+            </ProtectedRoute>}/>
+        <Route path="yard-suppliers/:id" element={<ProtectedRoute requiredAnyPermission={['suppliers.show', 'yard-suppliers.show']}>
+              <SupplierDetailPage basePath="/yard-suppliers" />
+            </ProtectedRoute>}/>
+        <Route path="yard-suppliers" element={<ProtectedRoute requiredAnyPermission={['suppliers.index', 'yard-suppliers.index']}>
+              <SuppliersListPage basePath="/yard-suppliers" />
             </ProtectedRoute>}/>
         <Route path="yard-container-types" element={<ProtectedRoute requiredPermission="yard-container-types.index">
               <YardContainerTypesPage />
@@ -516,6 +532,39 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="accounting/yard-invoices/:invoiceId" element={<ProtectedRoute requiredPermission={YARD_INVOICES_INDEX}>
               <ClientInvoiceDetailPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-receipts" element={<ProtectedRoute requiredAnyPermission={[YARD_RECEIPTS_INDEX, YARD_DEPOSITS_INDEX]}>
+              <ClientReceiptsListPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-receipts/new" element={<ProtectedRoute requiredAnyPermission={[YARD_RECEIPTS_STORE, YARD_DEPOSITS_STORE]}>
+              <ClientReceiptFormPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-receipts/:receiptId/edit" element={<ProtectedRoute requiredPermission={YARD_RECEIPTS_UPDATE}>
+              <ClientReceiptFormPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-vouchers" element={<ProtectedRoute requiredPermission={YARD_VOUCHERS_INDEX}>
+              <PaymentVouchersListPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-vouchers/new" element={<ProtectedRoute requiredAnyPermission={[YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_VOUCHERS_DEPOSIT_REFUND]}>
+              <YardVoucherFormPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-vouchers/:voucherId/edit" element={<ProtectedRoute requiredAnyPermission={[YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_VOUCHERS_DEPOSIT_REFUND]}>
+              <YardVoucherFormPage />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-vouchers/:voucherId" element={<ProtectedRoute requiredPermission={YARD_VOUCHERS_INDEX}>
+              <PaymentVoucherDetailPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-purchases" element={<ProtectedRoute requiredPermission={YARD_PURCHASES_INDEX}>
+              <PurchaseInvoicesListPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-purchases/new" element={<ProtectedRoute requiredPermission={YARD_PURCHASES_STORE}>
+              <PurchaseInvoiceFormPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-purchases/:invoiceId" element={<ProtectedRoute requiredPermission={YARD_PURCHASES_INDEX}>
+              <PurchaseInvoiceDetailPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-transfers" element={<ProtectedRoute requiredPermission={YARD_TRANSFERS_INDEX}>
+              <CashTransfersPage side="yards" />
             </ProtectedRoute>}/>
         <Route path="accounting/financial-reports" element={<ProtectedRoute requiredAnyPermission={FINANCIAL_REPORTS}>
               <FinancialReportsPage />

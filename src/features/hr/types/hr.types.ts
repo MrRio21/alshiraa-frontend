@@ -81,6 +81,9 @@ export interface Employee extends BaseEntity {
   nationality: string | null
   job_title_id: number
   job_title?: { id: number; code: string; name: string } | null
+  /** The yard that bears the salary; null: the company's own staff. */
+  yard_id?: number | null
+  yard?: { id: number; name: string } | null
   hire_date: string
   iqama_number: string
   iqama_expiry_date: string
@@ -154,6 +157,7 @@ export interface EmployeeInput {
   phone?: string
   nationality?: string | null
   job_title_id?: number | null
+  yard_id?: number | null
   hire_date?: string
   iqama_number?: string
   iqama_expiry_date?: string

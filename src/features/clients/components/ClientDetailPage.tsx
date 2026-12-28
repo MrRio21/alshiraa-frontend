@@ -21,6 +21,8 @@ import {
   getInvoiceTypeLabel,
   parseCreditLimit,
 } from '../utils/clientEnums'
+import { PartyBalanceCard } from '@/features/parties/components/PartyBalanceCard'
+import { PartySideBadges } from '@/features/parties/components/PartySideBadges'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { t } from '@/i18n/t'
@@ -81,7 +83,7 @@ export function ClientDetailPage({ basePath = '/clients' }: ClientPageProps) {
               
               {t('العملاء')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span>{t('تفاصيل العميل')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">{client.name || client.name_ar}</h1>
@@ -103,11 +105,20 @@ export function ClientDetailPage({ basePath = '/clients' }: ClientPageProps) {
         </Can>
       </div>
 
+      <PartyBalanceCard kind="clients" id={client.id} />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <DetailCard icon={<Building2 className="h-5 w-5" />} title={t('المعلومات الأساسية')}>
           <div className="space-y-3">
             <DetailRow label={t('كود العميل:')} value={client.code ?? '—'} />
             <DetailRow label={t('الاسم:')} value={client.name || client.name_ar} />
+            <DetailRow
+              label={t('النوع:')}
+              value={client.legal_type === 'person' ? t('شخص') : client.legal_type === 'company' ? t('شركة') : t('غير محدد')}
+            />
+            {client.identity_number && (
+              <DetailRow label={t('رقم الهوية / الإقامة:')} value={<span dir="ltr">{client.identity_number}</span>} />
+            )}
             <DetailRow
               label={t('الحالة:')}
               value={
@@ -120,9 +131,7 @@ export function ClientDetailPage({ basePath = '/clients' }: ClientPageProps) {
             />
             <DetailRow
               label={t('يتعامل مع:')}
-              value={[client.works_with_transport && t('النقل'), client.works_with_yards && t('الساحات')]
-                .filter(Boolean)
-                .join('، ')}
+              value={<PartySideBadges party={client} />}
             />
             <DetailRow
               label={t('نوع الفاتورة:')}

@@ -48,7 +48,7 @@ export function VehicleDetailPage() {
               
               {t('المركبات')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span>{t('التفاصيل')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800" dir="ltr">

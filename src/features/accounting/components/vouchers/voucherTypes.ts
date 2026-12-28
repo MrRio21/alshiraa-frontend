@@ -1,5 +1,6 @@
 import { Banknote, Briefcase, HandCoins, Landmark, PackageOpen, Receipt, Truck, UndoDot, UserRoundCheck, Wallet, type LucideIcon } from 'lucide-react'
 import { t } from '@/i18n/t'
+import type { InvoiceSide } from '../../constants/invoiceSides'
 import type { PaymentVoucherType } from '../../types/paymentVoucher.type'
 
 interface VoucherTypeMeta {
@@ -83,6 +84,13 @@ export const VOUCHER_TYPE_META: Record<PaymentVoucherType, VoucherTypeMeta> = {
     get journal() { return t('مدين: أمانات العملاء — دائن: الخزينة / البنك') },
     icon: UndoDot,
   },
+}
+
+/** What a type pays: the yards post to their own supplier and deposit accounts. */
+export function voucherJournal(type: PaymentVoucherType, side: InvoiceSide = 'transport'): string {
+  if (side === 'yards' && type === 'supplier_payment') return t('مدين: موردو الساحات — دائن: الخزينة / البنك')
+  if (side === 'yards' && type === 'deposit_refund') return t('مدين: أمانات عملاء الساحات — دائن: الخزينة / البنك')
+  return VOUCHER_TYPE_META[type].journal
 }
 
 /** Icon tile colours by family: parties, payroll, taxes, expenses, partners. */

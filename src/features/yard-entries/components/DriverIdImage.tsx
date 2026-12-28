@@ -56,7 +56,7 @@ export function ViewDriverIdButton({
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-3xl" aria-describedby={undefined}>
-          <DialogHeader className="ps-6">
+          <DialogHeader className="pe-6">
             <DialogTitle>{t('صورة هوية السائق')}</DialogTitle>
           </DialogHeader>
           {blob ? (

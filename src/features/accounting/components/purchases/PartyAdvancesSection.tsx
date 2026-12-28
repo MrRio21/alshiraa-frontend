@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button'
 import { NumberInput } from '@/components/ui/number-input'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
-import { PAYMENT_VOUCHERS_CARRIER_PAYMENT, PAYMENT_VOUCHERS_SUPPLIER_PAYMENT, PRICES_VIEW } from '../../constants/permissions'
+import { VOUCHER_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
+import { PAYMENT_VOUCHERS_CARRIER_PAYMENT, PAYMENT_VOUCHERS_SUPPLIER_PAYMENT, PRICES_VIEW, YARD_VOUCHERS_SUPPLIER_PAYMENT } from '../../constants/permissions'
 import { useAllocateAdvance, usePartyAdvances } from '../../hooks/usePaymentVouchers'
 import type { PurchaseInvoice } from '../../types/purchaseInvoice.type'
 import { fromCents, toCents } from '../expenses/expenseFormUtils'
@@ -16,14 +18,15 @@ import { AmountText } from '../shared/AmountText'
  * Money already paid to the carrier / supplier on account, not yet on an
  * invoice: each payment can be applied here, up to what the invoice owes.
  */
-export function PartyAdvancesSection({ invoice }: { invoice: PurchaseInvoice }) {
+export function PartyAdvancesSection({ side = 'transport', invoice }: { side?: InvoiceSide; invoice: PurchaseInvoice }) {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const remaining = toCents(invoice.remaining_amount ?? '0')
-  const allowed = hasPermission(PRICES_VIEW)
+  // the yards' amounts show to whoever works on them, without prices.view
+  const allowed = side === 'yards' ? hasPermission(YARD_VOUCHERS_SUPPLIER_PAYMENT) : hasPermission(PRICES_VIEW)
     && hasPermission(invoice.party_type === 'carrier' ? PAYMENT_VOUCHERS_CARRIER_PAYMENT : PAYMENT_VOUCHERS_SUPPLIER_PAYMENT)
   const open = invoice.status !== 'cancelled' && invoice.payment_method === 'credit' && remaining > 0
-  const { data: advances = [], isLoading } = usePartyAdvances(invoice.party_type, invoice.party_id, allowed && open)
-  const allocate = useAllocateAdvance()
+  const { data: advances = [], isLoading } = usePartyAdvances(invoice.party_type, invoice.party_id, allowed && open, invoice.yard?.id)
+  const allocate = useAllocateAdvance(side)
   const [amounts, setAmounts] = useState<Record<number, string>>({})
 
   if (!allowed || !open || (!isLoading && advances.length === 0)) return null
@@ -46,7 +49,7 @@ export function PartyAdvancesSection({ invoice }: { invoice: PurchaseInvoice }) 
             const value = amounts[advance.id] ?? suggested
             return (
               <li key={advance.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 text-sm">
-                <Link to={`/accounting/payment-vouchers/${advance.id}`} className="font-mono font-semibold text-navy-700 hover:underline">
+                <Link to={`${VOUCHER_SIDES[side].path}/${advance.id}`} className="font-mono font-semibold text-navy-700 hover:underline">
                   {advance.number}
                 </Link>
                 <span className="text-xs tabular-nums text-slate-500">{formatDate(advance.voucher_date)}</span>

@@ -88,7 +88,7 @@ export function RoleFormPage() {
               
               {t('الأدوار والصلاحيات')}
             </Link>
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
             <span>{isEdit ? t('تعديل دور') : t('إضافة دور')}</span>
           </div>
           <h1 className="text-xl font-bold text-slate-800">

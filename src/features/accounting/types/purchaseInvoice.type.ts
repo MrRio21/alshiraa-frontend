@@ -1,3 +1,4 @@
+import type { YardRef } from './yardInvoice.type'
 import type { InvoiceNoteLine } from './clientInvoice.type'
 import type { PurchaseLineAssetInput } from './fixedAsset.type'
 import type { PaginationParams } from '@/types/api.type'
@@ -75,6 +76,8 @@ export interface PurchaseInvoice {
   party_type: PartyType
   party_id: number
   party: NamedRef | null
+  /** The yard a yards document belongs to; null on transport's. */
+  yard?: YardRef | null
   invoice_date: string
   due_date: string | null
   payment_method: PaymentMethod
@@ -107,6 +110,7 @@ export interface PurchaseInvoice {
 export interface PurchaseInvoiceListParams extends PaginationParams {
   search?: string
   party_type?: PartyType
+  yard_id?: number
 }
 
 /** A carrier trip in the picker: stored contract cost and today's contract price. */
@@ -154,6 +158,8 @@ export interface SupplierLineInput {
 }
 
 export interface PurchaseInvoiceInput {
+  /** Yards only. */
+  yard_id?: number
   party_type: PartyType
   party_id: number
   invoice_date: string

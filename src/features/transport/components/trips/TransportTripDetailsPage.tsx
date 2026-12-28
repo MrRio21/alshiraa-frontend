@@ -160,14 +160,14 @@ export function TransportTripDetailsPage() {
             </Link>
             {trip.transport_order_id ? (
               <>
-                <ChevronLeft className="h-3.5 w-3.5" />
+                <ChevronLeft className="h-3.5 w-3.5 ltr:rotate-180" />
                 <Link to={`/transport/orders/${trip.transport_order_id}`} className="hover:text-navy-700">
                   
                   {t('الأمر')}
                 </Link>
               </>
             ) : null}
-            <ChevronLeft className="h-3.5 w-3.5" />
+            <ChevronLeft className="h-3.5 w-3.5 ltr:rotate-180" />
             <span>{t('تنفيذ الرحلة')}</span>
           </nav>
 

@@ -56,6 +56,7 @@
     "entries": "سجلات الدخول",
     "exits": "سجلات الخروج",
     "clients": "عملاء الساحات",
+    "suppliers": "موردو الساحات",
     "containerTypes": "أنواع الحاويات",
     "services": "خدمات الساحات",
     "rates": "أسعار الساحات"
@@ -104,6 +105,10 @@
     "clientInvoices": "فواتير العملاء",
     "yardAccounts": "حسابات الساحات",
     "yardInvoices": "فواتير الساحات",
+    "yardReceipts": "سندات القبض",
+    "yardVouchers": "المصروفات وسندات الصرف",
+    "yardPurchases": "فواتير الموردين",
+    "yardTransfers": "التحويلات",
     "clientReceipts": "سندات القبض",
     "financialReports": "التقارير المالية",
     "taxes": "الضريبة والزكاة",

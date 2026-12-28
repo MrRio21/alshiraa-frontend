@@ -4,42 +4,46 @@ import { accountingKeys } from '@/lib/query-keys'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
-import { clientReceiptsService } from '../api/clientReceiptsService'
-import { CLIENT_RECEIPTS_INDEX } from '../constants/permissions'
+import { clientReceiptsService, yardReceiptsService } from '../api/clientReceiptsService'
+import { RECEIPT_SIDES } from '../constants/documentSides'
+import type { InvoiceSide } from '../constants/invoiceSides'
 import type { ClientReceiptInput, ClientReceiptListParams } from '../types/clientReceipt.type'
+
+/** `side` says whose receipts they are: transport's or the yards'. */
+const receiptsService = (side: InvoiceSide) => (side === 'yards' ? yardReceiptsService : clientReceiptsService)
 
 const receiptKeys = {
   all: [...accountingKeys.all, 'client-receipts'] as const,
-  list: (params: ClientReceiptListParams) => [...receiptKeys.all, 'list', params] as const,
-  detail: (id: number) => [...receiptKeys.all, 'detail', id] as const,
-  open: (clientId: number, receiptId: number | null) => [...receiptKeys.all, 'open', clientId, receiptId] as const,
+  list: (params: ClientReceiptListParams, side: InvoiceSide) => [...receiptKeys.all, 'list', side, params] as const,
+  detail: (id: number, side: InvoiceSide) => [...receiptKeys.all, 'detail', side, id] as const,
+  open: (clientId: number, receiptId: number | null, side: InvoiceSide, yardId: number | null) => [...receiptKeys.all, 'open', side, yardId, clientId, receiptId] as const,
 }
 
-export function useClientReceipts(params: ClientReceiptListParams) {
-  const canView = useAuthStore((state) => state.hasPermission(CLIENT_RECEIPTS_INDEX))
+export function useClientReceipts(params: ClientReceiptListParams, side: InvoiceSide = 'transport') {
+  const canView = useAuthStore((state) => state.hasPermission(RECEIPT_SIDES[side].index))
 
   return useQuery({
-    queryKey: receiptKeys.list(params),
-    queryFn: () => clientReceiptsService.list(params),
+    queryKey: receiptKeys.list(params, side),
+    queryFn: () => receiptsService(side).list(params),
     enabled: canView,
     placeholderData: keepPreviousData,
   })
 }
 
-export function useClientReceipt(id: number | null) {
+export function useClientReceipt(id: number | null, side: InvoiceSide = 'transport') {
   return useQuery({
-    queryKey: receiptKeys.detail(id ?? 0),
-    queryFn: () => clientReceiptsService.get(id ?? 0),
+    queryKey: receiptKeys.detail(id ?? 0, side),
+    queryFn: () => receiptsService(side).get(id ?? 0),
     enabled: (id ?? 0) > 0,
   })
 }
 
-/** The client's invoices still owed and the deposit balance (the edited receipt's own amounts count as free). */
-export function useOpenClientInvoices(clientId: number | null, receiptId: number | null) {
+/** The client's invoices still owed (to the one yard, for yards) and the deposit balance (the edited receipt's own amounts count as free). */
+export function useOpenClientInvoices(clientId: number | null, receiptId: number | null, side: InvoiceSide = 'transport', yardId: number | null = null) {
   return useQuery({
-    queryKey: receiptKeys.open(clientId ?? 0, receiptId),
-    queryFn: () => clientReceiptsService.openInvoices(clientId ?? 0, receiptId),
-    enabled: (clientId ?? 0) > 0,
+    queryKey: receiptKeys.open(clientId ?? 0, receiptId, side, yardId),
+    queryFn: () => receiptsService(side).openInvoices(clientId ?? 0, receiptId, yardId),
+    enabled: (clientId ?? 0) > 0 && (side === 'transport' || (yardId ?? 0) > 0),
   })
 }
 
@@ -54,11 +58,11 @@ function toastUnlessFieldErrors(error: unknown, fallback: string) {
   toast.error(getErrorMessage(error, fallback))
 }
 
-export function useSaveClientReceipt(id: number | null) {
+export function useSaveClientReceipt(id: number | null, side: InvoiceSide = 'transport') {
   const invalidate = useInvalidate()
 
   return useMutation({
-    mutationFn: (data: ClientReceiptInput) => (id ? clientReceiptsService.update(id, data) : clientReceiptsService.add(data)),
+    mutationFn: (data: ClientReceiptInput) => (id ? receiptsService(side).update(id, data) : receiptsService(side).add(data)),
     onSuccess: () => {
       invalidate()
       toast.success(id ? t('تم تعديل سند القبض') : t('تم تسجيل سند القبض'))
@@ -67,11 +71,11 @@ export function useSaveClientReceipt(id: number | null) {
   })
 }
 
-export function useCancelClientReceipt() {
+export function useCancelClientReceipt(side: InvoiceSide = 'transport') {
   const invalidate = useInvalidate()
 
   return useMutation({
-    mutationFn: (id: number) => clientReceiptsService.cancel(id),
+    mutationFn: (id: number) => receiptsService(side).cancel(id),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم إلغاء سند القبض'))

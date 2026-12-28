@@ -18,22 +18,25 @@ import { TransportFilterField, TransportListFilters } from '@/features/transport
 import { FieldInput } from '@/components/ui/field-input'
 import { SelectField } from '@/components/ui/select-field'
 import { t } from '@/i18n/t'
-import { paymentVouchersService } from '../../api/paymentVouchersService'
-import { PAYMENT_VOUCHERS_CANCEL, PRICES_VIEW } from '../../constants/permissions'
+import { paymentVouchersService, yardVouchersService } from '../../api/paymentVouchersService'
+import { VOUCHER_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
+import { PRICES_VIEW } from '../../constants/permissions'
 import { useCancelPaymentVoucher, usePaymentVouchers } from '../../hooks/usePaymentVouchers'
-import { PAYMENT_VOUCHER_TYPES, voucherTypePermission, type PaymentVoucher, type PaymentVoucherType } from '../../types/paymentVoucher.type'
+import { voucherTypePermission, voucherTypesOf, type PaymentVoucher, type PaymentVoucherType } from '../../types/paymentVoucher.type'
 import { printSlip } from './printPdf'
 import { VOUCHER_TYPE_META, VOUCHER_TYPE_TONE, isPayrollType } from './voucherTypes'
 import { VoucherTypeChip } from './VoucherTypeChip'
+import { YardAccountsFilter, YardName } from '../yard-accounts/YardFields'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge } from '../shared/DocStatusBadge'
 import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
-async function openAttachment(voucher: PaymentVoucher) {
+async function openAttachment(voucher: PaymentVoucher, side: InvoiceSide) {
   try {
-    openBlobInNewTab(await downloadAuthorizedFile(paymentVouchersService.attachmentPath(voucher.id)))
+    openBlobInNewTab(await downloadAuthorizedFile((side === 'yards' ? yardVouchersService : paymentVouchersService).attachmentPath(voucher.id)))
   } catch {
     toast.error(t('تعذر فتح المرفق'))
   }
@@ -48,7 +51,9 @@ function voucherTarget(voucher: PaymentVoucher): string {
 }
 
 /** Payment vouchers (سند صرف): every cash out of the user's types, newest first. */
-export function PaymentVouchersListPage() {
+export function PaymentVouchersListPage({ side = 'transport' }: { side?: InvoiceSide }) {
+  const yards = side === 'yards'
+  const { path, cancel: cancelPermission } = VOUCHER_SIDES[side]
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [page, setPage] = useState(1)
@@ -57,10 +62,11 @@ export function PaymentVouchersListPage() {
   const [searchParams] = useSearchParams()
   const [type, setType] = useState<PaymentVoucherType | ''>(() => {
     const initial = searchParams.get('type') as PaymentVoucherType | null
-    return initial && PAYMENT_VOUCHER_TYPES.includes(initial) ? initial : ''
+    return initial && voucherTypesOf(side).includes(initial) ? initial : ''
   })
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [yardId, setYardId] = useState<number | undefined>()
   const { data, isLoading, error } = usePaymentVouchers({
     page,
     per_page: 15,
@@ -68,10 +74,11 @@ export function PaymentVouchersListPage() {
     type: type || undefined,
     from: from || undefined,
     to: to || undefined,
-  })
-  const cancel = useCancelPaymentVoucher()
+    yard_id: yardId,
+  }, side)
+  const cancel = useCancelPaymentVoucher(side)
   const vouchers = getPaginatedItems(data)
-  const allowedTypes = PAYMENT_VOUCHER_TYPES.filter((item) => hasPermission(voucherTypePermission(item)))
+  const allowedTypes = voucherTypesOf(side).filter((item) => hasPermission(voucherTypePermission(item, side)))
   const cols = 8
   const summary = data?.summary ?? null
   const summaryCards: SummaryCardItem[] = summary
@@ -93,13 +100,13 @@ export function PaymentVouchersListPage() {
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('سندات الصرف')}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{yards ? t('مصروفات وسندات صرف الساحات') : t('سندات الصرف')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('كل الأموال التي خرجت من الخزائن والبنوك والمحافظ')} — {getTotalCount(data)} {t('سند')}
+            {yards ? t('مصروفات الساحات وسداد مورديها ورد أمانات عملائها') : t('كل الأموال التي خرجت من الخزائن والبنوك والمحافظ')} — {getTotalCount(data)} {t('سند')}
           </p>
         </div>
         {allowedTypes.length > 0 ? (
-          <Button onClick={() => navigate('/accounting/payment-vouchers/new')}>
+          <Button onClick={() => navigate(`${path}/new`)}>
             <Plus className="ms-1 h-4 w-4" />
             {t('سند صرف جديد')}
           </Button>
@@ -115,6 +122,15 @@ export function PaymentVouchersListPage() {
         searchPlaceholder={t('ابحث برقم السند أو اسم الجهة...')}
         panelId="payment-vouchers-filters"
       >
+        {yards ? (
+          <YardAccountsFilter
+            value={yardId}
+            onChange={(next) => {
+              setYardId(next)
+              setPage(1)
+            }}
+          />
+        ) : null}
         <TransportFilterField label={t('نوع الصرف')}>
           <SelectField
             size="sm"
@@ -163,12 +179,12 @@ export function PaymentVouchersListPage() {
         ) : (
           vouchers.map((voucher) => {
             const cancelled = voucher.status === 'cancelled'
-            const mayEdit = !cancelled && hasPermission(voucherTypePermission(voucher.type))
+            const mayEdit = !cancelled && hasPermission(voucherTypePermission(voucher.type, side))
             return (
               <RegisterRow key={voucher.id} className={cn(cancelled && 'opacity-70')}>
                 <RegisterCell>
                   <Link
-                    to={`/accounting/payment-vouchers/${voucher.id}`}
+                    to={`${path}/${voucher.id}`}
                     className={cn('font-mono font-semibold hover:underline', cancelled ? 'text-slate-400 line-through' : 'text-slate-800 hover:text-sky-700')}
                   >
                     {voucher.number}
@@ -181,6 +197,7 @@ export function PaymentVouchersListPage() {
                 <RegisterCell>
                   {voucherTarget(voucher)}
                   {voucher.salary_month ? <span className="ms-1 text-xs text-slate-500">({formatDate(voucher.salary_month)})</span> : null}
+                  <YardName yard={voucher.yard} />
                 </RegisterCell>
                 <RegisterCell>{voucher.cash_account ? localizedName(voucher.cash_account) : '—'}</RegisterCell>
                 <RegisterCell>
@@ -195,7 +212,7 @@ export function PaymentVouchersListPage() {
                 <RegisterCell actions>
                   <div className="flex items-center gap-0.5">
                     {voucher.has_attachment ? (
-                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} onClick={() => void openAttachment(voucher)} aria-label={`${t('المرفق')} ${voucher.number}`}>
+                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} onClick={() => void openAttachment(voucher, side)} aria-label={`${t('المرفق')} ${voucher.number}`}>
                         <Paperclip className="h-4 w-4" />
                       </button>
                     ) : null}
@@ -205,11 +222,11 @@ export function PaymentVouchersListPage() {
                       </button>
                     ) : null}
                     {mayEdit ? (
-                      <Link to={`/accounting/payment-vouchers/${voucher.id}/edit`} className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')} aria-label={`${t('تعديل')} ${voucher.number}`}>
+                      <Link to={`${path}/${voucher.id}/edit`} className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')} aria-label={`${t('تعديل')} ${voucher.number}`}>
                         <Pencil className="h-4 w-4" />
                       </Link>
                     ) : null}
-                    {mayEdit && hasPermission(PAYMENT_VOUCHERS_CANCEL) ? (
+                    {mayEdit && hasPermission(cancelPermission) ? (
                       <button
                         type="button"
                         className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}

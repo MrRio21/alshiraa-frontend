@@ -35,20 +35,51 @@ function toForm(data: PaymentVoucherInput): FormData {
   return form
 }
 
-/** Payment vouchers (سند صرف): every cash out, one permission per type. */
-export const paymentVouchersService = {
+/** What both sides do with a voucher; each side has its own address. */
+const voucherDocuments = (BASE: string) => ({
   list: async (params?: PaymentVoucherListParams): Promise<PaginatedResponse<PaymentVoucher> & { summary: PaymentVoucherSummary | null }> => {
     const res = await axiosInstance.get<LaravelPaginatedPayload<PaymentVoucher>>(BASE, { params })
     return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<PaymentVoucherSummary>(res.data) }
   },
 
-  types: async (): Promise<PaymentVoucherType[]> => {
-    const res = await axiosInstance.get<PaymentVoucherType[]>(`${BASE}/types`)
+  get: async (id: number): Promise<PaymentVoucher> => {
+    const res = await axiosInstance.get<PaymentVoucher>(`${BASE}/${id}`)
     return res.data
   },
 
-  get: async (id: number): Promise<PaymentVoucher> => {
-    const res = await axiosInstance.get<PaymentVoucher>(`${BASE}/${id}`)
+  add: async (data: PaymentVoucherInput): Promise<PaymentVoucher> => {
+    const res = await axiosInstance.post<PaymentVoucher>(BASE, toForm(data), { timeout: 60_000 })
+    return res.data
+  },
+
+  /** POST (multipart) so a new attachment can travel with the edit. Type and party are fixed. */
+  update: async (id: number, data: PaymentVoucherInput): Promise<PaymentVoucher> => {
+    const fixed = ['type', 'yard_id', 'carrier_id', 'supplier_id', 'employee_id', 'driver_id', 'client_id', 'employee_advance_id']
+    const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !fixed.includes(key))) as PaymentVoucherInput
+    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}`, toForm(rest), { timeout: 60_000 })
+    return res.data
+  },
+
+  /** Moves part of a payment's on-account money onto one invoice. */
+  allocate: async (voucherId: number, data: { purchase_invoice_id: number; amount: number }): Promise<PaymentVoucher> => {
+    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${voucherId}/allocate`, data)
+    return res.data
+  },
+
+  cancel: async (id: number): Promise<PaymentVoucher> => {
+    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}/cancel`)
+    return res.data
+  },
+
+  attachmentPath: (id: number): string => `${BASE}/${id}/attachment`,
+})
+
+/** Payment vouchers (سند صرف): every cash out, one permission per type. */
+export const paymentVouchersService = {
+  ...voucherDocuments(BASE),
+
+  types: async (): Promise<PaymentVoucherType[]> => {
+    const res = await axiosInstance.get<PaymentVoucherType[]>(`${BASE}/types`)
     return res.data
   },
 
@@ -77,19 +108,6 @@ export const paymentVouchersService = {
     return res.data
   },
 
-  add: async (data: PaymentVoucherInput): Promise<PaymentVoucher> => {
-    const res = await axiosInstance.post<PaymentVoucher>(BASE, toForm(data), { timeout: 60_000 })
-    return res.data
-  },
-
-  /** POST (multipart) so a new attachment can travel with the edit. Type and party are fixed. */
-  update: async (id: number, data: PaymentVoucherInput): Promise<PaymentVoucher> => {
-    const fixed = ['type', 'carrier_id', 'supplier_id', 'employee_id', 'driver_id', 'client_id', 'employee_advance_id']
-    const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !fixed.includes(key))) as PaymentVoucherInput
-    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}`, toForm(rest), { timeout: 60_000 })
-    return res.data
-  },
-
   /** Expense accounts a general expense may debit (the ones with their own screen left out). */
   expenseAccounts: async (): Promise<AccountOption[]> => {
     const res = await axiosInstance.get<AccountOption[]>(`${BASE}/expense-accounts`)
@@ -102,19 +120,6 @@ export const paymentVouchersService = {
     return res.data
   },
 
-  /** Moves part of a payment's on-account money onto one invoice. */
-  allocate: async (voucherId: number, data: { purchase_invoice_id: number; amount: number }): Promise<PaymentVoucher> => {
-    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${voucherId}/allocate`, data)
-    return res.data
-  },
-
-  cancel: async (id: number): Promise<PaymentVoucher> => {
-    const res = await axiosInstance.post<PaymentVoucher>(`${BASE}/${id}/cancel`)
-    return res.data
-  },
-
-  attachmentPath: (id: number): string => `${BASE}/${id}/attachment`,
-
   /** The pay slip of a salary or driver settlement voucher. */
   slip: async (id: number): Promise<PaySlip> => {
     const res = await axiosInstance.get<PaySlip>(`${BASE}/${id}/slip`)
@@ -122,4 +127,25 @@ export const paymentVouchersService = {
   },
 
   slipPdfPath: (id: number): string => `${BASE}/${id}/slip/pdf`,
+}
+
+const YARDS = '/accounting/yard-vouchers'
+
+/** The yards' vouchers: expenses, supplier payments and deposit refunds. */
+export const yardVouchersService = {
+  ...voucherDocuments(YARDS),
+
+  /** What the yard still owes a supplier. */
+  openInvoices: async (yardId: number, supplierId: number, voucherId?: number | null): Promise<OpenInvoice[]> => {
+    const res = await axiosInstance.get<OpenInvoice[]>(`${YARDS}/open-invoices`, {
+      params: { yard_id: yardId, party_id: supplierId, voucher_id: voucherId ?? undefined },
+    })
+    return res.data
+  },
+
+  /** The yard's payments to a supplier with money on account, oldest first. */
+  advances: async (yardId: number, supplierId: number): Promise<PartyAdvance[]> => {
+    const res = await axiosInstance.get<PartyAdvance[]>(`${YARDS}/advances`, { params: { yard_id: yardId, party_id: supplierId } })
+    return res.data
+  },
 }

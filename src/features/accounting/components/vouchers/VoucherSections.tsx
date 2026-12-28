@@ -64,16 +64,21 @@ interface PartyPaymentProps {
   allocations: Record<number, string>
   onAllocationsChange: (allocations: Record<number, string>) => void
   errors: Errors
+  /** A yard paying: its own suppliers, open invoices and advances. */
+  yard?: { id: number | null; suppliers: VoucherPartyOption[] }
 }
 
 /** The party, then its open invoices: tick one or more and say how much each gets; the rest stays on account. */
-export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedName, voucherId, amount, onAmountChange, allocations, onAllocationsChange, errors }: PartyPaymentProps) {
-  const { data: parties = [] } = useExpenseParties(partyType, fixedName === null)
-  const { data: invoices = [], isLoading } = useOpenInvoices(partyType, partyId, voucherId)
+export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedName, voucherId, amount, onAmountChange, allocations, onAllocationsChange, errors, yard }: PartyPaymentProps) {
+  const { data: companyParties = [] } = useExpenseParties(partyType, fixedName === null && !yard)
+  const parties = yard?.suppliers ?? companyParties
+  // a yard's supplier waits for its yard: nothing is asked of transport's accounts
+  const askedPartyId = yard && !yard.id ? null : partyId
+  const { data: invoices = [], isLoading } = useOpenInvoices(partyType, askedPartyId, voucherId, yard?.id)
   const allocated = Object.values(allocations).reduce((sum, value) => sum + toCents(value), 0)
   const onAccount = toCents(amount) - allocated
   // a new payment: earlier money on account is applied from the invoice page, not here
-  const { data: advances = [] } = usePartyAdvances(partyType, partyId, voucherId === null)
+  const { data: advances = [] } = usePartyAdvances(partyType, askedPartyId, voucherId === null, yard?.id)
   const advanced = advances.reduce((sum, advance) => sum + toCents(advance.unallocated), 0)
 
   const toggle = (invoiceId: number, remaining: string | null) => {
@@ -98,7 +103,7 @@ export function PartyPaymentSection({ partyType, partyId, onPartyChange, fixedNa
       />
       <FieldError errors={errors} field={partyType === 'carrier' ? 'carrier_id' : 'supplier_id'} />
 
-      {partyId ? (
+      {askedPartyId ? (
         <div className="space-y-2">
           <p className="text-sm font-medium text-slate-700">{t('الفواتير المفتوحة')}</p>
           {isLoading ? (

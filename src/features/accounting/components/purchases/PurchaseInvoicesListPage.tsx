@@ -23,9 +23,11 @@ import {
   TransportListFilters,
 } from '@/features/transport/components/shared/TransportListFilters'
 import { t } from '@/i18n/t'
-import { PURCHASE_INVOICES_STORE } from '../../constants/permissions'
+import { PURCHASE_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
 import { usePurchaseInvoices } from '../../hooks/usePurchaseInvoices'
 import type { PartyType } from '../../types/serviceExpense.type'
+import { YardAccountsFilter, YardName } from '../yard-accounts/YardFields'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
 import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
@@ -37,13 +39,16 @@ const CARD_AMOUNT = 'text-base sm:text-lg'
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
 /** Purchase invoices from carriers and general suppliers, newest first. */
-export function PurchaseInvoicesListPage() {
+export function PurchaseInvoicesListPage({ side = 'transport' }: { side?: InvoiceSide }) {
+  const yards = side === 'yards'
+  const { path, store } = PURCHASE_SIDES[side]
   const navigate = useNavigate()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [partyType, setPartyType] = useState<PartyType | ''>('')
-  const { data, isLoading, error } = usePurchaseInvoices({ page, per_page: 15, search: search || undefined, party_type: partyType || undefined })
+  const [yardId, setYardId] = useState<number | undefined>()
+  const { data, isLoading, error } = usePurchaseInvoices({ page, per_page: 15, search: search || undefined, party_type: partyType || undefined, yard_id: yardId }, side)
   const invoices = getPaginatedItems(data)
   const cols = 8
   const summary = data?.summary ?? null
@@ -51,7 +56,7 @@ export function PurchaseInvoicesListPage() {
     ? [
         { key: 'balance', label: t('إجمالي المشتريات'), value: <AmountText value={summary.balance_total} className={CARD_AMOUNT} />, hint: t('النشطة بعد الإشعارات'), icon: Banknote, tone: 'bg-navy-50 text-navy-700' },
         { key: 'paid', label: t('المدفوع'), value: <AmountText value={summary.paid} className={CARD_AMOUNT} />, icon: CircleDollarSign, tone: 'bg-emerald-50 text-emerald-600' },
-        { key: 'remaining', label: t('المستحق للموردين والناقلين'), value: <AmountText value={summary.remaining} className={CARD_AMOUNT} />, icon: Hourglass, tone: 'bg-amber-50 text-amber-600' },
+        { key: 'remaining', label: yards ? t('المستحق للموردين') : t('المستحق للموردين والناقلين'), value: <AmountText value={summary.remaining} className={CARD_AMOUNT} />, icon: Hourglass, tone: 'bg-amber-50 text-amber-600' },
         { key: 'count', label: t('عدد الفواتير النشطة'), value: summary.active_count.toLocaleString('en-US'), icon: FileText, tone: 'bg-slate-100 text-slate-600' },
       ]
     : []
@@ -60,12 +65,17 @@ export function PurchaseInvoicesListPage() {
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('فواتير المشتريات')}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{yards ? t('فواتير موردي الساحات') : t('فواتير المشتريات')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('فواتير الناقلين والموردين العموميين')} — {getTotalCount(data)} {t('فاتورة')}
+            {yards ? t('مشتريات الساحات من الموردين، آجلة أو مدفوعة فوراً') : t('فواتير الناقلين والموردين العموميين')} — {getTotalCount(data)} {t('فاتورة')}
           </p>
         </div>
-        {hasPermission(PURCHASE_INVOICES_STORE) ? (
+        {hasPermission(store) && yards ? (
+          <Button onClick={() => navigate(`${path}/new`)}>
+            <Plus className="ms-1 h-4 w-4" />
+            {t('فاتورة مورد جديدة')}
+          </Button>
+        ) : hasPermission(store) ? (
           <div className="flex gap-2">
             <Button onClick={() => navigate('/accounting/purchase-invoices/new?party=carrier')}>
               <Truck className="ms-1 h-4 w-4" />
@@ -88,6 +98,15 @@ export function PurchaseInvoicesListPage() {
         searchPlaceholder={t('ابحث برقم الفاتورة أو فاتورة المورد أو اسم الجهة...')}
         panelId="purchase-invoices-filters"
       >
+        {yards ? (
+          <YardAccountsFilter
+            value={yardId}
+            onChange={(next) => {
+              setYardId(next)
+              setPage(1)
+            }}
+          />
+        ) : (
         <TransportFilterField label={t('الجهة')}>
           <SelectField
             size="sm"
@@ -105,6 +124,7 @@ export function PurchaseInvoicesListPage() {
             }}
           />
         </TransportFilterField>
+        )}
       </TransportListFilters>
 
       <SummaryCards items={summaryCards} loading={isLoading && !data} />
@@ -128,7 +148,7 @@ export function PurchaseInvoicesListPage() {
         {isLoading ? (
           <RegisterSkeleton cols={cols} />
         ) : invoices.length === 0 ? (
-          <EmptyState title={t('لا توجد فواتير مشتريات')} description={t('سجّل فاتورة ناقل أو مورد عمومي')} icon={FileText} colSpan={cols} />
+          <EmptyState title={t('لا توجد فواتير مشتريات')} description={yards ? t('سجّل أول فاتورة مورد للساحة') : t('سجّل فاتورة ناقل أو مورد عمومي')} icon={FileText} colSpan={cols} />
         ) : (
           invoices.map((invoice) => {
             const cancelled = invoice.status === 'cancelled'
@@ -137,7 +157,7 @@ export function PurchaseInvoicesListPage() {
                 <RegisterCell>
                   <span className={cn('inline-flex items-center gap-1.5 font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>
                     {invoice.party_type === 'carrier' ? <Truck className="h-4 w-4 text-sky-600" aria-hidden /> : <FileText className="h-4 w-4 text-amber-600" aria-hidden />}
-                    <Link to={`/accounting/purchase-invoices/${invoice.id}`} className="hover:underline">{invoice.number}</Link>
+                    <Link to={`${path}/${invoice.id}`} className="hover:underline">{invoice.number}</Link>
                   </span>
                   <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">
                     {formatDate(invoice.invoice_date)}
@@ -146,7 +166,7 @@ export function PurchaseInvoicesListPage() {
                 </RegisterCell>
                 <RegisterCell>
                   {invoice.party ? localizedName(invoice.party) : '—'}
-                  <span className="block text-xs text-slate-500">{invoice.party_type === 'carrier' ? t('ناقل') : t('مورد عمومي')}</span>
+                  {yards ? <YardName yard={invoice.yard} /> : <span className="block text-xs text-slate-500">{invoice.party_type === 'carrier' ? t('ناقل') : t('مورد عمومي')}</span>}
                 </RegisterCell>
                 <RegisterCell>{invoice.lines_count ?? '—'}</RegisterCell>
                 <RegisterCell>
@@ -177,7 +197,7 @@ export function PurchaseInvoicesListPage() {
                 <RegisterCell actions>
                   <div className="flex items-center gap-0.5">
                     <Link
-                      to={`/accounting/purchase-invoices/${invoice.id}`}
+                      to={`${path}/${invoice.id}`}
                       className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
                       aria-label={`${t('عرض')} ${invoice.number}`}
                     >

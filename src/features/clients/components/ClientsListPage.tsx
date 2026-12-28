@@ -13,6 +13,8 @@ import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
+import { PartySideBadges } from '@/features/parties/components/PartySideBadges'
+import { partyPermissions } from '@/features/parties/utils/partyIdentity'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { t } from '@/i18n/t'
 import type { Client } from '../types/client.type'
@@ -44,6 +46,7 @@ export function ClientsListPage({ basePath = '/clients' }: ClientPageProps) {
   const navigate = useNavigate()
   // Inside the yards module the list is its own clients; elsewhere a filter is shown.
   const activity: ClientActivity | undefined = basePath === '/yard-clients' ? 'yards' : undefined
+  const side = activity ?? 'transport'
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<ActiveStatusFilterValue>('all')
@@ -85,7 +88,7 @@ export function ClientsListPage({ basePath = '/clients' }: ClientPageProps) {
             {t('إدارة بيانات العملاء —')} {total} {t('سجل')}
           </p>
         </div>
-        <Can permission="clients.store">
+        <Can anyOf={partyPermissions('clients', 'store', side)}>
           <Link to={`${basePath}/create`}>
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
@@ -101,7 +104,7 @@ export function ClientsListPage({ basePath = '/clients' }: ClientPageProps) {
             <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               className="input pe-9"
-              placeholder={t('البحث بالكود أو الاسم أو الهاتف...')}
+              placeholder={t('البحث بالاسم أو الهاتف أو الهوية أو السجل...')}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
@@ -177,7 +180,7 @@ export function ClientsListPage({ basePath = '/clients' }: ClientPageProps) {
                       <td className="table-cell whitespace-normal">
                         <div className="min-w-0 max-w-[16rem]">
                           <Can
-                            permission="clients.show"
+                            anyOf={partyPermissions('clients', 'show', side)}
                             fallback={
                               <span className="block truncate font-medium text-slate-800">
                                 {displayName}
@@ -199,10 +202,7 @@ export function ClientsListPage({ basePath = '/clients' }: ClientPageProps) {
                         </div>
                       </td>
                       <td className="table-cell">
-                        <div className="flex flex-wrap gap-1">
-                          {client.works_with_transport && <span className="badge-info">{t('النقل')}</span>}
-                          {client.works_with_yards && <span className="badge-warning">{t('الساحات')}</span>}
-                        </div>
+                        <PartySideBadges party={client} />
                       </td>
                       <td className="table-cell">
                         <span className={INVOICE_STYLES[invoiceType] ?? 'badge-neutral'}>
@@ -227,7 +227,7 @@ export function ClientsListPage({ basePath = '/clients' }: ClientPageProps) {
                       </td>
                       <td className="table-cell">
                         <div className="flex items-center gap-1">
-                          <Can permission="clients.show">
+                          <Can anyOf={partyPermissions('clients', 'show', side)}>
                             <Link to={`${basePath}/${client.id}`}>
                               <button
                                 type="button"

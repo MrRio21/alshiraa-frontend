@@ -12,18 +12,29 @@ import { ActiveStatusFilter, type ActiveStatusFilterValue } from '@/components/s
 import { Can } from '@/components/shared/Can'
 import { hideCols } from '@/components/shared/listTableVisibility'
 import { isEntityActive } from '@/features/master-data/utils/entityActive'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { PartySideBadges } from '@/features/parties/components/PartySideBadges'
+import type { PartySide } from '@/features/parties/types/party.type'
+import { partyPermissions } from '@/features/parties/utils/partyIdentity'
+import type { SupplierPageProps } from '../types/supplier.type'
 import { t } from '@/i18n/t'
 
-export function SuppliersListPage() {
+export function SuppliersListPage({ basePath = '/suppliers' }: SupplierPageProps) {
   const navigate = useNavigate()
+  // Inside the yards module the list is its own suppliers; elsewhere a filter is shown.
+  const activity: PartySide | undefined = basePath === '/yard-suppliers' ? 'yards' : undefined
+  const side = activity ?? 'transport'
+  const [activityFilter, setActivityFilter] = useState<PartySide | ''>('')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<ActiveStatusFilterValue>('all')
+  const debouncedSearch = useDebouncedValue(search, 400)
   const { data, isLoading, error } = useSuppliers({
     page,
     per_page: 10,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     status,
+    activity: activity ?? (activityFilter || undefined),
   })
   const { mutate: deleteItem } = useDeleteSupplier()
   const items = getPaginatedItems(data)
@@ -42,11 +53,11 @@ export function SuppliersListPage() {
     <div className="space-y-6 animate-slide-up">
       <div className="list-page-header">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('الموردون')}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{activity ? t('موردو الساحات') : t('الموردون')}</h1>
           <p className="text-slate-500 text-sm mt-0.5">{t('إدارة الموردين —')} {total}  {t('سجل')}</p>
         </div>
-        <Can permission="suppliers.store">
-          <Link to="/suppliers/create">
+        <Can anyOf={partyPermissions('suppliers', 'store', side)}>
+          <Link to={`${basePath}/create`}>
             <button type="button" className="btn-primary">
               <Plus className="w-4 h-4" />
               
@@ -61,7 +72,7 @@ export function SuppliersListPage() {
           <Search className="absolute end-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             className="input pe-9"
-            placeholder={t('البحث بالاسم...')}
+            placeholder={t('البحث بالاسم أو الهاتف أو الهوية أو السجل...')}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value)
@@ -76,15 +87,31 @@ export function SuppliersListPage() {
             setPage(1)
           }}
         />
+        {!activity && (
+          <select
+            className="input w-full sm:w-40"
+            aria-label={t('يتعامل مع')}
+            value={activityFilter}
+            onChange={(e) => {
+              setActivityFilter(e.target.value as PartySide | '')
+              setPage(1)
+            }}
+          >
+            <option value="">{t('النقل والساحات')}</option>
+            <option value="transport">{t('النقل')}</option>
+            <option value="yards">{t('الساحات')}</option>
+          </select>
+        )}
       </div>
 
       <div className="table-container">
         <div className="overflow-x-auto">
-          <table className={`w-full table-sticky-actions ${hideCols({ 3: 'lg', 4: 'xl' })}`}>
+          <table className={`w-full table-sticky-actions ${hideCols({ 4: 'lg', 5: 'xl' })}`}>
             <thead className="table-header">
               <tr>
                 <th className="table-header-cell">{t('الرمز')}</th>
                 <th className="table-header-cell">{t('الاسم')}</th>
+                <th className="table-header-cell">{t('يتعامل مع')}</th>
                 <th className="table-header-cell">{t('الدولة')}</th>
                 <th className="table-header-cell">{t('الهاتف')}</th>
                 <th className="table-header-cell">{t('الحالة')}</th>
@@ -93,16 +120,16 @@ export function SuppliersListPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton rows={8} cols={6} />
+                <TableSkeleton rows={8} cols={7} />
               ) : items.length === 0 ? (
                 <EmptyState
                   title={t('لا يوجد موردون')}
                   description={t('أضف مورداً للبدء')}
                   icon={Building2}
-                  colSpan={6}
+                  colSpan={7}
                   action={{
                     label: t('إضافة مورد'),
-                    onClick: () => navigate('/suppliers/create'),
+                    onClick: () => navigate(`${basePath}/create`),
                   }}
                 />
               ) : (
@@ -114,13 +141,16 @@ export function SuppliersListPage() {
                         {item.code}
                       </td>
                       <td className="table-cell">
-                        <div className="font-medium">{item.name_ar}</div>
+                        <Can anyOf={partyPermissions('suppliers', 'show', side)} fallback={<span className="font-medium">{item.name_ar}</span>}>
+                          <Link to={`${basePath}/${item.id}`} className="font-medium text-slate-800 hover:text-navy-700 hover:underline">{item.name_ar}</Link>
+                        </Can>
                         {item.name_en && (
                           <div className="text-xs text-slate-400" dir="ltr">
                             {item.name_en}
                           </div>
                         )}
                       </td>
+                      <td className="table-cell"><PartySideBadges party={item} /></td>
                       <td className="table-cell">
                         {item.country?.name_ar ?? item.country?.name ?? '—'}
                       </td>
@@ -136,7 +166,7 @@ export function SuppliersListPage() {
                       <td className="table-cell">
                         <div className="flex items-center gap-1">
                           <Can permission="suppliers.update">
-                            <Link to={`/suppliers/${item.id}/edit`}>
+                            <Link to={`${basePath}/${item.id}/edit`}>
                               <button
                                 type="button"
                                 className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md"
