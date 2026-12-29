@@ -12,6 +12,8 @@ export interface CashTransfer {
   number: string
   /** The yard a yards document belongs to; null on transport's. */
   yard?: YardRef | null
+  /** Between transport and that yard: in both sides' lists. */
+  between_sides?: boolean
   transfer_date: string
   from_account: TransferAccountRef | null
   to_account: TransferAccountRef | null
@@ -37,10 +39,12 @@ export interface TransferAccountOption {
   name: string
   kind: 'cash_box' | 'bank' | 'wallet'
   balance: string
+  /** Transfers between the sides only. */
+  side?: 'transport' | 'yards'
 }
 
 export interface CashTransferInput {
-  /** Yards only. */
+  /** The yards', and between the sides. */
   yard_id?: number
   transfer_date: string
   from_account_id: number

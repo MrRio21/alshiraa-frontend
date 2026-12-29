@@ -5955,5 +5955,10 @@
   "يتبع": "Belongs to",
   "يُرجى اختيار النقل أو الساحات": "Please choose transport or the yards",
   "يُرجى اختيار جهة واحدة: النقل أو الساحات": "Please choose one side: transport or the yards",
-  "على الحساب قيود مسجلة، لذلك لا تتغير جهته.": "This account has entries, so its side cannot change."
+  "على الحساب قيود مسجلة، لذلك لا تتغير جهته.": "This account has entries, so its side cannot change.",
+  "نقل أموال بين خزن الساحات وبنوكها. لا يُعدَّل التحويل، ويُلغى مع ذكر السبب.": "Move money between the yards' cash boxes and banks. A transfer is not edited; it is cancelled with a reason.",
+  "تحويل بين النقل والساحات": "Transfer between transport and yards",
+  "التحويل بين النقل والساحات": "Transfers between transport and yards",
+  "بين النقل والساحات": "Between transport and yards",
+  "يُسجَّل المبلغ مستحقًا على الجهة المستلمة للجهة المحوِّلة في حساب «جاري النقل والساحات».": "The amount is recorded as owed by the receiving side to the paying one, in the transport and yards current account."
 }

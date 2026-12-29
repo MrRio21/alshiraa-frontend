@@ -47,3 +47,5 @@ const transfersApi = (BASE: string) => ({
 export const cashTransfersService = transfersApi('/accounting/cash-transfers')
 /** Transfers between the accounts the yards may use. */
 export const yardTransfersService: typeof cashTransfersService = transfersApi('/accounting/yard-transfers')
+/** Transfers between transport and a yard; each side lists them with its own. */
+export const sideTransfersService: Pick<typeof cashTransfersService, 'accounts' | 'add' | 'cancel'> = transfersApi('/accounting/side-transfers')

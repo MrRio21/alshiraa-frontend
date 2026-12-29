@@ -31,6 +31,8 @@ import {
   YARD_RECEIPTS_INDEX,
   YARD_RECEIPTS_STORE,
   YARD_RECEIPTS_UPDATE,
+  SIDE_TRANSFERS_CANCEL,
+  SIDE_TRANSFERS_STORE,
   YARD_TRANSFERS_CANCEL,
   YARD_TRANSFERS_STORE,
   YARD_VOUCHERS_CANCEL,
@@ -59,7 +61,11 @@ export const PURCHASE_SIDES = {
   yards: { path: '/accounting/yard-purchases', index: YARD_PURCHASES_INDEX, store: YARD_PURCHASES_STORE, notes: YARD_PURCHASES_NOTES, cancel: YARD_PURCHASES_CANCEL, editDetails: YARD_PURCHASES_EDIT_DETAILS },
 } as const satisfies Record<InvoiceSide, unknown>
 
+/** Whose accounts a transfer moves money between: one side's own, or one of each. */
+export type TransferScope = InvoiceSide | 'between'
+
 export const TRANSFER_SIDES = {
   transport: { store: CASH_TRANSFERS_STORE, cancel: CASH_TRANSFERS_CANCEL },
   yards: { store: YARD_TRANSFERS_STORE, cancel: YARD_TRANSFERS_CANCEL },
-} as const satisfies Record<InvoiceSide, unknown>
+  between: { store: SIDE_TRANSFERS_STORE, cancel: SIDE_TRANSFERS_CANCEL },
+} as const satisfies Record<TransferScope, unknown>

@@ -19,7 +19,7 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
 import { cashTransfersService, yardTransfersService } from '../../api/cashTransfersService'
-import { TRANSFER_SIDES } from '../../constants/documentSides'
+import { TRANSFER_SIDES, type TransferScope } from '../../constants/documentSides'
 import type { InvoiceSide } from '../../constants/invoiceSides'
 import { useAddCashTransfer, useCancelCashTransfer, useCashTransfers, useTransferAccounts } from '../../hooks/useCashTransfers'
 import { useSideYardFilter, useYardChoice } from '../../hooks/useYardAccounting'
@@ -44,21 +44,24 @@ function accountName(account: TransferAccountRef | null): string {
 /**
  * التحويلات: money moved between treasuries, banks and wallets. A transfer is
  * never edited; it is cancelled with a reason. An optional bank fee is an
- * expense paid from the source account. The yards move money only between
- * their own accounts, on their own page.
+ * expense paid from the source account. The yards move money between their
+ * own accounts on their own page; a transfer between transport and a yard is
+ * in both lists, for the few who may record it.
  */
 export function CashTransfersPage({ side = 'transport' }: { side?: InvoiceSide }) {
   const yards = side === 'yards'
   const attachments = yards ? yardTransfersService : cashTransfersService
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canAdd = hasPermission(TRANSFER_SIDES[side].store)
-  const canCancel = hasPermission(TRANSFER_SIDES[side].cancel)
+  const canAddBetween = hasPermission(TRANSFER_SIDES.between.store)
+  const mayCancel = (transfer: CashTransfer) => transfer.status === 'active' && hasPermission(TRANSFER_SIDES[transfer.between_sides ? 'between' : side].cancel)
   const [filters, setFilters] = useState<CashTransferListParams>({ page: 1 })
   const yard = useSideYardFilter(side)
   const { data, isLoading: listLoading } = useCashTransfers({ ...filters, yard_id: yard.yardId }, side, yard.ready)
   const isLoading = listLoading || !yard.ready
   const { data: accounts = [] } = useTransferAccounts(canAdd, side)
-  const [adding, setAdding] = useState(false)
+  const { data: bothSides = [] } = useTransferAccounts(canAddBetween, 'between')
+  const [adding, setAdding] = useState<TransferScope | null>(null)
   const [cancelling, setCancelling] = useState<CashTransfer | null>(null)
   const transfers = data?.data ?? []
   const set = (patch: Partial<CashTransferListParams>) => setFilters((current) => ({ ...current, ...patch, page: patch.page ?? 1 }))
@@ -73,16 +76,24 @@ export function CashTransfersPage({ side = 'transport' }: { side?: InvoiceSide }
           </h1>
           <p className="text-sm text-slate-500">
             {yards
-              ? t('نقل أموال بين خزائن وبنوك الساحات فقط؛ لا تحويل من الساحات إلى النقل أو العكس.')
+              ? t('نقل أموال بين خزن الساحات وبنوكها. لا يُعدَّل التحويل، ويُلغى مع ذكر السبب.')
               : t('نقل أموال من خزينة أو بنك أو محفظة إلى حساب آخر. لا يُعدَّل التحويل، ويُلغى مع ذكر السبب. لا يجوز أن يصبح رصيد الخزينة أو المحفظة سالباً.')}
           </p>
         </div>
-        {canAdd ? (
-          <Button onClick={() => setAdding(true)}>
-            <Plus className="ms-1 h-4 w-4" />
-            {t('تحويل جديد')}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {canAddBetween ? (
+            <Button variant="outline" onClick={() => setAdding('between')}>
+              <ArrowLeftRight className="ms-1 h-4 w-4" />
+              {t('تحويل بين النقل والساحات')}
+            </Button>
+          ) : null}
+          {canAdd ? (
+            <Button onClick={() => setAdding(side)}>
+              <Plus className="ms-1 h-4 w-4" />
+              {t('تحويل جديد')}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-2.5 lg:items-center" data-testid="transfer-filters">
@@ -149,6 +160,7 @@ export function CashTransfersPage({ side = 'transport' }: { side?: InvoiceSide }
                   <span className={cn('font-mono font-semibold', cancelled ? 'text-slate-400 line-through' : 'text-slate-800')}>{transfer.number}</span>
                   <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatDate(transfer.transfer_date)}</span>
                   <YardName yard={transfer.yard} />
+                  {transfer.between_sides ? <span className="mt-0.5 block text-[11px] font-medium text-teal-700">{t('بين النقل والساحات')}</span> : null}
                 </RegisterCell>
                 <RegisterCell>{accountName(transfer.from_account)}</RegisterCell>
                 <RegisterCell>
@@ -184,7 +196,7 @@ export function CashTransfersPage({ side = 'transport' }: { side?: InvoiceSide }
                         <Paperclip className="h-4 w-4" />
                       </button>
                     ) : null}
-                    {canCancel && transfer.status === 'active' ? (
+                    {mayCancel(transfer) ? (
                       <button type="button" className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')} aria-label={`${t('إلغاء')} ${transfer.number}`} onClick={() => setCancelling(transfer)}>
                         <XCircle className="h-4 w-4" />
                       </button>
@@ -197,8 +209,8 @@ export function CashTransfersPage({ side = 'transport' }: { side?: InvoiceSide }
         )}
       </RegisterTable>
 
-      {adding ? <TransferDialog side={side} accounts={accounts} onClose={() => setAdding(false)} /> : null}
-      {cancelling ? <CancelDialog side={side} transfer={cancelling} onClose={() => setCancelling(null)} /> : null}
+      {adding ? <TransferDialog side={adding} accounts={adding === 'between' ? bothSides : accounts} onClose={() => setAdding(null)} /> : null}
+      {cancelling ? <CancelDialog side={cancelling.between_sides ? 'between' : side} transfer={cancelling} onClose={() => setCancelling(null)} /> : null}
     </TransportListPageLayout>
   )
 }
@@ -219,7 +231,7 @@ function AccountPicker({ id, label, accounts, value, onChange, exclude }: {
         id={id}
         allowEmpty
         placeholder={t('— اختر —')}
-        options={accounts.filter((account) => account.id !== exclude).map((account) => ({ value: account.id, label: `${account.name} (${cashKindLabel(account.kind)})`, hint: account.code }))}
+        options={accounts.filter((account) => account.id !== exclude).map((account) => ({ value: account.id, label: `${account.name} (${account.side ? `${account.side === 'yards' ? t('الساحات') : t('النقل')} — ` : ''}${cashKindLabel(account.kind)})`, hint: account.code }))}
         value={value}
         onChange={onChange}
       />
@@ -232,9 +244,10 @@ function AccountPicker({ id, label, accounts, value, onChange, exclude }: {
   )
 }
 
-function TransferDialog({ side, accounts, onClose }: { side: InvoiceSide; accounts: TransferAccountOption[]; onClose: () => void }) {
+function TransferDialog({ side, accounts, onClose }: { side: TransferScope; accounts: TransferAccountOption[]; onClose: () => void }) {
   const add = useAddCashTransfer(side)
-  const yards = side === 'yards'
+  const between = side === 'between'
+  const yards = side !== 'transport'
   const [yardId, setYardId] = useYardChoice(yards)
   const [date, setDate] = useState(today())
   const [fromId, setFromId] = useState<number | null>(null)
@@ -245,6 +258,13 @@ function TransferDialog({ side, accounts, onClose }: { side: InvoiceSide; accoun
   const [description, setDescription] = useState('')
   const [attachment, setAttachment] = useState<File | null>(null)
   const from = accounts.find((account) => account.id === fromId)
+  // between the sides: the money goes to an account of the other one
+  const destinations = between && from ? accounts.filter((account) => account.side !== from.side) : accounts
+  const chooseFrom = (id: number | null) => {
+    setFromId(id)
+    const next = accounts.find((account) => account.id === id)
+    if (between && next && next.side === accounts.find((account) => account.id === toId)?.side) setToId(null)
+  }
   const total = (Number(amount) || 0) + (Number(fee) || 0)
   const short = from !== undefined && from.kind !== 'bank' && total > Number(from.balance)
 
@@ -260,13 +280,17 @@ function TransferDialog({ side, accounts, onClose }: { side: InvoiceSide; accoun
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t('تحويل جديد')}</DialogTitle>
-          <DialogDescription>{t('القيد: مدين الحساب المحوَّل له، ودائن الحساب المحوَّل منه بالمبلغ والعمولة.')}</DialogDescription>
+          <DialogTitle>{between ? t('تحويل بين النقل والساحات') : t('تحويل جديد')}</DialogTitle>
+          <DialogDescription>
+            {between
+              ? t('يُسجَّل المبلغ مستحقًا على الجهة المستلمة للجهة المحوِّلة في حساب «جاري النقل والساحات».')
+              : t('القيد: مدين الحساب المحوَّل له، ودائن الحساب المحوَّل منه بالمبلغ والعمولة.')}
+          </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {yards ? <div className="md:col-span-2"><YardField id="tr-yard" value={yardId} onChange={setYardId} /></div> : null}
-          <AccountPicker id="tr-from" label={t('من حساب')} accounts={accounts} value={fromId} onChange={setFromId} exclude={toId} />
-          <AccountPicker id="tr-to" label={t('إلى حساب')} accounts={accounts} value={toId} onChange={setToId} exclude={fromId} />
+          <AccountPicker id="tr-from" label={t('من حساب')} accounts={accounts} value={fromId} onChange={chooseFrom} exclude={between ? null : toId} />
+          <AccountPicker id="tr-to" label={t('إلى حساب')} accounts={destinations} value={toId} onChange={setToId} exclude={fromId} />
           <div className="space-y-1">
             <Label htmlFor="tr-amount">{t('المبلغ')}</Label>
             <NumberInput id="tr-amount" value={amount} onValueChange={setAmount} />
@@ -310,7 +334,7 @@ function TransferDialog({ side, accounts, onClose }: { side: InvoiceSide; accoun
   )
 }
 
-function CancelDialog({ side, transfer, onClose }: { side: InvoiceSide; transfer: CashTransfer; onClose: () => void }) {
+function CancelDialog({ side, transfer, onClose }: { side: TransferScope; transfer: CashTransfer; onClose: () => void }) {
   const cancel = useCancelCashTransfer(side)
   const [reason, setReason] = useState('')
   return (
