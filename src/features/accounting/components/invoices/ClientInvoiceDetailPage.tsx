@@ -76,12 +76,12 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
 
   const { path, title, ...can } = INVOICE_SIDES[side]
   const yards = side === 'yards'
-  // paid as it was issued: its receipt is cancelled with it, and nothing is left to collect or postpone
+  // paid as it was issued, never postponed; owed again only if its receipt was cancelled
   const yardCash = yards && invoice.is_cash
   const cancelled = invoice.status === 'cancelled'
   const opening = invoice.is_opening === true
   const notes = invoice.invoice_notes ?? []
-  const collected = !yardCash && Number(invoice.collected_amount ?? 0) > 0
+  const collected = Number(invoice.collected_amount ?? 0) > 0
 
   const lines = invoice.lines ?? []
   const receipts = invoice.receipts ?? []
@@ -91,7 +91,7 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
   const collectedPercent = net > 0 ? Math.min(100, Math.round((collectedAmount / net) * 100)) : 0
   // each side collects on its own receipts
   const receiptSide = RECEIPT_SIDES[side]
-  const canCollect = !yardCash && !cancelled && Number(invoice.remaining_amount ?? 0) > 0 && hasPermission(receiptSide.store)
+  const canCollect = !cancelled && Number(invoice.remaining_amount ?? 0) > 0 && hasPermission(receiptSide.store)
   const canPrintReceipts = !yards || hasPermission(receiptSide.index)
   const canEdit = !cancelled && !yardCash && hasPermission(can.editDetails)
   const canNote = !cancelled && !opening && hasPermission(can.notes)
@@ -167,7 +167,7 @@ export function ClientInvoiceDetailPage({ side = 'transport' }: { side?: Invoice
                       className={cn(menuItem, 'border-t border-slate-100 text-red-600 hover:bg-red-50')}
                       onClick={() => { close(); setCancelOpen(true) }}
                       disabled={collected}
-                      title={collected ? t('على الفاتورة تحصيل؛ أصدر إشعار تخفيض بدلاً من الإلغاء') : undefined}
+                      title={!collected ? undefined : yards ? t('على الفاتورة سند قبض؛ ألغِ السند أولاً ثم ألغِ الفاتورة') : t('على الفاتورة تحصيل؛ أصدر إشعار تخفيض بدلاً من الإلغاء')}
                     >
                       <XCircle className="h-4 w-4" />
                       {t('إلغاء الفاتورة')}
@@ -504,9 +504,7 @@ function CancelDialog({ side, invoice, onClose }: { side: InvoiceSide; invoice: 
           <DialogDescription>
             {side === 'transport'
               ? t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود البنود متاحة للفوترة، ويُعكس رد السائق.')
-              : invoice.is_cash
-                ? t('سيُصدر إشعار تخفيض تلقائياً بقيمة الفاتورة، ويُلغى سند القبض الذي سُددت به، وتعود الحاويات متاحة للفوترة.')
-                : t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود الحاويات متاحة للفوترة.')}{' '}
+              : t('سيُصدر إشعار تخفيض تلقائياً بالمتبقي من الفاتورة، وتعود الحاويات متاحة للفوترة.')}{' '}
             <span dir="ltr" className="font-mono font-semibold">{formatAmount(invoice.balance_total)}</span>
           </DialogDescription>
         </DialogHeader>

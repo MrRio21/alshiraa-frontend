@@ -122,7 +122,9 @@ export function WaitingExitNotice({ entryId, yardId, exit }: { entryId: number; 
           <p className="mt-0.5 text-slate-600">
             {isReady
               ? t('لا شيء مستحق قبل الخروج. أكد الخروج عندما تغادر الحاوية ليُخلى مكانها.')
-              : t('العميل نقدي: الحاوية تبقى في مكانها حتى إصدار الفاتورة وسدادها. كل يوم تأخير يُضاف للحساب.')}
+              : exit.is_invoiced
+                ? t('أُلغي سند قبض الفاتورة: الحاوية تبقى في مكانها حتى تُحصَّل الفاتورة من جديد أو تُلغى.')
+                : t('العميل نقدي: الحاوية تبقى في مكانها حتى إصدار الفاتورة وسدادها. كل يوم تأخير يُضاف للحساب.')}
           </p>
           {overstay > 0 && (
             <p className="mt-1 flex items-center gap-1.5 font-medium text-amber-700">

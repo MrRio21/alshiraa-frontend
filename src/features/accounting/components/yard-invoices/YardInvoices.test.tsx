@@ -30,7 +30,7 @@ const invoice: ClientInvoice = {
 }
 const page = (data: unknown[], summary: unknown) => ({ data, meta: { current_page: 1, last_page: 1, per_page: 15, total: data.length, from: 1, to: data.length }, links: {}, summary }) as never
 
-const ALL = ['yard-invoices.index', 'yard-invoices.store', 'yard-invoices.cancel', 'yard-invoices.notes', 'yard-invoices.edit-details', 'client-receipts.store']
+const ALL = ['yard-invoices.index', 'yard-invoices.store', 'yard-invoices.cancel', 'yard-invoices.notes', 'yard-invoices.edit-details', 'client-receipts.store', 'yard-receipts.store']
 const NEW = '/accounting/yard-invoices/new?client_id=7&yard_id=3'
 
 function renderAt(path: string) {
@@ -131,9 +131,8 @@ describe('yard invoices', () => {
     expect(screen.getByTestId('exits-without-client')).toHaveTextContent('4')
   })
 
-  it('a paid cash invoice can be cancelled, but takes no addition note, due date or collection', async () => {
+  it('a paid cash invoice is not cancelled before its receipt, and takes no addition note, due date or collection', async () => {
     const user = userEvent.setup()
-    const cancel = vi.spyOn(yardInvoicesService, 'cancel').mockResolvedValue(invoice)
     renderAt('/accounting/yard-invoices/5')
 
     await user.click(await screen.findByRole('button', { name: 'إجراءات' }))
@@ -141,9 +140,21 @@ describe('yard invoices', () => {
     expect(screen.queryByRole('button', { name: /إشعار إضافة/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /تعديل البيانات/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /تحصيل/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /إلغاء الفاتورة/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /إلغاء الفاتورة/ })).toHaveAttribute('title', expect.stringContaining('ألغِ السند أولاً'))
+  })
+
+  it('once its receipt is cancelled, a cash invoice is cancelled or collected again', async () => {
+    const user = userEvent.setup()
+    const owed = { ...invoice, collected_amount: '0.00', remaining_amount: '345.00' }
+    vi.spyOn(yardInvoicesService, 'get').mockResolvedValue(owed as never)
+    const cancel = vi.spyOn(yardInvoicesService, 'cancel').mockResolvedValue(invoice)
+    renderAt('/accounting/yard-invoices/5')
+
+    expect(await screen.findByRole('button', { name: /تحصيل/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'إجراءات' }))
     await user.click(screen.getByRole('button', { name: /إلغاء الفاتورة/ }))
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('ويُلغى سند القبض')
     await user.click(within(dialog).getByRole('button', { name: 'تأكيد الإلغاء' }))
     await waitFor(() => expect(cancel).toHaveBeenCalledWith(5, null))
   })

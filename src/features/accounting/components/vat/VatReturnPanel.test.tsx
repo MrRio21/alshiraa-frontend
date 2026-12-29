@@ -40,7 +40,7 @@ describe('VAT return', () => {
       start: '2026-11-01',
       end: '2026-11-30',
       settlement: null,
-      sales: { lines: [{ date: '2026-11-15', kind: 'client_invoice', type: null, number: 'CI-000001', taxable_amount: '1000.00', vat: '150.00' }], taxable_amount: '1000.00', vat: '150.00' },
+      sales: { lines: [{ date: '2026-11-15', kind: 'client_invoice', type: null, number: 'CI-000001', taxable_amount: '1000.00', vat: '150.00' }, { date: '2026-11-16', kind: 'general_receipt', type: null, reversed: true, number: 'GR-000009', taxable_amount: '-100.00', vat: '-15.00' }], taxable_amount: '900.00', vat: '135.00' },
       purchases: { lines: [], taxable_amount: '0.00', vat: '0.00' },
       net_vat: '150.00',
     })
@@ -55,6 +55,7 @@ describe('VAT return', () => {
     await user.click(screen.getByRole('button', { name: 'عرض 2026-11-01' }))
     const report = await screen.findByTestId('vat-return')
     expect(within(report).getByText(/CI-000001/)).toBeInTheDocument()
+    expect(within(report).getByText(/GR-000009/).closest('td')).toHaveTextContent(/^إلغاء /)
 
     await user.click(screen.getByRole('button', { name: /تسوية الفترة/ }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'تأكيد التسوية' }))

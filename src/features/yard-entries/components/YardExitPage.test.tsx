@@ -120,6 +120,10 @@ it('shows what a recorded exit waits for: payment, then confirming that it left'
   expect(screen.queryByRole('button', { name: 'إخراج بدون سداد' })).not.toBeInTheDocument()
 
   cleanup()
+  open('/yards/outbound/9', { ...entry, exit: { ...exit, is_invoiced: true } }, ['yard-exits.release'])
+  expect(await screen.findByText(/أُلغي سند قبض الفاتورة/)).toBeInTheDocument()
+
+  cleanup()
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   open('/yards/outbound/9', { ...entry, exit: { ...exit, is_invoiced: true, state: 'ready', overstay_days: 2 } }, ['yard-exits.release'])
   expect(await screen.findByText(/ما زالت في الساحة منذ 2 يوم/)).toBeInTheDocument()

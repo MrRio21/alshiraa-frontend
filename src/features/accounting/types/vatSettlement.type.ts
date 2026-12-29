@@ -26,6 +26,8 @@ export interface VatReturnLine {
   date: string
   kind: string
   type: string | null
+  /** The entry that undid this document, its amounts negative. */
+  reversed?: boolean
   number: string | null
   taxable_amount: string | null
   vat: string

@@ -162,7 +162,8 @@ function PeriodReturn({ period }: { period: { start: string; end: string } }) {
 function documentLabel(line: VatReturnLine) {
   const kind = KIND_LABELS[line.kind] ?? line.kind
   const type = line.type && NOTE_TYPES[line.type] ? ` (${NOTE_TYPES[line.type]})` : ''
-  return `${kind}${type}`
+  const label = `${kind}${type}`
+  return line.reversed ? t('إلغاء {{document}}', { document: label }) : label
 }
 
 function ReturnTable({ title, side }: { title: string; side: VatReturnSide }) {

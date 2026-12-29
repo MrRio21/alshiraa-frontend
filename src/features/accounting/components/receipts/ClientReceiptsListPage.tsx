@@ -163,8 +163,8 @@ function InvoiceReceiptsPanel({ side }: { side: InvoiceSide }) {
         ) : (
           receipts.map((receipt) => {
             const cancelled = receipt.status === 'cancelled'
-            // the payment of a cash yard invoice changes only with its invoice
-            const locked = cancelled || receipt.issued_with_invoice === true
+            // the payment of a cash yard invoice is cancelled, never edited
+            const editable = !cancelled && receipt.issued_with_invoice !== true
             return (
               <RegisterRow key={receipt.id}>
                 <RegisterCell>
@@ -201,7 +201,7 @@ function InvoiceReceiptsPanel({ side }: { side: InvoiceSide }) {
                     >
                       <Printer className="h-4 w-4" />
                     </button>
-                    {!locked && hasPermission(can.update) ? (
+                    {editable && hasPermission(can.update) ? (
                       <Link
                         to={`${path}/${receipt.id}/edit`}
                         className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
@@ -210,7 +210,7 @@ function InvoiceReceiptsPanel({ side }: { side: InvoiceSide }) {
                         <Pencil className="h-4 w-4" />
                       </Link>
                     ) : null}
-                    {!locked && hasPermission(can.cancel) ? (
+                    {!cancelled && hasPermission(can.cancel) ? (
                       <button
                         type="button"
                         className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}

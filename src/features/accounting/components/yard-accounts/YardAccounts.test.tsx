@@ -84,13 +84,13 @@ describe('yard accounts screens', () => {
     expect(transport).not.toHaveBeenCalled()
   })
 
-  it('the payment of a cash invoice is neither edited nor cancelled from the list', async () => {
+  it('the payment of a cash invoice is cancelled from the list, not edited', async () => {
     vi.spyOn(yardReceiptsService, 'list').mockResolvedValue(page([receipt, { ...receipt, id: 2, number: 'RV-000002', issued_with_invoice: true }]))
     renderAt('/accounting/yard-receipts')
 
     expect(await screen.findByRole('button', { name: 'إلغاء RV-000001' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'تعديل RV-000001' })).toHaveAttribute('href', '/accounting/yard-receipts/1/edit')
-    expect(screen.queryByRole('button', { name: 'إلغاء RV-000002' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'إلغاء RV-000002' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'تعديل RV-000002' })).not.toBeInTheDocument()
     expect(screen.getAllByText('ساحة جدة')).toHaveLength(2)
     expect(screen.queryByRole('tab', { name: /العامة/ })).not.toBeInTheDocument()
