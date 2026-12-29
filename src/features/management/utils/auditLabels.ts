@@ -67,6 +67,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   YARD_CONTAINER_TYPE_DELETED: 'حذف نوع حاوية',
   YARD_EXIT_CREATED: 'تسجيل خروج من الساحة',
   YARD_EXIT_UPDATED: 'تعديل خروج من الساحة',
+  YARD_EXIT_RELEASED: 'تأكيد خروج حاوية من الساحة',
   YARD_ENTRY_SERVICE_ADDED: 'إضافة خدمة لإدخال ساحة',
   YARD_ENTRY_SERVICE_UPDATED: 'تعديل خدمة إدخال ساحة',
   YARD_ENTRY_SERVICE_REMOVED: 'إزالة خدمة من إدخال ساحة',

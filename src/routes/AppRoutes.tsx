@@ -89,6 +89,7 @@ import { YardOutboundPage } from '@/features/yard-entries/components/YardOutboun
 import { YardExitPage } from '@/features/yard-entries/components/YardExitPage';
 import { YardDashboardPage } from '@/features/yards/components/dashboard/YardDashboardPage';
 import { YardServiceRatesPage } from '@/features/yard-service-rates/components/YardServiceRatesPage';
+import { YardWalkInsPage } from '@/features/yard-entries/components/YardWalkInsPage';
 import { YardExitsListPage } from '@/features/yard-entries/components/YardExitsListPage';
 import { YardServicesPage } from '@/features/yard-services/components/YardServicesPage';
 import { YardContainerTypesPage } from '@/features/yard-container-types/components/YardContainerTypesPage';
@@ -98,7 +99,7 @@ import { NotificationsPage } from '@/features/notifications/components/Notificat
 import { CompanySettingsPage } from '@/features/management/components/settings/CompanySettingsPage';
 import { AccountingSettingsPage } from '@/features/management/components/settings/AccountingSettingsPage';
 import { AccountingShipmentsPage, AccountingServicesPage, ChartOfAccountsPage, ShipmentServicesPage, LegacyDepositRedirect, ClientReceiptsListPage, ClientReceiptFormPage, FinancialReportsPage, TaxesPage, FixedAssetsPage, DepreciationPage, YearClosePage, OpeningBalancesPage, CashTransfersPage, LegacyGeneralReceiptsRedirect, ManualEntriesPage, ProfitDistributionsPage, ClientInvoicesListPage, ClientInvoiceFormPage, ClientInvoiceDetailPage, YardInvoicesListPage, YardInvoiceFormPage, PurchaseInvoicesListPage, PurchaseInvoiceFormPage, PurchaseInvoiceDetailPage, FuelImportsListPage, FuelImportDetailPage, PaymentVouchersListPage, PayrollPage, PaymentVoucherFormPage, PaymentVoucherDetailPage, YardVoucherFormPage } from './accountingPages';
-import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, YARD_INVOICES_INDEX, YARD_DEPOSITS_INDEX, YARD_DEPOSITS_STORE, YARD_PURCHASES_INDEX, YARD_PURCHASES_STORE, YARD_RECEIPTS_INDEX, YARD_RECEIPTS_STORE, YARD_RECEIPTS_UPDATE, YARD_TRANSFERS_INDEX, YARD_VOUCHERS_DEPOSIT_REFUND, YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_INDEX, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, GENERAL_RECEIPTS_OTHER_INCOME, GENERAL_RECEIPTS_PARTNER_DEPOSIT, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
+import { PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, YARD_INVOICES_INDEX, YARD_DEPOSITS_INDEX, YARD_DEPOSITS_STORE, YARD_PURCHASES_INDEX, YARD_PURCHASES_STORE, YARD_RECEIPTS_INDEX, YARD_RECEIPTS_STORE, YARD_RECEIPTS_UPDATE, YARD_TRANSFERS_INDEX, YARD_REPORTS, YARD_VOUCHERS_DEPOSIT_REFUND, YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_INDEX, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, GENERAL_RECEIPTS_OTHER_INCOME, GENERAL_RECEIPTS_PARTNER_DEPOSIT, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
@@ -484,6 +485,9 @@ export function AppRoutes() {
         <Route path="yard-clients" element={<ProtectedRoute requiredAnyPermission={['clients.index', 'yard-clients.index']}>
               <ClientsListPage basePath="/yard-clients" />
             </ProtectedRoute>}/>
+        <Route path="yard-walk-ins" element={<ProtectedRoute requiredPermission="yard-entries.index">
+              <YardWalkInsPage />
+            </ProtectedRoute>}/>
         <Route path="yard-suppliers/create" element={<ProtectedRoute requiredAnyPermission={['suppliers.store', 'yard-suppliers.store']}>
               <SupplierFormPage basePath="/yard-suppliers" />
             </ProtectedRoute>}/>
@@ -565,6 +569,9 @@ export function AppRoutes() {
             </ProtectedRoute>}/>
         <Route path="accounting/yard-transfers" element={<ProtectedRoute requiredPermission={YARD_TRANSFERS_INDEX}>
               <CashTransfersPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-reports" element={<ProtectedRoute requiredAnyPermission={YARD_REPORTS}>
+              <FinancialReportsPage of="yards" />
             </ProtectedRoute>}/>
         <Route path="accounting/financial-reports" element={<ProtectedRoute requiredAnyPermission={FINANCIAL_REPORTS}>
               <FinancialReportsPage />

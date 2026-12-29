@@ -19,13 +19,13 @@ const receiptKeys = {
   open: (clientId: number, receiptId: number | null, side: InvoiceSide, yardId: number | null) => [...receiptKeys.all, 'open', side, yardId, clientId, receiptId] as const,
 }
 
-export function useClientReceipts(params: ClientReceiptListParams, side: InvoiceSide = 'transport') {
+export function useClientReceipts(params: ClientReceiptListParams, side: InvoiceSide = 'transport', ready = true) {
   const canView = useAuthStore((state) => state.hasPermission(RECEIPT_SIDES[side].index))
 
   return useQuery({
     queryKey: receiptKeys.list(params, side),
     queryFn: () => receiptsService(side).list(params),
-    enabled: canView,
+    enabled: canView && ready,
     placeholderData: keepPreviousData,
   })
 }

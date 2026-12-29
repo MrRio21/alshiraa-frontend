@@ -4,13 +4,14 @@ import { TransportFilterField } from '@/features/transport/components/shared/Tra
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import type { InvoiceSide } from '../../constants/invoiceSides'
-import { useYardAccountingOptions } from '../../hooks/useYardAccounting'
+import { useYardAccountingOptions, type YardListFilter } from '../../hooks/useYardAccounting'
 import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
 import type { YardRef } from '../../types/yardInvoice.type'
 import { AccountSelect } from '../expenses/AccountSelect'
 
-/** The list filter; nothing to choose with a single yard. */
-export function YardFilterField({ yards, value, onChange }: { yards: YardRef[]; value: number | undefined; onChange: (yardId: number | undefined) => void }) {
+/** The list's yard filter; nothing to choose with a single yard. */
+export function YardFilterField({ filter, onChange }: { filter: YardListFilter; onChange: () => void }) {
+  const { yards, yardId, choose } = filter
   if (yards.length < 2) return null
 
   return (
@@ -21,17 +22,15 @@ export function YardFilterField({ yards, value, onChange }: { yards: YardRef[]; 
         className="lg:w-44"
         placeholder={t('كل الساحات')}
         options={yards.map((yard) => ({ value: yard.id, label: localizedName(yard) }))}
-        value={value ?? null}
-        onChange={(next) => onChange(next ?? undefined)}
+        value={yardId ?? null}
+        allowEmpty
+        onChange={(next) => {
+          choose(next ?? undefined)
+          onChange()
+        }}
       />
     </TransportFilterField>
   )
-}
-
-/** The yard filter of the receipts, deposits, vouchers, purchases and transfers lists. */
-export function YardAccountsFilter(props: { value: number | undefined; onChange: (yardId: number | undefined) => void }) {
-  const { data } = useYardAccountingOptions()
-  return <YardFilterField yards={data?.yards ?? []} {...props} />
 }
 
 /** The yard a new document belongs to; fixed (its name) on edit. */

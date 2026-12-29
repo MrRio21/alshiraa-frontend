@@ -1,7 +1,9 @@
+import { Clock, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/t'
 import type { YardMapLevel, YardMapSlot } from '../../types/yardMap.type'
 import type { YardSlotStatus } from '../../types/yardSlot.type'
+import { EXIT_STATE_LABELS } from '@/features/yard-entries/utils/exitState'
 import { SLOT_STATUS_SHORT_LABEL } from '../../utils/slotStatusStyle'
 
 const CELL: Record<YardSlotStatus, string> = {
@@ -32,7 +34,7 @@ function LevelCell({ level, onClick }: { level: YardMapLevel; onClick: () => voi
   const { entry } = level
   const status = t(SLOT_STATUS_SHORT_LABEL[level.status])
   const content = entry ? (entry.container_number ?? entry.entry_number) : status
-  const description = [level.label, status, entry && content, entry?.is_overdue && t('متأخرة عن موعد الخروج')]
+  const description = [level.label, status, entry && content, entry?.is_overdue && t('متأخرة عن موعد الخروج'), entry?.exit_state && t(EXIT_STATE_LABELS[entry.exit_state])]
     .filter(Boolean)
     .join(' — ')
 
@@ -52,6 +54,8 @@ function LevelCell({ level, onClick }: { level: YardMapLevel; onClick: () => voi
       <span className={cn('min-w-0 flex-1 truncate text-center', entry && 'font-mono')} dir={entry ? 'ltr' : undefined}>
         {content}
       </span>
+      {entry?.exit_state === 'awaiting_payment' && <Clock className="h-3.5 w-3.5 shrink-0 text-brand-amber" aria-hidden />}
+      {entry?.exit_state === 'ready' && <LogOut className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden />}
       {entry?.is_overdue && <span className="h-2 w-2 shrink-0 rounded-full bg-brand-amber" aria-hidden />}
     </button>
   )

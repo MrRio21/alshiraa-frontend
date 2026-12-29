@@ -25,13 +25,13 @@ const voucherKeys = {
 }
 
 /** Vouchers of the user's types, newest first. */
-export function usePaymentVouchers(params: PaymentVoucherListParams, side: InvoiceSide = 'transport') {
+export function usePaymentVouchers(params: PaymentVoucherListParams, side: InvoiceSide = 'transport', ready = true) {
   const canView = useAuthStore((state) => state.hasPermission(VOUCHER_SIDES[side].index))
 
   return useQuery({
     queryKey: voucherKeys.list(params, side),
     queryFn: () => vouchersService(side).list(params),
-    enabled: canView,
+    enabled: canView && ready,
     placeholderData: keepPreviousData,
   })
 }

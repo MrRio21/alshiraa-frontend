@@ -9,6 +9,8 @@ export interface YardExitEntry {
   /** Null: nobody registered, so it cannot be invoiced yet. */
   client_id?: number | null
   client_name?: string | null
+  /** Of an unregistered person: their exits are invoiced by it. */
+  customer_id_number?: string | null
   cargo_type?: YardCargoType | null
   container_number?: string | null
   container_type?: { id: number; name: string } | null
@@ -30,11 +32,22 @@ export interface YardExitPayment {
   payment_due_date?: string | null
 }
 
+/** Until the container is released its entry is still active, in its place. */
+export type YardExitState = 'awaiting_payment' | 'ready' | 'released'
+
 export interface YardExit extends YardExitPayment {
   id: number
   yard_entry_id: number
   /** On an issued invoice: the exit cannot change until it is cancelled. */
   is_invoiced?: boolean
+  state?: YardExitState | null
+  /** When the container really left. */
+  released_at?: string | null
+  released_by_name?: string | null
+  /** Set only when a cash client's container left before payment. */
+  unpaid_release_reason?: string | null
+  /** Days it stayed after its invoice was paid. */
+  overstay_days?: number
   /** Present on list responses. */
   yard_entry?: YardExitEntry | null
   exited_at: string

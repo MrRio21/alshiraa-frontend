@@ -88,3 +88,16 @@ it('leads each exit to its invoice, or to choosing its client first', async () =
   expect(screen.queryByRole('link', { name: /تعديل بيانات الخروج/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /إلغاء تسجيل الخروج/ })).not.toBeInTheDocument()
 })
+
+it('tells which exits still wait, filters by it and confirms the ones ready', async () => {
+  const user = userEvent.setup()
+  const post = vi.spyOn(axiosInstance, 'post').mockResolvedValue({ data: null })
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  renderPage(['yard-exits.index', 'yard-exits.release'], { ...exit, is_invoiced: true, state: 'ready' })
+
+  await user.click(await screen.findByRole('button', { name: /تأكيد الخروج/ }))
+  await waitFor(() => expect(post).toHaveBeenCalledWith('/yard-entries/9/exit/release', {}))
+
+  await user.selectOptions(screen.getByLabelText('حالة الخروج'), 'awaiting_payment')
+  await waitFor(() => expect(asked[asked.length - 1]).toMatchObject({ state: 'awaiting_payment', page: 1 }))
+})

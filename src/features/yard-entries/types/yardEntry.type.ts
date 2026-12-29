@@ -78,6 +78,10 @@ export interface YardEntry {
   client_id: number | null
   external_reference: string | null
   external_customer_name: string | null
+  external_customer_phone?: string | null
+  external_customer_id_number?: string | null
+  /** An unregistered person's: `client` is null and they are in external_customer_*. */
+  is_walk_in?: boolean
   item_description: string | null
   goods_description: string | null
   entry_type: YardEntryType
@@ -127,6 +131,8 @@ export interface YardEntry {
   shipment?: { id: number; transaction_number?: string; shipment_number?: string } | null
   created_by_user?: { id: number; name: string } | null
   exit?: import('./yardExit.type').YardExit | null
+  /** Null: no exit recorded. */
+  exit_state?: import('./yardExit.type').YardExitState | null
 }
 
 /** Reads the yard slot relation regardless of API casing (yard_slot vs yardSlot). */
@@ -196,6 +202,8 @@ export interface CreateYardEntryInput {
   batch_reference?: string | null
   external_reference?: string | null
   external_customer_name?: string | null
+  external_customer_phone?: string | null
+  external_customer_id_number?: string | null
   item_description?: string | null
   goods_description?: string | null
   entry_type?: YardEntryType

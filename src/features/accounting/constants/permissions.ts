@@ -54,6 +54,16 @@ export const CLIENT_RECEIPTS_INDEX = 'client-receipts.index'
 export const CLIENT_RECEIPTS_STORE = 'client-receipts.store'
 export const CLIENT_RECEIPTS_UPDATE = 'client-receipts.update'
 export const CLIENT_RECEIPTS_CANCEL = 'client-receipts.cancel'
+export const YARD_REPORTS = [
+  'yard-reports.client-statement',
+  'yard-reports.supplier-statement',
+  'yard-reports.client-aging',
+  'yard-reports.supplier-aging',
+  'yard-reports.trial-balance',
+  'yard-reports.income-statement',
+  'yard-reports.balance-sheet',
+  'yard-reports.account-ledger',
+]
 export const FINANCIAL_REPORTS = [
   'financial-reports.client-statement',
   'financial-reports.supplier-statement',

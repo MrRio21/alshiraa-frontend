@@ -10,6 +10,10 @@ services:
       - /app/node_modules         # keep the container's node_modules
     environment:
       VITE_PROXY_TARGET: http://nginx   # backend nginx on the shared network
+    # A test stuck in a render loop once ate ~10GB of host RAM. Cap the container
+    # so a runaway process is killed here instead of starving the laptop.
+    mem_limit: 4g
+    memswap_limit: 4g
     networks: [backend]
 
 networks:

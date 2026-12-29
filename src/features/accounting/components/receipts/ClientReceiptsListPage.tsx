@@ -28,7 +28,8 @@ import { GeneralReceiptsPanel } from '../generalReceipts/GeneralReceiptsPanel'
 import { useAllowedGeneralReceiptTypes } from '../generalReceipts/generalReceiptTypes'
 import { useCancelClientReceipt, useClientReceipts } from '../../hooks/useClientReceipts'
 import { printClientReceipt } from '../vouchers/printPdf'
-import { YardAccountsFilter, YardName } from '../yard-accounts/YardFields'
+import { YardFilterField, YardName } from '../yard-accounts/YardFields'
+import { useSideYardFilter } from '../../hooks/useYardAccounting'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 
@@ -118,8 +119,9 @@ function InvoiceReceiptsPanel({ side }: { side: InvoiceSide }) {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [yardId, setYardId] = useState<number | undefined>()
-  const { data, isLoading, error } = useClientReceipts({ page, per_page: 15, search: search || undefined, yard_id: yardId }, side)
+  const yard = useSideYardFilter(side)
+  const { data, isLoading: listLoading, error } = useClientReceipts({ page, per_page: 15, search: search || undefined, yard_id: yard.yardId }, side, yard.ready)
+  const isLoading = listLoading || !yard.ready
   const cancel = useCancelClientReceipt(side)
   const receipts = getPaginatedItems(data)
   const cols = 7
@@ -136,13 +138,7 @@ function InvoiceReceiptsPanel({ side }: { side: InvoiceSide }) {
         panelId="client-receipts-filters"
       >
         {side === 'yards' ? (
-          <YardAccountsFilter
-            value={yardId}
-            onChange={(next) => {
-              setYardId(next)
-              setPage(1)
-            }}
-          />
+          <YardFilterField filter={yard} onChange={() => setPage(1)} />
         ) : undefined}
       </TransportListFilters>
 

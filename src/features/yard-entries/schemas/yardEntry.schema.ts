@@ -9,6 +9,13 @@ const optionalAmount = z.number().nonnegative().nullable().optional()
 const CARGO_TYPES: YardCargoType[] = ['container', 'parcels', 'tank']
 const CONTAINER_LOADS: YardContainerLoad[] = ['full', 'empty']
 
+/** Of an unregistered client, all of them (the server asks the same). */
+const PERSON_REQUIRED = [
+  ['driver_name', 'اكتب اسم العميل'],
+  ['driver_phone', 'اكتب رقم الهاتف'],
+  ['driver_id_number', 'اكتب رقم الهوية'],
+] as const
+
 export const yardEntrySchema = z.object({
   /** Of the form only: a person's details are kept in the driver fields. */
   owner_type: z.enum(['client', 'person']).optional(),
@@ -54,9 +61,15 @@ export const yardEntrySchema = z.object({
   free_days: z.number().int().nonnegative().optional(),
   condition_on_entry: optionalText(500),
   notes: optionalText(2000),
-}).refine((data) => data.owner_type !== 'person' || Boolean(data.driver_name?.trim()), {
-  path: ['driver_name'],
-  message: 'اكتب اسم الشخص',
+}).superRefine((data, ctx) => {
+  if (data.owner_type !== 'person') {
+    // Without one nobody can be invoiced (the server refuses it too).
+    if (!data.client_id) ctx.addIssue({ code: 'custom', path: ['client_id'], message: 'اختر العميل، أو سجّل بيانات عميل نقدي غير مسجل' })
+    return
+  }
+  for (const [field, message] of PERSON_REQUIRED) {
+    if (!data[field]?.trim()) ctx.addIssue({ code: 'custom', path: [field], message })
+  }
 })
 
 export type YardEntryFormInput = z.infer<typeof yardEntrySchema>

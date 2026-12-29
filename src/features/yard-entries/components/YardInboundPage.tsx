@@ -35,7 +35,7 @@ import type { YardEntry } from '../types/yardEntry.type'
 import { yardEntrySchema, type YardEntryFormInput } from '../schemas/yardEntry.schema'
 import { autoPlaces } from '../utils/autoPlaces'
 import { emptyRow, hasDetails, nextRowKey, rowPayload, type DraftRow } from '../utils/batchRow'
-import { ENTRY_DEFAULTS, entryPayload, extraOf } from '../utils/entryForm'
+import { ENTRY_DEFAULTS, entryPayload, extraOf, PERSON_FORM_FIELDS } from '../utils/entryForm'
 import { previewEntryNumber } from '../utils/entryNumber'
 import { EMPTY_TERMS, mergeTerms, termsComplete, termsPayload, type PricingMode, type StorageTerms } from '../utils/storageTerms'
 import { BatchRowDetails } from './form/BatchRowDetails'
@@ -172,7 +172,8 @@ export function YardInboundPage() {
 
   const onServerError = (error: unknown) => {
     const messages = getValidationErrors(error) ?? {}
-    for (const [field, [message]] of Object.entries(messages)) {
+    for (const [name, [message]] of Object.entries(messages)) {
+      const field: string = PERSON_FORM_FIELDS[name] ?? name
       if (field in yardEntrySchema.shape) setError(field as keyof YardEntryFormInput, { message })
       revealField(field)
     }
@@ -365,6 +366,7 @@ export function YardInboundPage() {
             )}
             <OwnerFields
               ownerType={values.owner_type ?? 'client'}
+              idNumber={values.driver_id_number ?? ''}
               control={control}
               register={register}
               setValue={setValue}

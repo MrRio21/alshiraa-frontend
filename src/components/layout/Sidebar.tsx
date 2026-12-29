@@ -184,13 +184,19 @@ interface NavGroupProps {
   renderLabel: (key: string) => string
 }
 
-/** A collapsible sidebar group; open while one of its pages is active. */
+/** A collapsible sidebar group; open while one of its pages is active, unless it is a dropdown. */
 function NavGroup({ item, label, pathname, onNavigate, renderLabel }: NavGroupProps) {
   const children = item.children ?? []
-  const active = children.some((child) => pathname.replace(/^\/(ar|en)(?=\/|$)/, '').startsWith(child.path))
-  const [open, setOpen] = useState(active)
+  const current = children.find((child) => pathname.replace(/^\/(ar|en)(?=\/|$)/, '').startsWith(child.path))
+  const active = Boolean(current)
+  const [open, setOpen] = useState(active && !item.dropdown)
   const Icon = item.icon
-  const expanded = open || active
+  const expanded = open || (active && !item.dropdown)
+
+  const handlePick = () => {
+    if (item.dropdown) setOpen(false)
+    onNavigate()
+  }
 
   return (
     <div>
@@ -201,10 +207,16 @@ function NavGroup({ item, label, pathname, onNavigate, renderLabel }: NavGroupPr
         className={cn(
           'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150',
           active ? 'font-medium text-white' : 'text-brand-silver hover:bg-white/5 hover:text-white',
+          active && !expanded && 'border-s-2 border-brand-red bg-white/10',
         )}
       >
         <Icon className="h-4 w-4 flex-shrink-0" />
-        <span className="flex-1 text-start">{label}</span>
+        <span className="min-w-0 flex-1 text-start">
+          {label}
+          {current && !expanded ? (
+            <span className="block truncate text-xs font-normal text-brand-silver">{renderLabel(current.label)}</span>
+          ) : null}
+        </span>
         <ChevronDown className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')} />
       </button>
       {expanded ? (
@@ -215,7 +227,7 @@ function NavGroup({ item, label, pathname, onNavigate, renderLabel }: NavGroupPr
               <NavLink
                 key={child.path}
                 to={child.path}
-                onClick={onNavigate}
+                onClick={handlePick}
                 className={({ isActive }) =>
                   cn(
                     'flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-all duration-150',

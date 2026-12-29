@@ -29,6 +29,8 @@ export interface YardInvoiceOptions {
 export interface ReadyYardExits {
   client: ClientRef
   yard: YardRef
+  /** An unregistered person: each has their own row and invoice. */
+  customer_id_number: string | null
   is_cash: boolean
   exits: number
   amount: string
@@ -59,6 +61,8 @@ export interface BillableYardExit {
 export interface BillableYardExits {
   client: ClientRef
   yard: YardRef
+  /** The unregistered person the exits are of. */
+  customer?: { name: string; phone: string; id_number: string } | null
   /** 0 = a cash client: the invoice is paid as it is issued. */
   credit_days: number
   /** What the client has on deposit in this yard. */

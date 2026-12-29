@@ -15,20 +15,24 @@ import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { useAuthStore } from '@/store/authStore'
 import { useDeleteYardExit, useYardExits } from '../hooks/useYardExits'
 import { getEntryCargoLabel, getEntryContainerNote } from '../types/yardEntry.type'
-import { getExitReceiverName, getExitReceiverPhone, type YardExit } from '../types/yardExit.type'
+import { getExitReceiverName, getExitReceiverPhone, type YardExit, type YardExitState } from '../types/yardExit.type'
 import { getExitPaymentLabel } from '../utils/exitPayment'
+import { EXIT_STATE_LABELS, EXIT_STATES } from '../utils/exitState'
 import { formatYardDateTime, formatYardMoney, formatYardStayDuration } from '../utils/yardStay'
+import { ExitStateBadge } from './ExitStateBadge'
+import { ReleaseExitButton } from './ReleaseExit'
 import { t } from '@/i18n/t'
 
 const filterClassName = 'input h-9 w-full min-w-0 sm:w-auto'
 const NEW_EXIT = '/yards/outbound'
 
-/** What has left the yard, latest first. */
+/** Every recorded exit, latest first: what left, and what still waits for payment or to be taken out. */
 export function YardExitsListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [clientId, setClientId] = useState<number | null>(null)
+  const [state, setState] = useState<YardExitState | ''>('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const yard = useYardFilter()
@@ -41,6 +45,7 @@ export function YardExitsListPage() {
       search: search.trim() || undefined,
       yard_id: yard.yardId ?? undefined,
       client_id: clientId ?? undefined,
+      state: state || undefined,
       date_from: from || undefined,
       date_to: to || undefined,
       sort_by: 'exited_at',
@@ -49,8 +54,8 @@ export function YardExitsListPage() {
     !yard.isLoading
   )
   const exits = getPaginatedItems(data)
-  const columns = yard.spansYards ? 10 : 9
-  const isFiltered = Boolean(search.trim() || clientId || from || to)
+  const columns = yard.spansYards ? 11 : 10
+  const isFiltered = Boolean(search.trim() || clientId || state || from || to)
 
   /** A changed filter starts from the first page. */
   const filterWith =
@@ -75,7 +80,7 @@ export function YardExitsListPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('سجلات الخروج')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('كل ما خرج من الساحة —')} {getTotalCount(data)} {t('سجل')}
+            {t('كل عمليات الخروج المسجلة —')} {getTotalCount(data)} {t('سجل')}
           </p>
         </div>
         {canRegister && (
@@ -117,6 +122,19 @@ export function YardExitsListPage() {
             activeOnly={false}
             className={filterClassName}
           />
+          <select
+            className={filterClassName}
+            aria-label={t('حالة الخروج')}
+            value={state}
+            onChange={(event) => filterWith(setState)(event.target.value as YardExitState | '')}
+          >
+            <option value="">{t('كل الحالات')}</option>
+            {EXIT_STATES.map((value) => (
+              <option key={value} value={value}>
+                {t(EXIT_STATE_LABELS[value])}
+              </option>
+            ))}
+          </select>
           <div className="flex w-full flex-wrap gap-3 sm:w-auto sm:flex-nowrap">
             <label className="flex w-full items-center gap-2 text-sm text-slate-500 sm:w-auto">
               <span className="w-8 shrink-0 sm:w-auto">{t('من')}</span>
@@ -155,6 +173,7 @@ export function YardExitsListPage() {
                 <th className="table-header-cell">{t('العميل')}</th>
                 <th className="table-header-cell">{t('وقت الدخول')}</th>
                 <th className="table-header-cell">{t('وقت الخروج')}</th>
+                <th className="table-header-cell">{t('الحالة')}</th>
                 <th className="table-header-cell">{t('المدة')}</th>
                 <th className="table-header-cell">{t('استلمها')}</th>
                 <th className="table-header-cell">{t('الإجمالي')}</th>
@@ -213,6 +232,14 @@ function ExitRow({ exit, showYard }: { exit: YardExit; showYard: boolean }) {
       <td className="table-cell text-slate-600">{entry?.client_name || '—'}</td>
       <td className="table-cell text-sm text-slate-600">{formatYardDateTime(entry?.entered_at)}</td>
       <td className="table-cell text-sm text-slate-600">{formatYardDateTime(exit.exited_at)}</td>
+      <td className="table-cell">
+        <ExitStateBadge state={exit.state} />
+        {(exit.overstay_days ?? 0) > 0 && (
+          <span className="mt-0.5 block whitespace-nowrap text-xs text-amber-700">
+            {t('باقية منذ {{days}} يوم', { days: exit.overstay_days })}
+          </span>
+        )}
+      </td>
       <td className="table-cell text-sm text-slate-600">
         {entry?.entered_at ? formatYardStayDuration(entry.entered_at, exit.exited_at) : '—'}
       </td>
@@ -231,6 +258,8 @@ function ExitRow({ exit, showYard }: { exit: YardExit; showYard: boolean }) {
       </td>
       <td className="table-cell">
         <div className="flex items-center gap-1">
+          {/* Leaving unpaid is an exception: offered on the entry's own page only. */}
+          {exit.state === 'ready' && <ReleaseExitButton entryId={exit.yard_entry_id} yardId={entry?.yard_id} exit={exit} number={number} />}
           <Can permission="yard-entries.show">
             <Link
               to={`/yard-entries/${exit.yard_entry_id}`}
@@ -283,7 +312,7 @@ function ExitInvoiceState({ exit }: { exit: YardExit }) {
   if (!exit.yard_entry || !(Number(exit.total_amount) > 0)) return null
   if (exit.yard_entry.client_id) {
     return canIssue ? (
-      <Link to={newYardInvoicePath(exit.yard_entry.client_id, exit.yard_entry.yard_id)} className={`${linkClass} text-navy-700`}>
+      <Link to={newYardInvoicePath(exit.yard_entry.client_id, exit.yard_entry.yard_id, exit.yard_entry.customer_id_number)} className={`${linkClass} text-navy-700`}>
         {t('إصدار الفاتورة')}
       </Link>
     ) : null

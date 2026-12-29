@@ -1,5 +1,5 @@
 import { axiosInstance } from '@/lib/axios'
-import type { FinancialReportKey, FinancialReportOption, FinancialReportParams, FinancialReportResult, ReportDriverOption, ReportYardOption, ShipmentProfitability } from '../types/financialReport.type'
+import type { FinancialReportKey, FinancialReportOption, FinancialReportParams, FinancialReportResult, ReportDriverOption, ReportScope, ReportYardOption, ShipmentProfitability, YardReportOptions } from '../types/financialReport.type'
 
 const BASE = '/accounting/financial-reports'
 
@@ -10,17 +10,23 @@ export function reportQuery(params: FinancialReportParams): Record<string, strin
   )
 }
 
-/** The financial reports page: available reports, a report's result and its PDF. */
-export const financialReportsService = {
+const reportsApi = (base: string) => ({
   available: async (): Promise<FinancialReportOption[]> => {
-    const res = await axiosInstance.get<FinancialReportOption[]>(BASE)
+    const res = await axiosInstance.get<FinancialReportOption[]>(base)
     return res.data
   },
 
   run: async (report: FinancialReportKey, params: FinancialReportParams): Promise<FinancialReportResult> => {
-    const res = await axiosInstance.get<FinancialReportResult>(`${BASE}/${report}`, { params: reportQuery(params) })
+    const res = await axiosInstance.get<FinancialReportResult>(`${base}/${report}`, { params: reportQuery(params) })
     return res.data
   },
+
+  pdfPath: (report: FinancialReportKey): string => `${base}/${report}/pdf`,
+})
+
+/** The company's reports: available ones, a report's result and its PDF. */
+export const financialReportsService = {
+  ...reportsApi(BASE),
 
   /** The drivers the driver statement can be run for, former ones too. */
   drivers: async (): Promise<ReportDriverOption[]> => {
@@ -34,11 +40,23 @@ export const financialReportsService = {
     return res.data
   },
 
-  pdfPath: (report: FinancialReportKey): string => `${BASE}/${report}/pdf`,
-
   /** One shipment's revenue, cost and profit (to date when no period), with its lines. */
   shipmentProfitability: async (shipmentId: number, period?: { from?: string; to?: string }): Promise<ShipmentProfitability> => {
     const res = await axiosInstance.get<ShipmentProfitability>(`/accounting/shipments/${shipmentId}/profitability`, { params: period })
     return res.data
   },
 }
+
+const YARDS = '/accounting/yard-reports'
+
+/** The yards' own reports: only the user's yards. */
+export const yardReportsService = {
+  ...reportsApi(YARDS),
+
+  options: async (): Promise<YardReportOptions> => {
+    const res = await axiosInstance.get<YardReportOptions>(`${YARDS}/options`)
+    return res.data
+  },
+}
+
+export const reportsService = (scope: ReportScope) => (scope === 'yards' ? yardReportsService : financialReportsService)

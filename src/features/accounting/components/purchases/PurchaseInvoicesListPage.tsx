@@ -27,7 +27,8 @@ import { PURCHASE_SIDES } from '../../constants/documentSides'
 import type { InvoiceSide } from '../../constants/invoiceSides'
 import { usePurchaseInvoices } from '../../hooks/usePurchaseInvoices'
 import type { PartyType } from '../../types/serviceExpense.type'
-import { YardAccountsFilter, YardName } from '../yard-accounts/YardFields'
+import { YardFilterField, YardName } from '../yard-accounts/YardFields'
+import { useSideYardFilter } from '../../hooks/useYardAccounting'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge, type DocStatusTone } from '../shared/DocStatusBadge'
 import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
@@ -47,8 +48,9 @@ export function PurchaseInvoicesListPage({ side = 'transport' }: { side?: Invoic
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [partyType, setPartyType] = useState<PartyType | ''>('')
-  const [yardId, setYardId] = useState<number | undefined>()
-  const { data, isLoading, error } = usePurchaseInvoices({ page, per_page: 15, search: search || undefined, party_type: partyType || undefined, yard_id: yardId }, side)
+  const yard = useSideYardFilter(side)
+  const { data, isLoading: listLoading, error } = usePurchaseInvoices({ page, per_page: 15, search: search || undefined, party_type: partyType || undefined, yard_id: yard.yardId }, side, yard.ready)
+  const isLoading = listLoading || !yard.ready
   const invoices = getPaginatedItems(data)
   const cols = 8
   const summary = data?.summary ?? null
@@ -99,13 +101,7 @@ export function PurchaseInvoicesListPage({ side = 'transport' }: { side?: Invoic
         panelId="purchase-invoices-filters"
       >
         {yards ? (
-          <YardAccountsFilter
-            value={yardId}
-            onChange={(next) => {
-              setYardId(next)
-              setPage(1)
-            }}
-          />
+          <YardFilterField filter={yard} onChange={() => setPage(1)} />
         ) : (
         <TransportFilterField label={t('الجهة')}>
           <SelectField

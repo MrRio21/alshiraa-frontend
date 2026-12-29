@@ -16,8 +16,8 @@ const transferKeys = {
   accounts: (side: InvoiceSide) => [...accountingKeys.all, 'cash-transfers', 'accounts', side] as const,
 }
 
-export function useCashTransfers(params: CashTransferListParams, side: InvoiceSide = 'transport') {
-  return useQuery({ queryKey: transferKeys.list(params, side), queryFn: () => transfersService(side).list(params) })
+export function useCashTransfers(params: CashTransferListParams, side: InvoiceSide = 'transport', ready = true) {
+  return useQuery({ queryKey: transferKeys.list(params, side), queryFn: () => transfersService(side).list(params), enabled: ready })
 }
 
 export function useTransferAccounts(enabled = true, side: InvoiceSide = 'transport') {

@@ -40,6 +40,15 @@ export const yardExitService = {
     return res.data
   },
 
+  /** The container left; with a reason, before its cash client paid. */
+  release: async (entryId: number, reason?: string): Promise<YardExit> => {
+    const res = await axiosInstance.post<YardExit>(
+      `/yard-entries/${entryId}/exit/${reason ? 'release-unpaid' : 'release'}`,
+      reason ? { reason } : {}
+    )
+    return res.data
+  },
+
   remove: async (entryId: number): Promise<void> => {
     await axiosInstance.delete(`/yard-entries/${entryId}/exit`)
   },

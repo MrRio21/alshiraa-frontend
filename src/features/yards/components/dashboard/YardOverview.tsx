@@ -29,7 +29,7 @@ export function YardOverview({ yardId, details, cityName }: { yardId: number; de
     seesEntries,
   )
   const { data: exits, isLoading: exitsLoading } = useYardExits(
-    { yard_id: yardId, per_page: 6, sort_by: 'exited_at', sort_dir: 'desc' },
+    { yard_id: yardId, state: 'released', per_page: 6, sort_by: 'exited_at', sort_dir: 'desc' },
     seesExits,
   )
   const { data: map, isLoading: mapLoading } = useYardMap(seesPlaces ? yardId : 0)
@@ -86,7 +86,7 @@ export function YardOverview({ yardId, details, cityName }: { yardId: number; de
           <OverviewStat
             label={t('خرجت من الساحة')}
             value={exits ? getTotalCount(exits) : '—'}
-            hint={t('كل عمليات الخروج المسجلة')}
+            hint={t('غادرت فعلًا، بدون المنتظرة للسداد')}
             icon={LogOut}
             href="/yard-exits"
           />

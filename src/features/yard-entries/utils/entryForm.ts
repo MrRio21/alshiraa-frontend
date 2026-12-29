@@ -33,12 +33,20 @@ export function extraOf(field: string, cargoType: YardCargoType | null): string 
 }
 
 /**
- * Whose cargo it is: a registered client, or a person (usually the driver who
- * brought it), saved as the external customer and the driver at once.
+ * Whose cargo it is: a registered client, or an unregistered person (usually the
+ * driver who brought it), saved as the external customer and the driver at once.
  */
-export function ownerTypeOf(entry: Pick<YardEntry, 'client_id' | 'external_customer_name' | 'driver_name'>): 'client' | 'person' {
+export function ownerTypeOf(entry: Pick<YardEntry, 'client_id' | 'external_customer_name' | 'driver_name' | 'is_walk_in'>): 'client' | 'person' {
+  if (entry.is_walk_in) return 'person'
   const { client_id, external_customer_name: name, driver_name } = entry
   return !client_id && name && (!driver_name || driver_name === name) ? 'person' : 'client'
+}
+
+/** Where the form shows a person's details, by the field the server names. */
+export const PERSON_FORM_FIELDS: Record<string, keyof YardEntryFormInput> = {
+  external_customer_name: 'driver_name',
+  external_customer_phone: 'driver_phone',
+  external_customer_id_number: 'driver_id_number',
 }
 
 export const ENTRY_DEFAULTS: YardEntryFormInput = {
@@ -107,6 +115,8 @@ export function entryPayload(
     entry_reference_number: emptyToNull(data.entry_reference_number),
     external_reference: emptyToNull(data.external_reference),
     external_customer_name: emptyToNull(isPerson ? data.driver_name : data.external_customer_name),
+    external_customer_phone: isPerson ? emptyToNull(data.driver_phone) : null,
+    external_customer_id_number: isPerson ? emptyToNull(data.driver_id_number) : null,
     item_description: emptyToNull(data.item_description),
     goods_description: emptyToNull(data.goods_description),
     condition_on_entry: emptyToNull(data.condition_on_entry),

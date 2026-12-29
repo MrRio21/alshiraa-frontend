@@ -39,7 +39,11 @@ export function useCreateYardExit(entryId: number, yardId?: number) {
       if (yardId) {
         queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
       }
-      toast.success(t('تم تسجيل الخروج بنجاح'))
+      toast.success(
+        newExit.state === 'awaiting_payment'
+          ? t('تم تسجيل الخروج. الحاوية تنتظر في مكانها حتى السداد.')
+          : t('تم تسجيل الخروج بنجاح')
+      )
     },
     onError: (error: unknown) => {
       const fieldErrors = getValidationErrors(error)
@@ -69,6 +73,27 @@ export function useUpdateYardExit(entryId: number) {
         return
       }
       toast.error(getErrorMessage(error, t('حدث خطأ أثناء تحديث بيانات الخروج')))
+    },
+  })
+}
+
+export function useReleaseYardExit(entryId: number, yardId?: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ reason }: { reason?: string }) => yardExitService.release(entryId, reason),
+    onSuccess: () => {
+      toast.success(t('تم تأكيد خروج الحاوية'))
+    },
+    onError: (error: unknown) => {
+      const fieldErrors = getValidationErrors(error)
+      toast.error((fieldErrors && Object.values(fieldErrors).flat()[0]) ?? getErrorMessage(error, t('تعذر تأكيد الخروج')))
+    },
+    // Also after a refusal: the invoice may have been cancelled meanwhile, or the amount grown.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: yardExitKeys.all })
+      void queryClient.invalidateQueries({ queryKey: yardEntryKeys.all })
+      void queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
+      if (yardId) void queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
     },
   })
 }

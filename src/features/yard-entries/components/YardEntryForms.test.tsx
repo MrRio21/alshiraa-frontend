@@ -45,12 +45,20 @@ function renderAt(path: string) {
   )
 }
 
+const CLIENTS = [{ id: 4, name: 'شركة النور' }]
+
+/** Every entry needs an owner. */
+async function chooseClient(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole('option', { name: 'شركة النور' })
+  await user.selectOptions(screen.getByDisplayValue('— اختر العميل —'), '4')
+}
+
 describe('yard check-in', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     localStorage.clear()
     vi.spyOn(axiosInstance, 'get').mockImplementation(async (url) =>
-      ({ data: url === '/yards/options' ? [{ id: 5, code: 'Y5', name: 'ساحة جدة' }] : [] }))
+      ({ data: url === '/yards/options' ? [{ id: 5, code: 'Y5', name: 'ساحة جدة' }] : url === '/clients/options' ? CLIENTS : [] }))
     vi.spyOn(yardEntryService, 'nextNumber').mockResolvedValue('26122609')
     vi.spyOn(yardMapService, 'map').mockResolvedValue(map)
   })
@@ -66,7 +74,11 @@ describe('yard check-in', () => {
     await user.type(screen.getByLabelText('رقم البيان'), 'BYN-778')
     await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }))
     expect(create).not.toHaveBeenCalled()
-    expect(screen.getAllByText('هذا الحقل مطلوب')).toHaveLength(3)
+    expect(await screen.findByText(/اختر العميل، أو سجّل بيانات/)).toBeInTheDocument()
+    await chooseClient(user)
+    await user.click(screen.getByRole('button', { name: 'تسجيل الدخول' }))
+    expect(await screen.findAllByText('هذا الحقل مطلوب')).toHaveLength(3)
+    expect(create).not.toHaveBeenCalled()
 
     await user.type(screen.getByLabelText(/مدة الاتفاق/), '10')
     await user.type(screen.getByLabelText(/سعر المدة كلها/), '150')
@@ -76,7 +88,7 @@ describe('yard check-in', () => {
     await waitFor(() => expect(create).toHaveBeenCalled())
     const sent = create.mock.calls[0][0]
     expect(sent).toMatchObject({
-      yard_id: 5, yard_slot_id: 10, slot_level: 2, cargo_type: 'container', container_number: 'MSCU1', bayan_number: 'BYN-778',
+      client_id: 4, yard_id: 5, yard_slot_id: 10, slot_level: 2, cargo_type: 'container', container_number: 'MSCU1', bayan_number: 'BYN-778',
       agreed_days: 10, agreed_price: 150, extra_day_rate: 30, free_days: 0, price: null,
     })
     expect(sent).not.toHaveProperty('expected_exit_at')
@@ -91,21 +103,21 @@ describe('yard check-in', () => {
 
     await user.click(await screen.findByRole('radio', { name: 'حسب أسعار الساحة' }))
     expect(screen.getByRole('button', { name: 'السائق والمركبة' })).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: 'شخص' }))
+    await user.click(screen.getByRole('radio', { name: 'عميل نقدي غير مسجل' }))
     expect(screen.queryByRole('button', { name: 'السائق والمركبة' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'تسجيل وإدخال التالي' }))
-    expect(await screen.findByText('اكتب اسم الشخص')).toBeInTheDocument()
+    for (const message of ['اكتب اسم العميل', 'اكتب رقم الهاتف', 'اكتب رقم الهوية']) expect(await screen.findByText(message)).toBeInTheDocument()
     expect(create).not.toHaveBeenCalled()
 
     await user.type(screen.getByLabelText(/^الاسم/), 'أحمد سالم')
-    await user.type(screen.getByLabelText('رقم الهاتف'), '0501234567')
-    await user.type(screen.getByLabelText('رقم الهوية / الإقامة'), '2345678901')
+    await user.type(screen.getByLabelText(/^رقم الهاتف/), '0501234567')
+    await user.type(screen.getByLabelText(/^رقم الهوية/), '2345678901')
     await user.click(screen.getByRole('button', { name: 'تسجيل وإدخال التالي' }))
 
     await waitFor(() => expect(create).toHaveBeenCalled())
     expect(create.mock.calls[0][0]).toMatchObject({
-      client_id: null, external_customer_name: 'أحمد سالم', driver_name: 'أحمد سالم', driver_phone: '0501234567', driver_id_number: '2345678901',
+      client_id: null, external_customer_name: 'أحمد سالم', external_customer_phone: '0501234567', external_customer_id_number: '2345678901', driver_name: 'أحمد سالم', driver_phone: '0501234567', driver_id_number: '2345678901',
     })
     expect(create.mock.calls[0][0]).not.toHaveProperty('owner_type')
     // The next container is likely from the same person.
@@ -120,6 +132,7 @@ describe('yard check-in', () => {
     renderAt('/yard-entries/new?yard_slot_id=10')
 
     expect(await screen.findByText(/A1-2 —/)).toBeInTheDocument()
+    await chooseClient(user)
     await user.type(screen.getByLabelText('رقم الحاوية'), 'MSCU1')
     await user.type(screen.getByLabelText(/مدة الاتفاق/), '10')
     await user.type(screen.getByLabelText(/سعر المدة كلها/), '150')
@@ -139,7 +152,7 @@ describe('yard check-in', () => {
 
   it('sends the container type, its load and the ID copy, and views the copy before saving', async () => {
     vi.spyOn(axiosInstance, 'get').mockImplementation(async (url) => ({
-      data: url === '/yards/options' ? [{ id: 5, code: 'Y5', name: 'ساحة جدة' }] : url === '/yard-container-types/options' ? [{ id: 2, name: 'مبرد' }] : [],
+      data: url === '/yards/options' ? [{ id: 5, code: 'Y5', name: 'ساحة جدة' }] : url === '/yard-container-types/options' ? [{ id: 2, name: 'مبرد' }] : url === '/clients/options' ? CLIENTS : [],
     }))
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:id', revokeObjectURL: () => undefined }))
     const post = vi.spyOn(axiosInstance, 'post').mockResolvedValue({ data: { id: 9, yard_id: 5 } })
@@ -147,6 +160,7 @@ describe('yard check-in', () => {
     renderAt('/yard-entries/new')
 
     await screen.findByRole('option', { name: 'مبرد' })
+    await chooseClient(user)
     await user.selectOptions(screen.getByLabelText('نوع الحاوية'), '2')
     await user.click(screen.getByRole('radio', { name: 'فارغة' }))
     await user.click(screen.getByRole('radio', { name: 'حسب أسعار الساحة' }))
@@ -169,7 +183,7 @@ describe('yard check-in', () => {
 
   it('removes the saved ID copy on edit, and keeps a type that was switched off', async () => {
     vi.spyOn(yardEntryService, 'getById').mockResolvedValue({
-      id: 9, entry_number: 'YE-9', yard_id: 5, entry_type: 'standalone', entered_at: '2026-12-01T08:00:00Z', free_days: 0, cargo_type: 'container',
+      id: 9, entry_number: 'YE-9', yard_id: 5, client_id: 4, entry_type: 'standalone', entered_at: '2026-12-01T08:00:00Z', free_days: 0, cargo_type: 'container',
       container_type_id: 7, container_type: { id: 7, name: 'قديم' }, container_load: 'full', driver_id_image_url: '/api/v1/yard-entries/9/driver-id-image', driver_id_image_name: 'iqama.jpg',
     } as unknown as YardEntry)
     const update = vi.spyOn(yardEntryService, 'update').mockResolvedValue({ id: 9 } as YardEntry)
@@ -202,7 +216,7 @@ describe('yard check-in', () => {
 
   it('keeps the old pricing of an entry without an agreement', async () => {
     vi.spyOn(yardEntryService, 'getById').mockResolvedValue({
-      id: 9, entry_number: 'YE-9', yard_id: 5, entry_type: 'standalone', entered_at: '2026-12-01T08:00:00Z', free_days: 3, price: '25.00',
+      id: 9, entry_number: 'YE-9', yard_id: 5, client_id: 4, entry_type: 'standalone', entered_at: '2026-12-01T08:00:00Z', free_days: 3, price: '25.00',
       cargo_type: null, agreed_days: null, is_hazardous: false, is_refrigerated: false, needs_special_handling: false,
     } as unknown as YardEntry)
     const update = vi.spyOn(yardEntryService, 'update').mockResolvedValue({ id: 9 } as YardEntry)
@@ -224,6 +238,7 @@ describe('yard check-in', () => {
     await user.type(await screen.findByLabelText(/مدة الاتفاق/), '10')
     await user.type(screen.getByLabelText(/سعر المدة كلها/), '150')
     await user.type(screen.getByLabelText(/سعر اليوم الإضافي/), '30')
+    await chooseClient(user)
     await user.click(screen.getByRole('button', { name: 'إضافة صف' }))
     await user.click(screen.getByRole('button', { name: 'إضافة صف' }))
 
@@ -255,6 +270,7 @@ describe('yard check-in', () => {
     renderAt('/yards/inbound')
 
     await user.type(await screen.findByLabelText('رقم البيان'), 'BYN-778')
+    await chooseClient(user)
     await user.click(screen.getByRole('button', { name: 'السائق والمركبة' }))
     await user.type(screen.getByLabelText('رقم إقامة السائق'), '2345')
     await user.click(screen.getByRole('radio', { name: 'حسب أسعار الساحة' }))

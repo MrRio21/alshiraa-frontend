@@ -6,6 +6,8 @@ interface YardClientSelectProps {
   value: number | null
   onChange: (id: number | null) => void
   className?: string
+  /** Start with transport's clients in the list too. */
+  allClients?: boolean
 }
 
 /**
@@ -13,8 +15,8 @@ interface YardClientSelectProps {
  * Saving the entry adds a transport client to the yards (done by the server),
  * so nobody registers the same client twice.
  */
-export function YardClientSelect({ value, onChange, className }: YardClientSelectProps) {
-  const [withTransport, setWithTransport] = useState(false)
+export function YardClientSelect({ value, onChange, className, allClients = false }: YardClientSelectProps) {
+  const [withTransport, setWithTransport] = useState(allClients)
 
   return (
     <div className="space-y-1.5">
@@ -23,7 +25,7 @@ export function YardClientSelect({ value, onChange, className }: YardClientSelec
         onChange={onChange}
         activity={withTransport ? undefined : 'yards'}
         allowEmpty
-        emptyLabel={t('— بدون عميل —')}
+        emptyLabel={t('— اختر العميل —')}
         className={className}
       />
       <label className="flex items-center gap-2 text-xs text-slate-500">

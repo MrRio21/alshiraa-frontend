@@ -21,6 +21,8 @@ import { useDeleteYardExit } from '../hooks/useYardExits'
 import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { ViewDriverIdButton } from './DriverIdImage'
+import { ExitStateBadge } from './ExitStateBadge'
+import { WaitingExitNotice } from './ReleaseExit'
 import { YardEntryServicesSection } from './YardEntryServicesSection'
 import {
   ENTRY_TYPE_LABELS,
@@ -194,7 +196,7 @@ export function YardEntryDetailPage() {
 
   const stats: Field[] = [
     { label: t('الحاوية / الحمولة'), value: <bdi>{getEntryCargoLabel(entry)}</bdi> },
-    { label: isPersonEntry(entry) ? t('شخص') : t('العميل'), value: clientName },
+    { label: isPersonEntry(entry) ? t('عميل نقدي غير مسجل') : t('العميل'), value: clientName },
     { label: t('الساحة'), value: getEntryYardName(entry) },
     { label: t('موقع التخزين'), value: slot ? code(entry.place_label ?? slot.slot_code) : null },
   ]
@@ -296,6 +298,7 @@ export function YardEntryDetailPage() {
               >
                 {t(ENTRY_STATUS_LABELS[entry.status as YardEntryStatus])}
               </span>
+              {isInYard && <ExitStateBadge state={entry.exit_state} className="px-2.5 py-1" />}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -383,6 +386,8 @@ export function YardEntryDetailPage() {
         </dl>
       </header>
 
+      {exit && <WaitingExitNotice entryId={entry.id} yardId={yardId} exit={{ ...exit, state: entry.exit_state }} />}
+
       {exit && (
         <InfoCard
           icon={LogOut}
@@ -431,6 +436,15 @@ export function YardEntryDetailPage() {
                       { label: t('الدفع'), value: getExitPaymentLabel(exit) },
                       { label: t('مرجع الدفع'), value: code(exit.payment_reference), span: 'two' as const },
                     ]
+                  : []),
+                ...(exit.released_at
+                  ? [
+                      { label: t('غادرت الساحة'), value: formatYardDateTime(exit.released_at) },
+                      { label: t('أكد الخروج'), value: exit.released_by_name },
+                    ]
+                  : []),
+                ...(exit.unpaid_release_reason
+                  ? [{ label: t('سبب الخروج بدون سداد'), value: exit.unpaid_release_reason, span: 'row' as const }]
                   : []),
                 { label: t('ملاحظات الخروج'), value: exit.notes ?? exit.inspection_notes, span: 'row' },
               ]}

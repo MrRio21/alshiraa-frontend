@@ -1,3 +1,4 @@
+import type { AccountOption } from './account.type'
 export type FinancialReportKey =
   | 'client-statement'
   | 'supplier-statement'
@@ -26,6 +27,16 @@ export interface ReportYardOption {
   id: number
   name_ar: string
   name_en: string | null
+}
+
+/** The whole company, or the yards' own reports. */
+export type ReportScope = 'company' | 'yards'
+
+/** What the yards' reports choose from: the user's yards, the accounts they moved, and the suppliers. */
+export interface YardReportOptions {
+  yards: ReportYardOption[]
+  accounts: AccountOption[]
+  suppliers: ReportYardOption[]
 }
 
 /** A report the user may run, with the party and period it needs. */

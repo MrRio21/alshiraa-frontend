@@ -30,7 +30,8 @@ import type { InvoiceSide } from '../../constants/invoiceSides'
 import { ClientDepositDialog } from './ClientDepositForm'
 import { useCancelClientDeposit, useClientDeposits } from '../../hooks/useClientDeposits'
 import type { ClientDeposit, ClientDepositType } from '../../types/clientDeposit.type'
-import { YardAccountsFilter, YardName } from '../yard-accounts/YardFields'
+import { YardFilterField, YardName } from '../yard-accounts/YardFields'
+import { useSideYardFilter } from '../../hooks/useYardAccounting'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge } from '../shared/DocStatusBadge'
 import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
@@ -55,8 +56,9 @@ export function ClientDepositsPanel({ side = 'transport' }: { side?: InvoiceSide
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [type, setType] = useState<ClientDepositType | ''>('')
-  const [yardId, setYardId] = useState<number | undefined>()
-  const { data, isLoading, error } = useClientDeposits({ page, per_page: 15, search: search || undefined, type: type || undefined, yard_id: yardId }, side)
+  const yard = useSideYardFilter(side)
+  const { data, isLoading: listLoading, error } = useClientDeposits({ page, per_page: 15, search: search || undefined, type: type || undefined, yard_id: yard.yardId }, side, yard.ready)
+  const isLoading = listLoading || !yard.ready
   const cancel = useCancelClientDeposit(side)
   // Editing a receipt opens it in a popup.
   const [dialog, setDialog] = useState<{ deposit: ClientDeposit } | null>(null)
@@ -102,13 +104,7 @@ export function ClientDepositsPanel({ side = 'transport' }: { side?: InvoiceSide
         panelId="client-deposits-filters"
       >
         {side === 'yards' ? (
-          <YardAccountsFilter
-            value={yardId}
-            onChange={(next) => {
-              setYardId(next)
-              setPage(1)
-            }}
-          />
+          <YardFilterField filter={yard} onChange={() => setPage(1)} />
         ) : null}
         <TransportFilterField label={t('النوع')}>
           <SelectField

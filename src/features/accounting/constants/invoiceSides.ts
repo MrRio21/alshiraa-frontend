@@ -32,6 +32,6 @@ export const INVOICE_SIDES = {
   },
 }
 
-/** A new yard invoice opened on this client's exits from this yard. */
-export const newYardInvoicePath = (clientId: number, yardId: number) =>
-  `/accounting/yard-invoices/new?client_id=${clientId}&yard_id=${yardId}`
+/** A new yard invoice opened on this client's exits from this yard; an unregistered client's go by their ID number. */
+export const newYardInvoicePath = (clientId: number, yardId: number, customerIdNumber?: string | null) =>
+  `/accounting/yard-invoices/new?client_id=${clientId}&yard_id=${yardId}${customerIdNumber ? `&customer=${encodeURIComponent(customerIdNumber)}` : ''}`

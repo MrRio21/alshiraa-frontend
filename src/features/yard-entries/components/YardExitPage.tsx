@@ -30,6 +30,7 @@ import {
   toDateTimeLocalValue,
 } from '../utils/yardStay'
 import { Field } from './form/Field'
+import { WaitingExitNotice } from './ReleaseExit'
 import { YardEntryServicesSection } from './YardEntryServicesSection'
 import { t } from '@/i18n/t'
 
@@ -127,7 +128,7 @@ function ExitForm({ entry }: { entry: YardEntry }) {
       create.mutate(payload, {
         // Whoever issues invoices goes on to this one.
         onSuccess: (saved) =>
-          navigate(canIssueInvoice && entry.client_id && Number(saved.total_amount) > 0 ? newYardInvoicePath(entry.client_id, entry.yard_id) : LIST),
+          navigate(canIssueInvoice && entry.client_id && Number(saved.total_amount) > 0 ? newYardInvoicePath(entry.client_id, entry.yard_id, entry.is_walk_in ? entry.external_customer_id_number : null) : LIST),
       })
     }
   }
@@ -150,7 +151,7 @@ function ExitForm({ entry }: { entry: YardEntry }) {
       </div>
 
       <dl className="card grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:gap-x-6 sm:p-6 lg:grid-cols-4">
-        <Fact label={isPersonEntry(entry) ? t('شخص') : t('العميل')} hint={clientType && t(PAYMENT_TYPE_LABELS[clientType])}>
+        <Fact label={isPersonEntry(entry) ? t('عميل نقدي غير مسجل') : t('العميل')} hint={clientType && t(PAYMENT_TYPE_LABELS[clientType])}>
           {clientName || '—'}
         </Fact>
         <Fact label={t('الموقع')} hint={getEntryYardName(entry)}>
@@ -161,6 +162,8 @@ function ExitForm({ entry }: { entry: YardEntry }) {
         </Fact>
         <Fact label={t('مدة البقاء')}>{formatYardStayDuration(entry.entered_at, exit?.exited_at ?? charges.exited_at)}</Fact>
       </dl>
+
+      {exit && <WaitingExitNotice entryId={entry.id} yardId={entry.yard_id} exit={exit} />}
 
       {!canLeave ? (
         <p className="card p-6 text-center text-slate-600">{isInvoiced ? t('صدرت فاتورته؛ لا يُعدَّل إلا بعد إلغائها') : t('لا يمكن تسجيل خروج إلا لحاوية داخل الساحة.')}</p>
@@ -198,9 +201,9 @@ function ExitForm({ entry }: { entry: YardEntry }) {
                 <p className="text-sm text-slate-600">
                   {entry.client_id
                     ? clientType === 'cash'
-                      ? t('عميل نقدي: يُسدد المبلغ كاملاً مع إصدار الفاتورة بعد تأكيد الخروج.')
-                      : t('عميل آجل: تُستحق الفاتورة بعد أيام ائتمانه.')
-                    : t('لا يوجد عميل مسجل، والفاتورة لا تصدر إلا لعميل مسجل.')}{' '}
+                      ? t('عميل نقدي: الحاوية تبقى في مكانها حتى إصدار الفاتورة وسدادها كاملة، ثم يُؤكد خروجها.')
+                      : t('عميل آجل: تخرج الحاوية فورًا، وتُستحق الفاتورة بعد أيام ائتمانه.')
+                    : t('لا يوجد عميل: اختره أولًا لتصدر الفاتورة وتخرج الحاوية.')}{' '}
                   {!entry.client_id && canEditEntry && (
                     <Link to={`/yard-entries/${entry.id}/edit`} className="font-medium text-navy-700 hover:underline">
                       {t('اختيار العميل')}
@@ -237,7 +240,7 @@ function ExitForm({ entry }: { entry: YardEntry }) {
             {canSave && (
               <Button type="submit" form="yard-exit-form" disabled={isSaving} className="w-full">
                 {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
-                {exit ? t('حفظ التعديلات') : t('تأكيد الخروج')}
+                {exit ? t('حفظ التعديلات') : t('تسجيل الخروج')}
               </Button>
             )}
           </aside>

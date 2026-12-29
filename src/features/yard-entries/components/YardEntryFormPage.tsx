@@ -21,7 +21,7 @@ import { ContainerTypeSelect } from '@/features/yard-container-types/components/
 import { freePlaces } from '@/features/yards/utils/yardMap'
 import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSelect'
 import { getValidationErrors } from '@/lib/axios'
-import { ENTRY_DEFAULTS, entryPayload, extraOf, isExtraFilled, optionalNumber, ownerTypeOf } from '../utils/entryForm'
+import { ENTRY_DEFAULTS, entryPayload, extraOf, isExtraFilled, optionalNumber, ownerTypeOf, PERSON_FORM_FIELDS } from '../utils/entryForm'
 import { previewEntryNumber } from '../utils/entryNumber'
 import { EMPTY_TERMS, termsComplete, type PricingMode, type StorageTerms } from '../utils/storageTerms'
 import { ChoiceGroup } from './form/ChoiceGroup'
@@ -110,7 +110,7 @@ export function YardEntryFormPage() {
       container_type_id: entry.container_type_id ?? null,
       container_load: entry.container_load ?? null,
       bayan_number: entry.bayan_number ?? '',
-      client_id: entry.client_id,
+      client_id: entry.is_walk_in ? null : entry.client_id,
       shipment_id: entry.shipment_id,
       shipment_container_id: entry.shipment_container_id,
       transport_order_id: entry.transport_order_id,
@@ -130,9 +130,9 @@ export function YardEntryFormPage() {
       volume_cbm: optionalNumber(entry.volume_cbm),
       packages_count: entry.packages_count,
       seal_number: entry.seal_number ?? '',
-      driver_name: entry.driver_name ?? '',
-      driver_phone: entry.driver_phone ?? '',
-      driver_id_number: entry.driver_id_number ?? '',
+      driver_name: (entry.is_walk_in && entry.external_customer_name) || entry.driver_name || '',
+      driver_phone: (entry.is_walk_in && entry.external_customer_phone) || entry.driver_phone || '',
+      driver_id_number: (entry.is_walk_in && entry.external_customer_id_number) || entry.driver_id_number || '',
       vehicle_plate: entry.vehicle_plate ?? '',
       transport_notice_number: entry.transport_notice_number ?? '',
       condition_status: entry.condition_status,
@@ -160,7 +160,8 @@ export function YardEntryFormPage() {
   }
 
   const onServerError = (error: unknown) => {
-    for (const [field, messages] of Object.entries(getValidationErrors(error) ?? {})) {
+    for (const [name, messages] of Object.entries(getValidationErrors(error) ?? {})) {
+      const field: string = PERSON_FORM_FIELDS[name] ?? name
       if (field === 'driver_id_image') setOpenExtra('driver')
       if (field in yardEntrySchema.shape) {
         setError(field as keyof YardEntryFormInput, { message: messages[0] })
@@ -318,9 +319,6 @@ export function YardEntryFormPage() {
               </option>
             ))}
           </select>
-        </Field>
-        <Field label={t('اسم العميل الخارجي')} error={errors.external_customer_name?.message}>
-          <Input {...register('external_customer_name')} />
         </Field>
         <Field label={t('المرجع الخارجي')} error={errors.external_reference?.message}>
           <Input {...register('external_reference')} dir="ltr" />
@@ -481,6 +479,7 @@ export function YardEntryFormPage() {
             </Field>
             <OwnerFields
               ownerType={values.owner_type ?? 'client'}
+              idNumber={values.driver_id_number ?? ''}
               control={control}
               register={register}
               setValue={setValue}

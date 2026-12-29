@@ -22,11 +22,11 @@ import { cashTransfersService, yardTransfersService } from '../../api/cashTransf
 import { TRANSFER_SIDES } from '../../constants/documentSides'
 import type { InvoiceSide } from '../../constants/invoiceSides'
 import { useAddCashTransfer, useCancelCashTransfer, useCashTransfers, useTransferAccounts } from '../../hooks/useCashTransfers'
-import { useYardChoice } from '../../hooks/useYardAccounting'
+import { useSideYardFilter, useYardChoice } from '../../hooks/useYardAccounting'
 import type { CashTransfer, CashTransferListParams, TransferAccountOption, TransferAccountRef } from '../../types/cashTransfer.type'
 import { today } from '../expenses/expenseFormUtils'
 import { printCashTransfer } from '../vouchers/printPdf'
-import { YardAccountsFilter, YardField, YardName } from '../yard-accounts/YardFields'
+import { YardFilterField, YardField, YardName } from '../yard-accounts/YardFields'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge } from '../shared/DocStatusBadge'
 import { cashKindLabel } from '../shared/cashKindLabels'
@@ -54,7 +54,9 @@ export function CashTransfersPage({ side = 'transport' }: { side?: InvoiceSide }
   const canAdd = hasPermission(TRANSFER_SIDES[side].store)
   const canCancel = hasPermission(TRANSFER_SIDES[side].cancel)
   const [filters, setFilters] = useState<CashTransferListParams>({ page: 1 })
-  const { data, isLoading } = useCashTransfers(filters, side)
+  const yard = useSideYardFilter(side)
+  const { data, isLoading: listLoading } = useCashTransfers({ ...filters, yard_id: yard.yardId }, side, yard.ready)
+  const isLoading = listLoading || !yard.ready
   const { data: accounts = [] } = useTransferAccounts(canAdd, side)
   const [adding, setAdding] = useState(false)
   const [cancelling, setCancelling] = useState<CashTransfer | null>(null)
@@ -84,7 +86,7 @@ export function CashTransfersPage({ side = 'transport' }: { side?: InvoiceSide }
       </div>
 
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-2.5 lg:items-center" data-testid="transfer-filters">
-        {yards ? <YardAccountsFilter value={filters.yard_id} onChange={(next) => set({ yard_id: next })} /> : null}
+        {yards ? <YardFilterField filter={yard} onChange={() => set({})} /> : null}
         <TransportFilterField label={t('من')} inlineLabel>
           <FieldInput id="tr-filter-from" size="sm" type="date" aria-label={t('من تاريخ')} className="lg:w-[150px]" value={filters.from ?? ''} onChange={(event) => set({ from: event.target.value || undefined })} />
         </TransportFilterField>

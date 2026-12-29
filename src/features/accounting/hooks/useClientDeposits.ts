@@ -20,13 +20,13 @@ const depositKeys = {
 }
 
 /** Receipts and refunds, newest first. */
-export function useClientDeposits(params: ClientDepositListParams, side: InvoiceSide = 'transport') {
+export function useClientDeposits(params: ClientDepositListParams, side: InvoiceSide = 'transport', ready = true) {
   const canView = useAuthStore((state) => state.hasPermission(DEPOSIT_SIDES[side].index))
 
   return useQuery({
     queryKey: depositKeys.list(params, side),
     queryFn: () => depositsService(side).list(params),
-    enabled: canView,
+    enabled: canView && ready,
     placeholderData: keepPreviousData,
   })
 }

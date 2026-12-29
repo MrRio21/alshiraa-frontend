@@ -24,6 +24,7 @@ import {
   type YardEntryStatus,
   type YardEntryType,
 } from '../types/yardEntry.type'
+import { ExitStateBadge } from './ExitStateBadge'
 import { t } from '@/i18n/t'
 
 const selectClassName = 'input h-9 w-full min-w-0 sm:w-auto'
@@ -34,7 +35,7 @@ export function YardEntriesListPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(searchParams.get('search') ?? '')
   const [tab, setTab] = useState<ListTab>(searchParams.get('tab') === 'all' ? 'all' : 'active')
   const [statusFilter, setStatusFilter] = useState<string>('')
   const [typeFilter, setTypeFilter] = useState<string>('')
@@ -278,6 +279,9 @@ export function YardEntriesListPage() {
                       >
                         {t(ENTRY_STATUS_LABELS[entry.status as YardEntryStatus])}
                       </span>
+                      {entry.status === 'active' && entry.exit_state && (
+                        <ExitStateBadge state={entry.exit_state} className="ms-1" />
+                      )}
                     </td>
                     <td className="table-cell">
                       <div className="flex items-center gap-1">
@@ -292,7 +296,7 @@ export function YardEntriesListPage() {
                             </button>
                           </Link>
                         </Can>
-                        {entry.status === 'active' && (
+                        {entry.status === 'active' && !entry.exit_state && (
                           <Can permission="yard-exits.store">
                             <Link to={`/yards/outbound/${entry.id}`}>
                               <button

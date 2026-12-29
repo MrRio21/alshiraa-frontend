@@ -6,7 +6,7 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { t } from '@/i18n/t'
 import { useAuthStore } from '@/store/authStore'
 import { YARD_INVOICES_STORE } from '../../constants/permissions'
-import { useYardInvoiceOptions, useYardInvoices } from '../../hooks/useYardInvoices'
+import { useYardInvoices, useYardInvoicesFilter } from '../../hooks/useYardInvoices'
 import { InvoiceTabs, type InvoicesTab } from '../invoices/InvoiceTabs'
 import { IssuedInvoicesTab, type IssuedInvoicesFilters } from '../invoices/IssuedInvoicesTab'
 import { YardFilterField } from '../yard-accounts/YardFields'
@@ -44,21 +44,19 @@ export function YardInvoicesListPage() {
 }
 
 function IssuedYardInvoices() {
-  const [filters, setFilters] = useState<IssuedInvoicesFilters>({ page: 1 })
+  // ?search= from the unregistered clients.
+  const [params] = useSearchParams()
+  const [filters, setFilters] = useState<IssuedInvoicesFilters>({ page: 1, search: params.get('search') || undefined })
+  const yard = useYardInvoicesFilter()
+  const query = useYardInvoices({ ...filters, yard_id: yard.yardId, per_page: 15 }, yard.ready)
 
   return (
     <IssuedInvoicesTab
       side="yards"
       filters={filters}
       onFiltersChange={setFilters}
-      query={useYardInvoices({ ...filters, per_page: 15 })}
-      extraFilter={<YardFilter value={filters.yard_id} onChange={(yardId) => setFilters({ ...filters, yard_id: yardId, page: 1 })} />}
+      query={{ ...query, isLoading: query.isLoading || !yard.ready }}
+      extraFilter={<YardFilterField filter={yard} onChange={() => setFilters({ ...filters, page: 1 })} />}
     />
   )
-}
-
-/** The user's own yards; nothing to choose with a single one. */
-export function YardFilter({ value, onChange }: { value: number | undefined; onChange: (yardId: number | undefined) => void }) {
-  const { data } = useYardInvoiceOptions()
-  return <YardFilterField yards={data?.yards ?? []} value={value} onChange={onChange} />
 }

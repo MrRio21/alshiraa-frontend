@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ExitStateBadge } from '@/features/yard-entries/components/ExitStateBadge'
 import { formatYardDate, formatYardDateTime } from '@/features/yard-entries/utils/yardStay'
 import { t, useI18nLanguage } from '@/i18n/t'
 import { useMoveYardEntry } from '../../hooks/useYardMap'
@@ -161,6 +162,9 @@ function Occupant({
             <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">{t('متأخرة')}</span>
           )}
         </Info>
+        {entry.exit_state && (
+          <Info label={t('حالة الخروج')}><ExitStateBadge state={entry.exit_state} /></Info>
+        )}
       </dl>
 
       {above.length > 0 && (

@@ -21,13 +21,13 @@ const invoiceKeys = {
   terms: (party: PartyType, partyId: number, date: string) => [...invoiceKeys.all, 'payment-terms', party, partyId, date] as const,
 }
 
-export function usePurchaseInvoices(params: PurchaseInvoiceListParams, side: InvoiceSide = 'transport') {
+export function usePurchaseInvoices(params: PurchaseInvoiceListParams, side: InvoiceSide = 'transport', ready = true) {
   const canView = useAuthStore((state) => state.hasPermission(PURCHASE_SIDES[side].index))
 
   return useQuery({
     queryKey: invoiceKeys.list(params, side),
     queryFn: () => purchasesService(side).list(params),
-    enabled: canView,
+    enabled: canView && ready,
     placeholderData: keepPreviousData,
   })
 }

@@ -17,6 +17,7 @@ import { getEntryCargoLabel, getEntryContainerNote, type YardEntry, type YardEnt
 import { getEntryClientPaymentType, PAYMENT_TYPE_LABELS } from '../utils/exitPayment'
 import { entrySlotLabel, groupEntriesByBatch } from '../utils/groupEntriesByBatch'
 import { formatYardDateTime, formatYardStayDuration } from '../utils/yardStay'
+import { ExitStateBadge } from './ExitStateBadge'
 import { t } from '@/i18n/t'
 
 type Tab = 'active' | 'exited'
@@ -65,7 +66,7 @@ export function YardOutboundPage() {
         <div className="min-w-0">
           <h1 className="text-xl font-bold text-slate-800">{t('تسجيل الخروج من الساحة')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('اضغط على الحاوية لفتح صفحة خروجها والدفع —')} {getTotalCount(data)} {t('سجل')}
+            {t('اضغط على الحاوية لفتح صفحة خروجها —')} {getTotalCount(data)} {t('سجل')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -164,6 +165,7 @@ function OutboundRow({ entry, isInside }: { entry: YardEntry; isInside: boolean 
           <bdi>{getEntryCargoLabel(entry)}</bdi>
         </Link>
         {note && <span className="block truncate text-xs text-slate-500">{note}</span>}
+        {isInside && entry.exit_state && <ExitStateBadge state={entry.exit_state} className="mt-1" />}
       </td>
       <td className="table-cell font-mono text-slate-600">
         <bdi dir="ltr">{entry.entry_number}</bdi>

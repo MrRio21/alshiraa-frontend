@@ -16,7 +16,8 @@ import { formatAmount } from '../shared/formatAmount'
 import { REPORT_EMPTY_CELL, REPORT_HEAD, REPORT_ROW, REPORT_TABLE, REPORT_TOTAL_ROW, REPORT_WRAP } from '../shared/reportStyles'
 import { useExpenseParties } from '../../hooks/useServiceExpenses'
 import type { AccountKind } from '../../types/account.type'
-import { useAvailableFinancialReports, useFinancialReport, useReportDrivers, useReportYards } from '../../hooks/useFinancialReports'
+import { useAvailableFinancialReports, useFinancialReport, useReportDrivers, useReportYards, useYardReportOptions } from '../../hooks/useFinancialReports'
+import { useCurrentYardOf } from '../../hooks/useYardAccounting'
 import type {
   AgingBucket,
   AgingReport,
@@ -24,9 +25,11 @@ import type {
   FinancialReportOption,
   FinancialReportParams,
   FinancialReportResult,
+  ReportScope,
   ReportSide,
   StatementReport,
   VehicleReport,
+  YardReportOptions,
 } from '../../types/financialReport.type'
 import { AccountSelect } from '../expenses/AccountSelect'
 import { AccountLedgerTable, BalanceSheetResult, IncomeStatementResult, TrialBalanceTable } from './LedgerReportResults'
@@ -57,9 +60,13 @@ function monthStart(): string {
   return `${today().slice(0, 8)}01`
 }
 
-/** One page for every financial report: pick the report, its party and period, then view or print. */
-export function FinancialReportsPage() {
-  const { data: reports = [], isLoading } = useAvailableFinancialReports()
+/**
+ * One page for every financial report: pick the report, its party and period, then view or print.
+ * The yards (`of`) have their own page, over the user's yards alone.
+ */
+export function FinancialReportsPage({ of = 'company' }: { of?: ReportScope }) {
+  const ofYards = of === 'yards'
+  const { data: reports = [], isLoading } = useAvailableFinancialReports(of)
   // A link from a client's or supplier's page names the report and the party.
   const [searchParams] = useSearchParams()
   const linkedReport = searchParams.get('report') as FinancialReportKey | null
@@ -71,16 +78,23 @@ export function FinancialReportsPage() {
   const [to, setTo] = useState(today())
   const [asOf, setAsOf] = useState(today())
   const [showParties, setShowParties] = useState(false)
-  /** '' the whole company, a side, or a yard's id. */
-  const [scope, setScope] = useState('')
+  const { data: companyYards = [] } = useReportYards(!ofYards && Boolean(report?.sides))
+  const { data: yardOptions } = useYardReportOptions(ofYards)
+  const yards = ofYards ? (yardOptions?.yards ?? []) : companyYards
+  const current = useCurrentYardOf(yards)
+  const [picked, setPicked] = useState<string | null>(ofYards && !linkedParty ? null : '')
+  /** '' everything the page covers, a side, or a yard's id. The yards' page opens on the current yard. */
+  const scope = picked ?? (yards.length > 1 ? String(current.yardId ?? '') : '')
+  const setScope = (value: string) => {
+    setPicked(value)
+    if (ofYards && Number(value)) current.choose(Number(value))
+  }
   const [submitted, setSubmitted] = useState<{ key: FinancialReportKey; params: FinancialReportParams } | null>(
     linkedReport && linkedParty ? { key: linkedReport, params: { party_id: linkedParty, from: monthStart(), to: today() } } : null,
   )
   const [formError, setFormError] = useState<string | null>(null)
 
-  const { data: yards = [] } = useReportYards(Boolean(report?.sides))
-
-  const result = useFinancialReport(submitted?.key ?? null, submitted?.params ?? null)
+  const result = useFinancialReport(submitted?.key ?? null, submitted?.params ?? null, of)
 
   const params = (): FinancialReportParams | null => {
     if (!report) return null
@@ -107,14 +121,14 @@ export function FinancialReportsPage() {
 
   const onPrint = () => {
     const query = params()
-    if (report && query) void printFinancialReport(report.key, query)
+    if (report && query) void printFinancialReport(report.key, query, of)
   }
 
   return (
     <TransportListPageLayout contentClassName="space-y-4">
       <div className="flex items-center gap-2">
         <BarChart3 className="h-6 w-6 text-slate-500" />
-        <h1 className="text-xl font-bold text-slate-800">{t('التقارير المالية')}</h1>
+        <h1 className="text-xl font-bold text-slate-800">{ofYards ? t('تقارير الساحات') : t('التقارير المالية')}</h1>
       </div>
 
       <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" data-testid="financial-report-filters">
@@ -147,15 +161,24 @@ export function FinancialReportsPage() {
                   {t(PARTY_LABELS[report.party])}
                   {report.party_optional ? <span className="ms-1 text-xs text-slate-400">({t('اختياري')})</span> : <span className="text-red-500"> *</span>}
                 </Label>
-                <PartyPicker report={report} value={partyId} onChange={setPartyId} />
+                {ofYards ? <YardPartyPicker report={report} options={yardOptions} value={partyId} onChange={setPartyId} /> : <PartyPicker report={report} value={partyId} onChange={setPartyId} />}
               </div>
             ) : report.parties_option ? (
               <label className="flex min-h-[42px] items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" className="h-4 w-4" checked={showParties} onChange={(event) => setShowParties(event.target.checked)} />
-                {t('إظهار العملاء والموردين والناقلين')}
+                {ofYards ? t('إظهار العملاء والموردين') : t('إظهار العملاء والموردين والناقلين')}
               </label>
             ) : null}
-            {report.sides ? (
+            {ofYards && yards.length > 1 ? (
+              <div className="space-y-2">
+                <Label htmlFor="fr-yard">{t('الساحة')}</Label>
+                <select id="fr-yard" className="input w-full" value={scope} onChange={(event) => setScope(event.target.value)}>
+                  <option value="">{t('كل الساحات')}</option>
+                  {yards.map((yard) => <option key={yard.id} value={yard.id}>{localizedName(yard)}</option>)}
+                </select>
+              </div>
+            ) : null}
+            {report.sides && !ofYards ? (
               <div className="space-y-2">
                 <Label htmlFor="fr-scope">{t('تبع')}</Label>
                 <select id="fr-scope" className="input w-full" value={scope} onChange={(event) => setScope(event.target.value)}>
@@ -177,7 +200,7 @@ export function FinancialReportsPage() {
                 <FieldInput id="fr-as-of" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 xl:min-w-[19rem]">
+              <div className="grid grid-cols-2 gap-2 xl:!min-w-[19rem]">
                 <div className="space-y-2">
                   <Label htmlFor="fr-from">{t('من')}</Label>
                   <FieldInput id="fr-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
@@ -206,6 +229,29 @@ export function FinancialReportsPage() {
       {result.isError ? <p className="text-sm text-red-500">{t('تعذر تحميل التقرير')}</p> : null}
       {result.data && submitted ? <ReportResult data={result.data} /> : null}
     </TransportListPageLayout>
+  )
+}
+
+/** The client, supplier or account of a yards' report. */
+function YardPartyPicker({ report, options, value, onChange }: { report: FinancialReportOption; options: YardReportOptions | undefined; value: number | null; onChange: (id: number | null) => void }) {
+  if (report.party === 'client') {
+    return <ClientSelect activity="yards" value={value} onChange={onChange} allowEmpty={report.party_optional} emptyLabel={t('كل العملاء')} />
+  }
+  const account = report.party === 'account'
+
+  return (
+    <SelectField
+      id="fr-party"
+      options={account
+        ? (options?.accounts ?? []).map((item) => ({ value: item.id, label: item.name }))
+        : (options?.suppliers ?? []).map((item) => ({ value: item.id, label: localizedName(item) }))}
+      loading={!options}
+      value={value}
+      onChange={onChange}
+      allowEmpty={report.party_optional}
+      placeholder={account ? t('— اختر الحساب —') : report.party_optional ? t('كل الموردين') : t('— اختر —')}
+      searchPlaceholder={account ? t('ابحث برقم الحساب أو اسمه...') : t('ابحث بالاسم...')}
+    />
   )
 }
 
@@ -281,7 +327,9 @@ const money = (value: string | number | null | undefined) => (
 
 function StatementTable({ data }: { data: StatementReport }) {
   const sided = data.lines.some((line) => line.side)
-  const lead = sided ? 6 : 5
+  // Yard documents have no shipment.
+  const shipments = data.side !== 'yards'
+  const lead = 4 + (sided ? 1 : 0) + (shipments ? 1 : 0)
   return (
     <div className="space-y-2" data-testid="statement-result">
       <p className="text-sm text-slate-600">
@@ -298,7 +346,7 @@ function StatementTable({ data }: { data: StatementReport }) {
               <th className="p-2 text-start">{t('المستند')}</th>
               <th className="p-2 text-start">{t('الرقم')}</th>
               {sided && <th className="p-2 text-start">{t('تبع')}</th>}
-              <th className="p-2 text-start">{t('الشحنة')}</th>
+              {shipments && <th className="p-2 text-start">{t('الشحنة')}</th>}
               <th className="p-2 text-start">{t('البيان')}</th>
               <th className="p-2 text-start">{t('مدين')}</th>
               <th className="p-2 text-start">{t('دائن')}</th>
@@ -318,7 +366,7 @@ function StatementTable({ data }: { data: StatementReport }) {
                 <td className="p-2">{line.document}</td>
                 <td className="whitespace-nowrap p-2 font-mono">{line.number}</td>
                 {sided && <td className="p-2">{line.side && <SideBadge side={line.side} yard={line.yard} />}</td>}
-                <td className="p-2 font-mono">{line.shipment ?? '—'}</td>
+                {shipments && <td className="p-2 font-mono">{line.shipment ?? '—'}</td>}
                 <td className="p-2 text-slate-600">{line.description ?? '—'}</td>
                 <td className="p-2">{Number(line.debit) ? money(line.debit) : ''}</td>
                 <td className="p-2">{Number(line.credit) ? money(line.credit) : ''}</td>

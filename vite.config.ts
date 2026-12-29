@@ -34,7 +34,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     pool: 'threads',
-    fileParallelism: false,
-    isolate: false,
+    // Each file gets its own module cache: with a shared one, files that mock the
+    // same hook differently broke each other depending on run order.
+    // 3 workers keep a full run near 1GB of RAM (container cap is 4GB).
+    isolate: true,
+    fileParallelism: true,
+    maxWorkers: 3,
   },
 })

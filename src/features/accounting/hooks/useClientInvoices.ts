@@ -77,6 +77,7 @@ function useInvalidate() {
     // cancelling a yard invoice unlocks its exits
     if (side === 'yards') void queryClient.invalidateQueries({ queryKey: yardEntryKeys.all })
     if (side === 'yards') void queryClient.invalidateQueries({ queryKey: yardExitKeys.all })
+    if (side === 'yards') void queryClient.invalidateQueries({ queryKey: ['yards'] })
   }
 }
 

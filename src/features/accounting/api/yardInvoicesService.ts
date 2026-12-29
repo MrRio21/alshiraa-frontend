@@ -27,8 +27,8 @@ export const yardInvoicesService = {
     return { ...normalizePaginatedResponse(res.data), summary: extractListSummary<{ without_client: number }>(res.data) }
   },
 
-  billable: async (clientId: number, yardId: number): Promise<BillableYardExits> => {
-    const res = await axiosInstance.get<BillableYardExits>(`${BASE}/billable`, { params: { client_id: clientId, yard_id: yardId } })
+  billable: async (clientId: number, yardId: number, customerIdNumber?: string | null): Promise<BillableYardExits> => {
+    const res = await axiosInstance.get<BillableYardExits>(`${BASE}/billable`, { params: { client_id: clientId, yard_id: yardId, customer_id_number: customerIdNumber || undefined } })
     return res.data
   },
 

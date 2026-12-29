@@ -63,9 +63,9 @@ it('opens the page of a container from its row, and goes on to its invoice after
   await waitFor(() => expect(asked[asked.length - 1]).toMatchObject({ search: 'SCU1', status: 'active', yard_id: 5 }))
   await user.click(await screen.findByText('شركة النور'))
 
-  expect(await screen.findByText(/عميل نقدي: يُسدد المبلغ كاملاً/)).toBeInTheDocument()
+  expect(await screen.findByText(/عميل نقدي: الحاوية تبقى في مكانها/)).toBeInTheDocument()
   expect(await screen.findByText(/350/)).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'تأكيد الخروج' }))
+  await user.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
 
   await waitFor(() => expect(saved()).toHaveLength(1))
   expect(Object.keys(saved()[0] as object).filter((key) => key.startsWith('payment'))).toEqual([])
@@ -77,7 +77,7 @@ it('goes back to the list when the user does not issue yard invoices', async () 
   const { saved } = open('/yards/outbound/9', { ...entry, client: creditClient }, ['yard-exits.store'])
 
   expect(await screen.findByText(/عميل آجل/)).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'تأكيد الخروج' }))
+  await user.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
   await waitFor(() => expect(saved()).toHaveLength(1))
   expect(await screen.findByRole('heading', { name: 'تسجيل الخروج من الساحة' })).toBeInTheDocument()
 })
@@ -86,9 +86,9 @@ it('lets a person who is not a client leave, and says a client is needed for the
   const user = userEvent.setup()
   const { saved } = open('/yards/outbound/9', { ...entry, client_id: null, client: null, external_customer_name: 'أحمد سالم' } as typeof entry)
 
-  expect(await screen.findByText(/الفاتورة لا تصدر إلا لعميل مسجل/)).toBeInTheDocument()
+  expect(await screen.findByText(/لا يوجد عميل: اختره أولًا/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'اختيار العميل' })).toHaveAttribute('href', expect.stringMatching(/\/yard-entries\/9\/edit$/))
-  await user.click(screen.getByRole('button', { name: 'تأكيد الخروج' }))
+  await user.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
 
   await waitFor(() => expect(saved()).toHaveLength(1))
   expect(await screen.findByRole('heading', { name: 'تسجيل الخروج من الساحة' })).toBeInTheDocument()
@@ -109,4 +109,32 @@ it('corrects a saved exit, unless it is invoiced', async () => {
   open('/yards/outbound/9', { ...entry, status: 'exited', exit: { ...exit, is_invoiced: true } })
   expect(await screen.findByText(/صدرت فاتورته/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'حفظ التعديلات' })).not.toBeInTheDocument()
+})
+
+it('shows what a recorded exit waits for: payment, then confirming that it left', async () => {
+  const user = userEvent.setup()
+  const exit = { ...costs, id: 3, yard_entry_id: 9, exited_at: '2026-12-20T10:00:00Z', is_invoiced: false, state: 'awaiting_payment' }
+  open('/yards/outbound/9', { ...entry, exit }, ['yard-exits.release', 'yard-exits.update'])
+  expect(await screen.findByText('في انتظار السداد')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'تأكيد الخروج' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'إخراج بدون سداد' })).not.toBeInTheDocument()
+
+  cleanup()
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  open('/yards/outbound/9', { ...entry, exit: { ...exit, is_invoiced: true, state: 'ready', overstay_days: 2 } }, ['yard-exits.release'])
+  expect(await screen.findByText(/ما زالت في الساحة منذ 2 يوم/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'تأكيد الخروج' }))
+  await waitFor(() => expect(axiosInstance.post).toHaveBeenCalledWith('/yard-entries/9/exit/release', {}))
+})
+
+it('lets who may do it release an unpaid container, only with a reason', async () => {
+  const user = userEvent.setup()
+  const exit = { ...costs, id: 3, yard_entry_id: 9, exited_at: '2026-12-20T10:00:00Z', is_invoiced: false, state: 'awaiting_payment' }
+  open('/yards/outbound/9', { ...entry, exit }, ['yard-exits.release', 'yard-exits.release-unpaid'])
+
+  await user.click(await screen.findByRole('button', { name: 'إخراج بدون سداد' }))
+  expect(screen.getByRole('button', { name: 'إخراج الحاوية' })).toBeDisabled()
+  await user.type(screen.getByLabelText('السبب'), 'يسدد غدًا')
+  await user.click(screen.getByRole('button', { name: 'إخراج الحاوية' }))
+  await waitFor(() => expect(axiosInstance.post).toHaveBeenCalledWith('/yard-entries/9/exit/release-unpaid', { reason: 'يسدد غدًا' }))
 })

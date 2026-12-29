@@ -8,6 +8,7 @@ import { TransportListPageLayout } from '@/features/transport/components/shared/
 import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { INVOICE_SIDES } from '../../constants/invoiceSides'
+import { useCurrentYardOf } from '../../hooks/useYardAccounting'
 import { useBillableYardExits, useYardInvoiceOptions } from '../../hooks/useYardInvoices'
 import { YardInvoiceLinesForm } from './YardInvoiceLinesForm'
 
@@ -16,11 +17,14 @@ export function YardInvoiceFormPage() {
   // From the ready list: ?client_id=&yard_id= opens straight on them.
   const [params] = useSearchParams()
   const [clientId, setClientId] = useState<number | null>(Number(params.get('client_id')) || null)
+  // An unregistered client is not in the clients list: opened by their ID number.
+  const [customer, setCustomer] = useState(params.get('customer'))
   const [pickedYard, setPickedYard] = useState<number | null>(Number(params.get('yard_id')) || null)
   const { data: options, isLoading: optionsLoading } = useYardInvoiceOptions()
   const yards = options?.yards ?? []
-  const yardId = pickedYard ?? (yards.length === 1 ? yards[0].id : null)
-  const { data: billable, isLoading, error } = useBillableYardExits(clientId, yardId)
+  const current = useCurrentYardOf(options?.yards)
+  const yardId = pickedYard ?? current.yardId
+  const { data: billable, isLoading, error } = useBillableYardExits(clientId, yardId, customer)
 
   return (
     <TransportListPageLayout contentClassName="space-y-4">
@@ -46,7 +50,23 @@ export function YardInvoiceFormPage() {
         </div>
         <div className="space-y-2">
           <Label>{t('العميل')} <span className="text-red-500">*</span></Label>
-          <ClientSelect activity="yards" value={clientId} onChange={setClientId} />
+          {customer ? (
+            <div className="input flex w-full items-center justify-between gap-2">
+              <span className="truncate">{billable?.customer?.name ?? <bdi dir="ltr">{customer}</bdi>} — {t('عميل نقدي غير مسجل')}</span>
+              <button
+                type="button"
+                className="shrink-0 text-xs font-medium text-navy-700 hover:underline"
+                onClick={() => {
+                  setCustomer(null)
+                  setClientId(null)
+                }}
+              >
+                {t('تغيير')}
+              </button>
+            </div>
+          ) : (
+            <ClientSelect activity="yards" value={clientId} onChange={setClientId} />
+          )}
         </div>
       </div>
 
@@ -54,7 +74,7 @@ export function YardInvoiceFormPage() {
       {isLoading ? (
         <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
       ) : billable && billable.exits.length > 0 ? (
-        <YardInvoiceLinesForm key={`${billable.client.id}-${billable.yard.id}`} billable={billable} cashAccounts={options?.cash_accounts ?? []} />
+        <YardInvoiceLinesForm key={`${billable.client.id}-${billable.yard.id}-${customer ?? ''}`} billable={billable} cashAccounts={options?.cash_accounts ?? []} />
       ) : (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-50 text-slate-400">

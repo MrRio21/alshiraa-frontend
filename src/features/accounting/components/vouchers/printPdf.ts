@@ -10,12 +10,12 @@ import { clientInvoicesService } from '../../api/clientInvoicesService'
 import { yardInvoicesService } from '../../api/yardInvoicesService'
 import type { InvoiceSide } from '../../constants/invoiceSides'
 import { clientReceiptsService, yardReceiptsService } from '../../api/clientReceiptsService'
-import { financialReportsService, reportQuery } from '../../api/financialReportsService'
+import { reportsService, reportQuery } from '../../api/financialReportsService'
 import { paymentVouchersService } from '../../api/paymentVouchersService'
 import { payrollService } from '../../api/payrollService'
 import { vatSettlementsService } from '../../api/vatSettlementsService'
 import type { PayrollRunPrintMode } from '../../types/paySlip.type'
-import type { FinancialReportKey, FinancialReportParams } from '../../types/financialReport.type'
+import type { FinancialReportKey, FinancialReportParams, ReportScope } from '../../types/financialReport.type'
 
 async function openPdf(path: string, params?: Record<string, string>) {
   try {
@@ -73,8 +73,8 @@ export function printAssetDisposal(disposalId: number) {
 }
 
 /** A financial report as PDF, with the same filters as on screen. */
-export function printFinancialReport(report: FinancialReportKey, params: FinancialReportParams) {
-  return openPdf(financialReportsService.pdfPath(report), reportQuery(params))
+export function printFinancialReport(report: FinancialReportKey, params: FinancialReportParams, scope: ReportScope = 'company') {
+  return openPdf(reportsService(scope).pdfPath(report), reportQuery(params))
 }
 
 /** One period's VAT return as PDF. */

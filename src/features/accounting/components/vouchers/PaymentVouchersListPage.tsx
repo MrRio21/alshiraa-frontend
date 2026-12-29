@@ -27,7 +27,8 @@ import { voucherTypePermission, voucherTypesOf, type PaymentVoucher, type Paymen
 import { printSlip } from './printPdf'
 import { VOUCHER_TYPE_META, VOUCHER_TYPE_TONE, isPayrollType } from './voucherTypes'
 import { VoucherTypeChip } from './VoucherTypeChip'
-import { YardAccountsFilter, YardName } from '../yard-accounts/YardFields'
+import { YardFilterField, YardName } from '../yard-accounts/YardFields'
+import { useSideYardFilter } from '../../hooks/useYardAccounting'
 import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge } from '../shared/DocStatusBadge'
 import { SummaryCards, type SummaryCardItem } from '../shared/SummaryCards'
@@ -66,16 +67,17 @@ export function PaymentVouchersListPage({ side = 'transport' }: { side?: Invoice
   })
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  const [yardId, setYardId] = useState<number | undefined>()
-  const { data, isLoading, error } = usePaymentVouchers({
+  const yard = useSideYardFilter(side)
+  const { data, isLoading: listLoading, error } = usePaymentVouchers({
     page,
     per_page: 15,
     search: search || undefined,
     type: type || undefined,
     from: from || undefined,
     to: to || undefined,
-    yard_id: yardId,
-  }, side)
+    yard_id: yard.yardId,
+  }, side, yard.ready)
+  const isLoading = listLoading || !yard.ready
   const cancel = useCancelPaymentVoucher(side)
   const vouchers = getPaginatedItems(data)
   const allowedTypes = voucherTypesOf(side).filter((item) => hasPermission(voucherTypePermission(item, side)))
@@ -123,13 +125,7 @@ export function PaymentVouchersListPage({ side = 'transport' }: { side?: Invoice
         panelId="payment-vouchers-filters"
       >
         {yards ? (
-          <YardAccountsFilter
-            value={yardId}
-            onChange={(next) => {
-              setYardId(next)
-              setPage(1)
-            }}
-          />
+          <YardFilterField filter={yard} onChange={() => setPage(1)} />
         ) : null}
         <TransportFilterField label={t('نوع الصرف')}>
           <SelectField

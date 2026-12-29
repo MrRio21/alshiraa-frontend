@@ -15,9 +15,10 @@ import {
 } from '@/features/transport/components/shared/TransportRegisterTable'
 import { TransportListFilters } from '@/features/transport/components/shared/TransportListFilters'
 import { TransportTablePaginationFooter } from '@/features/transport/components/shared/TransportTablePaginationFooter'
-import { useReadyYardExits } from '../../hooks/useYardInvoices'
+import { newYardInvoicePath } from '../../constants/invoiceSides'
+import { useReadyYardExits, useYardInvoicesFilter } from '../../hooks/useYardInvoices'
 import { AmountText } from '../shared/AmountText'
-import { YardFilter } from './YardInvoicesListPage'
+import { YardFilterField } from '../yard-accounts/YardFields'
 
 const COLS = 6
 
@@ -25,8 +26,9 @@ const COLS = 6
 export function ReadyYardExitsTab() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
-  const [yardId, setYardId] = useState<number | undefined>()
-  const { data, isLoading, error } = useReadyYardExits({ page, per_page: 15, search: search || undefined, yard_id: yardId })
+  const yard = useYardInvoicesFilter()
+  const { data, isLoading: listLoading, error } = useReadyYardExits({ page, per_page: 15, search: search || undefined, yard_id: yard.yardId }, yard.ready)
+  const isLoading = listLoading || !yard.ready
   const rows = getPaginatedItems(data)
   const withoutClient = data?.summary?.without_client ?? 0
 
@@ -41,13 +43,7 @@ export function ReadyYardExitsTab() {
         searchPlaceholder={t('ابحث باسم العميل أو كوده...')}
         panelId="ready-yard-exits-filters"
       >
-        <YardFilter
-          value={yardId}
-          onChange={(next) => {
-            setYardId(next)
-            setPage(1)
-          }}
-        />
+        <YardFilterField filter={yard} onChange={() => setPage(1)} />
       </TransportListFilters>
 
       {withoutClient > 0 ? (
@@ -77,17 +73,17 @@ export function ReadyYardExitsTab() {
           <RegisterSkeleton cols={COLS} />
         ) : rows.length === 0 ? (
           <EmptyState
-            title={search || yardId ? t('لا توجد نتائج مطابقة') : t('لا توجد حاويات جاهزة للفوترة')}
+            title={search || yard.yardId ? t('لا توجد نتائج مطابقة') : t('لا توجد حاويات جاهزة للفوترة')}
             description={t('تظهر هنا الحاويات بعد تسجيل خروجها من الساحة')}
             icon={PackageCheck}
             colSpan={COLS}
           />
         ) : (
           rows.map((row) => (
-            <RegisterRow key={`${row.client.id}-${row.yard.id}`}>
+            <RegisterRow key={`${row.client.id}-${row.yard.id}-${row.customer_id_number ?? ''}`}>
               <RegisterCell>
                 <span className="block font-medium text-slate-800">{localizedName(row.client)}</span>
-                <span className="text-[11px] text-slate-500">{row.is_cash ? t('نقدي') : t('آجل')}</span>
+                <span className="text-[11px] text-slate-500">{row.customer_id_number ? t('عميل نقدي غير مسجل') : row.is_cash ? t('نقدي') : t('آجل')}</span>
               </RegisterCell>
               <RegisterCell>{localizedName(row.yard)}</RegisterCell>
               <RegisterCell><span className="tabular-nums">{row.exits}</span></RegisterCell>
@@ -95,7 +91,7 @@ export function ReadyYardExitsTab() {
               <RegisterCell><span className="text-xs tabular-nums text-slate-500">{formatDate(row.last_exited_at)}</span></RegisterCell>
               <RegisterCell actions>
                 <Link
-                  to={`/accounting/yard-invoices/new?client_id=${row.client.id}&yard_id=${row.yard.id}`}
+                  to={newYardInvoicePath(row.client.id, row.yard.id, row.customer_id_number)}
                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-navy-700 hover:bg-navy-50"
                   aria-label={`${t('إصدار فاتورة')} ${localizedName(row.client)} ${localizedName(row.yard)}`}
                 >

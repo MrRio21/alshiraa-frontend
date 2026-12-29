@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { accountingKeys } from '@/lib/query-keys'
-import { financialReportsService } from '../api/financialReportsService'
-import type { FinancialReportKey, FinancialReportParams } from '../types/financialReport.type'
+import { financialReportsService, reportsService, yardReportsService } from '../api/financialReportsService'
+import type { FinancialReportKey, FinancialReportParams, ReportScope } from '../types/financialReport.type'
 
 /** The reports the user may run (their permissions decide). */
-export function useAvailableFinancialReports() {
+export function useAvailableFinancialReports(scope: ReportScope = 'company') {
   return useQuery({
-    queryKey: [...accountingKeys.all, 'financial-reports'],
-    queryFn: () => financialReportsService.available(),
+    queryKey: [...accountingKeys.all, 'financial-reports', scope, 'available'],
+    queryFn: () => reportsService(scope).available(),
     staleTime: 10 * 60 * 1000,
   })
 }
@@ -32,11 +32,20 @@ export function useReportYards(enabled: boolean) {
   })
 }
 
-/** A report's result; runs only once the page submitted its filters. */
-export function useFinancialReport(report: FinancialReportKey | null, params: FinancialReportParams | null) {
+/** What the yards' reports choose from. */
+export function useYardReportOptions(enabled: boolean) {
   return useQuery({
-    queryKey: [...accountingKeys.all, 'financial-reports', report, params],
-    queryFn: () => financialReportsService.run(report as FinancialReportKey, params as FinancialReportParams),
+    queryKey: [...accountingKeys.all, 'financial-reports', 'yards', 'options'],
+    queryFn: () => yardReportsService.options(),
+    enabled,
+  })
+}
+
+/** A report's result; runs only once the page submitted its filters. */
+export function useFinancialReport(report: FinancialReportKey | null, params: FinancialReportParams | null, scope: ReportScope = 'company') {
+  return useQuery({
+    queryKey: [...accountingKeys.all, 'financial-reports', scope, report, params],
+    queryFn: () => reportsService(scope).run(report as FinancialReportKey, params as FinancialReportParams),
     enabled: report !== null && params !== null,
   })
 }
