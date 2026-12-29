@@ -4752,12 +4752,12 @@
   "تاريخ الاستحقاق (اختياري)": "Due date (optional)",
   "المتبقي على الفاتورة": "Remaining on invoice",
   "أرصدة العملاء": "Client balances",
-  "المستحق على العملاء عند البداية. سجّل فواتيرهم المفتوحة واحدة تلو الأخرى لتظهر أعمار الديون بشكل صحيح، أو رصيداً واحداً لكل عميل. تُحصَّل بسند القبض مثل أي فاتورة.": "What clients owed at the start. Record their open invoices one by one so debt aging is correct, or one balance per client. They are collected with a receipt voucher like any invoice.",
+  "المستحق على العملاء عند البداية. سجّل فواتيرهم المفتوحة واحدة تلو الأخرى لتظهر أعمار الديون بشكل صحيح، أو رصيداً واحداً لكل عميل. تُحصَّل بسند القبض مثل أي فاتورة، ورصيد الساحة يُحصَّل من حسابات الساحات.": "What clients owed at the start. Record their open invoices one by one so debt aging is correct, or one balance per client. They are collected with a receipt voucher like any invoice. A yard's balance is collected from the yard accounts.",
   "تسجيل رصيد العميل": "Record client balance",
   "لا توجد أرصدة عملاء": "No client balances",
   "تم التحصيل": "Collected",
   "أرصدة الموردين والناقلين": "Supplier and carrier balances",
-  "المستحق على الشركة للموردين والناقلين عند البداية: فواتيرهم المفتوحة واحدة تلو الأخرى، أو رصيد واحد لكل جهة. تُسدَّد بسند الصرف مثل أي فاتورة مشتريات.": "What the company owed suppliers and carriers at the start: their open invoices one by one, or one balance per vendor. They are paid with a payment voucher like any purchase invoice.",
+  "المستحق على الشركة للموردين والناقلين عند البداية: فواتيرهم المفتوحة واحدة تلو الأخرى، أو رصيد واحد لكل جهة. تُسدَّد بسند الصرف مثل أي فاتورة مشتريات، ورصيد الساحة يُسدَّد من حسابات الساحات.": "What the company owed suppliers and carriers at the start: their open invoices one by one, or one balance per vendor. They are paid with a payment voucher like any purchase invoice. A yard's balance is paid from the yard accounts.",
   "تسجيل الرصيد": "Record balance",
   "لا توجد أرصدة موردين أو ناقلين": "No supplier or carrier balances",
   "الجهة": "Party",
@@ -5897,5 +5897,8 @@
   "تعذر تأكيد الخروج": "Could not confirm the exit",
   "غادرت فعلًا، بدون المنتظرة للسداد": "Actually left, not counting those awaiting payment",
   "اختر العميل، أو سجّل بيانات عميل نقدي غير مسجل": "Choose the client, or enter the details of an unregistered cash client",
-  "تأكيد خروج حاوية من الساحة": "Yard container exit confirmed"
+  "تأكيد خروج حاوية من الساحة": "Yard container exit confirmed",
+  "النقل أو الساحة": "Transport or yard",
+  "عرض أرصدة العملاء والموردين والأمانات الخاصة بـ": "Show client, supplier and deposit balances of",
+  "النقل وجميع الساحات": "Transport and all yards"
 }

@@ -42,6 +42,7 @@ describe('opening balances', () => {
     vi.spyOn(openingBalancesService, 'partyOptions').mockResolvedValue({
       drivers: [{ id: 21, code: 'DRV-1', name_ar: 'سائق أ' }],
       employees: [{ id: 31, code: 'EMP-1', name_ar: 'موظف ب' }],
+      yards: [],
     })
   })
 
@@ -90,7 +91,7 @@ describe('opening balances', () => {
 
   it('cancels an uncollected opening invoice after confirming, not a collected one', async () => {
     const invoice = {
-      id: 5, number: 'CI-000005', client: { id: 1, name_ar: 'عميل أ', name_en: null }, reference: 'OLD-1',
+      id: 5, number: 'CI-000005', client: { id: 1, name_ar: 'عميل أ', name_en: null }, yard: null, reference: 'OLD-1',
       invoice_date: '2026-10-01', due_date: '2026-11-01', amount: '800.00', status: 'issued' as const,
     }
     vi.spyOn(openingBalancesService, 'overview').mockResolvedValue(overview({
@@ -168,5 +169,44 @@ describe('opening balances', () => {
     expect(screen.queryByTestId('opening-driver-form')).not.toBeInTheDocument()
     expect(openingBalancesService.partyOptions).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'حفظ أرصدة الحسابات' })).not.toBeInTheDocument()
+  })
+
+  it('asks whose balance it is once there are yards, and carriers stay with transport', async () => {
+    vi.spyOn(openingBalancesService, 'partyOptions').mockResolvedValue({ drivers: [], employees: [], yards: [{ id: 3, code: null, name_ar: 'ساحة جدة' }] })
+    vi.spyOn(openingBalancesService, 'overview').mockResolvedValue(overview({ opening_date: '2026-12-14' }))
+    const add = vi.spyOn(openingBalancesService, 'add').mockResolvedValue({ id: 1, number: 'OB-000001' })
+    const user = userEvent.setup()
+    renderPage(['opening-balances.index', 'opening-balances.manage'])
+
+    const form = await screen.findByTestId('opening-party-form')
+    await pickOption(user, within(form).getByLabelText('المورد'), '7')
+    await user.click(within(form).getByRole('radio', { name: /رصيد واحد/ }))
+    await user.type(within(form).getByLabelText('الرصيد'), '500')
+    const submit = within(form).getByRole('button', { name: 'تسجيل الرصيد' })
+    expect(submit).toBeDisabled()
+    await pickOption(user, within(form).getByLabelText('النقل أو الساحة'), '3')
+    await user.click(submit)
+    await waitFor(() => expect(add).toHaveBeenCalledWith({ kind: 'parties', party_type: 'supplier', party_id: 7, yard_id: 3, mode: 'balance', amount: '500' }))
+
+    await pickOption(user, within(form).getByLabelText('النوع'), 'carrier')
+    expect(within(form).queryByLabelText('النقل أو الساحة')).not.toBeInTheDocument()
+  })
+
+  it('shows whose each balance is and filters by it', async () => {
+    const deposit = { client: { id: 1, name_ar: 'عميل أ', name_en: null }, amount: '10.00', description: null, status: 'active' as const }
+    vi.spyOn(openingBalancesService, 'overview').mockResolvedValue(overview({
+      deposits: [
+        { ...deposit, id: 1, number: 'OB-1', yard: null },
+        { ...deposit, id: 2, number: 'OB-2', yard: { id: 3, name_ar: 'ساحة جدة', name_en: null } },
+      ],
+    }))
+    const user = userEvent.setup()
+    renderPage(['opening-balances.index'])
+
+    expect(within((await screen.findByText('OB-2')).closest('tr') as HTMLElement).getByText('ساحة جدة')).toBeInTheDocument()
+    expect(within(screen.getByText('OB-1').closest('tr') as HTMLElement).getByText('النقل')).toBeInTheDocument()
+    await pickOption(user, within(screen.getByTestId('opening-side-filter')).getByRole('button'), '3')
+    expect(screen.queryByText('OB-1')).not.toBeInTheDocument()
+    expect(screen.getByText('OB-2')).toBeInTheDocument()
   })
 })

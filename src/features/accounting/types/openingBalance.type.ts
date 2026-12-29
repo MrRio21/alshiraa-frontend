@@ -17,6 +17,8 @@ export interface OpeningClientInvoice {
   id: number
   number: string
   client: OpeningParty | null
+  /** The yard the balance belongs to; null: transport's. */
+  yard: OpeningParty | null
   reference: string | null
   invoice_date: string | null
   due_date: string | null
@@ -30,6 +32,7 @@ export interface OpeningPartyInvoice {
   number: string
   party_type: PartyType
   party: OpeningParty | null
+  yard: OpeningParty | null
   reference: string | null
   invoice_date: string | null
   due_date: string | null
@@ -42,6 +45,8 @@ export interface OpeningDeposit {
   id: number
   number: string
   client: OpeningParty | null
+  /** The yard the balance belongs to; null: transport's. */
+  yard: OpeningParty | null
   amount: string
   description: string | null
   status: 'active' | 'cancelled'
@@ -71,6 +76,8 @@ export interface OpeningPartyOption {
 export interface OpeningPartyOptions {
   drivers: OpeningPartyOption[]
   employees: OpeningPartyOption[]
+  /** Every yard, whichever the user works in. */
+  yards: OpeningPartyOption[]
 }
 
 export interface OpeningBalancesOverview {
@@ -103,9 +110,9 @@ export interface OpeningInvoiceInput {
 export type OpeningItemKind = 'clients' | 'parties' | 'deposits' | 'drivers' | 'advances'
 
 export type OpeningItemInput =
-  | ({ kind: 'clients'; client_id: number } & OpeningInvoiceInput)
-  | ({ kind: 'parties'; party_type: PartyType; party_id: number } & OpeningInvoiceInput)
-  | { kind: 'deposits'; client_id: number; amount: string; description?: string }
+  | ({ kind: 'clients'; client_id: number; yard_id?: number } & OpeningInvoiceInput)
+  | ({ kind: 'parties'; party_type: PartyType; party_id: number; yard_id?: number } & OpeningInvoiceInput)
+  | { kind: 'deposits'; client_id: number; yard_id?: number; amount: string; description?: string }
   | { kind: 'drivers'; driver_id: number; side: 'credit' | 'debit'; amount: string; description?: string }
   | { kind: 'advances'; employee_id: number; amount: string; installments_count: number; start_month: string; description?: string }
 

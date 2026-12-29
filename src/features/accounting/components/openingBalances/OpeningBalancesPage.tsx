@@ -30,6 +30,8 @@ import type {
   OpeningParty,
   OpeningPartyOption,
 } from '../../types/openingBalance.type'
+import { inSide, sideName, sidePayload, useOpeningSideChoice, type OpeningSide, type OpeningSideFilter } from './openingSide'
+import { OpeningSideField, OpeningSideFilterField } from './OpeningSideFields'
 
 /** Opening balances sit on balance-sheet accounts only; revenue and expenses start at zero. */
 const ACCOUNT_KINDS: AccountKind[] = ['general', 'cash_box', 'bank', 'wallet', 'partner_current']
@@ -72,6 +74,7 @@ export function OpeningBalancesPage() {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const canManage = hasPermission(OPENING_BALANCES_MANAGE)
   const [cancelling, setCancelling] = useState<{ kind: OpeningCancelKind; id: number; number: string } | null>(null)
+  const [sideFilter, setSideFilter] = useState<OpeningSideFilter>('all')
 
   return (
     <TransportListPageLayout contentClassName="space-y-4">
@@ -96,9 +99,10 @@ export function OpeningBalancesPage() {
       ) : (
         <>
           <AccountsSection key={accountsKey(data.accounts)} lines={data.accounts} canManage={canManage} />
-          <ClientsSection data={data} canManage={canManage} onCancel={setCancelling} />
-          <PartiesSection data={data} canManage={canManage} onCancel={setCancelling} />
-          <DepositsSection data={data} canManage={canManage} onCancel={setCancelling} />
+          <OpeningSideFilterField data={data} value={sideFilter} onChange={setSideFilter} />
+          <ClientsSection sideFilter={sideFilter} data={data} canManage={canManage} onCancel={setCancelling} />
+          <PartiesSection sideFilter={sideFilter} data={data} canManage={canManage} onCancel={setCancelling} />
+          <DepositsSection sideFilter={sideFilter} data={data} canManage={canManage} onCancel={setCancelling} />
           <DriversSection data={data} canManage={canManage} onCancel={setCancelling} />
           <AdvancesSection data={data} canManage={canManage} onCancel={setCancelling} />
           {hasPermission(FIXED_ASSETS_INDEX) ? (
@@ -343,35 +347,42 @@ function StatusCell({ cancelled }: { cancelled: boolean }) {
   return cancelled ? <span className="text-xs text-slate-400">{t('ملغي')}</span> : <span className="text-xs text-emerald-700">{t('ساري')}</span>
 }
 
+interface SideSectionProps extends ListSectionProps {
+  sideFilter: OpeningSideFilter
+}
+
 interface ListSectionProps {
   data: OpeningBalancesOverview
   canManage: boolean
   onCancel: (item: { kind: OpeningCancelKind; id: number; number: string }) => void
 }
 
-function ClientsSection({ data, canManage, onCancel }: ListSectionProps) {
+function ClientsSection({ data, canManage, onCancel, sideFilter }: SideSectionProps) {
+  const [pickedSide, setPickedSide] = useState<OpeningSide | null>(null)
+  const side = useOpeningSideChoice(pickedSide, canManage)
   const [clientId, setClientId] = useState<number | null>(null)
   const [fields, setFields] = useState<InvoiceFields>(EMPTY_FIELDS)
   const add = useAddOpeningItem()
   const submit = () => {
-    if (clientId === null) return
-    add.mutate({ kind: 'clients', client_id: clientId, ...invoicePayload(fields) }, { onSuccess: () => setFields({ ...EMPTY_FIELDS, mode: fields.mode }) })
+    if (clientId === null || side === null) return
+    add.mutate({ kind: 'clients', client_id: clientId, ...sidePayload(side), ...invoicePayload(fields) }, { onSuccess: () => setFields({ ...EMPTY_FIELDS, mode: fields.mode }) })
   }
 
   return (
     <Section
       title={t('أرصدة العملاء')}
-      hint={t('المستحق على العملاء عند البداية. سجّل فواتيرهم المفتوحة واحدة تلو الأخرى لتظهر أعمار الديون بشكل صحيح، أو رصيداً واحداً لكل عميل. تُحصَّل بسند القبض مثل أي فاتورة.')}
+      hint={t('المستحق على العملاء عند البداية. سجّل فواتيرهم المفتوحة واحدة تلو الأخرى لتظهر أعمار الديون بشكل صحيح، أو رصيداً واحداً لكل عميل. تُحصَّل بسند القبض مثل أي فاتورة، ورصيد الساحة يُحصَّل من حسابات الساحات.')}
     >
       {canManage ? (
         <div className="grid gap-3 md:grid-cols-2" data-testid="opening-client-form">
-          <div className="space-y-1 md:col-span-2">
+          <div className="space-y-1">
             <Label>{t('العميل')}</Label>
             <ClientSelect value={clientId} onChange={setClientId} />
           </div>
+          <OpeningSideField id="opening-client-side" value={pickedSide} onChange={setPickedSide} />
           <InvoiceFieldsForm id="opening-client" fields={fields} onChange={setFields} maxDate={data.opening_date ?? today()} referenceLabel={t('رقم الفاتورة')} />
           <div className="flex items-end">
-            <Button type="button" onClick={submit} disabled={clientId === null || !fields.amount || add.isPending}>
+            <Button type="button" onClick={submit} disabled={clientId === null || side === null || !fields.amount || add.isPending}>
               {t('تسجيل رصيد العميل')}
             </Button>
           </div>
@@ -379,13 +390,14 @@ function ClientsSection({ data, canManage, onCancel }: ListSectionProps) {
       ) : null}
       <ItemsTable
         empty={t('لا توجد أرصدة عملاء')}
-        heads={[t('الرقم'), t('العميل'), t('رقم الفاتورة'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('تم التحصيل'), t('الحالة')]}
+        heads={[t('الرقم'), t('العميل'), t('النقل أو الساحة'), t('رقم الفاتورة'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('تم التحصيل'), t('الحالة')]}
         canManage={canManage}
-        rows={data.client_invoices.map((invoice) => ({
+        rows={data.client_invoices.filter(inSide(sideFilter)).map((invoice) => ({
           id: invoice.id,
           cells: [
             <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{invoice.number}</span>,
             partyName(invoice.client),
+            sideName(invoice.yard),
             invoice.reference ?? '—',
             <span key="d" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(invoice.invoice_date)}</span>,
             <span key="u" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(invoice.due_date)}</span>,
@@ -403,16 +415,20 @@ function ClientsSection({ data, canManage, onCancel }: ListSectionProps) {
   )
 }
 
-function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
+function PartiesSection({ data, canManage, onCancel, sideFilter }: SideSectionProps) {
+  const [pickedSide, setPickedSide] = useState<OpeningSide | null>(null)
+  const side = useOpeningSideChoice(pickedSide, canManage)
   const [partyType, setPartyType] = useState<PartyType>('supplier')
   const [partyId, setPartyId] = useState<number | null>(null)
   const [fields, setFields] = useState<InvoiceFields>(EMPTY_FIELDS)
   const { data: parties = [] } = useExpenseParties(partyType, canManage)
   const add = useAddOpeningItem()
+  // carriers work for transport only
+  const needsSide = partyType === 'supplier' && side === null
   const submit = () => {
-    if (partyId === null) return
+    if (partyId === null || needsSide) return
     add.mutate(
-      { kind: 'parties', party_type: partyType, party_id: partyId, ...invoicePayload(fields) },
+      { kind: 'parties', party_type: partyType, party_id: partyId, ...(partyType === 'supplier' ? sidePayload(side) : {}), ...invoicePayload(fields) },
       { onSuccess: () => setFields({ ...EMPTY_FIELDS, mode: fields.mode }) },
     )
   }
@@ -420,7 +436,7 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
   return (
     <Section
       title={t('أرصدة الموردين والناقلين')}
-      hint={t('المستحق على الشركة للموردين والناقلين عند البداية: فواتيرهم المفتوحة واحدة تلو الأخرى، أو رصيد واحد لكل جهة. تُسدَّد بسند الصرف مثل أي فاتورة مشتريات.')}
+      hint={t('المستحق على الشركة للموردين والناقلين عند البداية: فواتيرهم المفتوحة واحدة تلو الأخرى، أو رصيد واحد لكل جهة. تُسدَّد بسند الصرف مثل أي فاتورة مشتريات، ورصيد الساحة يُسدَّد من حسابات الساحات.')}
     >
       {canManage ? (
         <div className="grid gap-3 md:grid-cols-2" data-testid="opening-party-form">
@@ -452,9 +468,10 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
               onChange={setPartyId}
             />
           </div>
+          {partyType === 'supplier' ? <OpeningSideField id="opening-party-side" value={pickedSide} onChange={setPickedSide} /> : null}
           <InvoiceFieldsForm id="opening-party" fields={fields} onChange={setFields} maxDate={data.opening_date ?? today()} referenceLabel={t('رقم فاتورة المورد')} />
           <div className="flex items-end">
-            <Button type="button" onClick={submit} disabled={partyId === null || !fields.amount || add.isPending}>
+            <Button type="button" onClick={submit} disabled={partyId === null || needsSide || !fields.amount || add.isPending}>
               {t('تسجيل الرصيد')}
             </Button>
           </div>
@@ -462,13 +479,14 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
       ) : null}
       <ItemsTable
         empty={t('لا توجد أرصدة موردين أو ناقلين')}
-        heads={[t('الرقم'), t('الجهة'), t('رقم فاتورة المورد'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('تم الدفع'), t('الحالة')]}
+        heads={[t('الرقم'), t('الجهة'), t('النقل أو الساحة'), t('رقم فاتورة المورد'), t('التاريخ'), t('الاستحقاق'), t('المبلغ'), t('تم الدفع'), t('الحالة')]}
         canManage={canManage}
-        rows={data.party_invoices.map((invoice) => ({
+        rows={data.party_invoices.filter(inSide(sideFilter)).map((invoice) => ({
           id: invoice.id,
           cells: [
             <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{invoice.number}</span>,
             `${invoice.party_type === 'carrier' ? t('ناقل') : t('مورد')}: ${partyName(invoice.party)}`,
+            sideName(invoice.yard),
             invoice.reference ?? '—',
             <span key="d" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(invoice.invoice_date)}</span>,
             <span key="u" dir="ltr" className="whitespace-nowrap font-mono">{formatDate(invoice.due_date)}</span>,
@@ -486,15 +504,17 @@ function PartiesSection({ data, canManage, onCancel }: ListSectionProps) {
   )
 }
 
-function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
+function DepositsSection({ data, canManage, onCancel, sideFilter }: SideSectionProps) {
+  const [pickedSide, setPickedSide] = useState<OpeningSide | null>(null)
+  const side = useOpeningSideChoice(pickedSide, canManage)
   const [clientId, setClientId] = useState<number | null>(null)
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
   const add = useAddOpeningItem()
   const submit = () => {
-    if (clientId === null) return
+    if (clientId === null || side === null) return
     add.mutate(
-      { kind: 'deposits', client_id: clientId, amount, ...(description ? { description } : {}) },
+      { kind: 'deposits', client_id: clientId, ...sidePayload(side), amount, ...(description ? { description } : {}) },
       {
         onSuccess: () => {
           setAmount('')
@@ -515,6 +535,7 @@ function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
             <Label>{t('العميل')}</Label>
             <ClientSelect value={clientId} onChange={setClientId} />
           </div>
+          <OpeningSideField id="opening-deposit-side" value={pickedSide} onChange={setPickedSide} />
           <div className="space-y-1">
             <Label htmlFor="opening-deposit-amount">{t('المبلغ')}</Label>
             <NumberInput id="opening-deposit-amount" value={amount} onValueChange={setAmount} />
@@ -524,7 +545,7 @@ function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
             <FieldInput id="opening-deposit-description" value={description} onChange={(event) => setDescription(event.target.value)} />
           </div>
           <div className="flex items-end">
-            <Button type="button" onClick={submit} disabled={clientId === null || !amount || add.isPending}>
+            <Button type="button" onClick={submit} disabled={clientId === null || side === null || !amount || add.isPending}>
               {t('تسجيل الأمانة')}
             </Button>
           </div>
@@ -532,13 +553,14 @@ function DepositsSection({ data, canManage, onCancel }: ListSectionProps) {
       ) : null}
       <ItemsTable
         empty={t('لا توجد أمانات افتتاحية')}
-        heads={[t('الرقم'), t('العميل'), t('المبلغ'), t('البيان'), t('الحالة')]}
+        heads={[t('الرقم'), t('العميل'), t('النقل أو الساحة'), t('المبلغ'), t('البيان'), t('الحالة')]}
         canManage={canManage}
-        rows={data.deposits.map((deposit) => ({
+        rows={data.deposits.filter(inSide(sideFilter)).map((deposit) => ({
           id: deposit.id,
           cells: [
             <span key="n" dir="ltr" className="whitespace-nowrap font-mono">{deposit.number}</span>,
             partyName(deposit.client),
+            sideName(deposit.yard),
             <Money key="a" value={deposit.amount} />,
             deposit.description ?? '—',
             <StatusCell key="s" cancelled={deposit.status === 'cancelled'} />,
