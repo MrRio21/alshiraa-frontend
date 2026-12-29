@@ -261,7 +261,7 @@ export function YardInvoiceLinesForm({ billable, cashAccounts, canConfirmExit = 
             ) : null}
             {!paysLater && paySource === 'cash' ? (
               cashAccounts.length === 0 ? (
-                <p className="text-sm text-amber-800">{t('لا توجد خزنة أو بنك للساحات. من دليل الحسابات عدّل الخزنة أو البنك واختر «الساحات».')}</p>
+                <p className="text-sm text-amber-800">{t('لا توجد خزنة أو بنك للساحات. يُرجى إضافتها من دليل حسابات الساحات.')}</p>
               ) : (
                 <div className="space-y-2">
                   <Label htmlFor="yi-account">{t('استُلم في')} <span className="text-red-500">*</span></Label>

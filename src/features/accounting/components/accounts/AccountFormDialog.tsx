@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ImagePlus, Landmark, Loader2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,30 +10,38 @@ import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
 import { useBankLogo, useCreateAccount, useSaveBankDetails, useUpdateAccount } from '../../hooks/useAccounts'
 import { accountSchema, normalizeIban, type AccountFormInput } from '../../schemas/account.schema'
-import { PAYMENT_SOURCE_KINDS, type Account } from '../../types/account.type'
+import type { ChartOf } from '../../api/accountsService'
+import { ONE_SIDED_KINDS, PAYMENT_SOURCE_KINDS, type Account } from '../../types/account.type'
 
 /** Add a sub-account under `parent`, or edit `account`. */
 export type AccountDialogState = { mode: 'create'; parent: Account } | { mode: 'edit'; account: Account } | null
 
 interface AccountFormDialogProps {
+  /** The yards' chart adds yard accounts only, so it asks for no side. */
+  of?: ChartOf
   state: AccountDialogState
   onClose: () => void
 }
 
-export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
-  const create = useCreateAccount()
-  const update = useUpdateAccount()
+export function AccountFormDialog({ of = 'company', state, onClose }: AccountFormDialogProps) {
+  const create = useCreateAccount(of)
+  const update = useUpdateAccount(of)
   const editing = state?.mode === 'edit' ? state.account : null
   const parent = state?.mode === 'create' ? state.parent : null
-  const saveBank = useSaveBankDetails()
+  const saveBank = useSaveBankDetails(of)
   const isPending = create.isPending || update.isPending || saveBank.isPending
   // a bank account that holds money (no sub-accounts) carries IBAN and logo
   const isBank = editing ? editing.kind === 'bank' && !editing.children?.length : parent?.kind === 'bank'
-  // an account that holds money belongs to transport, the yards or both
-  const holdsMoney = editing ? PAYMENT_SOURCE_KINDS.includes(editing.kind) && !editing.children?.length : parent !== null && PAYMENT_SOURCE_KINDS.includes(parent.kind)
+  // a cash box, bank or wallet belongs to transport or the yards; a partner's account may serve both
+  const kind = (editing ?? parent)?.kind
+  const asksSide = of === 'company' && kind !== undefined && PAYMENT_SOURCE_KINDS.includes(kind) && !editing?.children?.length
+  const oneSided = kind !== undefined && ONE_SIDED_KINDS.includes(kind)
+  const isShared = Boolean(editing?.works_with_transport && editing.works_with_yards)
+  // its entries belong to the side it has
+  const sideLocked = oneSided && Boolean(editing?.has_entries) && !isShared
   const [logo, setLogo] = useState<File | 'remove' | null>(null)
   const logoInput = useRef<HTMLInputElement>(null)
-  const { data: savedLogo } = useBankLogo(editing?.id ?? null, Boolean(editing?.bank?.has_logo))
+  const { data: savedLogo } = useBankLogo(editing?.id ?? null, Boolean(editing?.bank?.has_logo), of)
   const pickedPreview = useMemo(() => (logo instanceof File ? URL.createObjectURL(logo) : null), [logo])
   useEffect(() => () => {
     if (pickedPreview) URL.revokeObjectURL(pickedPreview)
@@ -49,11 +57,21 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
     handleSubmit,
     reset,
     setError,
+    clearErrors,
+    setValue,
+    control,
     formState: { errors },
   } = useForm<AccountFormInput>({
     resolver: zodResolver(accountSchema),
     defaultValues: { name_ar: '', name_en: '', is_active: true, iban: '', account_number: '', swift_code: '', is_public: true, works_with_transport: true, works_with_yards: false },
   })
+
+  const [toTransport, toYards] = useWatch({ control, name: ['works_with_transport', 'works_with_yards'] })
+  const chooseSide = (side: 'transport' | 'yards') => {
+    setValue('works_with_transport', side === 'transport')
+    setValue('works_with_yards', side === 'yards')
+    clearErrors('works_with_transport')
+  }
 
   useEffect(() => {
     if (!state) return
@@ -86,7 +104,11 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
     const names = {
       name_ar: form.name_ar.trim(),
       name_en: form.name_en?.trim() || null,
-      ...(holdsMoney ? { works_with_transport: form.works_with_transport, works_with_yards: form.works_with_yards } : {}),
+      ...(asksSide ? { works_with_transport: form.works_with_transport, works_with_yards: form.works_with_yards } : {}),
+    }
+    if (asksSide && oneSided && form.works_with_transport && form.works_with_yards) {
+      setError('works_with_transport', { type: 'manual', message: t('يُرجى اختيار جهة واحدة: النقل أو الساحات') })
+      return
     }
     const iban = form.iban?.trim() ? normalizeIban(form.iban) : ''
     if (isBank && logo instanceof File && !iban) {
@@ -152,19 +174,33 @@ export function AccountFormDialog({ state, onClose }: AccountFormDialogProps) {
             {errors.name_en ? <p className="text-sm text-red-500">{errors.name_en.message}</p> : null}
           </div>
 
-          {holdsMoney ? (
+          {asksSide ? (
             <fieldset className="space-y-1.5 rounded-lg border border-slate-200 px-3 pb-3 pt-1">
-              <legend className="px-1 text-sm font-medium text-slate-700">{t('يستخدمه')}</legend>
-              <div className="flex flex-wrap gap-x-6 gap-y-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" {...register('works_with_transport')} />
-                  {t('النقل')}
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" {...register('works_with_yards')} />
-                  {t('الساحات')}
-                </label>
-              </div>
+              <legend className="px-1 text-sm font-medium text-slate-700">{oneSided ? t('يتبع') : t('يستخدمه')}</legend>
+              {oneSided ? (
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="account-side" checked={toTransport && !toYards} disabled={sideLocked} onChange={() => chooseSide('transport')} />
+                    {t('النقل')}
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="account-side" checked={toYards && !toTransport} disabled={sideLocked} onChange={() => chooseSide('yards')} />
+                    {t('الساحات')}
+                  </label>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" {...register('works_with_transport')} />
+                    {t('النقل')}
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" {...register('works_with_yards')} />
+                    {t('الساحات')}
+                  </label>
+                </div>
+              )}
+              {sideLocked ? <p className="text-xs text-slate-500">{t('على الحساب قيود مسجلة، لذلك لا تتغير جهته.')}</p> : null}
               {errors.works_with_transport ? <p className="text-sm text-red-500">{errors.works_with_transport.message}</p> : null}
             </fieldset>
           ) : null}

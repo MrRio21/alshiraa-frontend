@@ -65,6 +65,7 @@ const ROUTE_LABELS: Record<string, string> = {
     'yard-vouchers': 'مصروفات وسندات صرف الساحات',
     'yard-purchases': 'فواتير موردي الساحات',
     'yard-transfers': 'تحويلات الساحات',
+    'yard-chart': 'دليل حسابات الساحات',
     'yard-reports': 'تقارير الساحات',
     'yard-container-types': 'أنواع الحاويات',
     management: 'مركز التحكم',

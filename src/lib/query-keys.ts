@@ -233,6 +233,7 @@ export const transportExpenseKeys = {
 export const accountingKeys = {
   all: ['accounting'] as const,
   accounts: () => [...accountingKeys.all, 'accounts'] as const,
+  accountsTree: (of: string) => [...accountingKeys.all, 'accounts', 'tree', of] as const,
   serviceList: (params?: object) => [...accountingKeys.all, 'services', params ?? {}] as const,
   expenses: (itemId: number) => [...accountingKeys.all, 'expenses', itemId] as const,
   parties: (type: string) => [...accountingKeys.all, 'parties', type] as const,

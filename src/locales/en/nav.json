@@ -67,6 +67,7 @@
     "vouchers": "Expenses & vouchers",
     "purchases": "Supplier invoices",
     "transfers": "Transfers",
+    "chart": "Chart of accounts",
     "reports": "Reports"
   },
   "admin": {

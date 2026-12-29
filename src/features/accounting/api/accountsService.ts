@@ -9,19 +9,14 @@ import type {
   BankDetailsInput,
 } from '../types/account.type'
 
-const BASE = '/accounting/accounts'
+/** The company's whole chart, or the yards' own accounts only. */
+export type ChartOf = 'company' | 'yards'
 
-/** Chart of accounts. */
-export const accountsService = {
+const COMPANY = '/accounting/accounts'
+
+const chartApi = (BASE: string) => ({
   tree: async (): Promise<Account[]> => {
     const res = await axiosInstance.get<Account[]>(BASE)
-    return res.data
-  },
-
-  /** Active leaf accounts of the given kinds, for pickers. */
-  options: async (kinds: AccountKind[], types?: AccountType[]): Promise<AccountOption[]> => {
-    const params = types?.length ? { kinds: kinds.join(','), types: types.join(',') } : { kinds: kinds.join(',') }
-    const res = await axiosInstance.get<AccountOption[]>(`${BASE}/options`, { params })
     return res.data
   },
 
@@ -61,4 +56,20 @@ export const accountsService = {
   remove: async (id: number): Promise<void> => {
     await axiosInstance.delete(`${BASE}/${id}`)
   },
+})
+
+/** Chart of accounts. */
+export const accountsService = {
+  ...chartApi(COMPANY),
+
+  /** Active leaf accounts of the given kinds, for pickers. */
+  options: async (kinds: AccountKind[], types?: AccountType[]): Promise<AccountOption[]> => {
+    const params = types?.length ? { kinds: kinds.join(','), types: types.join(',') } : { kinds: kinds.join(',') }
+    const res = await axiosInstance.get<AccountOption[]>(`${COMPANY}/options`, { params })
+    return res.data
+  },
 }
+
+export const yardAccountsService = chartApi('/accounting/yard-accounts')
+
+export const chartService = (of: ChartOf) => (of === 'yards' ? yardAccountsService : accountsService)

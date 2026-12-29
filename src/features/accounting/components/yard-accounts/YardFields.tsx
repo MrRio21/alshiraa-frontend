@@ -75,7 +75,7 @@ export function YardAccountSelect({ id, of, value, onChange, placeholder }: { id
         searchPlaceholder={t('ابحث برقم الحساب أو اسمه...')}
       />
       {of === 'cash' && data && accounts.length === 0 ? (
-        <p className="text-xs text-amber-700">{t('لا توجد خزينة أو بنك للساحات. حدد خزائن الساحات من دليل الحسابات.')}</p>
+        <p className="text-xs text-amber-700">{t('لا توجد خزنة أو بنك للساحات. يُرجى إضافتها من دليل حسابات الساحات.')}</p>
       ) : null}
     </>
   )

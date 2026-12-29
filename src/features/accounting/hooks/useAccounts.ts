@@ -4,16 +4,16 @@ import { accountingKeys } from '@/lib/query-keys'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
-import { accountsService } from '../api/accountsService'
-import { ACCOUNTS_INDEX } from '../constants/permissions'
+import { accountsService, chartService, type ChartOf } from '../api/accountsService'
+import { ACCOUNTS_INDEX, YARD_ACCOUNTS_INDEX } from '../constants/permissions'
 import type { AccountCreateInput, AccountKind, AccountType, AccountUpdateInput, BankDetailsInput } from '../types/account.type'
 
-export function useAccountsTree() {
-  const canView = useAuthStore((state) => state.hasPermission(ACCOUNTS_INDEX))
+export function useAccountsTree(of: ChartOf = 'company') {
+  const canView = useAuthStore((state) => state.hasPermission(of === 'yards' ? YARD_ACCOUNTS_INDEX : ACCOUNTS_INDEX))
 
   return useQuery({
-    queryKey: accountingKeys.accounts(),
-    queryFn: accountsService.tree,
+    queryKey: accountingKeys.accountsTree(of),
+    queryFn: () => chartService(of).tree(),
     enabled: canView,
   })
 }
@@ -31,7 +31,8 @@ export function useAccountOptions(kinds: AccountKind[], enabled = true, types?: 
 function useInvalidateAccounts() {
   const queryClient = useQueryClient()
 
-  return () => void queryClient.invalidateQueries({ queryKey: accountingKeys.accounts() })
+  // the accounting screens list cash boxes, banks and expense accounts of their own
+  return () => void queryClient.invalidateQueries({ queryKey: accountingKeys.all })
 }
 
 function toastUnlessFieldErrors(error: unknown, fallback: string) {
@@ -39,11 +40,11 @@ function toastUnlessFieldErrors(error: unknown, fallback: string) {
   toast.error(getErrorMessage(error, fallback))
 }
 
-export function useCreateAccount() {
+export function useCreateAccount(of: ChartOf = 'company') {
   const invalidate = useInvalidateAccounts()
 
   return useMutation({
-    mutationFn: (data: AccountCreateInput) => accountsService.create(data),
+    mutationFn: (data: AccountCreateInput) => chartService(of).create(data),
     onSuccess: () => {
       invalidate()
       toast.success(t('تمت إضافة الحساب'))
@@ -52,11 +53,11 @@ export function useCreateAccount() {
   })
 }
 
-export function useUpdateAccount() {
+export function useUpdateAccount(of: ChartOf = 'company') {
   const invalidate = useInvalidateAccounts()
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: AccountUpdateInput }) => accountsService.update(id, data),
+    mutationFn: ({ id, data }: { id: number; data: AccountUpdateInput }) => chartService(of).update(id, data),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم تعديل الحساب'))
@@ -65,11 +66,11 @@ export function useUpdateAccount() {
   })
 }
 
-export function useDeleteAccount() {
+export function useDeleteAccount(of: ChartOf = 'company') {
   const invalidate = useInvalidateAccounts()
 
   return useMutation({
-    mutationFn: (id: number) => accountsService.remove(id),
+    mutationFn: (id: number) => chartService(of).remove(id),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم حذف الحساب'))
@@ -82,14 +83,14 @@ export function useDeleteAccount() {
  * Bank details after the account is saved: IBAN and the rest, then the logo
  * (a file to upload, or 'remove'). Field errors are left to the form.
  */
-export function useSaveBankDetails() {
+export function useSaveBankDetails(of: ChartOf = 'company') {
   const invalidate = useInvalidateAccounts()
 
   return useMutation({
     mutationFn: async ({ id, data, logo }: { id: number; data: BankDetailsInput | null; logo: File | 'remove' | null }) => {
-      if (data) await accountsService.saveBank(id, data)
-      if (logo === 'remove') await accountsService.removeBankLogo(id)
-      else if (logo) await accountsService.uploadBankLogo(id, logo)
+      if (data) await chartService(of).saveBank(id, data)
+      if (logo === 'remove') await chartService(of).removeBankLogo(id)
+      else if (logo) await chartService(of).uploadBankLogo(id, logo)
     },
     onSuccess: () => invalidate(),
     onError: (error: unknown) => {
@@ -100,10 +101,10 @@ export function useSaveBankDetails() {
 }
 
 /** Object URL of a bank account's saved logo. */
-export function useBankLogo(id: number | null, hasLogo: boolean) {
+export function useBankLogo(id: number | null, hasLogo: boolean, of: ChartOf = 'company') {
   return useQuery({
     queryKey: [...accountingKeys.accounts(), 'bank-logo', id],
-    queryFn: async () => URL.createObjectURL(await accountsService.bankLogoBlob(id as number)),
+    queryFn: async () => URL.createObjectURL(await chartService(of).bankLogoBlob(id as number)),
     enabled: id !== null && hasLogo,
     staleTime: Infinity,
   })

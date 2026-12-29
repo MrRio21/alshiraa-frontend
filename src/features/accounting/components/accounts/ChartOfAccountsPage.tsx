@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronLeft, FolderTree, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronLeft, FolderTree, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,12 +7,36 @@ import { useAuthStore } from '@/store/authStore'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
 import { useAccountsTree, useDeleteAccount } from '../../hooks/useAccounts'
-import { ACCOUNTS_DESTROY, ACCOUNTS_STORE, ACCOUNTS_UPDATE } from '../../constants/permissions'
-import type { Account } from '../../types/account.type'
+import type { ChartOf } from '../../api/accountsService'
+import { ACCOUNTS_DESTROY, ACCOUNTS_STORE, ACCOUNTS_UPDATE, YARD_ACCOUNTS_DESTROY, YARD_ACCOUNTS_STORE, YARD_ACCOUNTS_UPDATE } from '../../constants/permissions'
+import { ONE_SIDED_KINDS, type Account } from '../../types/account.type'
 import { AccountFormDialog, type AccountDialogState } from './AccountFormDialog'
 import { ACCOUNT_KIND_LABELS, ACCOUNT_KIND_STYLES } from './accountLabels'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
+
+const PERMISSIONS = {
+  company: { store: ACCOUNTS_STORE, update: ACCOUNTS_UPDATE, destroy: ACCOUNTS_DESTROY },
+  yards: { store: YARD_ACCOUNTS_STORE, update: YARD_ACCOUNTS_UPDATE, destroy: YARD_ACCOUNTS_DESTROY },
+}
+
+/** A cash box, bank or wallet both sides still use, from before each had its own. */
+const isShared = (node: Account) =>
+  Boolean(node.works_with_transport && node.works_with_yards) && ONE_SIDED_KINDS.includes(node.kind) && !node.children?.length
+
+function sharedAccounts(nodes: Account[]): Account[] {
+  return nodes.flatMap((node) => [...(isShared(node) ? [node] : []), ...sharedAccounts(node.children ?? [])])
+}
+
+function groupIds(nodes: Account[], out = new Set<number>()): Set<number> {
+  for (const node of nodes) {
+    if (node.children?.length) {
+      out.add(node.id)
+      groupIds(node.children, out)
+    }
+  }
+  return out
+}
 
 /** Ids of every account whose subtree matches the search (to keep their path open). */
 function matchingPaths(nodes: Account[], term: string, out: Set<number>): boolean {
@@ -28,12 +52,18 @@ function matchingPaths(nodes: Account[], term: string, out: Set<number>): boolea
   return any
 }
 
-/** Chart of accounts: the tree with add-under, rename/stop and delete. */
-export function ChartOfAccountsPage() {
-  const { data: tree = [], isLoading, error } = useAccountsTree()
-  const remove = useDeleteAccount()
+const NO_ACCOUNTS: Account[] = []
+
+/** Chart of accounts: the tree with add-under, rename/stop and delete. The yards' holds their own accounts only. */
+export function ChartOfAccountsPage({ of = 'company' }: { of?: ChartOf }) {
+  const { data: tree = NO_ACCOUNTS, isLoading, error } = useAccountsTree(of)
+  const remove = useDeleteAccount(of)
+  const permissions = PERMISSIONS[of]
   const hasPermission = useAuthStore((state) => state.hasPermission)
-  const [expanded, setExpanded] = useState<Set<number>>(() => new Set())
+  // the yards' chart is short: it opens whole
+  const [toggled, setExpanded] = useState<Set<number> | null>(null)
+  const expanded = useMemo(() => toggled ?? (of === 'yards' ? groupIds(tree) : new Set<number>()), [toggled, of, tree])
+  const shared = useMemo(() => (of === 'company' ? sharedAccounts(tree) : NO_ACCOUNTS), [of, tree])
   const [search, setSearch] = useState('')
   const [dialog, setDialog] = useState<AccountDialogState>(null)
 
@@ -45,13 +75,12 @@ export function ChartOfAccountsPage() {
     return ids
   }, [tree, term])
 
-  const toggle = (id: number) =>
-    setExpanded((current) => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  const toggle = (id: number) => {
+    const next = new Set(expanded)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setExpanded(next)
+  }
 
   const renderNode = (node: Account) => {
     if (visible && !visible.has(node.id)) return null
@@ -62,7 +91,7 @@ export function ChartOfAccountsPage() {
       <li key={node.id}>
         <div
           className={cn(
-            'group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-50',
+            'group flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-1.5 hover:bg-slate-50',
             !node.is_active && 'opacity-50'
           )}
           style={{ paddingInlineStart: `${(node.level - 1) * 1.25 + 0.5}rem` }}
@@ -90,16 +119,16 @@ export function ChartOfAccountsPage() {
               {ACCOUNT_KIND_LABELS[node.kind]}
             </span>
           ) : null}
-          {node.works_with_yards && !children.length ? (
-            <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700">
+          {of === 'company' && node.works_with_yards && !children.length ? (
+            <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', isShared(node) ? 'bg-amber-50 text-amber-700' : 'bg-teal-50 text-teal-700')}>
               {node.works_with_transport ? t('النقل والساحات') : t('الساحات')}
             </span>
           ) : null}
           {node.is_system ? <Lock className="h-3 w-3 text-slate-400" aria-label={t('حساب نظام')} /> : null}
           {!node.is_active ? <span className="text-[11px] text-slate-500">{t('موقوف')}</span> : null}
 
-          <div className="ms-auto flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-            {hasPermission(ACCOUNTS_STORE) && node.can_add_child ? (
+          <div className="ms-auto flex items-center gap-1 transition-opacity focus-within:opacity-100 group-hover:opacity-100 sm:opacity-0">
+            {hasPermission(permissions.store) && node.can_add_child ? (
               <button
                 type="button"
                 className={cn(ACTION_BTN, 'hover:bg-emerald-50 hover:text-emerald-700')}
@@ -109,7 +138,7 @@ export function ChartOfAccountsPage() {
                 <Plus className="h-4 w-4" />
               </button>
             ) : null}
-            {hasPermission(ACCOUNTS_UPDATE) ? (
+            {hasPermission(permissions.update) && node.can_edit !== false ? (
               <button
                 type="button"
                 className={cn(ACTION_BTN, 'hover:bg-sky-50 hover:text-sky-700')}
@@ -119,7 +148,7 @@ export function ChartOfAccountsPage() {
                 <Pencil className="h-4 w-4" />
               </button>
             ) : null}
-            {hasPermission(ACCOUNTS_DESTROY) && node.can_delete ? (
+            {hasPermission(permissions.destroy) && node.can_delete ? (
               <button
                 type="button"
                 className={cn(ACTION_BTN, 'hover:bg-red-50 hover:text-red-600')}
@@ -138,39 +167,28 @@ export function ChartOfAccountsPage() {
     )
   }
 
-  const allGroupIds = () => {
-    const ids = new Set<number>()
-    const walk = (nodes: Account[]) =>
-      nodes.forEach((node) => {
-        if (node.children?.length) {
-          ids.add(node.id)
-          walk(node.children)
-        }
-      })
-    walk(tree)
-    return ids
-  }
-
   return (
     <TransportListPageLayout contentClassName="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-slate-800">
             <FolderTree className="h-5 w-5 text-teal-700" />
-            {t('دليل الحسابات')}
+            {of === 'yards' ? t('دليل حسابات الساحات') : t('دليل الحسابات')}
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('رقم الحساب = رقم الحساب الأب + 3 أرقام. القيود تُسجل على الحسابات الفرعية فقط.')}
+            {of === 'yards'
+              ? t('خزن الساحات وبنوكها وعملاؤها وموردوها وإيراداتها ومصروفاتها فقط، دون حسابات النقل.')
+              : t('رقم الحساب = رقم الحساب الأب + 3 أرقام. القيود تُسجل على الحسابات الفرعية فقط.')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('ابحث برقم الحساب أو اسمه...')}
-            className="w-64"
+            className="w-full sm:w-64"
           />
-          <Button type="button" variant="outline" onClick={() => setExpanded(allGroupIds())}>
+          <Button type="button" variant="outline" onClick={() => setExpanded(groupIds(tree))}>
             {t('توسيع الكل')}
           </Button>
           <Button type="button" variant="outline" onClick={() => setExpanded(new Set())}>
@@ -178,6 +196,16 @@ export function ChartOfAccountsPage() {
           </Button>
         </div>
       </div>
+
+      {shared.length > 0 ? (
+        <p role="alert" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {t('هذه الحسابات مشتركة بين النقل والساحات. يُرجى تعديل كل منها وتحديد جهته:')}{' '}
+            <span className="font-semibold">{shared.map((account) => account.name_ar).join('، ')}</span>
+          </span>
+        </p>
+      ) : null}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
         {error ? <p className="p-4 text-sm text-red-500">{t('تعذر تحميل دليل الحسابات')}</p> : null}
@@ -188,7 +216,7 @@ export function ChartOfAccountsPage() {
         {visible && visible.size === 0 ? <p className="p-4 text-sm text-slate-500">{t('لا توجد حسابات مطابقة')}</p> : null}
       </div>
 
-      <AccountFormDialog state={dialog} onClose={() => setDialog(null)} />
+      <AccountFormDialog of={of} state={dialog} onClose={() => setDialog(null)} />
     </TransportListPageLayout>
   )
 }

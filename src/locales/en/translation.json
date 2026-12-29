@@ -5947,5 +5947,13 @@
   "تم إصدار الفاتورة وتأكيد الخروج": "Invoice issued and exit confirmed",
   "إصدار وتأكيد الخروج": "Issue and confirm exit",
   "فاتورة خروج": "Exit invoice for",
-  "ستصدر الفاتورة ويُؤكد خروج الحاوية ويُخلى مكانها. بعد الإصدار لا تُعدَّل الفاتورة ولا بيانات الخروج. هل تود المتابعة؟": "The invoice will be issued, the exit confirmed and the place freed. Once issued, neither the invoice nor the exit details can be edited. Would you like to continue?"
+  "ستصدر الفاتورة ويُؤكد خروج الحاوية ويُخلى مكانها. بعد الإصدار لا تُعدَّل الفاتورة ولا بيانات الخروج. هل تود المتابعة؟": "The invoice will be issued, the exit confirmed and the place freed. Once issued, neither the invoice nor the exit details can be edited. Would you like to continue?",
+  "لا توجد خزنة أو بنك للساحات. يُرجى إضافتها من دليل حسابات الساحات.": "The yards have no cash box or bank yet. Please add one from the yards chart of accounts.",
+  "دليل حسابات الساحات": "Yards chart of accounts",
+  "خزن الساحات وبنوكها وعملاؤها وموردوها وإيراداتها ومصروفاتها فقط، دون حسابات النقل.": "The yards' cash boxes, banks, clients, suppliers, revenue and expenses only, without transport's accounts.",
+  "هذه الحسابات مشتركة بين النقل والساحات. يُرجى تعديل كل منها وتحديد جهته:": "These accounts are shared by transport and the yards. Please edit each one and set its side:",
+  "يتبع": "Belongs to",
+  "يُرجى اختيار النقل أو الساحات": "Please choose transport or the yards",
+  "يُرجى اختيار جهة واحدة: النقل أو الساحات": "Please choose one side: transport or the yards",
+  "على الحساب قيود مسجلة، لذلك لا تتغير جهته.": "This account has entries, so its side cannot change."
 }

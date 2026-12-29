@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
-import { accountsService } from '../../api/accountsService'
+import { accountsService, yardAccountsService } from '../../api/accountsService'
 import type { Account } from '../../types/account.type'
 import { ChartOfAccountsPage } from './ChartOfAccountsPage'
 
@@ -34,13 +34,13 @@ const boxes = node({ id: 3, parent_id: 2, code: '1001001001', name_ar: 'الصن
 const cash = node({ id: 2, parent_id: 1, code: '1001001', name_ar: 'النقدية', level: 3, children: [boxes] })
 const tree: Account[] = [node({ children: [cash] })]
 
-function renderPage(permissions: string[]) {
+function renderPage(permissions: string[], of?: 'yards') {
   seedAuthUser({ permissions })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ChartOfAccountsPage />
+        <ChartOfAccountsPage of={of} />
       </MemoryRouter>
     </QueryClientProvider>
   )
@@ -111,5 +111,57 @@ describe('ChartOfAccountsPage', () => {
     await waitFor(() => expect(uploadLogo).toHaveBeenCalledWith(12, logo))
     expect(create).toHaveBeenCalledWith({ parent_id: 5, name_ar: 'مصرف الراجحي', name_en: null, works_with_transport: true, works_with_yards: false })
     expect(saveBank).toHaveBeenCalledWith(12, { iban: 'SA0380000000608010167519', account_number: null, swift_code: 'RJHISARI', is_public: true })
+  })
+
+  it('a treasury goes to one side; with entries it keeps it; a shared one is pointed out', async () => {
+    const user = userEvent.setup()
+    const used = node({ id: 6, parent_id: 3, code: '1001001001002', name_ar: 'خزنة ساحة جدة', kind: 'cash_box', level: 5, has_entries: true, works_with_transport: false, works_with_yards: true })
+    const both = node({ id: 7, parent_id: 3, code: '1001001001003', name_ar: 'خزنة قديمة', kind: 'cash_box', level: 5, has_entries: true, works_with_transport: true, works_with_yards: true })
+    vi.spyOn(accountsService, 'tree').mockResolvedValue([node({ children: [node({ ...cash, children: [{ ...boxes, children: [treasury, used, both] }] })] })])
+    const create = vi.spyOn(accountsService, 'create').mockResolvedValue(node({ id: 9 }))
+    const update = vi.spyOn(accountsService, 'update').mockResolvedValue(both)
+    renderPage(['accounts.index', 'accounts.store', 'accounts.update'])
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('خزنة قديمة')
+    expect(screen.getByRole('alert')).not.toHaveTextContent('خزنة ساحة جدة')
+    await user.click(screen.getByRole('button', { name: 'توسيع الكل' }))
+
+    await user.click(screen.getByRole('button', { name: 'إضافة حساب تحت الصندوق' }))
+    await user.type(screen.getByLabelText(/اسم الحساب/), 'خزنة جديدة')
+    await user.click(screen.getByRole('radio', { name: 'الساحات' }))
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ parent_id: 3, name_ar: 'خزنة جديدة', name_en: null, works_with_transport: false, works_with_yards: true }))
+
+    await user.click(screen.getByRole('button', { name: 'تعديل خزنة ساحة جدة' }))
+    expect(screen.getByRole('radio', { name: 'النقل' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'إلغاء' }))
+
+    await user.click(screen.getByRole('button', { name: 'تعديل خزنة قديمة' }))
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+    expect(await screen.findByText('يُرجى اختيار جهة واحدة: النقل أو الساحات')).toBeInTheDocument()
+    expect(update).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('radio', { name: 'النقل' }))
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => expect(update).toHaveBeenCalledWith(7, expect.objectContaining({ works_with_transport: true, works_with_yards: false })))
+  })
+
+  it("the yards' chart opens whole, asks for no side and leaves headings and system accounts alone", async () => {
+    const user = userEvent.setup()
+    const box = node({ id: 6, parent_id: 3, code: '1001001001002', name_ar: 'خزنة الساحة', kind: 'cash_box', level: 5, can_add_child: false, can_edit: true, works_with_transport: false, works_with_yards: true })
+    const headings = { can_add_child: false, can_edit: false }
+    vi.spyOn(yardAccountsService, 'tree').mockResolvedValue([node({ ...headings, children: [node({ ...cash, ...headings, children: [{ ...boxes, can_edit: false, children: [box] }] })] })])
+    const create = vi.spyOn(yardAccountsService, 'create').mockResolvedValue(box)
+    renderPage(['yard-accounts.index', 'yard-accounts.store', 'yard-accounts.update'], 'yards')
+
+    expect(await screen.findByText('خزنة الساحة')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'دليل حسابات الساحات' })).toBeInTheDocument()
+    expect(accountsService.tree).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('button', { name: /^تعديل / })).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'إضافة حساب تحت الصندوق' }))
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText(/اسم الحساب/), 'خزنة الشرقية')
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ parent_id: 3, name_ar: 'خزنة الشرقية', name_en: null }))
   })
 })

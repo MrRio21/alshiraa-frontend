@@ -24,6 +24,6 @@ export const accountSchema = z
   works_with_transport: z.boolean(),
   works_with_yards: z.boolean(),
 })
-  .refine((form) => form.works_with_transport || form.works_with_yards, { path: ['works_with_transport'], error: () => t('اختر النقل أو الساحات أو الاثنين') })
+  .refine((form) => form.works_with_transport || form.works_with_yards, { path: ['works_with_transport'], error: () => t('يُرجى اختيار النقل أو الساحات') })
 
 export type AccountFormInput = z.infer<typeof accountSchema>

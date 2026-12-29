@@ -4,6 +4,9 @@ export type AccountKind = 'general' | 'cash_box' | 'bank' | 'wallet' | 'partner_
 /** Accounts money can be paid from or received into (cash box, bank, wallet, partner). */
 export const PAYMENT_SOURCE_KINDS: AccountKind[] = ['cash_box', 'bank', 'wallet', 'partner_current']
 
+/** Of these, the ones that belong to transport or to the yards, never to both. */
+export const ONE_SIDED_KINDS: AccountKind[] = ['cash_box', 'bank', 'wallet']
+
 /** One node of the chart of accounts (the index returns the whole tree). */
 export interface Account {
   id: number
@@ -22,6 +25,8 @@ export interface Account {
   has_entries: boolean
   is_postable: boolean
   can_add_child: boolean
+  /** The yards' chart: false on headings and system accounts. */
+  can_edit?: boolean
   can_delete: boolean
   /** Bank accounts: IBAN and the rest (null until saved). */
   bank?: BankDetails | null

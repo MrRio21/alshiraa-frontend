@@ -105,6 +105,7 @@ export const PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   'yard-vouchers': 'مصروفات وسندات صرف الساحات',
   'yard-purchases': 'فواتير موردي الساحات',
   'yard-transfers': 'تحويلات الساحات',
+  'yard-accounts': 'دليل حسابات الساحات',
   'yard-reports': 'تقارير الساحات',
   'yard-clients': 'عملاء الساحات',
   'yard-suppliers': 'موردو الساحات',
