@@ -124,7 +124,7 @@ export function FuelImportDetailPage() {
             {t('الملف الأصلي')}
           </Button>
           {draft && hasPermission(FUEL_IMPORTS_STORE) ? (
-            <Button variant="outline" size="sm" onClick={() => rematch.mutate(id)} disabled={busy} title={t('يعيد البحث عن المركبة والسائق للتعبئات اللي ما اتعدلتش يدوياً')}>
+            <Button variant="outline" size="sm" onClick={() => rematch.mutate(id)} disabled={busy} title={t('إعادة البحث عن المركبة والسائق للتعبئات التي لم تُعدَّل يدويًا')}>
               {rematch.isPending ? <Loader2 className="ms-1 h-4 w-4 animate-spin" /> : <RefreshCw className="ms-1 h-4 w-4" />}
               {t('إعادة المطابقة')}
             </Button>
@@ -179,7 +179,7 @@ export function FuelImportDetailPage() {
         {statement.status === 'processing' ? (
           <p className="flex items-center gap-2 p-4 text-sm text-slate-600">
             <Loader2 className="h-4 w-4 animate-spin" />
-            {t('جارٍ قراءة الكشف، الصفحة هتتحدث لوحدها...')}
+            {t('جارٍ قراءة الكشف، وستُحدَّث الصفحة تلقائيًا...')}
           </p>
         ) : null}
 
@@ -242,7 +242,7 @@ export function FuelImportDetailPage() {
           {draft && summary && summary.no_vehicle > 0 ? (
             <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              {t('{{count}} تعبئة لوحتها مش متسجلة عندنا؛ حدد المركبة لكل واحدة قبل الاعتماد.', { count: summary.no_vehicle })}
+              {t('توجد {{count}} تعبئة بلوحات غير مسجلة لدينا؛ يُرجى تحديد المركبة لكل منها قبل الاعتماد.', { count: summary.no_vehicle })}
             </div>
           ) : null}
 
@@ -411,7 +411,7 @@ function LineDialog({ statementId, line, onClose }: { statementId: number; line:
               activeOnly={false}
             />
             <p className="text-xs text-slate-500">
-              {t('لو غيرت المركبة ومحددتش سائق، هنجيب السائق اللي كان عليها وقت التعبئة. الخصم بيتحسب لوحده: يُخصم بس لو السائق بياخد رد سائق.')}
+              {t('عند تغيير المركبة دون تحديد سائق، يُختار السائق المسؤول عنها وقت التعبئة. يُحسب الخصم تلقائيًا، ويُطبَّق فقط على السائق الذي يتقاضى رد السائق.')}
             </p>
           </div>
         </div>
@@ -445,12 +445,12 @@ function ActionDialog({
   const text: Record<Action, { title: string; body: string; button: string }> = {
     confirm: {
       title: t('اعتماد الكشف'),
-      body: t('هتتعمل فاتورة مشتريات آجلة واحدة على المورد بكل التعبئات، وقيد يخصم تعبئات سائقي رد السائق من مستحقاتهم. بعد الاعتماد مفيش تعديل، بس ينفع تلغيه.'),
+      body: t('ستُنشأ فاتورة مشتريات آجلة واحدة على المورد بجميع التعبئات، وقيد يخصم تعبئات سائقي رد السائق من مستحقاتهم. لا يمكن التعديل بعد الاعتماد، ويمكن الإلغاء.'),
       button: t('اعتماد'),
     },
     cancel: {
       title: t('إلغاء الكشف'),
-      body: t('هتتلغى فاتورة المشتريات وقيد الخصم، وأرقام الفواتير هتتفك عشان الكشف يترفع تاني.'),
+      body: t('ستُلغى فاتورة المشتريات وقيد الخصم، وتُتاح أرقام الفواتير لرفع الكشف مرة أخرى.'),
       button: t('إلغاء الكشف'),
     },
     delete: {

@@ -103,7 +103,7 @@ function AdvanceForm({ advance }: { advance: EmployeeAdvance | null }) {
     if (!Number.isInteger(countValue) || countValue < 1) missing.installments_count = t('أدخل عدد الأقساط')
     else if (split.length === 0) missing.installments_count = t('عدد الأقساط أكبر من مبلغ السلفة')
     if (rows.some((value) => !Number.isInteger(Number(value)) || Number(value) < 1)) missing.installments = t('كل قسط رقم صحيح أكبر من صفر')
-    else if (mismatch) missing.installments = t('مجموع الأقساط لازم يساوي مبلغ السلفة')
+    else if (mismatch) missing.installments = t('يجب أن يساوي مجموع الأقساط مبلغ السلفة')
     if (Object.keys(missing).length) {
       setErrors(missing)
       return
@@ -136,7 +136,7 @@ function AdvanceForm({ advance }: { advance: EmployeeAdvance | null }) {
           <span>{advance ? t('تعديل') : t('طلب جديد')}</span>
         </div>
         <h1 className="text-xl font-bold text-slate-800">{advance ? `${t('تعديل')} ${advance.number}` : t('طلب سلفة')}</h1>
-        <p className="text-sm text-slate-500">{t('الطلب بيوصل للحسابات على طول، والحسابات بتصرفه بنفس المبلغ.')}</p>
+        <p className="text-sm text-slate-500">{t('يصل الطلب إلى الحسابات مباشرة، ويُصرف بالمبلغ نفسه.')}</p>
       </div>
 
       <form onSubmit={submit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5" data-testid="advance-form">

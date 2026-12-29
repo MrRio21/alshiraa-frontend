@@ -40,6 +40,9 @@ export interface YardExit extends YardExitPayment {
   yard_entry_id: number
   /** On an issued invoice: the exit cannot change until it is cancelled. */
   is_invoiced?: boolean
+  client_invoice_id?: number | null
+  /** Its receipt was cancelled: the invoice is owed again. */
+  invoice_unpaid?: boolean
   state?: YardExitState | null
   /** When the container really left. */
   released_at?: string | null

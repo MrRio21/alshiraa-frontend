@@ -41,7 +41,7 @@ export function EmployeeAdvancesListPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('طلبات السلف')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('الطلب يوصل للحسابات على طول، والحسابات بتصرفه من سند الصرف —')} {total} {t('طلب')}
+            {t('يصل الطلب إلى الحسابات مباشرة، ويُصرف من سند الصرف —')} {total} {t('طلب')}
           </p>
         </div>
         {hasPermission('employee-advances.store') ? (

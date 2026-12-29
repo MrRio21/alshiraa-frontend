@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, LogOut, Pencil, Search, Undo2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Pagination } from '@/components/shared/Pagination'
 import { TableSkeleton } from '@/components/shared/TableSkeleton'
-import { YARD_INVOICES_STORE } from '@/features/accounting/constants/permissions'
-import { newYardInvoicePath } from '@/features/accounting/constants/invoiceSides'
 import { ClientSelect } from '@/features/clients/components/ClientSelect'
 import { YardSelect } from '@/features/yards/components/YardSelect'
 import { useYardFilter } from '@/features/yards/hooks/useCurrentYard'
@@ -19,11 +17,14 @@ import { getExitReceiverName, getExitReceiverPhone, type YardExit, type YardExit
 import { getExitPaymentLabel } from '../utils/exitPayment'
 import { EXIT_STATE_LABELS, EXIT_STATES } from '../utils/exitState'
 import { formatYardDateTime, formatYardMoney, formatYardStayDuration } from '../utils/yardStay'
+import { ExitInvoiceState } from './ExitInvoiceState'
 import { ExitStateBadge } from './ExitStateBadge'
 import { ReleaseExitButton } from './ReleaseExit'
 import { t } from '@/i18n/t'
 
 const filterClassName = 'input h-9 w-full min-w-0 sm:w-auto'
+/** Not a state of its own: left, and still owed. The dashboard's list opens on it. */
+const LEFT_UNPAID = 'left_unpaid'
 const NEW_EXIT = '/yards/outbound'
 
 /** Every recorded exit, latest first: what left, and what still waits for payment or to be taken out. */
@@ -32,7 +33,8 @@ export function YardExitsListPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [clientId, setClientId] = useState<number | null>(null)
-  const [state, setState] = useState<YardExitState | ''>('')
+  const [params] = useSearchParams()
+  const [state, setState] = useState<YardExitState | typeof LEFT_UNPAID | ''>(params.get('state') === LEFT_UNPAID ? LEFT_UNPAID : '')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const yard = useYardFilter()
@@ -45,7 +47,8 @@ export function YardExitsListPage() {
       search: search.trim() || undefined,
       yard_id: yard.yardId ?? undefined,
       client_id: clientId ?? undefined,
-      state: state || undefined,
+      state: state && state !== LEFT_UNPAID ? state : undefined,
+      left_unpaid: state === LEFT_UNPAID ? 1 : undefined,
       date_from: from || undefined,
       date_to: to || undefined,
       sort_by: 'exited_at',
@@ -126,7 +129,7 @@ export function YardExitsListPage() {
             className={filterClassName}
             aria-label={t('حالة الخروج')}
             value={state}
-            onChange={(event) => filterWith(setState)(event.target.value as YardExitState | '')}
+            onChange={(event) => filterWith(setState)(event.target.value as typeof state)}
           >
             <option value="">{t('كل الحالات')}</option>
             {EXIT_STATES.map((value) => (
@@ -134,6 +137,7 @@ export function YardExitsListPage() {
                 {t(EXIT_STATE_LABELS[value])}
               </option>
             ))}
+            <option value={LEFT_UNPAID}>{t('خرجت ولم تُسدَّد بعد')}</option>
           </select>
           <div className="flex w-full flex-wrap gap-3 sm:w-auto sm:flex-nowrap">
             <label className="flex w-full items-center gap-2 text-sm text-slate-500 sm:w-auto">
@@ -300,26 +304,4 @@ function ExitRow({ exit, showYard }: { exit: YardExit; showYard: boolean }) {
       </td>
     </tr>
   )
-}
-
-/** Invoiced, ready to invoice, or waiting for its client: only a registered client is invoiced. */
-function ExitInvoiceState({ exit }: { exit: YardExit }) {
-  const canIssue = useAuthStore((state) => state.hasPermission(YARD_INVOICES_STORE))
-  const canEditEntry = useAuthStore((state) => state.hasPermission('yard-entries.update'))
-  const linkClass = 'block text-xs font-medium hover:underline'
-
-  if (exit.is_invoiced) return <span className="block text-xs font-medium text-emerald-700">{t('صدرت الفاتورة')}</span>
-  if (!exit.yard_entry || !(Number(exit.total_amount) > 0)) return null
-  if (exit.yard_entry.client_id) {
-    return canIssue ? (
-      <Link to={newYardInvoicePath(exit.yard_entry.client_id, exit.yard_entry.yard_id, exit.yard_entry.customer_id_number)} className={`${linkClass} text-navy-700`}>
-        {t('إصدار الفاتورة')}
-      </Link>
-    ) : null
-  }
-  return canEditEntry ? (
-    <Link to={`/yard-entries/${exit.yard_entry_id}/edit`} className={`${linkClass} text-amber-700`}>
-      {t('اختيار العميل للفوترة')}
-    </Link>
-  ) : null
 }

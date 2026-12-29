@@ -72,7 +72,7 @@ describe('FuelImportDetailPage', () => {
     vi.spyOn(fuelImportsService, 'lines').mockResolvedValue(page([line({ vehicle_id: null, vehicle: null, driver: null, driver_id: null, deduct: false })]) as never)
     renderPage(['fuel-imports.index', 'fuel-imports.store', 'fuel-imports.confirm'])
 
-    expect(await screen.findByText(/لوحتها مش متسجلة عندنا/)).toBeInTheDocument()
+    expect(await screen.findByText(/بلوحات غير مسجلة لدينا/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'اعتماد الكشف' })).toBeDisabled()
   })
 

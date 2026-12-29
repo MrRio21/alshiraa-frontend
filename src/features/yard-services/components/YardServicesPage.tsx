@@ -60,7 +60,7 @@ export function YardServicesPage() {
             {hasChoice && (
               <>
                 {' '}
-                {t('لو سعرها مختلف في ساحة معينة، حدّده من صفحة')}{' '}
+                {t('إذا اختلف سعرها في ساحة معينة، يُرجى تحديده من صفحة')}{' '}
                 <Link to="/yard-service-rates" className="text-navy-700 font-medium hover:underline">
                   {t('أسعار الساحات')}
                 </Link>

@@ -40,7 +40,7 @@ const SECTIONS: { title: string; icon: ReactNode; fields: Field[] }[] = [
       { key: 'unified_number', label: 'الرقم الموحد', hint: '10 أرقام يبدأ بـ 7', dir: 'ltr', inputMode: 'numeric', maxLength: 10 },
       { key: 'vat_number', label: 'الرقم الضريبي', hint: '15 رقم يبدأ وينتهي بـ 3', dir: 'ltr', inputMode: 'numeric', maxLength: 15 },
       { key: 'transport_license', label: 'رخصة النقل', hint: 'رقم ترخيص هيئة النقل العام', dir: 'ltr' },
-      { key: 'customs_license', label: 'رخصة التخليص', hint: 'بتظهر في الترويسة', dir: 'ltr' },
+      { key: 'customs_license', label: 'رخصة التخليص', hint: 'تظهر في الترويسة', dir: 'ltr' },
     ],
   },
   {
@@ -119,7 +119,7 @@ export function CompanySettingsPage() {
               <ImageSetting
                 fileKey="letterhead"
                 label={t('ترويسة جاهزة (اختياري)')}
-                hint={t('لو رفعتها، بتتحط بدل الترويسة المرسومة من البيانات. يفضّل عرض A4')}
+                hint={t('عند رفعها، تُستخدم بدلًا من الترويسة المُعدّة من البيانات. يُفضّل عرض A4')}
                 setting={byKey.get('letterhead')}
                 version={dataUpdatedAt}
                 canEdit={canEdit}

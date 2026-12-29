@@ -31,7 +31,7 @@ export const SETTING_LABELS: Record<
   },
   'accounting.vat_period': {
     label: 'الفترة الضريبية',
-    hint: 'بالتقويم: كل شهر، أو كل ربع سنة (يناير–مارس، أبريل–يونيو، يوليو–سبتمبر، أكتوبر–ديسمبر). الفترات اللي اتسوّت مش بتتغير',
+    hint: 'بالتقويم: كل شهر، أو كل ربع سنة (يناير–مارس، أبريل–يونيو، يوليو–سبتمبر، أكتوبر–ديسمبر). لا تتغير الفترات التي تمت تسويتها',
     options: [
       { value: 'quarterly', label: 'ربع سنوي' },
       { value: 'monthly', label: 'شهري' },
@@ -39,7 +39,7 @@ export const SETTING_LABELS: Record<
   },
   'accounting.driver_allowance_payout': {
     label: 'صرف رد السائق',
-    hint: 'مع المرتب: بيدخل في مسير المرتبات. منفصل: بيتصرف بسند «تسوية سائق» في أي وقت',
+    hint: 'مع المرتب: يُدرج في مسير المرتبات. منفصل: يُصرف بسند «تسوية سائق» في أي وقت',
     options: [
       { value: 'with_salary', label: 'مع المرتب' },
       { value: 'separately', label: 'منفصل (في أي وقت)' },
@@ -47,11 +47,11 @@ export const SETTING_LABELS: Record<
   },
   'accounting.advance_deduction_source': {
     label: 'خصم أقساط السلف من',
-    hint: 'اللي ما يتخصمش في الشهر بيترحّل للشهر اللي بعده',
+    hint: 'يُرحَّل ما لم يُخصم في الشهر إلى الشهر التالي',
     options: [
-      { value: 'both', label: 'المرتب والردود (المرتب الأول)' },
-      { value: 'salary', label: 'المرتب بس' },
-      { value: 'allowance', label: 'الردود بس' },
+      { value: 'both', label: 'المرتب والردود (المرتب أولًا)' },
+      { value: 'salary', label: 'المرتب فقط' },
+      { value: 'allowance', label: 'الردود فقط' },
     ],
   },
 }

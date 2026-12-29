@@ -14,6 +14,7 @@ import { OccupancyBar, SlotStatusLegend } from '../OccupancyBar'
 import { OverviewStat } from './OverviewStat'
 import { RecentEntriesTable } from './RecentEntriesTable'
 import { RecentExitsTable } from './RecentExitsTable'
+import { UnpaidExitsPanel } from './UnpaidExitsPanel'
 
 /** Everything here is about this yard alone. */
 export function YardOverview({ yardId, details, cityName }: { yardId: number; details?: Yard; cityName: string | null }) {
@@ -92,6 +93,8 @@ export function YardOverview({ yardId, details, cityName }: { yardId: number; de
           />
         )}
       </div>
+
+      {seesExits && <UnpaidExitsPanel yardId={yardId} />}
 
       {seesPlaces && (
         <section className="card p-4 sm:p-5">

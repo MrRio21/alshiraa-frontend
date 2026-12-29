@@ -160,7 +160,7 @@ function LinkFields({ draft, onChange, errors, linkErrorKey }: Omit<FieldsProps,
         {users.map((user) => (
           <option key={user.id} value={user.id}>
             {user.name} — {user.email}
-            {user.is_active ? '' : ` (${t('مقفول')})`}
+            {user.is_active ? '' : ` (${t('مغلق')})`}
           </option>
         ))}
       </select>
@@ -185,7 +185,7 @@ export function NewEmployeeAccountSection({ draft, onChange, errors }: DraftSect
   return (
     <FormSectionCard icon={<KeyRound className="h-5 w-5" />} title={t('حساب الدخول على النظام')}>
       <p className="mb-4 text-sm text-slate-500">
-        {t('اختياري: فعّل حساباً لو الموظف هيدخل على النظام. الحساب يتقفل تلقائياً عند إنهاء الخدمة.')}
+        {t('اختياري: يُفعَّل الحساب إذا كان الموظف سيستخدم النظام، ويُغلق تلقائيًا عند إنهاء الخدمة.')}
       </p>
       <ModeSwitch draft={draft} onChange={onChange} allowNone />
       {draft.mode !== 'none' && (
@@ -246,14 +246,14 @@ export function EmployeeAccountPanel({ employee }: { employee: Employee }) {
                     : 'bg-red-50 text-red-700 ring-red-200'
                 )}
               >
-                {user.is_active ? t('مفعّل') : t('مقفول')}
+                {user.is_active ? t('مفعّل') : t('مغلق')}
               </span>
             </div>
             <p className="text-sm text-slate-500" dir="ltr">
               {user.email}
             </p>
             {!user.is_active && (
-              <p className="text-xs text-red-600">{t('الحساب مقفول؛ يفتحه الأدمن من شاشة المستخدمين.')}</p>
+              <p className="text-xs text-red-600">{t('الحساب مغلق؛ يمكن للمسؤول فتحه من شاشة المستخدمين.')}</p>
             )}
           </div>
           <div className="flex items-center gap-2">

@@ -90,10 +90,10 @@ function SalaryAdjustmentForm({
 
   const submit = () => {
     const local: Record<string, string> = {};
-    if (!editing && !employeeId) local.employee_id = t("اختار الموظف");
-    if (!month) local.month = t("اختار الشهر");
+    if (!editing && !employeeId) local.employee_id = t("يُرجى اختيار الموظف");
+    if (!month) local.month = t("يُرجى اختيار الشهر");
     if (!title.trim()) local.title = t("اكتب البند");
-    if (!(Number(amount) > 0)) local.amount = t("المبلغ لازم يكون أكبر من صفر");
+    if (!(Number(amount) > 0)) local.amount = t("يجب أن يكون المبلغ أكبر من صفر");
     setErrors(local);
     if (Object.keys(local).length > 0) return;
 

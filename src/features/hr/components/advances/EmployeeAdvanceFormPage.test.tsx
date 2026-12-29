@@ -52,7 +52,7 @@ describe('EmployeeAdvanceFormPage', () => {
     await user.clear(screen.getByLabelText('قسط 1'))
     await user.type(screen.getByLabelText('قسط 1'), '300')
     await user.click(screen.getByRole('button', { name: 'إرسال للحسابات' }))
-    expect(screen.getByText('مجموع الأقساط لازم يساوي مبلغ السلفة')).toBeInTheDocument()
+    expect(screen.getByText('يجب أن يساوي مجموع الأقساط مبلغ السلفة')).toBeInTheDocument()
     expect(create).not.toHaveBeenCalled()
 
     await user.clear(screen.getByLabelText('قسط 3'))

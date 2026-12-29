@@ -41,7 +41,7 @@ export function SalaryAdjustmentsListPage() {
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('إضافات وخصومات المرتب')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('بتدخل في مسير المرتبات، وبتتقفل لما مرتب الشهر يتصرف —')} {total} {t('بند')}
+            {t('تُدرج في مسير المرتبات، وتُقفل عند صرف مرتب الشهر —')} {total} {t('بند')}
           </p>
         </div>
         {hasPermission('salary-adjustments.store') ? (

@@ -17,7 +17,7 @@ const exit = {
 }
 let asked: Record<string, unknown>[]
 
-function renderPage(permissions: string[], data: object = exit) {
+function renderPage(permissions: string[], data: object = exit, path = '/yard-exits') {
   asked = []
   vi.spyOn(axiosInstance, 'get').mockImplementation(async (url, config) => {
     if (url === '/yards/options') return { data: [{ id: 5, code: 'JED', name: 'ساحة جدة' }] }
@@ -28,7 +28,7 @@ function renderPage(permissions: string[], data: object = exit) {
   seedAuthUser({ roles: ['employee'], permissions })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/yard-exits']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/yard-exits" element={<YardExitsListPage />} />
           <Route path="/yards/outbound" element={<p>new exit</p>} />
@@ -100,4 +100,15 @@ it('tells which exits still wait, filters by it and confirms the ones ready', as
 
   await user.selectOptions(screen.getByLabelText('حالة الخروج'), 'awaiting_payment')
   await waitFor(() => expect(asked[asked.length - 1]).toMatchObject({ state: 'awaiting_payment', page: 1 }))
+})
+
+it('opens on what left unpaid when the dashboard asks for it', async () => {
+  const user = userEvent.setup()
+  renderPage(['yard-exits.index'], exit, '/yard-exits?state=left_unpaid')
+  await waitFor(() => expect(asked[0]).toMatchObject({ left_unpaid: 1 }))
+  expect(asked[0].state).toBeUndefined()
+
+  await user.selectOptions(screen.getByLabelText('حالة الخروج'), 'released')
+  await waitFor(() => expect(asked[asked.length - 1]).toMatchObject({ state: 'released' }))
+  expect(asked[asked.length - 1].left_unpaid).toBeUndefined()
 })
