@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -109,6 +109,22 @@ it('corrects a saved exit, unless it is invoiced', async () => {
   open('/yards/outbound/9', { ...entry, status: 'exited', exit: { ...exit, is_invoiced: true } })
   expect(await screen.findByText(/صدرت فاتورته/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'حفظ التعديلات' })).not.toBeInTheDocument()
+})
+
+it('dates an exit on another day only with a reason', async () => {
+  const user = userEvent.setup()
+  const { saved } = open('/yards/outbound/9', { ...entry, client: creditClient }, ['yard-exits.store', 'yard-entries.correct'])
+
+  fireEvent.change(await screen.findByLabelText('وقت الخروج'), { target: { value: '2026-12-16T12:00' } })
+  await user.type(await screen.findByLabelText(/سبب التصحيح/), 'خرجت يومها')
+  await user.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
+  await waitFor(() => expect(saved()).toHaveLength(1))
+  expect(saved()[0]).toMatchObject({ correction_reason: 'خرجت يومها' })
+
+  cleanup()
+  open('/yards/outbound/9', { ...entry, client: creditClient }, ['yard-exits.store'])
+  fireEvent.change(await screen.findByLabelText('وقت الخروج'), { target: { value: '2026-12-16T12:00' } })
+  expect(await screen.findByText(/يحتاج موافقة المدير/)).toBeInTheDocument()
 })
 
 it('shows what a recorded exit waits for: payment, then confirming that it left', async () => {

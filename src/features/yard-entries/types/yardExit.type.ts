@@ -95,6 +95,8 @@ export interface CreateYardExitInput {
   receiver_name?: string | null
   receiver_phone?: string | null
   notes?: string | null
+  /** Why it is dated on another day. */
+  correction_reason?: string | null
 }
 
 export type UpdateYardExitInput = Partial<CreateYardExitInput> & {

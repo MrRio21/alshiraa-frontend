@@ -12,7 +12,8 @@ import {
   ENTRY_TYPE_LABELS,
   getEntryYardName,
 } from '../types/yardEntry.type'
-import { toDateTimeLocalValue } from '../utils/yardStay'
+import { isAnotherDay } from '../utils/corrections'
+import { emptyToNull, toDateTimeLocalValue } from '../utils/yardStay'
 import { YardSelect } from '@/features/yards/components/YardSelect'
 import { useCurrentYard } from '@/features/yards/hooks/useCurrentYard'
 import { useYardMap } from '@/features/yards/hooks/useYardMap'
@@ -30,6 +31,7 @@ import { ExtraSections, type ExtraSection } from './form/ExtraSections'
 import { entryExtraSections } from './form/entryExtraSections'
 import { Field } from './form/Field'
 import { OwnerFields } from './form/OwnerFields'
+import { CorrectionReason } from './form/CorrectionReason'
 import { TariffFields } from './form/TariffFields'
 import { PricingModePicker, StorageTermsFields } from './form/StorageTermsFields'
 import { Button } from '@/components/ui/button'
@@ -97,6 +99,10 @@ export function YardEntryFormPage() {
   const { data: nextNumber } = useNextEntryNumber(enteredAt, !isEdit)
   const chosenSlot = watch('yard_slot_id') ?? null
   const place = places.find((free) => free.slotId === chosenSlot)
+  const chosenClient = watch('owner_type') === 'person' ? null : (watch('client_id') ?? null)
+  const savedClient = entry?.is_walk_in ? null : entry?.client_id
+  // Corrected by who may, with a reason (YardChargeGuard on the server).
+  const isCorrection = Boolean(entry) && (isAnotherDay(enteredAt, entry!.entered_at) || (entry!.exit != null && entry!.client_id != null && chosenClient !== savedClient))
   const entryNumber = isEdit ? entry?.entry_number : nextNumber && previewEntryNumber(nextNumber, place?.label)
 
   useEffect(() => {
@@ -205,7 +211,7 @@ export function YardEntryFormPage() {
     const shared = entryPayload(data, { mode, terms, idImage, keepParcelFields: isEdit })
 
     if (isEdit) {
-      const payload: UpdateYardEntryInput = { ...shared, ...(removeIdImage && !idImage && { remove_driver_id_image: true }) }
+      const payload: UpdateYardEntryInput = { ...shared, ...(removeIdImage && !idImage && { remove_driver_id_image: true }), ...(isCorrection && { correction_reason: emptyToNull(data.correction_reason) }) }
       updateEntry(
         { id: entryId, data: payload },
         { onSuccess: () => navigate(`/yard-entries/${entryId}`), onError: onServerError },
@@ -424,10 +430,11 @@ export function YardEntryFormPage() {
                 ) : null}
               </Field>
             )}
-            <Field label={t('وقت الدخول')} htmlFor="entered-at">
+            <Field label={t('وقت الدخول')} htmlFor="entered-at" error={errors.entered_at?.message}>
               <Input id="entered-at" type="datetime-local" {...register('entered_at')} dir="ltr" />
               {!isEdit && <p className="text-xs text-slate-500">{t('اتركه فارغًا لتسجيل الوقت الحالي')}</p>}
             </Field>
+            {isCorrection && <CorrectionReason field={register('correction_reason')} error={errors.correction_reason?.message} />}
             <Field label={t('النوع')}>
               <ChoiceGroup<YardCargoType>
                 label={t('النوع')}
@@ -496,7 +503,7 @@ export function YardEntryFormPage() {
             {mode === 'agreement' ? (
               <StorageTermsFields terms={terms} onChange={setTerms} enteredAt={enteredAt} showErrors={showTermErrors} />
             ) : (
-              <TariffFields register={register} errors={errors} />
+              <TariffFields register={register} errors={errors} saved={entry} />
             )}
           </div>
         </div>

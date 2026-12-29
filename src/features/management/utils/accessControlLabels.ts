@@ -142,6 +142,8 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   'change-status': 'تغيير الحالة',
   release: 'تأكيد خروج الحاوية',
   'release-unpaid': 'إخراج حاوية عميل نقدي قبل السداد',
+  'special-price': 'تخزين مجاني أو بسعر أقل من المعتمد',
+  correct: 'تصحيح يوم الدخول أو الخروج أو العميل بعد الخروج',
   'sync-roles': 'تعيين الأدوار',
   'sync-permissions': 'تعيين الصلاحيات',
   'assign-management': 'منح أو سحب دور مدير أو أعلى',

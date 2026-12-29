@@ -5,6 +5,8 @@ import {
   isSensitiveAuditField,
   REDACTED_VALUE_LABEL,
 } from './auditLabels'
+import { getPricingBasisLabel, getStorageTypeLabel } from '@/features/yard-entries/types/yardEntry.type'
+import { formatYardDateTime } from '@/features/yard-entries/utils/yardStay'
 import { t } from '@/i18n/t'
 
 export const EMPTY_VALUE_LABEL = 'فارغ'
@@ -35,6 +37,10 @@ const HIDDEN_METADATA_KEYS = new Set([
   'auditable_type',
   'auditable_id',
 ])
+
+/** Yard times are kept as the database has them: UTC, without saying so. */
+const YARD_TIME_KEYS = new Set(['entered_at', 'exited_at', 'released_at', 'expected_exit_at'])
+const UTC_WITHOUT_ZONE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/
 
 export function isEmptyAuditMap(value: unknown): boolean {
   if (value == null) return true
@@ -85,6 +91,11 @@ export function formatAuditScalar(value: unknown, key?: string): string {
   if (typeof value === 'boolean') return value ? t('نعم') : t('لا')
   if (key === 'status' && (value === 1 || value === 0 || value === '1' || value === '0')) {
     return Number(value) === 1 ? t('نشط') : t('غير نشط')
+  }
+  if (key === 'storage_type') return getStorageTypeLabel(Number(value))
+  if (key === 'pricing_basis') return getPricingBasisLabel(Number(value))
+  if (key && YARD_TIME_KEYS.has(key) && typeof value === 'string') {
+    return formatYardDateTime(UTC_WITHOUT_ZONE.test(value) ? `${value.replace(' ', 'T')}Z` : value)
   }
   if (typeof value === 'number') return String(value)
   if (typeof value === 'string') return value

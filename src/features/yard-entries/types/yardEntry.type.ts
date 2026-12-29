@@ -243,6 +243,8 @@ export type UpdateYardEntryInput = Omit<
   entry_number?: string
   yard_id?: number
   remove_driver_id_image?: boolean
+  /** Why the day of entry, or the client after the exit, is corrected. */
+  correction_reason?: string | null
 }
 
 export interface YardEntryListParams {

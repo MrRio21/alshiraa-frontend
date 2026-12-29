@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -29,8 +29,9 @@ const map: YardMap = {
   unzoned: { summary: { total: 0, occupied: 0, available: 0 }, slots: [] },
 }
 
-function renderAt(path: string) {
-  seedAuthUser({ roles: ['super-admin'], permissions: [] })
+/** Without permissions: a super admin, who has them all. */
+function renderAt(path: string, permissions?: string[]) {
+  seedAuthUser(permissions ? { roles: ['employee'], permissions } : { roles: ['super-admin'], permissions: [] })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
@@ -228,6 +229,49 @@ describe('yard check-in', () => {
 
     await waitFor(() => expect(update).toHaveBeenCalled())
     expect(update.mock.calls[0][1]).toMatchObject({ free_days: 3, price: 25, agreed_days: null, cargo_type: null })
+  })
+
+  it('leaves free storage and free time to who may give them', async () => {
+    const user = userEvent.setup()
+    renderAt('/yard-entries/new', ['yard-entries.store'])
+    await user.click(await screen.findByRole('radio', { name: 'حسب أسعار الساحة' }))
+
+    expect(screen.getByRole('option', { name: 'مدفوع' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'مجاني' })).not.toBeInTheDocument()
+    expect(screen.queryByText('أيام مجانية')).not.toBeInTheDocument()
+
+    cleanup()
+    renderAt('/yard-entries/new', ['yard-entries.store', 'yard-entries.special-price'])
+    await user.click(await screen.findByRole('radio', { name: 'حسب أسعار الساحة' }))
+    expect(screen.getByRole('option', { name: 'مجاني' })).toBeInTheDocument()
+    expect(screen.getByText('أيام مجانية')).toBeInTheDocument()
+  })
+
+  it('asks why the day of entry is corrected, and tells who may not that the manager can', async () => {
+    vi.spyOn(yardEntryService, 'getById').mockResolvedValue({
+      id: 9, entry_number: 'YE-9', yard_id: 5, client_id: 4, entry_type: 'standalone', entered_at: '2026-12-01T08:00:00Z', free_days: 0, price: '25.00',
+      cargo_type: null, agreed_days: null, is_hazardous: false, is_refrigerated: false, needs_special_handling: false,
+    } as unknown as YardEntry)
+    const update = vi.spyOn(yardEntryService, 'update').mockResolvedValue({ id: 9 } as YardEntry)
+    const user = userEvent.setup()
+    renderAt('/yard-entries/9/edit', ['yard-entries.update', 'yard-entries.correct'])
+
+    const time = await screen.findByLabelText('وقت الدخول')
+    await waitFor(() => expect(time).toHaveValue())
+    expect(screen.queryByLabelText(/سبب التصحيح/)).not.toBeInTheDocument()
+    fireEvent.change(time, { target: { value: '2026-12-05T12:00' } })
+    await user.type(await screen.findByLabelText(/سبب التصحيح/), 'سُجل بتاريخ خاطئ')
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }))
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0][1]).toMatchObject({ correction_reason: 'سُجل بتاريخ خاطئ' })
+
+    cleanup()
+    renderAt('/yard-entries/9/edit', ['yard-entries.update'])
+    const other = await screen.findByLabelText('وقت الدخول')
+    await waitFor(() => expect(other).toHaveValue())
+    fireEvent.change(other, { target: { value: '2026-12-05T12:00' } })
+    expect(await screen.findByText(/يحتاج موافقة المدير/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/سبب التصحيح/)).not.toBeInTheDocument()
   })
 
   it('stacks batch rows in one slot and lets a row change its own price', async () => {

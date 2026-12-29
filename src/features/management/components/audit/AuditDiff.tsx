@@ -11,8 +11,8 @@ import {
 import { REDACTED_VALUE_LABEL } from '../../utils/auditLabels'
 import { t } from '@/i18n/t'
 
-function Identifier({ value }: { value: unknown }) {
-  const text = formatAuditScalar(value)
+function Identifier({ value, field }: { value: unknown; field?: string }) {
+  const text = formatAuditScalar(value, field)
   const ltr = typeof value === 'string' || typeof value === 'number'
   return (
     <span dir={ltr ? 'ltr' : undefined} className="break-all">
@@ -112,9 +112,9 @@ function DiffEntry({ entry }: { entry: AuditDiffEntry }) {
     <div className="rounded-xl border border-slate-200 px-3 py-2.5">
       <p className="text-xs font-medium text-slate-500">{t(entry.label)}</p>
       <p className="mt-1 text-sm text-slate-800">
-        <Identifier value={entry.oldValue} />
-        <span className="mx-2 text-slate-400">→</span>
-        <Identifier value={entry.newValue} />
+        <Identifier value={entry.oldValue} field={entry.key} />
+        <span className="mx-2 inline-block text-slate-400 rtl:rotate-180">→</span>
+        <Identifier value={entry.newValue} field={entry.key} />
       </p>
     </div>
   )
@@ -155,7 +155,8 @@ export function AuditChangePreview({ item }: AuditDiffProps) {
   if (first.kind === 'scalar') {
     return (
       <span className="block max-w-[16rem] truncate">
-        {formatAuditScalar(first.oldValue, first.key)} → {formatAuditScalar(first.newValue, first.key)}
+        {formatAuditScalar(first.oldValue, first.key)} <span className="inline-block rtl:rotate-180">→</span>{' '}
+        {formatAuditScalar(first.newValue, first.key)}
       </span>
     )
   }

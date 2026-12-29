@@ -78,6 +78,9 @@ describe('audit diff', () => {
     expect(formatAuditScalar(true)).toBe('نعم')
     expect(formatAuditScalar(false)).toBe('لا')
     expect(formatAuditScalar(1, 'status')).toBe('نشط')
+    expect(formatAuditScalar(1, 'storage_type')).toBe('مجاني')
+    // The same moment, with its zone or without.
+    expect(formatAuditScalar('2026-12-11 08:00:00', 'entered_at')).toBe(formatAuditScalar('2026-12-11T08:00:00Z', 'entered_at'))
   })
 
   it('redacts password actions with empty values', () => {

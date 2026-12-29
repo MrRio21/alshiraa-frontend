@@ -29,6 +29,8 @@ import {
   localInputToIso,
   toDateTimeLocalValue,
 } from '../utils/yardStay'
+import { isAnotherDay } from '../utils/corrections'
+import { CorrectionReason } from './form/CorrectionReason'
 import { Field } from './form/Field'
 import { WaitingExitNotice } from './ReleaseExit'
 import { YardEntryServicesSection } from './YardEntryServicesSection'
@@ -105,6 +107,9 @@ function ExitForm({ entry }: { entry: YardEntry }) {
   const clientType = getEntryClientPaymentType(entry)
   const exitedAt = watch('exited_at')
 
+  // Dated today (or as it was saved), unless who may correct it gives a reason (YardChargeGuard on the server).
+  const isCorrection = isAnotherDay(exitedAt, exit?.exited_at ?? new Date().toISOString())
+
   const charges: CreateYardExitInput = {
     exited_at: localInputToIso(exitedAt) ?? undefined,
     free_days_used: watch('free_days_used') ?? null,
@@ -121,6 +126,7 @@ function ExitForm({ entry }: { entry: YardEntry }) {
       released_to_name: emptyToNull(data.released_to_name),
       released_to_phone: emptyToNull(data.released_to_phone),
       notes: emptyToNull(data.notes),
+      ...(isCorrection && { correction_reason: emptyToNull(data.correction_reason) }),
     }
 
     if (exit) update.mutate(payload, { onSuccess: () => navigate('/yard-exits') })
@@ -179,6 +185,7 @@ function ExitForm({ entry }: { entry: YardEntry }) {
                     <Input id="exited-at" type="datetime-local" {...register('exited_at')} dir="ltr" />
                     {!exit && <p className="text-xs text-slate-500">{t('اتركه فارغًا لتسجيل الوقت الحالي')}</p>}
                   </Field>
+                  {isCorrection && <CorrectionReason field={register('correction_reason')} error={errors.correction_reason?.message} />}
                   {entry.free_days > 0 && (
                     <Field label={t('أيام مجانية مستخدمة')} htmlFor="free-days" error={errors.free_days_used?.message}>
                       <Input id="free-days" type="number" min={0} max={entry.free_days} placeholder={t('تلقائي')} {...register('free_days_used', optionalNumber)} />

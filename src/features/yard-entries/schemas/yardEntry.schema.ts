@@ -61,6 +61,7 @@ export const yardEntrySchema = z.object({
   free_days: z.number().int().nonnegative().optional(),
   condition_on_entry: optionalText(500),
   notes: optionalText(2000),
+  correction_reason: optionalText(500),
 }).superRefine((data, ctx) => {
   if (data.owner_type !== 'person') {
     // Without one nobody can be invoiced (the server refuses it too).
