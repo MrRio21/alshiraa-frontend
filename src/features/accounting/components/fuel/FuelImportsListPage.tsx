@@ -123,7 +123,7 @@ export function FuelImportsListPage() {
                   </span>
                 </RegisterCell>
                 <RegisterCell>{item.total !== null && Number(item.total) ? <AmountText value={item.total} muted={cancelled} /> : '—'}</RegisterCell>
-                <RegisterCell>
+                <RegisterCell actions>
                   <DocStatusBadge tone={fuelStatusTone(item.status)} label={fuelStatusLabel(item.status)} />
                   {item.status === 'processing' ? <Loader2 className="ms-1 inline h-3.5 w-3.5 animate-spin text-slate-400" aria-hidden /> : null}
                 </RegisterCell>

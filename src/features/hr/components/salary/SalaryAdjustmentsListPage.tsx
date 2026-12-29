@@ -139,7 +139,7 @@ export function SalaryAdjustmentsListPage() {
                   {formatMoney(row.amount)}
                 </span>
               </RegisterCell>
-              <RegisterCell>
+              <RegisterCell actions>
                 {row.locked ? (
                   <span className="inline-flex items-center gap-1 text-xs text-slate-500" title={t('مرتب الشهر اتصرف')}>
                     <Lock className="h-3.5 w-3.5" />

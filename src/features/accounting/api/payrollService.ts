@@ -4,6 +4,25 @@ import type { PayrollRunRef } from '../types/paySlip.type'
 
 const BASE = '/accounting/payroll'
 
+const YARDS = '/accounting/yard-payroll'
+
+/** The payroll of one yard's employees, paid by the yard. */
+export const yardPayrollService = {
+  preview: async (month: string, yardId: number): Promise<PayrollPreview> => {
+    const res = await axiosInstance.get<PayrollPreview>(`${YARDS}/preview`, { params: { month, yard_id: yardId } })
+    return res.data
+  },
+  runs: async (month: string, yardId: number): Promise<PayrollRunRef[]> => {
+    const res = await axiosInstance.get<PayrollRunRef[]>(`${YARDS}/runs`, { params: { month, yard_id: yardId } })
+    return res.data
+  },
+  runPdfPath: (id: number): string => `${YARDS}/runs/${id}/pdf`,
+  pay: async (data: PayrollPayInput): Promise<PayrollRunResult> => {
+    const res = await axiosInstance.post<PayrollRunResult>(`${YARDS}/pay`, data, { timeout: 120_000 })
+    return res.data
+  },
+}
+
 /** مسير المرتبات: preview a month, pay all or some employees, one employee's computed pay. */
 export const payrollService = {
   preview: async (month: string): Promise<PayrollPreview> => {

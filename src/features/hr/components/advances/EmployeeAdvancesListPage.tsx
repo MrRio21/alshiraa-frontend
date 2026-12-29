@@ -121,7 +121,7 @@ export function EmployeeAdvancesListPage() {
                   {t(ADVANCE_STATUS_LABELS[advance.status])}
                 </span>
               </RegisterCell>
-              <RegisterCell>
+              <RegisterCell actions>
                 {advance.status === 'pending' ? (
                   <div className="flex items-center gap-1">
                     {hasPermission('employee-advances.update') ? (

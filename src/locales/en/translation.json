@@ -5960,5 +5960,15 @@
   "تحويل بين النقل والساحات": "Transfer between transport and yards",
   "التحويل بين النقل والساحات": "Transfers between transport and yards",
   "بين النقل والساحات": "Between transport and yards",
-  "يُسجَّل المبلغ مستحقًا على الجهة المستلمة للجهة المحوِّلة في حساب «جاري النقل والساحات».": "The amount is recorded as owed by the receiving side to the paying one, in the transport and yards current account."
+  "يُسجَّل المبلغ مستحقًا على الجهة المستلمة للجهة المحوِّلة في حساب «جاري النقل والساحات».": "The amount is recorded as owed by the receiving side to the paying one, in the transport and yards current account.",
+  "مدين: رواتب موظفي الساحات — دائن: الخزينة / البنك": "Debit: yard salaries — Credit: cash box / bank",
+  "مدين: سلف الموظفين — دائن: الخزينة / البنك": "Debit: employee advances — Credit: cash box / bank",
+  "مصروفات الساحات ورواتب موظفيها وسداد مورديها ورد أمانات عملائها": "Yard expenses, salaries, supplier payments and client deposit refunds",
+  "رواتب موظفي الساحات": "Yard salaries",
+  "رواتب موظفي الساحة من الموارد البشرية، وتُصرف من خزن الساحات وبنوكها وتُحسب على مصروفاتها.": "The yard employees' pay from HR, paid from the yards' cash boxes and banks and counted in their expenses.",
+  "عدد موظفي الساحات الذين لم تُصرف رواتبهم": "Yard employees not paid yet",
+  "تُصرف رواتبهم من «رواتب الموظفين» في حسابات الساحات.": "They are paid from “Employee salaries” in the yard accounts.",
+  "صُرف من حسابات الجهة الأخرى": "Paid from the other side's accounts",
+  "سندات السداد": "Payments",
+  "لا توجد سندات سداد على الفاتورة.": "No payments on this invoice."
 }

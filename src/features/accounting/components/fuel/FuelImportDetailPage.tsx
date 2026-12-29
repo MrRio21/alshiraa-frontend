@@ -360,7 +360,7 @@ function LineRow({ line, editable, onEdit }: { line: FuelImportLine; editable: b
       </RegisterCell>
       <RegisterCell>{liters(line.liters)}</RegisterCell>
       <RegisterCell>{line.total !== null ? <AmountText value={line.total} size="sm" /> : '—'}</RegisterCell>
-      <RegisterCell>
+      <RegisterCell actions>
         {editable ? (
           <button type="button" onClick={onEdit} className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-navy-700" aria-label={t('تعديل التعبئة')} title={t('تعديل التعبئة')}>
             <Pencil className="h-4 w-4" />

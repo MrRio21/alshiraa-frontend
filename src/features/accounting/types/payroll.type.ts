@@ -14,7 +14,8 @@ export interface PayrollLine {
   advance_deduction: string
   advance_carried: string
   net: string
-  paid_voucher: { id: number; number: string; amount: string | null } | null
+  /** `yard_id`: the yard that paid it; null for transport. */
+  paid_voucher: { id: number; number: string; amount: string | null; yard_id?: number | null } | null
   /** Paid a salary but no HR contract is in force during the month: cannot be paid. */
   missing_contract?: boolean
   payable: boolean
@@ -33,10 +34,14 @@ export interface PayrollPreview {
   allowance_with_salary: boolean
   deduction_source: 'salary' | 'allowance' | 'both'
   lines: PayrollLine[]
+  /** Transport's payroll only: how many wait for their yard to pay them. */
+  paid_by_yards?: number
   totals: { salary: string; allowance: string; advance_deduction: string; net: string; payable_net: string }
 }
 
 export interface PayrollPayInput {
+  /** The yard paying its own employees. */
+  yard_id?: number
   month: string
   voucher_date: string
   cash_account_id: number

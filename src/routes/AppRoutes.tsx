@@ -99,7 +99,7 @@ import { NotificationsPage } from '@/features/notifications/components/Notificat
 import { CompanySettingsPage } from '@/features/management/components/settings/CompanySettingsPage';
 import { AccountingSettingsPage } from '@/features/management/components/settings/AccountingSettingsPage';
 import { AccountingShipmentsPage, AccountingServicesPage, ChartOfAccountsPage, ShipmentServicesPage, LegacyDepositRedirect, ClientReceiptsListPage, ClientReceiptFormPage, FinancialReportsPage, TaxesPage, FixedAssetsPage, DepreciationPage, YearClosePage, OpeningBalancesPage, CashTransfersPage, LegacyGeneralReceiptsRedirect, ManualEntriesPage, ProfitDistributionsPage, ClientInvoicesListPage, ClientInvoiceFormPage, ClientInvoiceDetailPage, YardInvoicesListPage, YardInvoiceFormPage, PurchaseInvoicesListPage, PurchaseInvoiceFormPage, PurchaseInvoiceDetailPage, FuelImportsListPage, FuelImportDetailPage, PaymentVouchersListPage, PayrollPage, PaymentVoucherFormPage, PaymentVoucherDetailPage, YardVoucherFormPage } from './accountingPages';
-import { YARD_ACCOUNTS_INDEX, PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, YARD_INVOICES_INDEX, YARD_DEPOSITS_INDEX, YARD_DEPOSITS_STORE, YARD_PURCHASES_INDEX, YARD_PURCHASES_STORE, YARD_RECEIPTS_INDEX, YARD_RECEIPTS_STORE, YARD_RECEIPTS_UPDATE, YARD_TRANSFERS_INDEX, YARD_REPORTS, YARD_VOUCHERS_DEPOSIT_REFUND, YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_INDEX, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, GENERAL_RECEIPTS_OTHER_INCOME, GENERAL_RECEIPTS_PARTNER_DEPOSIT, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
+import { YARD_ACCOUNTS_INDEX, PURCHASE_INVOICES_INDEX, PURCHASE_INVOICES_STORE, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, CLIENT_INVOICES_INDEX, CLIENT_INVOICES_STORE, YARD_INVOICES_INDEX, YARD_DEPOSITS_INDEX, YARD_DEPOSITS_STORE, YARD_PURCHASES_INDEX, YARD_PURCHASES_STORE, YARD_RECEIPTS_INDEX, YARD_RECEIPTS_STORE, YARD_RECEIPTS_UPDATE, YARD_TRANSFERS_INDEX, YARD_REPORTS, YARD_VOUCHERS_DEPOSIT_REFUND, YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_INDEX, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_VOUCHERS_EMPLOYEE_ADVANCE, YARD_VOUCHERS_SALARY, YARD_INVOICES_STORE, CLIENT_RECEIPTS_INDEX, CLIENT_RECEIPTS_STORE, CLIENT_RECEIPTS_UPDATE, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, GENERAL_RECEIPTS_OTHER_INCOME, GENERAL_RECEIPTS_PARTNER_DEPOSIT, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
 import { ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, CLIENT_DEPOSITS_STORE, SHIPMENT_SERVICES_INDEX } from '@/features/accounting/constants/permissions';
 import { SETTINGS_SHOW } from '@/features/management/constants/permissions';
 import { CommandCenterPage } from '@/features/management/components/CommandCenterPage';
@@ -549,14 +549,17 @@ export function AppRoutes() {
         <Route path="accounting/yard-vouchers" element={<ProtectedRoute requiredPermission={YARD_VOUCHERS_INDEX}>
               <PaymentVouchersListPage side="yards" />
             </ProtectedRoute>}/>
-        <Route path="accounting/yard-vouchers/new" element={<ProtectedRoute requiredAnyPermission={[YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_VOUCHERS_DEPOSIT_REFUND]}>
+        <Route path="accounting/yard-vouchers/new" element={<ProtectedRoute requiredAnyPermission={[YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_VOUCHERS_DEPOSIT_REFUND, YARD_VOUCHERS_EMPLOYEE_ADVANCE]}>
               <YardVoucherFormPage />
             </ProtectedRoute>}/>
-        <Route path="accounting/yard-vouchers/:voucherId/edit" element={<ProtectedRoute requiredAnyPermission={[YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_VOUCHERS_DEPOSIT_REFUND]}>
+        <Route path="accounting/yard-vouchers/:voucherId/edit" element={<ProtectedRoute requiredAnyPermission={[YARD_VOUCHERS_GENERAL_EXPENSE, YARD_VOUCHERS_SUPPLIER_PAYMENT, YARD_VOUCHERS_DEPOSIT_REFUND, YARD_VOUCHERS_EMPLOYEE_ADVANCE, YARD_VOUCHERS_SALARY]}>
               <YardVoucherFormPage />
             </ProtectedRoute>}/>
         <Route path="accounting/yard-vouchers/:voucherId" element={<ProtectedRoute requiredPermission={YARD_VOUCHERS_INDEX}>
               <PaymentVoucherDetailPage side="yards" />
+            </ProtectedRoute>}/>
+        <Route path="accounting/yard-payroll" element={<ProtectedRoute requiredPermission={YARD_VOUCHERS_SALARY}>
+              <PayrollPage side="yards" />
             </ProtectedRoute>}/>
         <Route path="accounting/yard-purchases" element={<ProtectedRoute requiredPermission={YARD_PURCHASES_INDEX}>
               <PurchaseInvoicesListPage side="yards" />

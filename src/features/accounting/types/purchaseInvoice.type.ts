@@ -97,6 +97,8 @@ export interface PurchaseInvoice {
   paid_amount: string | null
   remaining_amount: string | null
   payment_status: 'unpaid' | 'partial' | 'paid'
+  /** The vouchers that paid it (on its own page). */
+  payments?: { id: number; number: string; voucher_date: string; cash_account: string | null; amount: string | null }[]
   description: string | null
   lines_count: number | null
   lines?: PurchaseInvoiceLine[]

@@ -39,7 +39,7 @@ export interface PaymentVoucherSummary {
 }
 
 /** What the yards pay. */
-export const YARD_VOUCHER_TYPES: PaymentVoucherType[] = ['general_expense', 'supplier_payment', 'deposit_refund']
+export const YARD_VOUCHER_TYPES: PaymentVoucherType[] = ['general_expense', 'supplier_payment', 'deposit_refund', 'employee_advance', 'salary']
 
 /** The types one side pays. */
 export const voucherTypesOf = (side: InvoiceSide): PaymentVoucherType[] => (side === 'yards' ? YARD_VOUCHER_TYPES : PAYMENT_VOUCHER_TYPES)

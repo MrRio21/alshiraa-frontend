@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Loader2 } from 'lucide-react'
+import { formatDate } from '@/lib/formatDate'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { FieldInput } from '@/components/ui/field-input'
@@ -17,21 +18,24 @@ import { useYardAccountingOptions, useYardChoice } from '../../hooks/useYardAcco
 import { YARD_VOUCHER_TYPES, voucherTypePermission, type PaymentVoucher, type PaymentVoucherInput, type PaymentVoucherType } from '../../types/paymentVoucher.type'
 import { fieldErrors, today } from '../expenses/expenseFormUtils'
 import { DepositRefundSection } from '../vouchers/DepositRefundSection'
-import { PartyPaymentSection } from '../vouchers/VoucherSections'
+import { EmployeeAdvanceSection, PartyPaymentSection } from '../vouchers/VoucherSections'
 import { VOUCHER_TYPE_META, VOUCHER_TYPE_TONE, voucherJournal } from '../vouchers/voucherTypes'
 import { YardAccountSelect, YardField } from './YardFields'
 
 const LIST = VOUCHER_SIDES.yards.path
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,.webp'
 
-/** A yard's payment voucher: an expense, a supplier payment or a deposit refund (?type=). Edit: type, yard and party fixed. */
+/**
+ * A yard's payment voucher: an expense, a supplier payment, a deposit refund or an employee's advance (?type=).
+ * Salaries are paid on the yard payroll; one is only edited here. Edit: type, yard and party fixed.
+ */
 export function YardVoucherFormPage() {
   const params = useParams()
   const [searchParams] = useSearchParams()
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const editId = params.voucherId ? Number(params.voucherId) : null
   const { data: voucher } = usePaymentVoucher(editId, 'yards')
-  const types = YARD_VOUCHER_TYPES.filter((type) => hasPermission(voucherTypePermission(type, 'yards')))
+  const types = YARD_VOUCHER_TYPES.filter((type) => type !== 'salary' && hasPermission(voucherTypePermission(type, 'yards')))
   const [picked, setPicked] = useState<PaymentVoucherType | null>(null)
   const type = picked ?? types.find((item) => item === searchParams.get('type')) ?? types[0]
 
@@ -49,7 +53,7 @@ export function YardVoucherFormPage() {
 
 function TypeChoice({ types, value, onChange }: { types: PaymentVoucherType[]; value: PaymentVoucherType; onChange: (type: PaymentVoucherType) => void }) {
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('نوع الصرف')}>
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label={t('نوع الصرف')}>
       {types.map((type) => {
         const { icon: Icon, label } = VOUCHER_TYPE_META[type]
         const active = type === value
@@ -86,6 +90,7 @@ function YardVoucherForm({ type, voucher, chooser }: { type: PaymentVoucherType;
   const [cashAccountId, setCashAccountId] = useState<number | null>(voucher?.cash_account?.id ?? null)
   const [expenseAccountId, setExpenseAccountId] = useState<number | null>(voucher?.expense_account?.id ?? null)
   const [partyId, setPartyId] = useState<number | null>(voucher?.supplier_id ?? voucher?.client_id ?? null)
+  const [advanceId, setAdvanceId] = useState<number | null>(voucher?.employee_advance?.id ?? null)
   const [allocations, setAllocations] = useState<Record<number, string>>(() =>
     Object.fromEntries((voucher?.allocations ?? []).map((allocation) => [allocation.purchase_invoice_id, allocation.amount ?? ''])),
   )
@@ -96,6 +101,9 @@ function YardVoucherForm({ type, voucher, chooser }: { type: PaymentVoucherType;
 
   const supplier = type === 'supplier_payment'
   const refund = type === 'deposit_refund'
+  const advance = type === 'employee_advance'
+  // computed from HR, never typed
+  const fixedAmount = advance || type === 'salary'
   const fixedName = voucher?.party ? localizedName(voucher.party) : null
   const { data: balance } = useClientDepositBalance(refund ? partyId : null, 'yards', yardId)
   // on edit this voucher's own amount is out of the balance already
@@ -105,7 +113,8 @@ function YardVoucherForm({ type, voucher, chooser }: { type: PaymentVoucherType;
     event.preventDefault()
     const missing: Record<string, string> = {}
     if (!yardId) missing.yard_id = t('اختر الساحة')
-    if (!(Number(amount) > 0)) missing.amount = t('أدخل المبلغ')
+    if (advance && !advanceId) missing.employee_advance_id = t('اختر طلب السلفة')
+    else if (!(Number(amount) > 0)) missing.amount = t('أدخل المبلغ')
     if (!cashAccountId) missing.cash_account_id = t('اختر الخزينة أو البنك أو المحفظة')
     if (type === 'general_expense' && !expenseAccountId) missing.expense_account_id = t('اختر حساب الصرف')
     if (supplier && !partyId) missing.supplier_id = t('اختر المورد')
@@ -125,6 +134,7 @@ function YardVoucherForm({ type, voucher, chooser }: { type: PaymentVoucherType;
     }
     if (type === 'general_expense') data.expense_account_id = expenseAccountId as number
     if (refund) data.client_id = partyId as number
+    if (advance) data.employee_advance_id = advanceId as number
     if (supplier) {
       data.supplier_id = partyId as number
       data.allocations = Object.entries(allocations)
@@ -159,6 +169,10 @@ function YardVoucherForm({ type, voucher, chooser }: { type: PaymentVoucherType;
               onChange={(id) => {
                 setYardId(id)
                 setAllocations({})
+                if (advance) {
+                  setAdvanceId(null)
+                  setAmount('')
+                }
               }}
             />
             {type === 'general_expense' ? (
@@ -184,6 +198,23 @@ function YardVoucherForm({ type, voucher, chooser }: { type: PaymentVoucherType;
               yard={{ id: yardId, suppliers: (options?.suppliers ?? []).map((row) => ({ id: row.id, name: localizedName(row) })) }}
             />
           ) : null}
+          {advance ? (
+            <EmployeeAdvanceSection
+              advanceId={advanceId}
+              onAdvanceChange={(request) => {
+                setAdvanceId(request?.id ?? null)
+                setAmount(request?.amount ?? '')
+              }}
+              voucher={voucher}
+              errors={errors}
+              yard={{ id: yardId }}
+            />
+          ) : null}
+          {type === 'salary' ? (
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">
+              {fixedName} <span className="font-normal text-slate-500">({formatDate(voucher?.salary_month)})</span>
+            </p>
+          ) : null}
           {refund ? (
             <DepositRefundSection
               activity="yards"
@@ -207,7 +238,7 @@ function YardVoucherForm({ type, voucher, chooser }: { type: PaymentVoucherType;
             </div>
             <div className="space-y-2">
               <Label htmlFor="yv-amount">{t('المبلغ')} <span className="text-red-500">*</span></Label>
-              <NumberInput id="yv-amount" value={amount} onValueChange={setAmount} unit={t('ر.س')} className="pr-12" />
+              <NumberInput id="yv-amount" disabled={fixedAmount} value={amount} onValueChange={setAmount} unit={t('ر.س')} className="pr-12" />
               {error('amount')}
             </div>
             <div className="space-y-2">

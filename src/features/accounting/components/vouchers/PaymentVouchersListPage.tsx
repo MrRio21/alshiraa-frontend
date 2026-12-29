@@ -104,10 +104,10 @@ export function PaymentVouchersListPage({ side = 'transport' }: { side?: Invoice
         <div>
           <h1 className="text-xl font-bold text-slate-800">{yards ? t('مصروفات وسندات صرف الساحات') : t('سندات الصرف')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {yards ? t('مصروفات الساحات وسداد مورديها ورد أمانات عملائها') : t('كل الأموال التي خرجت من الخزائن والبنوك والمحافظ')} — {getTotalCount(data)} {t('سند')}
+            {yards ? t('مصروفات الساحات ورواتب موظفيها وسداد مورديها ورد أمانات عملائها') : t('كل الأموال التي خرجت من الخزائن والبنوك والمحافظ')} — {getTotalCount(data)} {t('سند')}
           </p>
         </div>
-        {allowedTypes.length > 0 ? (
+        {allowedTypes.some((item) => !yards || item !== 'salary') ? (
           <Button onClick={() => navigate(`${path}/new`)}>
             <Plus className="ms-1 h-4 w-4" />
             {t('سند صرف جديد')}
@@ -212,8 +212,8 @@ export function PaymentVouchersListPage({ side = 'transport' }: { side?: Invoice
                         <Paperclip className="h-4 w-4" />
                       </button>
                     ) : null}
-                    {isPayrollType(voucher.type) && hasPermission(PRICES_VIEW) && hasPermission(voucherTypePermission(voucher.type)) ? (
-                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} onClick={() => void printSlip(voucher.id)} aria-label={`${t('طباعة القسيمة')} ${voucher.number}`}>
+                    {isPayrollType(voucher.type) && (yards || hasPermission(PRICES_VIEW)) && hasPermission(voucherTypePermission(voucher.type, side)) ? (
+                      <button type="button" className={cn(ACTION_BTN, 'hover:bg-slate-100 hover:text-slate-700')} onClick={() => void printSlip(voucher.id, side)} aria-label={`${t('طباعة القسيمة')} ${voucher.number}`}>
                         <Printer className="h-4 w-4" />
                       </button>
                     ) : null}

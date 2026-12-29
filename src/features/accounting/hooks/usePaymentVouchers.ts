@@ -21,7 +21,7 @@ const voucherKeys = {
   openInvoices: (partyType: PartyType, partyId: number, voucherId: number | null, yardId: number | null) => [...voucherKeys.all, 'open-invoices', partyType, yardId, partyId, voucherId] as const,
   driverStatement: (driverId: number, voucherId: number | null) => [...voucherKeys.all, 'driver-statement', driverId, voucherId] as const,
   parties: (type: string) => [...voucherKeys.all, 'parties', type] as const,
-  payableAdvances: () => [...voucherKeys.all, 'payable-advances'] as const,
+  payableAdvances: (yardId: number | null) => [...voucherKeys.all, 'payable-advances', yardId] as const,
 }
 
 /** Vouchers of the user's types, newest first. */
@@ -49,11 +49,11 @@ export function usePaymentVoucher(id: number | null, side: InvoiceSide = 'transp
   })
 }
 
-/** The pay slip of a salary / driver settlement voucher (needs prices.view). */
-export function usePaySlip(id: number | null, enabled = true) {
+/** The pay slip of a salary / driver settlement voucher (transport's needs prices.view). */
+export function usePaySlip(id: number | null, enabled = true, side: InvoiceSide = 'transport') {
   return useQuery({
-    queryKey: [...voucherKeys.detail(id ?? 0), 'slip'],
-    queryFn: () => paymentVouchersService.slip(id ?? 0),
+    queryKey: [...voucherKeys.detail(id ?? 0, side), 'slip'],
+    queryFn: () => vouchersService(side).slip(id ?? 0),
     enabled: enabled && (id ?? 0) > 0,
   })
 }
@@ -84,9 +84,13 @@ export function useVoucherParties(type: 'salary' | 'driver', enabled = true) {
   })
 }
 
-/** HR advance requests waiting for accounting. */
-export function usePayableAdvances(enabled = true) {
-  return useQuery({ queryKey: voucherKeys.payableAdvances(), queryFn: paymentVouchersService.payableAdvances, enabled })
+/** HR advance requests waiting for accounting; with `yardId`, that yard's employees'. */
+export function usePayableAdvances(enabled = true, yardId: number | null = null) {
+  return useQuery({
+    queryKey: voucherKeys.payableAdvances(yardId),
+    queryFn: () => (yardId ? yardVouchersService.payableAdvances(yardId) : paymentVouchersService.payableAdvances()),
+    enabled,
+  })
 }
 
 function useInvalidateVouchers() {

@@ -11,8 +11,8 @@ import { yardInvoicesService } from '../../api/yardInvoicesService'
 import type { InvoiceSide } from '../../constants/invoiceSides'
 import { clientReceiptsService, yardReceiptsService } from '../../api/clientReceiptsService'
 import { reportsService, reportQuery } from '../../api/financialReportsService'
-import { paymentVouchersService } from '../../api/paymentVouchersService'
-import { payrollService } from '../../api/payrollService'
+import { paymentVouchersService, yardVouchersService } from '../../api/paymentVouchersService'
+import { payrollService, yardPayrollService } from '../../api/payrollService'
 import { vatSettlementsService } from '../../api/vatSettlementsService'
 import type { PayrollRunPrintMode } from '../../types/paySlip.type'
 import type { FinancialReportKey, FinancialReportParams, ReportScope } from '../../types/financialReport.type'
@@ -26,13 +26,13 @@ async function openPdf(path: string, params?: Record<string, string>) {
 }
 
 /** One voucher's pay slip as PDF, to print or save. */
-export function printSlip(voucherId: number) {
-  return openPdf(paymentVouchersService.slipPdfPath(voucherId))
+export function printSlip(voucherId: number, side: InvoiceSide = 'transport') {
+  return openPdf((side === 'yards' ? yardVouchersService : paymentVouchersService).slipPdfPath(voucherId))
 }
 
 /** A payroll run: one summary sheet, or the sheet followed by every slip. */
-export function printRun(runId: number, mode: PayrollRunPrintMode) {
-  return openPdf(payrollService.runPdfPath(runId), { mode })
+export function printRun(runId: number, mode: PayrollRunPrintMode, side: InvoiceSide = 'transport') {
+  return openPdf((side === 'yards' ? yardPayrollService : payrollService).runPdfPath(runId), { mode })
 }
 
 /** A client invoice as PDF (tax invoice with the ZATCA QR). */

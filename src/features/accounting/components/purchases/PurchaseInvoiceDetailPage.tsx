@@ -11,7 +11,7 @@ import { localizedName } from '@/i18n/locale'
 import { useAuthStore } from '@/store/authStore'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
-import { PURCHASE_SIDES } from '../../constants/documentSides'
+import { PURCHASE_SIDES, VOUCHER_SIDES } from '../../constants/documentSides'
 import type { InvoiceSide } from '../../constants/invoiceSides'
 import { useAddPurchaseInvoiceNote, useCancelPurchaseInvoice, usePurchaseInvoice, useUpdatePurchaseInvoiceDetails } from '../../hooks/usePurchaseInvoices'
 import type { PurchaseInvoice, PurchaseInvoiceNoteType } from '../../types/purchaseInvoice.type'
@@ -66,6 +66,7 @@ export function PurchaseInvoiceDetailPage({ side = 'transport' }: { side?: Invoi
   const cancelled = invoice.status === 'cancelled'
   const opening = invoice.is_opening === true
   const notes = invoice.invoice_notes ?? []
+  const payments = invoice.payments ?? []
   const paid = invoice.payment_method === 'credit' && Number(invoice.paid_amount ?? 0) > 0
 
   return (
@@ -197,6 +198,41 @@ export function PurchaseInvoiceDetailPage({ side = 'transport' }: { side?: Invoi
         </table>
         <Totals invoice={invoice} />
       </div>
+
+      {invoice.payment_method === 'credit' ? (
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5" data-testid="purchase-invoice-payments">
+          <h2 className="font-semibold text-slate-800">{t('سندات السداد')}</h2>
+          {payments.length === 0 ? (
+            <p className="text-sm text-slate-500">{t('لا توجد سندات سداد على الفاتورة.')}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-slate-500">
+                  <tr>
+                    <th className="p-2 text-start">{t('الرقم / التاريخ')}</th>
+                    <th className="p-2 text-start">{t('دُفع من')}</th>
+                    <th className="p-2 text-start">{t('المبلغ المخصص للفاتورة')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((payment) => (
+                    <tr key={payment.id} className="border-t border-slate-100">
+                      <td className="p-2">
+                        {hasPermission(VOUCHER_SIDES[side].index) ? (
+                          <Link to={`${VOUCHER_SIDES[side].path}/${payment.id}`} className="font-mono font-semibold text-navy-700 hover:underline">{payment.number}</Link>
+                        ) : <span className="font-mono font-semibold text-slate-700">{payment.number}</span>}
+                        <span className="block text-[11px] tabular-nums text-slate-500">{formatDate(payment.voucher_date)}</span>
+                      </td>
+                      <td className="p-2">{payment.cash_account ?? '—'}</td>
+                      <td className="p-2"><AmountText value={payment.amount} size="sm" /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : null}
 
       <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="font-semibold text-slate-800">{t('الإشعارات على الفاتورة')}</h2>

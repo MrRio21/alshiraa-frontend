@@ -277,4 +277,16 @@ describe('purchase invoices', () => {
     await waitFor(() => expect(update).toHaveBeenCalled())
     expect(update.mock.calls[0]).toEqual([3, { supplier_invoice_number: 'INV-10', supplier_invoice_date: null, description: null, due_date: '2027-01-15' }])
   })
+
+  it('shows the payments on the invoice with its notes', async () => {
+    vi.spyOn(purchaseInvoicesService, 'get').mockResolvedValue({
+      ...invoice, payment_method: 'credit', lines: [], invoice_notes: [],
+      payments: [{ id: 40, number: 'PV-000040', voucher_date: '2026-12-20', cash_account: 'الخزينة الرئيسية', amount: '250.00' }],
+    })
+    renderAt('/accounting/purchase-invoices/3', [...ALL, 'payment-vouchers.index'])
+
+    const payments = await screen.findByTestId('purchase-invoice-payments')
+    expect(payments).toHaveTextContent('250.00')
+    expect(payments.querySelector('a')).toHaveAttribute('href', '/accounting/payment-vouchers/40')
+  })
 })

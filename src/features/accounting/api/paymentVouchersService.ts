@@ -72,6 +72,14 @@ const voucherDocuments = (BASE: string) => ({
   },
 
   attachmentPath: (id: number): string => `${BASE}/${id}/attachment`,
+
+  /** The pay slip of a salary or driver settlement voucher. */
+  slip: async (id: number): Promise<PaySlip> => {
+    const res = await axiosInstance.get<PaySlip>(`${BASE}/${id}/slip`)
+    return res.data
+  },
+
+  slipPdfPath: (id: number): string => `${BASE}/${id}/slip/pdf`,
 })
 
 /** Payment vouchers (سند صرف): every cash out, one permission per type. */
@@ -119,21 +127,19 @@ export const paymentVouchersService = {
     const res = await axiosInstance.get<PartyAdvance[]>(`${BASE}/advances`, { params: { party_type: partyType, party_id: partyId } })
     return res.data
   },
-
-  /** The pay slip of a salary or driver settlement voucher. */
-  slip: async (id: number): Promise<PaySlip> => {
-    const res = await axiosInstance.get<PaySlip>(`${BASE}/${id}/slip`)
-    return res.data
-  },
-
-  slipPdfPath: (id: number): string => `${BASE}/${id}/slip/pdf`,
 }
 
 const YARDS = '/accounting/yard-vouchers'
 
-/** The yards' vouchers: expenses, supplier payments and deposit refunds. */
+/** The yards' vouchers: expenses, supplier payments, deposit refunds, and their employees' pay. */
 export const yardVouchersService = {
   ...voucherDocuments(YARDS),
+
+  /** The yard's HR advance requests waiting for payment. */
+  payableAdvances: async (yardId: number): Promise<PayableAdvance[]> => {
+    const res = await axiosInstance.get<PayableAdvance[]>(`${YARDS}/payable-advances`, { params: { yard_id: yardId } })
+    return res.data
+  },
 
   /** What the yard still owes a supplier. */
   openInvoices: async (yardId: number, supplierId: number, voucherId?: number | null): Promise<OpenInvoice[]> => {

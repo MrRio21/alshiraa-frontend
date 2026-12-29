@@ -90,6 +90,8 @@ export const VOUCHER_TYPE_META: Record<PaymentVoucherType, VoucherTypeMeta> = {
 export function voucherJournal(type: PaymentVoucherType, side: InvoiceSide = 'transport'): string {
   if (side === 'yards' && type === 'supplier_payment') return t('مدين: موردو الساحات — دائن: الخزينة / البنك')
   if (side === 'yards' && type === 'deposit_refund') return t('مدين: أمانات عملاء الساحات — دائن: الخزينة / البنك')
+  if (side === 'yards' && type === 'salary') return t('مدين: رواتب موظفي الساحات — دائن: الخزينة / البنك')
+  if (side === 'yards' && type === 'employee_advance') return t('مدين: سلف الموظفين — دائن: الخزينة / البنك')
   return VOUCHER_TYPE_META[type].journal
 }
 

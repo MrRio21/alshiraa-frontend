@@ -13,10 +13,13 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { RegisterCell, RegisterRow, RegisterSkeleton, RegisterTable } from '@/features/transport/components/shared/TransportRegisterTable'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
+import { localizedName } from '@/i18n/locale'
 import { usePayPayroll, usePayrollPreview, usePayrollRuns } from '../../hooks/usePayroll'
 import { printRun, printSlip } from '../vouchers/printPdf'
-import { AccountSelect } from '../expenses/AccountSelect'
-import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
+import { VOUCHER_SIDES } from '../../constants/documentSides'
+import type { InvoiceSide } from '../../constants/invoiceSides'
+import { useYardAccountingOptions, useYardChoice } from '../../hooks/useYardAccounting'
+import { CashAccountField, YardField } from '../yard-accounts/YardFields'
 
 function thisMonth(): string {
   const now = new Date()
@@ -25,21 +28,27 @@ function thisMonth(): string {
 
 const SOURCE_LABELS = { both: 'المرتب والردود', salary: 'المرتب فقط', allowance: 'الردود فقط' } as const
 
-/** مسير المرتبات: the month's pay of every employee from HR; pay all or some at once, one voucher each. */
-export function PayrollPage() {
+/** مسير المرتبات: the month's pay of every employee from HR; pay all or some at once, one voucher each. The yards pay their own, one yard at a time. */
+export function PayrollPage({ side = 'transport' }: { side?: InvoiceSide }) {
+  const yards = side === 'yards'
+  const [yardId, setYardId] = useYardChoice(yards)
+  const { data: options } = useYardAccountingOptions(yards)
   const [month, setMonth] = useState(thisMonth())
   const [selected, setSelected] = useState<number[]>([])
   const [voucherDate, setVoucherDate] = useState(today())
   const [cashAccountId, setCashAccountId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const { data, isLoading } = usePayrollPreview(month)
-  const pay = usePayPayroll()
+  const { data, isLoading } = usePayrollPreview(month, side, yardId)
+  const pay = usePayPayroll(side)
 
   const lines = useMemo(() => data?.lines ?? [], [data])
   const payable = useMemo(() => lines.filter((line) => line.payable), [lines])
   const chosen = payable.filter((line) => selected.includes(line.employee_id))
   const chosenTotal = chosen.reduce((sum, line) => sum + Number(line.net), 0)
   const allChosen = payable.length > 0 && chosen.length === payable.length
+
+  /** Opens here only when this side (and yard) paid it. */
+  const paidHere = (voucher: { yard_id?: number | null }) => (voucher.yard_id ?? null) === (yards ? yardId : null)
 
   const toggle = (employeeId: number) =>
     setSelected((current) => (current.includes(employeeId) ? current.filter((id) => id !== employeeId) : [...current, employeeId]))
@@ -50,7 +59,7 @@ export function PayrollPage() {
     setError(null)
     if (!confirm(`${t('صرف مرتبات')} ${chosen.length} ${t('موظف بإجمالي')} ${formatAmount(String(chosenTotal))}؟`)) return
     pay.mutate(
-      { month, voucher_date: voucherDate, cash_account_id: cashAccountId, employee_ids: chosen.map((line) => line.employee_id) },
+      { ...(yards ? { yard_id: yardId as number } : {}), month, voucher_date: voucherDate, cash_account_id: cashAccountId, employee_ids: chosen.map((line) => line.employee_id) },
       { onSuccess: () => setSelected([]) },
     )
   }
@@ -59,17 +68,24 @@ export function PayrollPage() {
     <TransportListPageLayout contentClassName="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">{t('مسير المرتبات')}</h1>
+          <h1 className="text-xl font-bold text-slate-800">{yards ? t('رواتب موظفي الساحات') : t('مسير المرتبات')}</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {t('تُحسب الأرقام من الموارد البشرية. لكل موظف سند صرف مستقل، ويمكنك الصرف للجميع أو لموظفين محددين.')}
+            {yards ? t('رواتب موظفي الساحة من الموارد البشرية، وتُصرف من خزن الساحات وبنوكها وتُحسب على مصروفاتها.') : t('تُحسب الأرقام من الموارد البشرية. لكل موظف سند صرف مستقل، ويمكنك الصرف للجميع أو لموظفين محددين.')}
           </p>
-          {data ? (
+          {data && !yards ? (
             <p className="mt-1 text-xs text-slate-500">
               {t('رد السائق:')} {data.allowance_with_salary ? t('مع المرتب') : t('منفصل')} · {t('خصم السلف من:')} {t(SOURCE_LABELS[data.deduction_source])}
             </p>
           ) : null}
         </div>
-        <div className="space-y-1">
+        <div className="flex flex-wrap items-end gap-3">
+        {yards && (options?.yards.length ?? 0) > 1 ? (
+          <div className="w-full sm:w-56">
+            <YardField id="payroll-yard" value={yardId} onChange={(id) => { setYardId(id); setSelected([]) }} />
+          </div>
+        ) : null}
+        {yards && options?.yards.length === 1 ? <p className="pb-2 text-sm font-medium text-slate-700">{localizedName(options.yards[0])}</p> : null}
+        <div className="flex flex-col gap-2">
           <Label htmlFor="payroll-month">{t('الشهر')}</Label>
           <input
             id="payroll-month"
@@ -83,9 +99,16 @@ export function PayrollPage() {
             }}
           />
         </div>
+        </div>
       </div>
 
-      <PayrollRuns month={month} />
+      {data?.paid_by_yards ? (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="paid-by-yards">
+          {t('عدد موظفي الساحات الذين لم تُصرف رواتبهم')}: {data.paid_by_yards}. {t('تُصرف رواتبهم من «رواتب الموظفين» في حسابات الساحات.')}
+        </p>
+      ) : null}
+
+      <PayrollRuns month={month} side={side} yardId={yardId} />
 
       <RegisterTable
         columns={[
@@ -142,20 +165,24 @@ export function PayrollPage() {
                 ) : null}
               </RegisterCell>
               <RegisterCell><Money value={line.net} tone="font-bold text-slate-800" /></RegisterCell>
-              <RegisterCell>
+              <RegisterCell actions>
                 {line.paid_voucher ? (
                   <span className="inline-flex items-center gap-1">
-                    <Link to={`/accounting/payment-vouchers/${line.paid_voucher.id}`} className="font-mono text-xs text-sky-700 hover:underline" dir="ltr">
-                      {line.paid_voucher.number}
-                    </Link>
-                    <button
+                    {paidHere(line.paid_voucher) ? (
+                      <Link to={`${VOUCHER_SIDES[side].path}/${line.paid_voucher.id}`} className="font-mono text-xs text-sky-700 hover:underline" dir="ltr">
+                        {line.paid_voucher.number}
+                      </Link>
+                    ) : (
+                      <span className="font-mono text-xs text-slate-600" dir="ltr" title={t('صُرف من حسابات الجهة الأخرى')}>{line.paid_voucher.number}</span>
+                    )}
+                    {paidHere(line.paid_voucher) ? <button
                       type="button"
                       className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                      onClick={() => void printSlip((line.paid_voucher as { id: number }).id)}
+                      onClick={() => void printSlip((line.paid_voucher as { id: number }).id, side)}
                       aria-label={`${t('طباعة القسيمة')} ${line.paid_voucher.number}`}
                     >
                       <Printer className="h-3.5 w-3.5" />
-                    </button>
+                    </button> : null}
                   </span>
                 ) : line.missing_contract ? (
                   <span className="text-xs font-medium text-red-600" data-testid={`no-contract-${line.employee_id}`}>{t('لا يوجد عقد ساري')}</span>
@@ -179,7 +206,7 @@ export function PayrollPage() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="payroll-cash">{t('دُفع من')}</Label>
-              <AccountSelect id="payroll-cash" kinds={PAYMENT_SOURCE_KINDS} value={cashAccountId} onChange={setCashAccountId} />
+              <CashAccountField side={side} id="payroll-cash" value={cashAccountId} onChange={setCashAccountId} />
             </div>
             <div className="space-y-1">
               <p className="text-sm text-slate-500">{t('المحدد')}: {chosen.length} / {payable.length}</p>
@@ -208,8 +235,8 @@ function Money({ value, tone }: { value: string; tone?: string }) {
 }
 
 /** The month's runs (paid together): print one summary sheet, or every slip. */
-function PayrollRuns({ month }: { month: string }) {
-  const { data: runs = [] } = usePayrollRuns(month)
+function PayrollRuns({ month, side, yardId }: { month: string; side: InvoiceSide; yardId: number | null }) {
+  const { data: runs = [] } = usePayrollRuns(month, side, yardId)
   if (runs.length === 0) return null
 
   return (
@@ -225,11 +252,11 @@ function PayrollRuns({ month }: { month: string }) {
               <span dir="ltr" className="font-mono font-semibold">{formatAmount(run.total)}</span>
             </span>
             <span className="flex gap-2">
-              <Button type="button" size="sm" variant="outline" onClick={() => void printRun(run.id, 'summary')}>
+              <Button type="button" size="sm" variant="outline" onClick={() => void printRun(run.id, 'summary', side)}>
                 <Printer className="ms-1 h-4 w-4" />
                 {t('طباعة مجمعة')}
               </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => void printRun(run.id, 'detailed')}>
+              <Button type="button" size="sm" variant="outline" onClick={() => void printRun(run.id, 'detailed', side)}>
                 <Printer className="ms-1 h-4 w-4" />
                 {t('طباعة تفصيلي')}
               </Button>

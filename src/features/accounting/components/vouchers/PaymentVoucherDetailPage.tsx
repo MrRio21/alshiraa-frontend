@@ -41,8 +41,8 @@ export function PaymentVoucherDetailPage({ side = 'transport' }: { side?: Invoic
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const { data: voucher, isLoading } = usePaymentVoucher(id, side)
   const payroll = voucher ? isPayrollType(voucher.type) : false
-  const canSlip = payroll && hasPermission(PRICES_VIEW) && voucher !== undefined && hasPermission(voucherTypePermission(voucher.type))
-  const { data: slip, isLoading: slipLoading } = usePaySlip(id, canSlip)
+  const canSlip = payroll && (side === 'yards' || hasPermission(PRICES_VIEW)) && voucher !== undefined && hasPermission(voucherTypePermission(voucher.type, side))
+  const { data: slip, isLoading: slipLoading } = usePaySlip(id, canSlip, side)
 
   if (isLoading || !voucher) {
     return (
@@ -69,18 +69,18 @@ export function PaymentVoucherDetailPage({ side = 'transport' }: { side?: Invoic
         </div>
         <div className="flex flex-wrap gap-2">
           {canSlip ? (
-            <Button type="button" variant="outline" onClick={() => void printSlip(voucher.id)}>
+            <Button type="button" variant="outline" onClick={() => void printSlip(voucher.id, side)}>
               <Printer className="ms-1 h-4 w-4" />
               {t('طباعة القسيمة')}
             </Button>
           ) : null}
           {canSlip && voucher.payroll_run_id ? (
             <>
-              <Button type="button" variant="outline" onClick={() => void printRun(voucher.payroll_run_id as number, 'summary')}>
+              <Button type="button" variant="outline" onClick={() => void printRun(voucher.payroll_run_id as number, 'summary', side)}>
                 <Printer className="ms-1 h-4 w-4" />
                 {t('الدفعة مجمعة')}
               </Button>
-              <Button type="button" variant="outline" onClick={() => void printRun(voucher.payroll_run_id as number, 'detailed')}>
+              <Button type="button" variant="outline" onClick={() => void printRun(voucher.payroll_run_id as number, 'detailed', side)}>
                 <Printer className="ms-1 h-4 w-4" />
                 {t('الدفعة تفصيلي')}
               </Button>

@@ -133,6 +133,27 @@ describe('yard accounts screens', () => {
     expect(add.mock.calls[0][0]).toMatchObject({ type: 'general_expense', yard_id: 3, amount: 80, expense_account_id: 20, cash_account_id: 9 })
   })
 
+  it('pays the advance of one of the yard’s employees at its own amount; salaries are not entered here', async () => {
+    const user = userEvent.setup()
+    const transport = vi.spyOn(paymentVouchersService, 'payableAdvances')
+    const requests = vi.spyOn(yardVouchersService, 'payableAdvances').mockResolvedValue([
+      { id: 8, number: 'ADV-8', employee: { id: 4, employee_number: 'E4', name: 'سالم' }, amount: '600.00', installments_count: 2, start_month: '2026-12', request_date: null, reason: null },
+    ])
+    const add = vi.spyOn(yardVouchersService, 'add').mockResolvedValue({} as never)
+    renderAt('/accounting/yard-vouchers/new', ['yard-vouchers.general-expense', 'yard-vouchers.employee-advance', 'yard-vouchers.salary'])
+
+    expect(await screen.findAllByRole('radio')).toHaveLength(2)
+    await user.click(screen.getByRole('radio', { name: /صرف سلفة/ }))
+    await pick(user, /طلب السلفة/, /سالم/)
+    expect(requests).toHaveBeenCalledWith(3)
+    expect(transport).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(/^المبلغ/)).toBeDisabled()
+    await pick(user, /دُفع من/, /خزنة الساحة/)
+    await user.click(screen.getByRole('button', { name: /حفظ السند/ }))
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][0]).toMatchObject({ type: 'employee_advance', yard_id: 3, employee_advance_id: 8, amount: 600, cash_account_id: 9 })
+  })
+
   it('offers only the voucher types the user holds', async () => {
     renderAt('/accounting/yard-vouchers/new?type=deposit_refund', ['yard-vouchers.general-expense'])
 

@@ -324,13 +324,15 @@ export function DriverSection({ settlement, driverId, onDriverChange, fixedName,
 // ── advance (HR request) ─────────────────────────────────────────────
 
 /** Pick an HR advance request; the voucher pays exactly its amount. Edit: the request is fixed. */
-export function EmployeeAdvanceSection({ advanceId, onAdvanceChange, voucher, errors }: {
+export function EmployeeAdvanceSection({ advanceId, onAdvanceChange, voucher, errors, yard }: {
   advanceId: number | null
   onAdvanceChange: (advance: PayableAdvance | null) => void
   voucher: PaymentVoucher | null
   errors: Errors
+  /** A yard paying: its own employees' requests, once it is chosen. */
+  yard?: { id: number | null }
 }) {
-  const { data: advances = [], isLoading } = usePayableAdvances(voucher === null)
+  const { data: advances = [], isLoading } = usePayableAdvances(voucher === null && (!yard || yard.id !== null), yard?.id)
   const selected = advances.find((advance) => advance.id === advanceId) ?? null
   const fixed = voucher?.employee_advance ?? null
   const options = advances.map((advance) => ({

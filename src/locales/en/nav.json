@@ -65,6 +65,7 @@
     "invoices": "Invoices",
     "receipts": "Receipts",
     "vouchers": "Expenses & vouchers",
+    "payroll": "Employee salaries",
     "purchases": "Supplier invoices",
     "transfers": "Transfers",
     "chart": "Chart of accounts",
