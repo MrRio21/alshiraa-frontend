@@ -87,5 +87,7 @@ export interface YardInvoiceInput {
   /** Only the raised prices. */
   prices: { yard_exit_id: number; key: string; unit_price: string }[]
   /** Cash clients only. */
-  payment?: YardInvoicePayment
+  payment?: YardInvoicePayment | { later: true }
+  /** Also confirm that the containers left; both or neither. */
+  confirm_exit?: true
 }

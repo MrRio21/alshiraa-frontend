@@ -14,6 +14,7 @@ export const yardExitSchema = z.object({
   released_to_phone: optionalText(50),
   notes: optionalText(2000),
   correction_reason: optionalText(500),
+  over_credit_reason: optionalText(500),
 })
 
 export type YardExitFormInput = z.infer<typeof yardExitSchema>

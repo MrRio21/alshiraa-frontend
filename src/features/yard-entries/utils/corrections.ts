@@ -1,7 +1,9 @@
-/** The day a date is charged on: storage days are counted on the server's calendar (UTC). Null when it is not a date. */
+import { todayDateOnly } from '@/lib/businessTime'
+
+/** The day a date is charged on: storage days are Saudi days. Null when it is not a date. */
 function chargedDay(value: string | null | undefined): string | null {
   const date = new Date(value ?? '')
-  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10)
+  return Number.isNaN(date.getTime()) ? null : todayDateOnly(date)
 }
 
 /** Whether a date typed in a form is charged on another day than `iso`. Nothing typed means no change. */

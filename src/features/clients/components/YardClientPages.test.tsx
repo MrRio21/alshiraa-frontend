@@ -5,12 +5,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { getModuleIdFromPath } from '@/config/moduleNavigation'
 import { axiosInstance } from '@/lib/axios'
+import { seedAuthUser } from '@/test/authFixtures'
 import { clientService } from '../api/clientService'
 import type { Client } from '../types/client.type'
 import { ClientFormPage } from './ClientFormPage'
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  seedAuthUser({ roles: ['super-admin'], permissions: [] })
   vi.spyOn(axiosInstance, 'get').mockResolvedValue({ data: [] })
 })
 
@@ -88,4 +90,20 @@ it('leaves the main client form without the payment choice', () => {
   renderForm('/clients')
   expect(screen.queryByRole('radio', { name: 'نقدي' })).not.toBeInTheDocument()
   expect(screen.getByPlaceholderText('30')).toBeInTheDocument()
+})
+
+it('leaves the credit to who may give it', async () => {
+  seedAuthUser({ roles: ['employee'], permissions: ['yard-clients.store'] })
+  const create = vi.spyOn(clientService, 'create').mockResolvedValue({ id: 7 } as Client)
+  const user = userEvent.setup()
+  renderForm('/yard-clients')
+  expect(screen.queryByRole('radio', { name: 'آجل' })).not.toBeInTheDocument()
+  expect(screen.queryByPlaceholderText('30')).not.toBeInTheDocument()
+  expect(screen.getByText(/ويحدد المدير التعامل الآجل/)).toBeInTheDocument()
+
+  await identify(user)
+  await user.type(screen.getByPlaceholderText('شركة العميل'), 'عميل الساحة')
+  await user.click(screen.getByRole('button', { name: 'إنشاء العميل' }))
+  await waitFor(() => expect(create).toHaveBeenCalled())
+  expect(create.mock.calls[0][0]).not.toHaveProperty('credit_days')
 })

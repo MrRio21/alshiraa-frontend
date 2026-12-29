@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
 import { t } from '@/i18n/t'
 import { selectBoolean } from '@/lib/formBoolean'
+import { useAuthStore } from '@/store/authStore'
 
 const selectClassName = 'input w-full'
 
@@ -84,7 +85,8 @@ function toFormValues(client: Client): ClientFormInput {
   }
 }
 
-function toPayload(data: ClientFormInput): CreateClientInput {
+/** Without the permission the credit is left out: a new client is a cash one, a saved one keeps theirs. */
+function toPayload(data: ClientFormInput, canSetCredit: boolean): CreateClientInput {
   return {
     code: data.code || null,
     name_ar: data.name_ar,
@@ -94,8 +96,10 @@ function toPayload(data: ClientFormInput): CreateClientInput {
     email: data.email || null,
     ...identityPayload(data),
     cr_expiry_date: data.legal_type === 'company' ? data.cr_expiry_date || null : null,
-    credit_limit: data.payment_type === 'cash' ? 0 : (data.credit_limit ?? 0),
-    credit_days: data.payment_type === 'cash' ? 0 : (data.credit_days ?? 0),
+    ...(canSetCredit && {
+      credit_limit: data.payment_type === 'cash' ? 0 : (data.credit_limit ?? 0),
+      credit_days: data.payment_type === 'cash' ? 0 : (data.credit_days ?? 0),
+    }),
     country_id: data.country_id ?? null,
     notes: data.notes || null,
     account_number: data.account_number || null,
@@ -131,6 +135,7 @@ export function ClientFormPage({ basePath = '/clients' }: ClientPageProps) {
   const navigate = useNavigate()
   const isEdit = !!id
   const inYard = basePath === '/yard-clients'
+  const canSetCredit = useAuthStore((state) => state.hasPermission('clients.set-credit'))
   const clientId = id ? parseInt(id, 10) : 0
 
   const { data: client, isLoading: isLoadingClient } = useClient(isEdit ? clientId : undefined)
@@ -196,7 +201,7 @@ export function ClientFormPage({ basePath = '/clients' }: ClientPageProps) {
   }
 
   const onSubmit = (data: ClientFormInput) => {
-    const payload = toPayload(data)
+    const payload = toPayload(data, canSetCredit)
     if (isEdit) {
       updateClient(
         { id: clientId, data: payload as UpdateClientInput },
@@ -273,7 +278,10 @@ export function ClientFormPage({ basePath = '/clients' }: ClientPageProps) {
         {found ? null : (
           <>
             <FormSectionCard icon={<CreditCard className="h-5 w-5" />} title={t('التواصل والتعامل')}>
-              {inYard && (
+              {inYard && !canSetCredit && !isEdit && (
+                <p className="mb-4 text-sm text-slate-500">{t('يُسجَّل العميل نقديًا، ويحدد المدير التعامل الآجل.')}</p>
+              )}
+              {inYard && canSetCredit && (
                 <div className="mb-4 space-y-1.5">
                   <Label>{t('طريقة الدفع')}</Label>
                   <Controller
@@ -303,7 +311,7 @@ export function ClientFormPage({ basePath = '/clients' }: ClientPageProps) {
                 <Field label={t('كود العميل')} htmlFor="client-code" error={errors.code?.message}>
                   <Input id="client-code" {...register('code')} placeholder="CLI-001" className="font-mono" dir="ltr" />
                 </Field>
-                {paymentType !== 'cash' && (
+                {canSetCredit && paymentType !== 'cash' && (
                   <>
                     <Field label={t('حد الائتمان (ر.س)')} htmlFor="client-credit-limit" error={errors.credit_limit?.message}>
                       <Input id="client-credit-limit" type="number" step="0.01" {...register('credit_limit', nullableNumber)} placeholder="50000" />

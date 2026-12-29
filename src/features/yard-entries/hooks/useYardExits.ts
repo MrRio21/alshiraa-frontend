@@ -42,7 +42,9 @@ export function useCreateYardExit(entryId: number, yardId?: number) {
       toast.success(
         newExit.state === 'awaiting_payment'
           ? t('تم تسجيل الخروج. الحاوية تنتظر في مكانها حتى السداد.')
-          : t('تم تسجيل الخروج بنجاح')
+          : newExit.state === 'awaiting_invoice'
+            ? t('تم تسجيل الخروج. الحاوية تنتظر في مكانها حتى إصدار الفاتورة.')
+            : t('تم تسجيل الخروج بنجاح')
       )
     },
     onError: (error: unknown) => {

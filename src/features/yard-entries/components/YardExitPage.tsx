@@ -2,12 +2,12 @@ import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, CreditCard, Loader2, LogOut, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { YARD_INVOICES_STORE } from '@/features/accounting/constants/permissions'
-import { newYardInvoicePath } from '@/features/accounting/constants/invoiceSides'
+import { YARD_INVOICES_INDEX, YARD_INVOICES_STORE } from '@/features/accounting/constants/permissions'
+import { INVOICE_SIDES } from '@/features/accounting/constants/invoiceSides'
 import { FormSectionCard } from '@/features/transport/components/shared/FormSectionCard'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getErrorMessage, getValidationErrors } from '@/lib/axios'
@@ -30,8 +30,11 @@ import {
   toDateTimeLocalValue,
 } from '../utils/yardStay'
 import { isAnotherDay } from '../utils/corrections'
+import { exitInvoicePath } from '../utils/exitState'
 import { CorrectionReason } from './form/CorrectionReason'
+import { OverCreditNotice } from './form/OverCreditNotice'
 import { Field } from './form/Field'
+import { ExitInvoiceStep } from './ExitInvoiceStep'
 import { WaitingExitNotice } from './ReleaseExit'
 import { YardEntryServicesSection } from './YardEntryServicesSection'
 import { t } from '@/i18n/t'
@@ -61,7 +64,7 @@ export function YardExitPage() {
     )
   }
 
-  return <ExitForm key={entry.id} entry={entry} />
+  return <ExitForm key={`${entry.id}-${entry.exit?.id ?? 'new'}`} entry={entry} />
 }
 
 /** Amounts come from the API as text ("150.00"). */
@@ -92,8 +95,15 @@ function ExitForm({ entry }: { entry: YardEntry }) {
   const exit = entry.exit ?? null
   const canSave = useAuthStore((state) => state.hasPermission(exit ? 'yard-exits.update' : 'yard-exits.store'))
   const canIssueInvoice = useAuthStore((state) => state.hasPermission(YARD_INVOICES_STORE))
+  const canSeeInvoice = useAuthStore((state) => state.hasPermission(YARD_INVOICES_INDEX))
   const canEditEntry = useAuthStore((state) => state.hasPermission('yard-entries.update'))
+  const canUpdateExit = useAuthStore((state) => state.hasPermission('yard-exits.update'))
+  const canPassLimit = useAuthStore((state) => state.hasPermission('yard-exits.over-credit'))
   const isInvoiced = Boolean(exit?.is_invoiced)
+  // The step after recording the exit: its invoice.
+  const [params] = useSearchParams()
+  const onInvoiceStep = params.get('step') === 'invoice'
+  const invoicing = onInvoiceStep && !isInvoiced && canIssueInvoice && Boolean(entry.client_id) && Number(exit?.total_amount) > 0
   const canLeave = !isInvoiced && (exit !== null || entry.status === 'active')
 
   const create = useCreateYardExit(entry.id, entry.yard_id)
@@ -118,6 +128,10 @@ function ExitForm({ entry }: { entry: YardEntry }) {
     extra_fees: watch('extra_fees') ?? null,
   }
 
+  const preview = useExitPreview(entry.id, charges, !exit && canSave)
+  const credit = preview.data?.credit
+  const overCredit = !exit && Boolean(credit?.exceeded)
+
   const onSubmit = (data: YardExitFormInput) => {
     const payload: CreateYardExitInput = {
       ...charges,
@@ -127,14 +141,15 @@ function ExitForm({ entry }: { entry: YardEntry }) {
       released_to_phone: emptyToNull(data.released_to_phone),
       notes: emptyToNull(data.notes),
       ...(isCorrection && { correction_reason: emptyToNull(data.correction_reason) }),
+      ...(overCredit && { over_credit_reason: emptyToNull(data.over_credit_reason) }),
     }
 
     if (exit) update.mutate(payload, { onSuccess: () => navigate('/yard-exits') })
     else {
       create.mutate(payload, {
-        // Whoever issues invoices goes on to this one.
+        // Whoever issues invoices goes on to this one, on the same page.
         onSuccess: (saved) =>
-          navigate(canIssueInvoice && entry.client_id && Number(saved.total_amount) > 0 ? newYardInvoicePath(entry.client_id, entry.yard_id, entry.is_walk_in ? entry.external_customer_id_number : null) : LIST),
+          navigate(canIssueInvoice && entry.client_id && Number(saved.total_amount) > 0 ? exitInvoicePath(entry.id) : LIST, { replace: true }),
       })
     }
   }
@@ -145,14 +160,14 @@ function ExitForm({ entry }: { entry: YardEntry }) {
     <div className="space-y-5 animate-slide-up">
       <div>
         <div className="mb-2 flex items-center gap-2 text-sm text-slate-500">
-          <Link to={exit ? '/yard-exits' : LIST} className="transition-colors hover:text-navy-700">
-            {exit ? t('سجلات الخروج') : t('تسجيل الخروج من الساحة')}
+          <Link to={exit && !onInvoiceStep ? '/yard-exits' : LIST} className="transition-colors hover:text-navy-700">
+            {exit && !onInvoiceStep ? t('سجلات الخروج') : t('تسجيل الخروج من الساحة')}
           </Link>
           <ChevronLeft className="h-4 w-4 ltr:rotate-180" />
           <bdi dir="ltr">{entry.entry_number}</bdi>
         </div>
         <h1 className="text-xl font-bold text-slate-800">
-          {exit ? t('تعديل بيانات الخروج') : t('خروج')} <bdi>{getEntryCargoLabel(entry)}</bdi>
+          {invoicing ? t('فاتورة خروج') : isInvoiced || !exit ? t('خروج') : t('تعديل بيانات الخروج')} <bdi>{getEntryCargoLabel(entry)}</bdi>
         </h1>
       </div>
 
@@ -169,10 +184,28 @@ function ExitForm({ entry }: { entry: YardEntry }) {
         <Fact label={t('مدة البقاء')}>{formatYardStayDuration(entry.entered_at, exit?.exited_at ?? charges.exited_at)}</Fact>
       </dl>
 
-      {exit && <WaitingExitNotice entryId={entry.id} yardId={entry.yard_id} exit={exit} />}
+      {exit && <WaitingExitNotice entryId={entry.id} yardId={entry.yard_id} exit={exit} hideInvoiceLink={invoicing} />}
 
-      {!canLeave ? (
-        <p className="card p-6 text-center text-slate-600">{isInvoiced ? t('صدرت فاتورته؛ لا يُعدَّل إلا بعد إلغائها') : t('لا يمكن تسجيل خروج إلا لحاوية داخل الساحة.')}</p>
+      {invoicing && exit ? (
+        <>
+          <ExitInvoiceStep entry={entry} exit={exit} />
+          {canUpdateExit && (
+            <Link to={`${LIST}/${entry.id}`} className="inline-block text-sm font-medium text-navy-700 hover:underline">
+              {t('تعديل بيانات الخروج')}
+            </Link>
+          )}
+        </>
+      ) : isInvoiced && exit ? (
+        <p className="card p-6 text-center text-slate-600">
+          {t('صدرت فاتورته؛ لا يُعدَّل إلا بعد إلغائها')}{' '}
+          {canSeeInvoice && (
+            <Link to={`${INVOICE_SIDES.yards.path}/${exit.client_invoice_id}`} className="font-medium text-navy-700 hover:underline">
+              {t('عرض الفاتورة')}
+            </Link>
+          )}
+        </p>
+      ) : !canLeave ? (
+        <p className="card p-6 text-center text-slate-600">{t('لا يمكن تسجيل خروج إلا لحاوية داخل الساحة.')}</p>
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-5">
@@ -209,7 +242,7 @@ function ExitForm({ entry }: { entry: YardEntry }) {
                   {entry.client_id
                     ? clientType === 'cash'
                       ? t('عميل نقدي: الحاوية تبقى في مكانها حتى إصدار الفاتورة وسدادها كاملة، ثم يُؤكد خروجها.')
-                      : t('عميل آجل: تخرج الحاوية فورًا، وتُستحق الفاتورة بعد أيام ائتمانه.')
+                      : t('عميل آجل: الحاوية تبقى في مكانها حتى إصدار الفاتورة، ثم يُؤكد خروجها. يُسدد الفاتورة بعد أيام ائتمانه.')
                     : t('لا يوجد عميل: اختره أولًا لتصدر الفاتورة وتخرج الحاوية.')}{' '}
                   {!entry.client_id && canEditEntry && (
                     <Link to={`/yard-entries/${entry.id}/edit`} className="font-medium text-navy-700 hover:underline">
@@ -243,9 +276,12 @@ function ExitForm({ entry }: { entry: YardEntry }) {
 
           <aside className="card space-y-4 p-4 sm:p-6 lg:sticky lg:top-4">
             <h2 className="font-semibold text-slate-800">{t('حساب الخروج')}</h2>
-            {exit ? <SavedCharges exit={exit} /> : <PreviewCharges entryId={entry.id} charges={charges} enabled={canSave} />}
+            {exit ? <SavedCharges exit={exit} /> : <PreviewCharges preview={preview} enabled={canSave} />}
+            {overCredit && credit && (
+              <OverCreditNotice credit={credit} canPass={canPassLimit} field={register('over_credit_reason')} error={errors.over_credit_reason?.message} />
+            )}
             {canSave && (
-              <Button type="submit" form="yard-exit-form" disabled={isSaving} className="w-full">
+              <Button type="submit" form="yard-exit-form" disabled={isSaving || (overCredit && !canPassLimit)} className="w-full">
                 {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
                 {exit ? t('حفظ التعديلات') : t('تسجيل الخروج')}
               </Button>
@@ -268,9 +304,9 @@ function Fact({ label, hint, children }: { label: string; hint?: ReactNode; chil
 }
 
 /** What leaving would cost with what is typed now, as the server will charge it. */
-function PreviewCharges({ entryId, charges, enabled }: { entryId: number; charges: CreateYardExitInput; enabled: boolean }) {
+function useExitPreview(entryId: number, charges: CreateYardExitInput, enabled: boolean) {
   const key = useDebouncedValue(JSON.stringify(charges), 400)
-  const { data, error, isFetching } = useQuery({
+  return useQuery({
     // Under the entry's key, so adding a service refreshes it too.
     queryKey: [...yardEntryKeys.detail(entryId), 'exit-preview', key],
     queryFn: () => yardExitService.preview(entryId, JSON.parse(key) as CreateYardExitInput),
@@ -278,7 +314,10 @@ function PreviewCharges({ entryId, charges, enabled }: { entryId: number; charge
     placeholderData: keepPreviousData,
     retry: false,
   })
+}
 
+function PreviewCharges({ preview, enabled }: { preview: ReturnType<typeof useExitPreview>; enabled: boolean }) {
+  const { data, error, isFetching } = preview
   if (error) {
     const fields = getValidationErrors(error)
     return <p className="text-sm text-red-600">{(fields && Object.values(fields).flat()[0]) ?? getErrorMessage(error)}</p>

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { AlertTriangle, Clock, Loader2, LogOut, ShieldAlert } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { YARD_INVOICES_STORE } from '@/features/accounting/constants/permissions'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -8,11 +10,12 @@ import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import { useReleaseYardExit } from '../hooks/useYardExits'
 import type { YardExit } from '../types/yardExit.type'
+import { EXIT_STATE_LABELS, exitInvoicePath } from '../utils/exitState'
 
 interface ReleaseExitProps {
   entryId: number
   yardId?: number
-  exit: Pick<YardExit, 'state'>
+  exit: Pick<YardExit, 'state' | 'is_invoiced'>
   /** Added to the button's name where many are listed. */
   number?: string
 }
@@ -42,7 +45,8 @@ export function ReleaseExitButton({ entryId, yardId, exit, number }: ReleaseExit
     )
   }
 
-  if (exit.state === 'awaiting_payment' && canReleaseUnpaid) {
+  // No container leaves without an invoice, even unpaid.
+  if (exit.state === 'awaiting_payment' && exit.is_invoiced && canReleaseUnpaid) {
     return (
       <>
         <Button type="button" size="sm" variant="outline" aria-label={named(t('إخراج بدون سداد'))} onClick={() => setAsking(true)}>
@@ -73,7 +77,7 @@ function UnpaidDialog({ isPending, onClose, onSubmit }: { isPending: boolean; on
         <DialogHeader>
           <DialogTitle>{t('إخراج بدون سداد')}</DialogTitle>
           <DialogDescription>
-            {t('ستخرج الحاوية قبل أن يدفع العميل النقدي، ويبقى المبلغ مطلوبًا في «جاهز للفوترة». يُسجل اسمك والسبب.')}
+            {t('ستخرج الحاوية قبل أن يسدد العميل النقدي فاتورته، ويبقى المبلغ مستحقًا عليه. يُسجل اسمك والسبب.')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -103,7 +107,9 @@ function UnpaidDialog({ isPending, onClose, onSubmit }: { isPending: boolean; on
 }
 
 /** What a container whose exit is recorded still waits for, and the next step. Nothing once it left. */
-export function WaitingExitNotice({ entryId, yardId, exit }: { entryId: number; yardId?: number; exit: YardExit }) {
+export function WaitingExitNotice({ entryId, yardId, exit, hideInvoiceLink = false }: { entryId: number; yardId?: number; exit: YardExit; hideInvoiceLink?: boolean }) {
+  const canRecord = useAuthStore((state) => state.hasPermission('yard-exits.store'))
+  const canInvoice = useAuthStore((state) => state.hasPermission(YARD_INVOICES_STORE)) && canRecord
   if (!exit.state || exit.state === 'released') return null
   const isReady = exit.state === 'ready'
   const overstay = exit.overstay_days ?? 0
@@ -118,12 +124,14 @@ export function WaitingExitNotice({ entryId, yardId, exit }: { entryId: number; 
       <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         <Clock className={`mt-0.5 h-5 w-5 shrink-0 ${isReady ? 'text-emerald-700' : 'text-amber-700'}`} />
         <div className="min-w-0 text-sm">
-          <p className="font-bold text-slate-800">{isReady ? t('جاهز للخروج') : t('في انتظار السداد')}</p>
+          <p className="font-bold text-slate-800">{t(EXIT_STATE_LABELS[exit.state])}</p>
           <p className="mt-0.5 text-slate-600">
             {isReady
-              ? t('لا شيء مستحق قبل الخروج. أكد الخروج عندما تغادر الحاوية ليُخلى مكانها.')
+              ? t('لا شيء مطلوب قبل الخروج. يُرجى تأكيد الخروج عندما تغادر الحاوية ليُخلى مكانها.')
+              : exit.state === 'awaiting_invoice'
+                ? t('الحاوية تبقى في مكانها حتى إصدار الفاتورة. كل يوم تأخير يُضاف للحساب.')
               : exit.is_invoiced
-                ? t('أُلغي سند قبض الفاتورة: الحاوية تبقى في مكانها حتى تُحصَّل الفاتورة من جديد أو تُلغى.')
+                ? t('الفاتورة لم تُحصَّل بعد: الحاوية تبقى في مكانها حتى سدادها كاملة.')
                 : t('العميل نقدي: الحاوية تبقى في مكانها حتى إصدار الفاتورة وسدادها. كل يوم تأخير يُضاف للحساب.')}
           </p>
           {overstay > 0 && (
@@ -134,6 +142,11 @@ export function WaitingExitNotice({ entryId, yardId, exit }: { entryId: number; 
           )}
         </div>
       </div>
+      {canInvoice && !hideInvoiceLink && !isReady && !exit.is_invoiced && (
+        <Button asChild size="sm">
+          <Link to={exitInvoicePath(entryId)}>{t('إصدار الفاتورة')}</Link>
+        </Button>
+      )}
       <ReleaseExitButton entryId={entryId} yardId={yardId} exit={exit} />
     </section>
   )

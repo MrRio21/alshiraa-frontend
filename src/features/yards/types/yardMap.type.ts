@@ -53,7 +53,7 @@ export interface YardMapEntry {
   expected_exit_at: string | null
   is_overdue: boolean
   /** Its exit is recorded and it has not left yet. */
-  exit_state?: 'awaiting_payment' | 'ready' | null
+  exit_state?: 'awaiting_invoice' | 'awaiting_payment' | 'ready' | null
   is_hazardous: boolean
   is_refrigerated: boolean
 }

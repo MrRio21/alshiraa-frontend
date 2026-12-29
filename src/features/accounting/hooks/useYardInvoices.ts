@@ -71,7 +71,7 @@ export function useIssueYardInvoice() {
       void queryClient.invalidateQueries({ queryKey: yardExitKeys.all })
       // and the map shows them ready to leave
       void queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(data.yard_id) })
-      toast.success(t('تم إصدار الفاتورة'))
+      toast.success(data.confirm_exit ? t('تم إصدار الفاتورة وتأكيد الخروج') : t('تم إصدار الفاتورة'))
     },
     onError: (error: unknown) => toastUnlessFieldErrors(error, t('تعذر إصدار الفاتورة')),
   })

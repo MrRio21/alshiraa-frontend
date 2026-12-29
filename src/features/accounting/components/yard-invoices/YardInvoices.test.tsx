@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -33,8 +33,8 @@ const page = (data: unknown[], summary: unknown) => ({ data, meta: { current_pag
 const ALL = ['yard-invoices.index', 'yard-invoices.store', 'yard-invoices.cancel', 'yard-invoices.notes', 'yard-invoices.edit-details', 'client-receipts.store', 'yard-receipts.store']
 const NEW = '/accounting/yard-invoices/new?client_id=7&yard_id=3'
 
-function renderAt(path: string) {
-  seedAuthUser({ roles: ['accounts'], permissions: ALL })
+function renderAt(path: string, permissions = ALL) {
+  seedAuthUser({ roles: ['accounts'], permissions })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
@@ -107,6 +107,29 @@ describe('yard invoices', () => {
     await user.click(screen.getByRole('button', { name: /إصدار الفاتورة/ }))
     await waitFor(() => expect(issue).toHaveBeenCalled())
     expect(issue.mock.calls[0][0]).toMatchObject({ exit_ids: [12], payment: { source: 'deposits', cash_account_id: null, received_amount: '115' } })
+  })
+
+  it('is issued to be paid later by the manager only, never for an unregistered person', async () => {
+    const user = userEvent.setup()
+    const issue = vi.spyOn(yardInvoicesService, 'issue').mockResolvedValue(invoice)
+    renderAt(NEW)
+    await screen.findByTestId('yi-terms')
+    expect(screen.queryByRole('radio', { name: /يُسدد لاحقًا/ })).not.toBeInTheDocument()
+    cleanup()
+
+    vi.mocked(yardInvoicesService.billable).mockResolvedValue({ ...billable, customer: { name: 'أحمد', phone: '0501234567', id_number: '2345678901' } })
+    renderAt(NEW, [...ALL, 'yard-exits.release-unpaid'])
+    await screen.findByTestId('yi-terms')
+    expect(screen.queryByRole('radio', { name: /يُسدد لاحقًا/ })).not.toBeInTheDocument()
+    cleanup()
+
+    vi.mocked(yardInvoicesService.billable).mockResolvedValue(billable)
+    renderAt(NEW, [...ALL, 'yard-exits.release-unpaid'])
+    await user.click(await screen.findByRole('radio', { name: /يُسدد لاحقًا/ }))
+    expect(screen.queryByLabelText(/المبلغ المستلم/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /إصدار الفاتورة/ }))
+    await waitFor(() => expect(issue).toHaveBeenCalled())
+    expect(issue.mock.calls[0][0]).toMatchObject({ payment: { later: true } })
   })
 
   it('a credit client is not asked for a payment', async () => {

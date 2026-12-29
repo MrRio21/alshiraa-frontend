@@ -80,7 +80,7 @@ export function YardInvoiceFormPage() {
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-50 text-slate-400">
             <FileText className="h-5 w-5" aria-hidden />
           </span>
-          <p className="text-sm text-slate-500">{billable ? t('لا توجد حاويات لهذا العميل جاهزة للفوترة في هذه الساحة') : t('اختر الساحة والعميل لعرض الحاويات التي خرجت')}</p>
+          <p className="text-sm text-slate-500">{billable ? t('لا توجد حاويات لهذا العميل جاهزة للفوترة في هذه الساحة') : t('اختر الساحة والعميل لعرض الحاويات المسجل خروجها')}</p>
         </div>
       )}
     </TransportListPageLayout>

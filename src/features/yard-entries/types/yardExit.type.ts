@@ -33,7 +33,7 @@ export interface YardExitPayment {
 }
 
 /** Until the container is released its entry is still active, in its place. */
-export type YardExitState = 'awaiting_payment' | 'ready' | 'released'
+export type YardExitState = 'awaiting_invoice' | 'awaiting_payment' | 'ready' | 'released'
 
 export interface YardExit extends YardExitPayment {
   id: number
@@ -41,7 +41,7 @@ export interface YardExit extends YardExitPayment {
   /** On an issued invoice: the exit cannot change until it is cancelled. */
   is_invoiced?: boolean
   client_invoice_id?: number | null
-  /** Its receipt was cancelled: the invoice is owed again. */
+  /** A cash client's invoice still to collect: issued unpaid, or its receipt was cancelled. */
   invoice_unpaid?: boolean
   state?: YardExitState | null
   /** When the container really left. */
@@ -97,6 +97,13 @@ export interface CreateYardExitInput {
   notes?: string | null
   /** Why it is dated on another day. */
   correction_reason?: string | null
+  /** Why a client over their credit limit leaves. */
+  over_credit_reason?: string | null
+}
+
+/** What the exit would cost, and what a credit client with a limit would owe the yards with it, VAT included. */
+export interface YardExitPreview extends YardExit {
+  credit?: { limit: number; owed: number; exceeded: boolean } | null
 }
 
 export type UpdateYardExitInput = Partial<CreateYardExitInput> & {

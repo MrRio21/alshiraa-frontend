@@ -4,7 +4,7 @@ import {
   type LaravelPaginatedPayload,
 } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
-import type { YardExit, CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
+import type { YardExit, YardExitPreview, CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
 
 export const yardExitService = {
   getAll: async (params?: Record<string, unknown>): Promise<PaginatedResponse<YardExit>> => {
@@ -30,8 +30,8 @@ export const yardExitService = {
   },
 
   /** What the exit would cost with this input; saves nothing. */
-  preview: async (entryId: number, data: CreateYardExitInput): Promise<YardExit> => {
-    const res = await axiosInstance.post<YardExit>(`/yard-entries/${entryId}/exit/preview`, data)
+  preview: async (entryId: number, data: CreateYardExitInput): Promise<YardExitPreview> => {
+    const res = await axiosInstance.post<YardExitPreview>(`/yard-entries/${entryId}/exit/preview`, data)
     return res.data
   },
 
