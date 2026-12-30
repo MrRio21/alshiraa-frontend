@@ -206,7 +206,7 @@ export function PayrollPage({ side = 'transport' }: { side?: InvoiceSide }) {
             </div>
             <div className="space-y-1">
               <Label htmlFor="payroll-cash">{t('دُفع من')}</Label>
-              <CashAccountField side={side} id="payroll-cash" value={cashAccountId} onChange={setCashAccountId} />
+              <CashAccountField side={side} yardId={yardId} id="payroll-cash" value={cashAccountId} onChange={setCashAccountId} />
             </div>
             <div className="space-y-1">
               <p className="text-sm text-slate-500">{t('المحدد')}: {chosen.length} / {payable.length}</p>

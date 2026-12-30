@@ -167,6 +167,28 @@ describe('yard invoices', () => {
     expect(screen.getByRole('button', { name: /إلغاء الفاتورة/ })).toHaveAttribute('title', expect.stringContaining('ألغِ السند أولاً'))
   })
 
+  it('once its container left, the invoice is cancelled by the manager only, with a reason', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(yardInvoicesService, 'get').mockResolvedValue({ ...invoice, is_cash: false, container_left: true, collected_amount: '0.00', remaining_amount: '345.00', payment_status: 'unpaid', receipts: [] })
+    const cancel = vi.spyOn(yardInvoicesService, 'cancel').mockResolvedValue(invoice)
+    const open = async () => {
+      await user.click(await screen.findByRole('button', { name: 'إجراءات' }))
+      await user.click(screen.getByRole('button', { name: /إلغاء الفاتورة/ }))
+      return screen.findByRole('dialog')
+    }
+    renderAt('/accounting/yard-invoices/5')
+    expect(await open()).toHaveTextContent('يحتاج موافقة المدير')
+    expect(screen.queryByRole('button', { name: 'تأكيد الإلغاء' })).not.toBeInTheDocument()
+    cleanup()
+
+    renderAt('/accounting/yard-invoices/5', [...ALL, 'yard-invoices.cancel-released'])
+    const dialog = await open()
+    expect(within(dialog).getByRole('button', { name: 'تأكيد الإلغاء' })).toBeDisabled()
+    await user.type(within(dialog).getByLabelText(/سبب الإلغاء/), 'فاتورة مكررة')
+    await user.click(within(dialog).getByRole('button', { name: 'تأكيد الإلغاء' }))
+    await waitFor(() => expect(cancel).toHaveBeenCalledWith(5, 'فاتورة مكررة'))
+  })
+
   it('once its receipt is cancelled, a cash invoice is cancelled or collected again', async () => {
     const user = userEvent.setup()
     const owed = { ...invoice, collected_amount: '0.00', remaining_amount: '345.00' }

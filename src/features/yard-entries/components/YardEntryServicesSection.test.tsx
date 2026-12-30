@@ -63,3 +63,47 @@ it('creates a service with its price in place and selects it', async () => {
   await user.click(screen.getByRole('button', { name: 'إضافة' }))
   await waitFor(() => expect(post).toHaveBeenCalledWith('/yard-entries/9/services', { yard_service_id: 7, quantity: 1 }))
 })
+
+const charge = { id: 21, yard_entry_id: 9, yard_service_rate_id: 1, yard_service_id: 3, service_code: 's3', service_name: 'تغليف', billing_unit: 'fixed', quantity: '5', unit_rate: '100.00', total_amount: '500.00', notes: null, created_at: '' }
+
+function renderCharges(permissions: string[]) {
+  vi.spyOn(axiosInstance, 'get').mockImplementation(async (url) => ({ data: url === '/yard-services/options' ? [] : [charge] }))
+  seedAuthUser({ permissions })
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <YardEntryServicesSection entryId={9} yardId={5} locked={false} />
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+}
+
+it('leaves removing a recorded service to the manager', async () => {
+  renderCharges(['yard-entries.update'])
+
+  expect(await screen.findByText(/حذف خدمة مسجلة أو تقليل كميتها يحتاج موافقة المدير/)).toBeInTheDocument()
+  expect(screen.queryByTitle('حذف')).not.toBeInTheDocument()
+})
+
+it('asks the manager why a service is removed or lowered', async () => {
+  const user = userEvent.setup()
+  const remove = vi.spyOn(axiosInstance, 'delete').mockResolvedValue({ data: {} })
+  const put = vi.spyOn(axiosInstance, 'put').mockResolvedValue({ data: charge })
+  renderCharges(['yard-entries.update', 'yard-entries.special-price'])
+
+  await user.click(await screen.findByTitle('حذف'))
+  expect(screen.getByRole('button', { name: 'تأكيد' })).toBeDisabled()
+  await user.type(screen.getByLabelText(/السبب/), 'سُجلت بالخطأ')
+  await user.click(screen.getByRole('button', { name: 'تأكيد' }))
+  await waitFor(() => expect(remove).toHaveBeenCalledWith('/yard-entries/9/services/21', { data: { correction_reason: 'سُجلت بالخطأ' } }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  await user.click(screen.getByRole('button', { name: 'الكمية' }))
+  const quantity = screen.getByDisplayValue('5')
+  await user.clear(quantity)
+  await user.type(quantity, '4')
+  await user.click(screen.getByTitle('حفظ'))
+  await user.type(await screen.findByLabelText(/السبب/), 'عدد خاطئ')
+  await user.click(screen.getByRole('button', { name: 'تأكيد' }))
+  await waitFor(() => expect(put).toHaveBeenCalledWith('/yard-entries/9/services/21', { quantity: 4, correction_reason: 'عدد خاطئ' }))
+})

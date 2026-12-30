@@ -120,7 +120,7 @@ export function ClientDepositForm({ side = 'transport', deposit, onDone }: { sid
             <Label htmlFor="cd-cash">
               {type === 'receipt' ? t('استُلم في') : t('صُرف من')} <span className="text-red-500">*</span>
             </Label>
-            <CashAccountField side={side} id="cd-cash" value={cashAccountId} onChange={setCashAccountId} />
+            <CashAccountField side={side} yardId={yardId} id="cd-cash" value={cashAccountId} onChange={setCashAccountId} />
             {error('cash_account_id')}
           </div>
         </div>

@@ -243,7 +243,7 @@ function YardVoucherForm({ type, voucher, chooser }: { type: PaymentVoucherType;
             </div>
             <div className="space-y-2">
               <Label htmlFor="yv-cash">{t('دُفع من')} <span className="text-red-500">*</span></Label>
-              <YardAccountSelect id="yv-cash" of="cash" value={cashAccountId} onChange={setCashAccountId} />
+              <YardAccountSelect id="yv-cash" of="cash" yardId={yardId} value={cashAccountId} onChange={setCashAccountId} />
               {error('cash_account_id')}
             </div>
           </div>

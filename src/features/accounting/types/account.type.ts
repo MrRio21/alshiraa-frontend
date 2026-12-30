@@ -1,3 +1,5 @@
+import type { YardRef } from './yardInvoice.type'
+
 export type AccountType = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense'
 export type AccountKind = 'general' | 'cash_box' | 'bank' | 'wallet' | 'partner_current' | 'expense'
 
@@ -28,6 +30,8 @@ export interface Account {
   /** The yards' chart: false on headings and system accounts. */
   can_edit?: boolean
   can_delete: boolean
+  /** The yards that use a yards' cash box, bank or wallet; none: every yard. */
+  yards?: YardRef[]
   /** Bank accounts: IBAN and the rest (null until saved). */
   bank?: BankDetails | null
   children?: Account[]
@@ -55,7 +59,13 @@ export interface AccountOption {
   name_ar: string
   name_en: string | null
   kind: AccountKind
+  /** The yards that use it; none: every yard. */
+  yard_ids?: number[]
 }
+
+/** Whether this yard uses the account; before a yard is chosen, every account shows. */
+export const servesYard = (account: { yard_ids?: number[] }, yardId: number | null | undefined) =>
+  !yardId || !account.yard_ids?.length || account.yard_ids.includes(yardId)
 
 export interface AccountCreateInput {
   parent_id: number
@@ -63,6 +73,7 @@ export interface AccountCreateInput {
   name_en?: string | null
   works_with_transport?: boolean
   works_with_yards?: boolean
+  yard_ids?: number[]
 }
 
 export interface AccountUpdateInput {
@@ -71,4 +82,5 @@ export interface AccountUpdateInput {
   is_active?: boolean
   works_with_transport?: boolean
   works_with_yards?: boolean
+  yard_ids?: number[]
 }

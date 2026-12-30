@@ -39,6 +39,8 @@ export interface TransferAccountOption {
   name: string
   kind: 'cash_box' | 'bank' | 'wallet'
   balance: string
+  /** The yards that use it; none: every yard. */
+  yard_ids?: number[]
   /** Transfers between the sides only. */
   side?: 'transport' | 'yards'
 }

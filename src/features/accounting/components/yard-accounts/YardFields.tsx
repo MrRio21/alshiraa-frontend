@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Label } from '@/components/ui/label'
 import { SelectField } from '@/components/ui/select-field'
 import { TransportFilterField } from '@/features/transport/components/shared/TransportListFilters'
@@ -5,7 +6,7 @@ import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import type { InvoiceSide } from '../../constants/invoiceSides'
 import { useYardAccountingOptions, type YardListFilter } from '../../hooks/useYardAccounting'
-import { PAYMENT_SOURCE_KINDS } from '../../types/account.type'
+import { PAYMENT_SOURCE_KINDS, servesYard } from '../../types/account.type'
 import type { YardRef } from '../../types/yardInvoice.type'
 import { AccountSelect } from '../expenses/AccountSelect'
 
@@ -58,10 +59,16 @@ export function YardField({ id, value, onChange, fixed, error }: { id: string; v
   )
 }
 
-/** An account the yards may use: where the money is (`cash`), or what it is spent on (`expense`). */
-export function YardAccountSelect({ id, of, value, onChange, placeholder }: { id: string; of: 'cash' | 'expense'; value: number | null; onChange: (id: number | null) => void; placeholder?: string }) {
+/** An account the yard may use: where the money is (`cash`), or what it is spent on (`expense`). */
+export function YardAccountSelect({ id, of, yardId, value, onChange, placeholder }: { id: string; of: 'cash' | 'expense'; yardId?: number | null; value: number | null; onChange: (id: number | null) => void; placeholder?: string }) {
   const { data, isLoading } = useYardAccountingOptions()
-  const accounts = (of === 'cash' ? data?.cash_accounts : data?.expense_accounts) ?? []
+  const all = (of === 'cash' ? data?.cash_accounts : data?.expense_accounts) ?? []
+  const accounts = all.filter((account) => servesYard(account, yardId))
+  const isAnotherYards = all.some((account) => account.id === value) && !accounts.some((account) => account.id === value)
+  // The yard changed after the account was chosen.
+  useEffect(() => {
+    if (isAnotherYards) onChange(null)
+  }, [isAnotherYards, onChange])
 
   return (
     <>
@@ -75,15 +82,15 @@ export function YardAccountSelect({ id, of, value, onChange, placeholder }: { id
         searchPlaceholder={t('ابحث برقم الحساب أو اسمه...')}
       />
       {of === 'cash' && data && accounts.length === 0 ? (
-        <p className="text-xs text-amber-700">{t('لا توجد خزنة أو بنك للساحات. يُرجى إضافتها من دليل حسابات الساحات.')}</p>
+        <p className="text-xs text-amber-700">{t('لا توجد خزنة أو بنك لهذه الساحة. يُرجى إضافتها من دليل حسابات الساحات.')}</p>
       ) : null}
     </>
   )
 }
 
 /** The treasury / bank the money goes into or comes from, on either side. */
-export function CashAccountField({ side, ...props }: { side: InvoiceSide; id: string; value: number | null; onChange: (id: number | null) => void }) {
-  return side === 'yards' ? <YardAccountSelect of="cash" {...props} /> : <AccountSelect kinds={PAYMENT_SOURCE_KINDS} {...props} />
+export function CashAccountField({ side, yardId, ...props }: { side: InvoiceSide; yardId?: number | null; id: string; value: number | null; onChange: (id: number | null) => void }) {
+  return side === 'yards' ? <YardAccountSelect of="cash" yardId={yardId} {...props} /> : <AccountSelect kinds={PAYMENT_SOURCE_KINDS} {...props} />
 }
 
 /** Under a party's name in the yards' lists. */

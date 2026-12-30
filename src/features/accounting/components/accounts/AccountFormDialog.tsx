@@ -7,8 +7,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getValidationErrors } from '@/lib/axios'
+import { useAuthStore } from '@/store/authStore'
+import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useBankLogo, useCreateAccount, useSaveBankDetails, useUpdateAccount } from '../../hooks/useAccounts'
+import { YARD_ACCOUNTS_BANK } from '../../constants/permissions'
+import { useYardAccountingOptions } from '../../hooks/useYardAccounting'
 import { accountSchema, normalizeIban, type AccountFormInput } from '../../schemas/account.schema'
 import type { ChartOf } from '../../api/accountsService'
 import { ONE_SIDED_KINDS, PAYMENT_SOURCE_KINDS, type Account } from '../../types/account.type'
@@ -32,11 +36,26 @@ export function AccountFormDialog({ of = 'company', state, onClose }: AccountFor
   const isPending = create.isPending || update.isPending || saveBank.isPending
   // a bank account that holds money (no sub-accounts) carries IBAN and logo
   const isBank = editing ? editing.kind === 'bank' && !editing.children?.length : parent?.kind === 'bank'
+  // clients pay into it: the yards' accountant sees it and the manager changes it
+  const hasPermission = useAuthStore((auth) => auth.hasPermission)
+  const canEditBank = of === 'company' || hasPermission(YARD_ACCOUNTS_BANK)
   // a cash box, bank or wallet belongs to transport or the yards; a partner's account may serve both
   const kind = (editing ?? parent)?.kind
   const asksSide = of === 'company' && kind !== undefined && PAYMENT_SOURCE_KINDS.includes(kind) && !editing?.children?.length
   const oneSided = kind !== undefined && ONE_SIDED_KINDS.includes(kind)
   const isShared = Boolean(editing?.works_with_transport && editing.works_with_yards)
+  // the yards that use it: named by whoever adds it, changed by who sees every yard
+  const holdsYardMoney = of === 'yards' && oneSided && !editing?.children?.length
+  const seesAllYards = hasPermission('yards.view-all')
+  const canSetYards = holdsYardMoney && (!editing || seesAllYards)
+  const { data: yardOptions } = useYardAccountingOptions(canSetYards && state !== null)
+  const [chosenYards, setChosenYards] = useState<number[] | null>(null)
+  const [yardsError, setYardsError] = useState<string | null>(null)
+  const listed = yardOptions?.yards ?? []
+  // a stopped yard is not in the options, but the account keeps it
+  const yardChoices = [...listed, ...(editing?.yards ?? []).filter((yard) => !listed.some((row) => row.id === yard.id))]
+  const savedYards = editing ? (editing.yards ?? []).map((yard) => yard.id) : listed.length === 1 ? [listed[0].id] : []
+  const yardIds = chosenYards ?? savedYards
   // its entries belong to the side it has
   const sideLocked = oneSided && Boolean(editing?.has_entries) && !isShared
   const [logo, setLogo] = useState<File | 'remove' | null>(null)
@@ -49,6 +68,8 @@ export function AccountFormDialog({ of = 'company', state, onClose }: AccountFor
   const logoPreview = pickedPreview ?? (logo === 'remove' ? null : savedLogo ?? null)
   const close = () => {
     setLogo(null)
+    setChosenYards(null)
+    setYardsError(null)
     onClose()
   }
 
@@ -94,6 +115,7 @@ export function AccountFormDialog({ of = 'company', state, onClose }: AccountFor
 
   const onServerError = (error: unknown) => {
     for (const [field, messages] of Object.entries(getValidationErrors(error) ?? {})) {
+      if (field.startsWith('yard_ids')) setYardsError(messages[0])
       if (field === 'name_ar' || field === 'name_en' || field === 'iban' || field === 'account_number' || field === 'swift_code' || field === 'works_with_transport') {
         setError(field, { type: 'server', message: messages[0] })
       }
@@ -104,10 +126,15 @@ export function AccountFormDialog({ of = 'company', state, onClose }: AccountFor
     const names = {
       name_ar: form.name_ar.trim(),
       name_en: form.name_en?.trim() || null,
+      ...(canSetYards ? { yard_ids: yardIds } : {}),
       ...(asksSide ? { works_with_transport: form.works_with_transport, works_with_yards: form.works_with_yards } : {}),
     }
     if (asksSide && oneSided && form.works_with_transport && form.works_with_yards) {
       setError('works_with_transport', { type: 'manual', message: t('يُرجى اختيار جهة واحدة: النقل أو الساحات') })
+      return
+    }
+    if (canSetYards && yardIds.length === 0 && !seesAllYards) {
+      setYardsError(t('يُرجى اختيار الساحات التي تستخدم هذا الحساب'))
       return
     }
     const iban = form.iban?.trim() ? normalizeIban(form.iban) : ''
@@ -125,7 +152,7 @@ export function AccountFormDialog({ of = 'company', state, onClose }: AccountFor
       } else {
         return
       }
-      if (isBank && (iban || logo)) {
+      if (isBank && canEditBank && (iban || logo)) {
         const bank = iban
           ? { iban, account_number: form.account_number?.trim() || null, swift_code: form.swift_code?.trim().toUpperCase() || null, is_public: form.is_public }
           : null
@@ -205,7 +232,45 @@ export function AccountFormDialog({ of = 'company', state, onClose }: AccountFor
             </fieldset>
           ) : null}
 
-          {isBank ? (
+          {canSetYards ? (
+            <fieldset className="space-y-1.5 rounded-lg border border-slate-200 px-3 pb-3 pt-1">
+              <legend className="px-1 text-sm font-medium text-slate-700">{t('الساحات التي تستخدمه')}</legend>
+              <div className="flex max-h-40 flex-wrap gap-x-6 gap-y-2 overflow-y-auto">
+                {yardChoices.map((yard) => (
+                  <label key={yard.id} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={yardIds.includes(yard.id)}
+                      onChange={(event) => {
+                        setYardsError(null)
+                        setChosenYards(event.target.checked ? [...yardIds, yard.id] : yardIds.filter((id) => id !== yard.id))
+                      }}
+                    />
+                    {localizedName(yard)}
+                  </label>
+                ))}
+              </div>
+              {seesAllYards ? <p className="text-xs text-slate-500">{t('دون اختيار، تستخدمه كل الساحات.')}</p> : null}
+              {yardsError ? <p className="text-sm text-red-500">{yardsError}</p> : null}
+            </fieldset>
+          ) : holdsYardMoney && editing ? (
+            <p className="text-sm text-slate-600">
+              {t('الساحات التي تستخدمه')}: <span className="font-medium text-slate-800">{editing.yards?.length ? editing.yards.map((yard) => localizedName(yard)).join('، ') : t('كل الساحات')}</span>
+            </p>
+          ) : null}
+
+          {isBank && !canEditBank ? (
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+              {editing?.bank ? (
+                <span className="block">
+                  {t('رقم الآيبان (IBAN)')}: <bdi dir="ltr" className="font-mono font-semibold">{editing.bank.iban}</bdi>
+                </span>
+              ) : null}
+              {t('بيانات البنك والآيبان يسجلها المدير.')}
+            </p>
+          ) : null}
+
+          {isBank && canEditBank ? (
             <div className="space-y-3 rounded-lg border border-slate-200 p-3" data-testid="bank-details">
               <p className="flex items-center gap-1.5 text-sm font-semibold text-navy-700">
                 <Landmark className="h-4 w-4" />

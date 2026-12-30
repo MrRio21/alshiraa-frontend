@@ -96,6 +96,23 @@ describe('yard accounts screens', () => {
     expect(screen.queryByRole('tab', { name: /العامة/ })).not.toBeInTheDocument()
   })
 
+  it('offers the treasuries of the chosen yard, and those of every yard', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(yardAccountingService, 'options').mockResolvedValue({
+      yards: [yard, { id: 4, name_ar: 'ساحة الدمام', name_en: null }], expense_accounts: [], suppliers: [], purchase_tax_rate: 15, vat_registered: true,
+      cash_accounts: [{ id: 9, name: 'خزنة جدة', yard_ids: [3] }, { id: 10, name: 'خزنة الدمام', yard_ids: [4] }, { id: 11, name: 'بنك مشترك', yard_ids: [] }] as never,
+    })
+    renderAt('/accounting/yard-receipts/new?kind=deposit&yard_id=3')
+
+    await user.click(await screen.findByLabelText(/استُلم في/))
+    expect(await screen.findByRole('option', { name: /خزنة جدة/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /بنك مشترك/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /خزنة الدمام/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('option', { name: /خزنة جدة/ }))
+    await pick(user, /^الساحة/, /ساحة الدمام/)
+    await waitFor(() => expect(screen.getByLabelText(/استُلم في/)).not.toHaveTextContent('خزنة جدة'))
+  })
+
   it('takes a deposit in the yard', async () => {
     const user = userEvent.setup()
     vi.spyOn(yardDepositsService, 'balance').mockResolvedValue('50.00')

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { seedAuthUser } from '@/test/authFixtures'
 import { accountsService, yardAccountsService } from '../../api/accountsService'
+import { yardAccountingService } from '../../api/yardAccountingService'
 import type { Account } from '../../types/account.type'
 import { ChartOfAccountsPage } from './ChartOfAccountsPage'
 
@@ -34,6 +35,8 @@ const boxes = node({ id: 3, parent_id: 2, code: '1001001001', name_ar: 'الصن
 const cash = node({ id: 2, parent_id: 1, code: '1001001', name_ar: 'النقدية', level: 3, children: [boxes] })
 const tree: Account[] = [node({ children: [cash] })]
 
+const yards = [{ id: 1, name_ar: 'ساحة جدة', name_en: null }, { id: 2, name_ar: 'ساحة الدمام', name_en: null }]
+
 function renderPage(permissions: string[], of?: 'yards') {
   seedAuthUser({ permissions })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -50,6 +53,7 @@ describe('ChartOfAccountsPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
     vi.spyOn(accountsService, 'tree').mockResolvedValue(tree)
+    vi.spyOn(yardAccountingService, 'options').mockResolvedValue({ yards, cash_accounts: [], expense_accounts: [], suppliers: [], purchase_tax_rate: 15, vat_registered: true })
   })
 
   it('shows the roots and opens a branch on demand; search opens matching paths', async () => {
@@ -161,7 +165,42 @@ describe('ChartOfAccountsPage', () => {
     await user.click(screen.getByRole('button', { name: 'إضافة حساب تحت الصندوق' }))
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     await user.type(screen.getByLabelText(/اسم الحساب/), 'خزنة الشرقية')
+    await screen.findByRole('checkbox', { name: 'ساحة الدمام' })
     await user.click(screen.getByRole('button', { name: 'حفظ' }))
-    await waitFor(() => expect(create).toHaveBeenCalledWith({ parent_id: 3, name_ar: 'خزنة الشرقية', name_en: null }))
+    expect(await screen.findByText('يُرجى اختيار الساحات التي تستخدم هذا الحساب')).toBeInTheDocument()
+    expect(create).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('checkbox', { name: 'ساحة الدمام' }))
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ parent_id: 3, name_ar: 'خزنة الشرقية', name_en: null, yard_ids: [2] }))
+  })
+
+  it("a yards' bank: the accountant sees its yards and IBAN, the manager changes them", async () => {
+    const user = userEvent.setup()
+    const bank = node({
+      id: 8, parent_id: 5, code: '1001001002001', name_ar: 'بنك الساحات', kind: 'bank', level: 5, can_add_child: false, can_edit: true, works_with_transport: false, works_with_yards: true,
+      yards: [yards[0]], bank: { iban: 'SA0380000000608010167519', account_number: null, swift_code: null, is_public: true, has_logo: false },
+    })
+    vi.spyOn(yardAccountsService, 'tree').mockResolvedValue([bank])
+    const update = vi.spyOn(yardAccountsService, 'update').mockResolvedValue(bank)
+    const saveBank = vi.spyOn(yardAccountsService, 'saveBank').mockResolvedValue(bank)
+    renderPage(['yard-accounts.index', 'yard-accounts.update'], 'yards')
+
+    expect(await screen.findByText('ساحة جدة')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'تعديل بنك الساحات' }))
+    expect(screen.getByText('SA0380000000608010167519')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/الآيبان/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'ساحة جدة' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => expect(update).toHaveBeenCalledWith(8, { name_ar: 'بنك الساحات', name_en: null, is_active: true }))
+    expect(saveBank).not.toHaveBeenCalled()
+    cleanup()
+
+    renderPage(['yard-accounts.index', 'yard-accounts.update', 'yard-accounts.bank', 'yards.view-all'], 'yards')
+    await user.click(await screen.findByRole('button', { name: 'تعديل بنك الساحات' }))
+    expect(await screen.findByRole('checkbox', { name: 'ساحة جدة' })).toBeChecked()
+    await user.click(screen.getByRole('checkbox', { name: 'ساحة الدمام' }))
+    await user.click(screen.getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith(8, expect.objectContaining({ yard_ids: [1, 2] })))
+    await waitFor(() => expect(saveBank).toHaveBeenCalled())
   })
 })

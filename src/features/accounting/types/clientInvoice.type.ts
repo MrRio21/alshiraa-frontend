@@ -73,6 +73,8 @@ export interface ClientInvoice {
   due_date: string | null
   /** Due on the invoice date. */
   is_cash: boolean
+  /** A yard's invoice, on its page: a container on it already left. */
+  container_left?: boolean
   client: (NamedRef & { code: string | null }) | null
   shipment: { id: number; transaction_number: string } | null
   /** Yard invoices only. */

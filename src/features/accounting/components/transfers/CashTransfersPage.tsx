@@ -31,6 +31,7 @@ import { AmountText } from '../shared/AmountText'
 import { DocStatusBadge } from '../shared/DocStatusBadge'
 import { cashKindLabel } from '../shared/cashKindLabels'
 import { formatAmount } from '../shared/formatAmount'
+import { servesYard } from '../../types/account.type'
 
 const ACTION_BTN = 'rounded-lg p-1.5 text-slate-500 transition-colors'
 const COLS = 8
@@ -244,7 +245,7 @@ function AccountPicker({ id, label, accounts, value, onChange, exclude }: {
   )
 }
 
-function TransferDialog({ side, accounts, onClose }: { side: TransferScope; accounts: TransferAccountOption[]; onClose: () => void }) {
+function TransferDialog({ side, accounts: all, onClose }: { side: TransferScope; accounts: TransferAccountOption[]; onClose: () => void }) {
   const add = useAddCashTransfer(side)
   const between = side === 'between'
   const yards = side !== 'transport'
@@ -257,9 +258,16 @@ function TransferDialog({ side, accounts, onClose }: { side: TransferScope; acco
   const [reference, setReference] = useState('')
   const [description, setDescription] = useState('')
   const [attachment, setAttachment] = useState<File | null>(null)
+  const accounts = yards ? all.filter((account) => servesYard(account, yardId)) : all
   const from = accounts.find((account) => account.id === fromId)
   // between the sides: the money goes to an account of the other one
   const destinations = between && from ? accounts.filter((account) => account.side !== from.side) : accounts
+  const chooseYard = (id: number | null) => {
+    setYardId(id)
+    const keep = (chosen: number | null) => (all.some((account) => account.id === chosen && servesYard(account, id)) ? chosen : null)
+    setFromId(keep)
+    setToId(keep)
+  }
   const chooseFrom = (id: number | null) => {
     setFromId(id)
     const next = accounts.find((account) => account.id === id)
@@ -288,7 +296,7 @@ function TransferDialog({ side, accounts, onClose }: { side: TransferScope; acco
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {yards ? <div className="md:col-span-2"><YardField id="tr-yard" value={yardId} onChange={setYardId} /></div> : null}
+          {yards ? <div className="md:col-span-2"><YardField id="tr-yard" value={yardId} onChange={chooseYard} /></div> : null}
           <AccountPicker id="tr-from" label={t('من حساب')} accounts={accounts} value={fromId} onChange={chooseFrom} exclude={between ? null : toId} />
           <AccountPicker id="tr-to" label={t('إلى حساب')} accounts={destinations} value={toId} onChange={setToId} exclude={fromId} />
           <div className="space-y-1">

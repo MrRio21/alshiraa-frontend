@@ -12,9 +12,12 @@ import { getBillingUnitLabel } from '@/features/yard-service-rates/types/yardSer
 import { formatYardMoney } from '../utils/yardStay'
 import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { SelectField } from '@/components/ui/select-field'
+import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
+import type { YardEntryCharge } from '../api/yardEntryChargeService'
 
 interface YardEntryServicesSectionProps {
   entryId: number
@@ -33,13 +36,17 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
 
   const { mutate: addCharge, isPending: isAdding } = useAddYardEntryCharge(entryId)
   const { mutate: updateCharge, isPending: isUpdating } = useUpdateYardEntryCharge(entryId)
-  const { mutate: removeCharge } = useRemoveYardEntryCharge(entryId)
+  const { mutate: removeCharge, isPending: isRemoving } = useRemoveYardEntryCharge(entryId)
 
   const [serviceId, setServiceId] = useState(0)
   const [quantity, setQuantity] = useState('1')
   const [creatingService, setCreatingService] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editQuantity, setEditQuantity] = useState('')
+  // Removing a service or lowering its quantity: the manager's, with a reason (YardChargeGuard on the server).
+  const mayLower = useAuthStore((state) => state.hasPermission('yard-entries.special-price'))
+  const [lowering, setLowering] = useState<{ charge: YardEntryCharge; quantity: number | null } | null>(null)
+  const [reason, setReason] = useState('')
 
   const added = new Set(charges.map((charge) => charge.yard_service_id))
   const options = services
@@ -73,10 +80,27 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
     )
   }
 
-  const saveQuantity = (chargeId: number) => {
+  const askReason = (charge: YardEntryCharge, newQuantity: number | null) => {
+    setReason('')
+    setLowering({ charge, quantity: newQuantity })
+  }
+
+  const saveQuantity = (charge: YardEntryCharge) => {
     const qty = Number(editQuantity)
     if (!(qty > 0)) return
-    updateCharge({ chargeId, quantity: qty }, { onSuccess: () => setEditingId(null) })
+    if (qty < Number(charge.quantity) && mayLower) return askReason(charge, qty)
+    updateCharge({ chargeId: charge.id, quantity: qty }, { onSuccess: () => setEditingId(null) })
+  }
+
+  const confirmLowering = () => {
+    if (!lowering) return
+    const { charge, quantity: newQuantity } = lowering
+    const onSuccess = () => {
+      setLowering(null)
+      setEditingId(null)
+    }
+    if (newQuantity === null) removeCharge({ chargeId: charge.id, reason: reason.trim() }, { onSuccess })
+    else updateCharge({ chargeId: charge.id, quantity: newQuantity, reason: reason.trim() }, { onSuccess })
   }
 
   return (
@@ -134,7 +158,7 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
                         />
                         <button
                           type="button"
-                          onClick={() => saveQuantity(charge.id)}
+                          onClick={() => saveQuantity(charge)}
                           disabled={isUpdating}
                           className="p-1 text-emerald-700 hover:bg-emerald-50 rounded-md"
                           title={t('حفظ')}
@@ -172,16 +196,16 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
                           >
                             {t('الكمية')}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (confirm(t('إزالة هذه الخدمة من الإدخال؟'))) removeCharge(charge.id)
-                            }}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
-                            title={t('حذف')}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          {mayLower && (
+                            <button
+                              type="button"
+                              onClick={() => askReason(charge, null)}
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                              title={t('حذف')}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
                         </div>
                       </Can>
                     )}
@@ -251,10 +275,35 @@ export function YardEntryServicesSection({ entryId, yardId, locked }: YardEntryS
                 </span>
               )}
               {t('سعر الخدمة يُضاف تلقائياً إلى حساب الخروج.')}
+              {!mayLower && charges.length > 0 && <> {t('حذف خدمة مسجلة أو تقليل كميتها يحتاج موافقة المدير.')}</>}
             </p>
           </div>
         </Can>
       )}
+
+      <Dialog open={lowering !== null} onOpenChange={(open) => !open && setLowering(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{lowering?.quantity === null ? t('حذف خدمة') : t('تقليل كمية خدمة')}</DialogTitle>
+            <DialogDescription>
+              {lowering?.charge.service_name ?? lowering?.charge.service_code} — {formatYardMoney(Number(lowering?.charge.total_amount ?? 0))}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label htmlFor="lowering-reason" className="text-sm font-medium text-slate-700">
+              {t('السبب')} <span className="text-red-500">*</span>
+            </label>
+            <Input id="lowering-reason" maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setLowering(null)}>{t('رجوع')}</Button>
+            <Button type="button" onClick={confirmLowering} disabled={reason.trim().length < 3 || isRemoving || isUpdating}>
+              {isRemoving || isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {t('تأكيد')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {creatingService && (
         <YardServiceModal

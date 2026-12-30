@@ -163,6 +163,11 @@ export function pathForNotification(
     return tripId ? `/driver/trips/${tripId}` : '/driver/trips'
   }
 
+  if (notification.action?.type === 'yard_invoice') {
+    const invoiceId = numericId(notification.action.id)
+    return invoiceId ? `/accounting/yard-invoices/${invoiceId}` : null
+  }
+
   if (isContainerReturnNotification(notification)) {
     const returnPath = containerReturnPathFromNotification(notification)
     if (returnPath) return returnPath

@@ -14,6 +14,8 @@ services:
     # so a runaway process is killed here instead of starving the laptop.
     mem_limit: 4g
     memswap_limit: 4g
+    # Full test runs used ~5 cores and slowed the whole laptop down.
+    cpus: 4
     networks: [backend]
 
 networks:

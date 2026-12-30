@@ -13,6 +13,7 @@ import { useAuthStore } from '@/store/authStore'
 
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
 import { t } from '@/i18n/t'
+import { YARD_INVOICES_CANCEL_RELEASED } from '../../constants/permissions'
 import { INVOICE_SIDES, type InvoiceSide } from '../../constants/invoiceSides'
 import { SHIPMENT_SERVICES_INDEX } from '../../constants/permissions'
 import { RECEIPT_SIDES } from '../../constants/documentSides'
@@ -495,6 +496,24 @@ function NoteDialog({ side, invoice, type, onClose }: { side: InvoiceSide; invoi
 function CancelDialog({ side, invoice, onClose }: { side: InvoiceSide; invoice: ClientInvoice; onClose: () => void }) {
   const cancel = useCancelClientInvoice(side)
   const [reason, setReason] = useState('')
+  const left = invoice.container_left === true
+  const mayCancelLeft = useAuthStore((state) => state.hasPermission(YARD_INVOICES_CANCEL_RELEASED))
+
+  if (left && !mayCancelLeft) {
+    return (
+      <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('إلغاء الفاتورة')} {invoice.number}</DialogTitle>
+            <DialogDescription>{t('خرجت حاوية هذه الفاتورة من الساحة، فإلغاؤها يحتاج موافقة المدير.')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>{t('رجوع')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
+  }
 
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
@@ -509,7 +528,7 @@ function CancelDialog({ side, invoice, onClose }: { side: InvoiceSide; invoice: 
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label htmlFor="cancel-reason">{t('سبب الإلغاء')}</Label>
+          <Label htmlFor="cancel-reason">{t('سبب الإلغاء')} {left ? <span className="text-red-500">*</span> : null}</Label>
           <textarea id="cancel-reason" className="input min-h-[56px] w-full" value={reason} onChange={(event) => setReason(event.target.value)} />
         </div>
         <DialogFooter>
@@ -517,7 +536,7 @@ function CancelDialog({ side, invoice, onClose }: { side: InvoiceSide; invoice: 
           <Button
             type="button"
             className="bg-red-600 hover:bg-red-700"
-            disabled={cancel.isPending}
+            disabled={cancel.isPending || (left && reason.trim() === '')}
             onClick={() => cancel.mutate({ id: invoice.id, reason: reason.trim() || null }, { onSuccess: onClose })}
           >
             {cancel.isPending ? <Loader2 className="ms-2 h-4 w-4 animate-spin" /> : null}

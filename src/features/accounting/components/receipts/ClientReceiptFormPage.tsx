@@ -421,7 +421,7 @@ function ClientReceiptForm({ side, receipt, chooser }: { side: InvoiceSide; rece
             {source === 'cash' ? (
               <div className="space-y-2 md:col-span-2 xl:col-span-1">
                 <Label htmlFor="cr-cash">{t('الخزينة / البنك')} <span className="text-red-500">*</span></Label>
-                <CashAccountField side={side} id="cr-cash" value={cashAccountId} onChange={setCashAccountId} />
+                <CashAccountField side={side} yardId={yardId} id="cr-cash" value={cashAccountId} onChange={setCashAccountId} />
                 {error('cash_account_id')}
               </div>
             ) : null}

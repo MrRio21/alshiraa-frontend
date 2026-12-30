@@ -4,6 +4,7 @@ import { YardInvoiceLinesForm } from '@/features/accounting/components/yard-invo
 import { INVOICE_SIDES } from '@/features/accounting/constants/invoiceSides'
 import { YARD_INVOICES_INDEX } from '@/features/accounting/constants/permissions'
 import { useBillableYardExits, useYardInvoiceOptions } from '@/features/accounting/hooks/useYardInvoices'
+import { servesYard } from '@/features/accounting/types/account.type'
 import { useAuthStore } from '@/store/authStore'
 import { t } from '@/i18n/t'
 import type { YardEntry } from '../types/yardEntry.type'
@@ -29,7 +30,7 @@ export function ExitInvoiceStep({ entry, exit }: { entry: YardEntry; exit: YardE
   return (
     <YardInvoiceLinesForm
       billable={{ ...billable, exits }}
-      cashAccounts={options?.cash_accounts ?? []}
+      cashAccounts={(options?.cash_accounts ?? []).filter((account) => servesYard(account, entry.yard_id))}
       canConfirmExit={exit.state !== 'released' && hasPermission('yard-exits.release')}
       onIssued={(invoice, confirmed) => {
         // Issued only: the page stays, and shows the exit ready to be confirmed.

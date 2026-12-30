@@ -36,12 +36,12 @@ export const yardEntryChargeService = {
   update: async (
     entryId: number,
     chargeId: number,
-    data: { quantity?: number; notes?: string | null }
+    data: { quantity?: number; notes?: string | null; correction_reason?: string }
   ): Promise<YardEntryCharge> => {
     const res = await axiosInstance.put<YardEntryCharge>(`/yard-entries/${entryId}/services/${chargeId}`, data)
     return res.data
   },
-  remove: async (entryId: number, chargeId: number): Promise<void> => {
-    await axiosInstance.delete(`/yard-entries/${entryId}/services/${chargeId}`)
+  remove: async (entryId: number, chargeId: number, reason: string): Promise<void> => {
+    await axiosInstance.delete(`/yard-entries/${entryId}/services/${chargeId}`, { data: { correction_reason: reason } })
   },
 }

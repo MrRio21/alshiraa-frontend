@@ -5970,5 +5970,16 @@
   "تُصرف رواتبهم من «رواتب الموظفين» في حسابات الساحات.": "They are paid from “Employee salaries” in the yard accounts.",
   "صُرف من حسابات الجهة الأخرى": "Paid from the other side's accounts",
   "سندات السداد": "Payments",
-  "لا توجد سندات سداد على الفاتورة.": "No payments on this invoice."
+  "لا توجد سندات سداد على الفاتورة.": "No payments on this invoice.",
+  "لا توجد خزنة أو بنك لهذه الساحة. يُرجى إضافتها من دليل حسابات الساحات.": "This yard has no cash box or bank. Please add one in the yards chart of accounts.",
+  "يُرجى اختيار الساحات التي تستخدم هذا الحساب": "Please choose the yards that use this account",
+  "الساحات التي تستخدمه": "Yards that use it",
+  "دون اختيار، تستخدمه كل الساحات.": "With none chosen, every yard uses it.",
+  "بيانات البنك والآيبان يسجلها المدير.": "The bank details and IBAN are recorded by the manager.",
+  "خرجت حاوية هذه الفاتورة من الساحة، فإلغاؤها يحتاج موافقة المدير.": "The container of this invoice has left the yard; cancelling it needs the manager's approval.",
+  "حذف خدمة مسجلة أو تقليل كميتها يحتاج موافقة المدير.": "Removing a recorded service or lowering its quantity needs the manager's approval.",
+  "حذف خدمة": "Remove a service",
+  "تقليل كمية خدمة": "Lower a service's quantity",
+  "الإلغاء بعد خروج الحاوية": "Cancel after the container left",
+  "بيانات الحساب البنكي والآيبان": "Bank details and IBAN"
 }

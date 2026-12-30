@@ -45,8 +45,8 @@ export function useAddYardEntryCharge(entryId: number) {
 export function useUpdateYardEntryCharge(entryId: number) {
   const invalidate = useInvalidate(entryId)
   return useMutation({
-    mutationFn: ({ chargeId, quantity }: { chargeId: number; quantity: number }) =>
-      yardEntryChargeService.update(entryId, chargeId, { quantity }),
+    mutationFn: ({ chargeId, quantity, reason }: { chargeId: number; quantity: number; reason?: string }) =>
+      yardEntryChargeService.update(entryId, chargeId, { quantity, ...(reason && { correction_reason: reason }) }),
     onSuccess: () => {
       invalidate()
       toast.success(t('تم تحديث الكمية'))
@@ -58,7 +58,7 @@ export function useUpdateYardEntryCharge(entryId: number) {
 export function useRemoveYardEntryCharge(entryId: number) {
   const invalidate = useInvalidate(entryId)
   return useMutation({
-    mutationFn: (chargeId: number) => yardEntryChargeService.remove(entryId, chargeId),
+    mutationFn: ({ chargeId, reason }: { chargeId: number; reason: string }) => yardEntryChargeService.remove(entryId, chargeId, reason),
     onSuccess: () => {
       invalidate()
       toast.success(t('تمت إزالة الخدمة'))

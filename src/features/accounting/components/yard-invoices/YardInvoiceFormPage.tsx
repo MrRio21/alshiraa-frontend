@@ -11,6 +11,7 @@ import { INVOICE_SIDES } from '../../constants/invoiceSides'
 import { useCurrentYardOf } from '../../hooks/useYardAccounting'
 import { useBillableYardExits, useYardInvoiceOptions } from '../../hooks/useYardInvoices'
 import { YardInvoiceLinesForm } from './YardInvoiceLinesForm'
+import { servesYard } from '../../types/account.type'
 
 /** New yard invoice: yard and client → the client's exits not yet invoiced → preview → issue. */
 export function YardInvoiceFormPage() {
@@ -74,7 +75,7 @@ export function YardInvoiceFormPage() {
       {isLoading ? (
         <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />
       ) : billable && billable.exits.length > 0 ? (
-        <YardInvoiceLinesForm key={`${billable.client.id}-${billable.yard.id}-${customer ?? ''}`} billable={billable} cashAccounts={options?.cash_accounts ?? []} />
+        <YardInvoiceLinesForm key={`${billable.client.id}-${billable.yard.id}-${customer ?? ''}`} billable={billable} cashAccounts={(options?.cash_accounts ?? []).filter((account) => servesYard(account, billable.yard.id))} />
       ) : (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-white px-4 py-10 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-50 text-slate-400">

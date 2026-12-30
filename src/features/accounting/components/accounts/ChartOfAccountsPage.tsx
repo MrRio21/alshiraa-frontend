@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuthStore } from '@/store/authStore'
 import { TransportListPageLayout } from '@/features/transport/components/shared/TransportListPageLayout'
+import { localizedName } from '@/i18n/locale'
 import { t } from '@/i18n/t'
 import { useAccountsTree, useDeleteAccount } from '../../hooks/useAccounts'
 import type { ChartOf } from '../../api/accountsService'
@@ -122,6 +123,11 @@ export function ChartOfAccountsPage({ of = 'company' }: { of?: ChartOf }) {
           {of === 'company' && node.works_with_yards && !children.length ? (
             <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', isShared(node) ? 'bg-amber-50 text-amber-700' : 'bg-teal-50 text-teal-700')}>
               {node.works_with_transport ? t('النقل والساحات') : t('الساحات')}
+            </span>
+          ) : null}
+          {of === 'yards' && node.can_edit && ONE_SIDED_KINDS.includes(node.kind) && !children.length ? (
+            <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700">
+              {node.yards?.length ? node.yards.map((yard) => localizedName(yard)).join('، ') : t('كل الساحات')}
             </span>
           ) : null}
           {node.is_system ? <Lock className="h-3 w-3 text-slate-400" aria-label={t('حساب نظام')} /> : null}

@@ -489,7 +489,7 @@ function PurchaseInvoiceForm({ side, party }: { side: InvoiceSide; party: PartyT
             {method === 'cash' ? (
               <div className="space-y-2">
                 <Label htmlFor="pi-cash">{t('دُفعت من (خزينة / بنك / محفظة / جاري شريك)')} <span className="text-red-500">*</span></Label>
-                <CashAccountField side={side} id="pi-cash" value={cashAccountId} onChange={setCashAccountId} />
+                <CashAccountField side={side} yardId={yardId} id="pi-cash" value={cashAccountId} onChange={setCashAccountId} />
                 {error('cash_account_id')}
               </div>
             ) : null}
