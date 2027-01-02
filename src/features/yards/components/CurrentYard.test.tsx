@@ -62,9 +62,14 @@ describe('the current yard', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('makes the only yard the home page, with its own figures and nothing to choose', async () => {
+    const user = userEvent.setup()
     renderAt('/yards/dashboard', [JEDDAH])
 
     expect(await screen.findByRole('heading', { name: 'ساحة جدة' })).toBeInTheDocument()
+    // It opens on the map.
+    expect(screen.getByRole('button', { name: 'الخريطة والمناطق' })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(requests.some((r) => r.url === '/yards/5/map')).toBe(true))
+    await user.click(screen.getByRole('button', { name: 'نظرة عامة' }))
     await waitFor(() => expect(yardsAsked('/yard-exits')).toEqual([5]))
     expect(yardsAsked('/yard-entries')).toEqual([5])
     expect(yardChoice()).not.toBeInTheDocument()
@@ -95,11 +100,24 @@ describe('the current yard', () => {
     requests = []
     await user.selectOptions(yardChoice()!, '6')
     expect(await screen.findByRole('heading', { name: 'ساحة الرياض' })).toBeInTheDocument()
+    await waitFor(() => expect(requests.some((r) => r.url === '/yards/6/map')).toBe(true))
+    await user.click(screen.getByRole('button', { name: 'نظرة عامة' }))
     await waitFor(() => expect(yardsAsked('/yard-exits')).toEqual([6]))
     expect(yardsAsked('/yard-entries')).toEqual([6])
 
     await user.click(screen.getByRole('link', { name: 'تسجيل دخول' }))
     expect(await screen.findByRole('combobox', { name: /^الساحة/ })).toHaveValue('6')
+  })
+
+  it('sets the prices of a yard from its own tab, with no separate page in the menu', async () => {
+    const user = userEvent.setup()
+    renderAt('/yards/6', [JEDDAH, RIYADH])
+    await user.click(await screen.findByRole('button', { name: 'الأسعار والخدمات' }))
+
+    await waitFor(() => expect(yardsAsked('/yard-service-rates')).toEqual([6]))
+    expect(screen.getByRole('button', { name: 'إضافة' })).toBeInTheDocument()
+    expect(document.querySelector('a[href="/yard-services"]')).not.toBeNull()
+    expect(document.querySelector('a[href="/yard-service-rates"]')).toBeNull()
   })
 
   it('can still list the entries of all yards together', async () => {

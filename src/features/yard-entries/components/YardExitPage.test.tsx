@@ -6,6 +6,8 @@ import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { useYardChoice } from '@/features/yards/hooks/useCurrentYard'
 import { axiosInstance } from '@/lib/axios'
 import { seedAuthUser } from '@/test/authFixtures'
+import { PrintableReceipt } from '@/components/shared/PrintableReceipt'
+import { usePrintReceiptStore } from '@/store/printReceiptStore'
 import { YardExitPage } from './YardExitPage'
 import { YardOutboundPage } from './YardOutboundPage'
 
@@ -243,4 +245,24 @@ describe('the invoice on the exit page', () => {
     expect(screen.getByRole('button', { name: 'إصدار الفاتورة' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'إصدار وتأكيد الخروج' })).not.toBeInTheDocument()
   })
+})
+
+it('prints the contract under the company letterhead from the settings', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(window, 'print').mockImplementation(() => undefined)
+  open('/yards/outbound', entry)
+  const get = vi.mocked(axiosInstance.get).getMockImplementation()!
+  const letterhead = {
+    image: null, logo: null, name_ar: ['جي إس ترانس', 'يونايتد'], name_en: ['GS', 'Trans United'], cities_ar: 'جدة', cities_en: 'Jeddah',
+    registrations: [{ icon: 'id-card', label: 'C.R.', number: '4030123456' }],
+  }
+  vi.mocked(axiosInstance.get).mockImplementation(async (url, config) => (url === '/management/letterhead' ? { data: letterhead } : get(url, config)))
+
+  await user.click(await screen.findByTitle('طباعة العقد'))
+  await waitFor(() => expect(usePrintReceiptStore.getState().data).not.toBeNull())
+  render(<PrintableReceipt />)
+  expect(screen.getByText('يونايتد')).toBeInTheDocument()
+  expect(screen.getByText('Trans United')).toBeInTheDocument()
+  expect(screen.getByText(/4030123456/)).toBeInTheDocument()
+  await waitFor(() => expect(window.print).toHaveBeenCalled())
 })

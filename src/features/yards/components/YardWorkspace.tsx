@@ -35,9 +35,10 @@ import { YardOverview } from './dashboard/YardOverview'
 import { YardMapPanel } from './map/YardMapPanel'
 import { t } from '@/i18n/t'
 
+/** The first one the user may see is what opens. */
 const TABS = [
-  { id: 'overview', label: 'نظرة عامة', icon: LayoutGrid },
   { id: 'map', label: 'الخريطة والمناطق', icon: Layers, permission: 'yard-slots.index' },
+  { id: 'overview', label: 'نظرة عامة', icon: LayoutGrid },
   { id: 'present', label: 'الموجود حالياً', icon: ClipboardList, permission: 'yard-entries.index' },
   { id: 'history', label: 'سجل الحركة', icon: History, permission: 'yard-entries.index' },
   { id: 'rates', label: 'الأسعار والخدمات', icon: DollarSign, permission: 'yard-service-rates.index' },
@@ -57,7 +58,9 @@ export function YardWorkspace({
   switcher?: ReactNode
   actions?: ReactNode
 }) {
-  const [tab, setTab] = useState<YardTab>('overview')
+  const [chosenTab, setTab] = useState<YardTab | null>(null)
+  /** The place the overview's search asked to see. */
+  const [mapSearch, setMapSearch] = useState('')
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const { hasChoice } = useCurrentYard()
   const { data: details } = useYard(hasPermission('yards.show') ? yard.id : undefined)
@@ -65,6 +68,7 @@ export function YardWorkspace({
   const cityName =
     details?.city?.name_ar ?? details?.city?.name ?? cities?.find((city) => city.id === yard.city_id)?.name ?? null
   const tabs = TABS.filter((item) => !('permission' in item) || hasPermission(item.permission))
+  const tab = chosenTab ?? tabs[0].id
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -129,7 +133,10 @@ export function YardWorkspace({
             key={id}
             type="button"
             aria-pressed={tab === id}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setMapSearch('')
+              setTab(id)
+            }}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors ${
               tab === id ? 'bg-navy-700 text-white' : 'text-slate-600 hover:bg-slate-100'
             }`}
@@ -140,13 +147,23 @@ export function YardWorkspace({
         ))}
       </div>
 
-      {tab === 'overview' && <YardOverview yardId={yard.id} details={details} cityName={cityName} />}
-      {tab === 'map' && <YardMapPanel yardId={yard.id} />}
+      {tab === 'overview' && (
+        <YardOverview
+          yardId={yard.id}
+          details={details}
+          cityName={cityName}
+          onShowOnMap={(place) => {
+            setMapSearch(place)
+            setTab('map')
+          }}
+        />
+      )}
+      {tab === 'map' && <YardMapPanel yardId={yard.id} initialSearch={mapSearch} />}
       {tab === 'present' && (
         <YardEntriesTab yardId={yard.id} status="active" emptyLabel={t('لا توجد سجلات داخل هذه الساحة حالياً')} />
       )}
       {tab === 'history' && <YardEntriesTab yardId={yard.id} emptyLabel={t('لا يوجد سجل حركة لهذه الساحة بعد')} />}
-      {tab === 'rates' && <YardServiceRatesSection yardId={yard.id} embedded />}
+      {tab === 'rates' && <YardServiceRatesSection yardId={yard.id} />}
     </div>
   )
 }

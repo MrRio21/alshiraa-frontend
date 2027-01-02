@@ -1,7 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, LogOut, Container, Undo2, Warehouse, Users, UserRound, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Tags, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, Banknote, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Lock, Scale, ArrowLeftRight, NotebookPen, PieChart, PackageOpen, Fuel } from 'lucide-react';
+import { Anchor, LogOut, Container, Undo2, Warehouse, Users, UserRound, Building2, ClipboardList, Truck, Settings, CheckSquare, UserCog, ShieldCheck, KeyRound, LayoutDashboard, ListTodo, Globe, MapPin, Route, FileText, Layers, Gauge, AlertTriangle, ScrollText, Briefcase, ListOrdered, Calculator, Receipt, FolderTree, Wallet, Banknote, HandCoins, WalletCards, CalendarCheck, FileClock, BarChart3, Landmark, TrendingDown, Lock, Scale, ArrowLeftRight, NotebookPen, PieChart, PackageOpen, Fuel } from 'lucide-react';
 import { MANAGEMENT_DASHBOARD_VIEW, MANAGEMENT_EXCEPTIONS_VIEW, MANAGEMENT_WORKLOADS_VIEW, MANAGEMENT_AUDIT_VIEW, MANAGEMENT_ACCESS_CONTROL_VIEW, SETTINGS_SHOW, } from '@/features/management/constants/permissions';
 import { YARD_INVOICES_INDEX, YARD_RECEIPTS_INDEX, YARD_DEPOSITS_INDEX, YARD_VOUCHERS_INDEX, YARD_VOUCHERS_SALARY, YARD_PURCHASES_INDEX, YARD_TRANSFERS_INDEX, YARD_ACCOUNTS_INDEX, YARD_REPORTS, ACCOUNTS_INDEX, CLIENT_DEPOSITS_INDEX, PURCHASE_INVOICES_INDEX, FUEL_IMPORTS_INDEX, PAYMENT_VOUCHERS_INDEX, PAYMENT_VOUCHERS_SALARY, SHIPMENT_SERVICES_INDEX, CLIENT_INVOICES_INDEX, CLIENT_RECEIPTS_INDEX, FINANCIAL_REPORTS, VAT_SETTLEMENTS_INDEX, FIXED_ASSETS_INDEX, ZAKAT_TAX_INDEX, YEAR_CLOSE_INDEX, OPENING_BALANCES_INDEX, CASH_TRANSFERS_INDEX, GENERAL_RECEIPTS_INDEX, MANUAL_ENTRIES_INDEX, PROFIT_DISTRIBUTIONS_INDEX } from '@/features/accounting/constants/permissions';
+import { YARD_CONTAINER_REPORTS } from '@/features/yard-reports/constants';
 export interface ModuleNavItem {
     path: string;
     label: string;
@@ -225,6 +226,12 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 permission: 'yard-exits.index',
             },
             {
+                path: '/yard-container-reports',
+                label: 'yards.containerReports',
+                icon: BarChart3,
+                anyPermissions: YARD_CONTAINER_REPORTS,
+            },
+            {
                 path: '#yard-accounts',
                 label: 'yards.accounts',
                 dropdown: true,
@@ -309,12 +316,6 @@ export const MODULE_NAV_CONFIG: ModuleNavConfig[] = [
                 label: 'yards.services',
                 icon: Layers,
                 permission: 'yard-services.index',
-            },
-            {
-                path: '/yard-service-rates',
-                label: 'yards.rates',
-                icon: Tags,
-                permission: 'yard-service-rates.index',
             },
         ],
     },

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { yardExitService } from '../api/yardExitService'
 import { yardEntryKeys, yardExitKeys, yardSlotKeys } from '@/lib/query-keys'
 import { getValidationErrors, getErrorMessage } from '@/lib/axios'
-import type { CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
+import type { CreateYardExitInput, UpdateYardExitInput, YardExitDriver } from '../types/yardExit.type'
 import { t } from '@/i18n/t'
 
 export function useYardExits(params?: Record<string, unknown>, enabled = true) {
@@ -96,6 +96,21 @@ export function useReleaseYardExit(entryId: number, yardId?: number) {
       void queryClient.invalidateQueries({ queryKey: yardEntryKeys.all })
       void queryClient.invalidateQueries({ queryKey: invoiceKeys.all })
       if (yardId) void queryClient.invalidateQueries({ queryKey: yardSlotKeys.all(yardId) })
+    },
+  })
+}
+
+export function useSetExitDriver(entryId: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (driver: YardExitDriver) => yardExitService.setDriver(entryId, driver),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: yardExitKeys.all })
+      void queryClient.invalidateQueries({ queryKey: yardEntryKeys.detail(entryId) })
+    },
+    onError: (error: unknown) => {
+      const fieldErrors = getValidationErrors(error)
+      toast.error((fieldErrors && Object.values(fieldErrors).flat()[0]) ?? getErrorMessage(error, t('تعذر حفظ بيانات السائق')))
     },
   })
 }

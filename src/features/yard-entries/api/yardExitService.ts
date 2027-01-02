@@ -4,7 +4,7 @@ import {
   type LaravelPaginatedPayload,
 } from '@/lib/normalizePagination'
 import type { PaginatedResponse } from '@/types/api.type'
-import type { YardExit, YardExitPreview, CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
+import type { YardExit, YardExitDriver, YardExitPreview, CreateYardExitInput, UpdateYardExitInput } from '../types/yardExit.type'
 
 export const yardExitService = {
   getAll: async (params?: Record<string, unknown>): Promise<PaginatedResponse<YardExit>> => {
@@ -48,6 +48,12 @@ export const yardExitService = {
     )
     return res.data
   },
+
+  setDriver: async (entryId: number, driver: YardExitDriver): Promise<YardExit> =>
+    (await axiosInstance.put<YardExit>(`/yard-entries/${entryId}/exit/driver`, driver)).data,
+
+  /** The gate-out card, on receipt paper; only once the container left. */
+  gateCardPath: (entryId: number): string => `/yard-entries/${entryId}/exit/gate-card/pdf`,
 
   remove: async (entryId: number): Promise<void> => {
     await axiosInstance.delete(`/yard-entries/${entryId}/exit`)

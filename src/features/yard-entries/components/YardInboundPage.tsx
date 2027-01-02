@@ -115,7 +115,7 @@ export function YardInboundPage() {
     return taken
   }
   const placeOf = (index: number) =>
-    map ? freePlaces(map, takenBefore(index)).find((free) => free.slotId === rows[index].yard_slot_id) : undefined
+    map ? freePlaces(map, takenBefore(index), takenBefore(rows.length)).find((free) => free.slotId === rows[index].yard_slot_id) : undefined
   // Counts every other row, so picking a slot never pushes a later row out of it.
   const placesFor = (index: number) => {
     if (!map) return []

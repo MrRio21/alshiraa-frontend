@@ -15,12 +15,21 @@ const CELL: Record<YardSlotStatus, string> = {
 }
 
 /** One slot drawn as it stands: the ground level at the bottom. */
-export function SlotStack({ slot, onSelect }: { slot: YardMapSlot; onSelect: (level: number) => void }) {
+export function SlotStack({
+  slot,
+  isFound,
+  onSelect,
+}: {
+  slot: YardMapSlot
+  /** Given while searching: the levels found stand out from the rest. */
+  isFound?: (level: YardMapLevel) => boolean
+  onSelect: (level: number) => void
+}) {
   return (
     <div>
       <div className="flex flex-col-reverse gap-1">
         {slot.levels.map((level) => (
-          <LevelCell key={level.level} level={level} onClick={() => onSelect(level.level)} />
+          <LevelCell key={level.level} level={level} found={isFound?.(level)} onClick={() => onSelect(level.level)} />
         ))}
       </div>
       <p className="mt-1.5 border-t-2 border-navy-200 pt-1 text-center font-mono text-xs font-semibold text-slate-700" dir="ltr">
@@ -30,7 +39,7 @@ export function SlotStack({ slot, onSelect }: { slot: YardMapSlot; onSelect: (le
   )
 }
 
-function LevelCell({ level, onClick }: { level: YardMapLevel; onClick: () => void }) {
+function LevelCell({ level, found, onClick }: { level: YardMapLevel; found?: boolean; onClick: () => void }) {
   const { entry } = level
   const status = t(SLOT_STATUS_SHORT_LABEL[level.status])
   const content = entry ? (entry.container_number ?? entry.entry_number) : status
@@ -47,7 +56,9 @@ function LevelCell({ level, onClick }: { level: YardMapLevel; onClick: () => voi
       className={cn(
         'flex h-8 w-full items-center gap-1.5 rounded-md border px-2 text-[11px] transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-700 focus-visible:ring-offset-1',
-        CELL[level.status]
+        CELL[level.status],
+        found === true && 'ring-2 ring-brand-amber ring-offset-1',
+        found === false && 'opacity-40'
       )}
     >
       <span className="shrink-0 font-mono opacity-70">{level.level}</span>

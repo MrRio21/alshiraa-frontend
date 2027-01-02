@@ -11,6 +11,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getErrorMessage } from '@/lib/axios'
 import { getPaginatedItems, getTotalCount } from '@/lib/normalizePagination'
 import { usePrintReceiptStore } from '@/store/printReceiptStore'
+import { loadLetterhead } from '@/features/management/api/letterheadService'
 import { yardEntryService } from '../api/yardEntryService'
 import { useYardEntries } from '../hooks/useYardEntries'
 import { getEntryCargoLabel, getEntryContainerNote, type YardEntry, type YardEntryListParams } from '../types/yardEntry.type'
@@ -209,11 +210,15 @@ function usePrintContract() {
         status: entry.status,
         per_page: 200,
       }
-      const together = entry.external_reference
-        ? getPaginatedItems(await yardEntryService.getAll(sameReference as Record<string, unknown>))
-        : [entry]
+      const [letterhead, together] = await Promise.all([
+        loadLetterhead(),
+        entry.external_reference
+          ? yardEntryService.getAll(sameReference as Record<string, unknown>).then((page) => getPaginatedItems(page))
+          : [entry],
+      ])
       const [group] = groupEntriesByBatch(together.length > 0 ? together : [entry])
       openReceipt({
+        letterhead,
         entry_number: group.entries[0].entry_number,
         external_reference: group.externalReference,
         displayReference: group.reference,

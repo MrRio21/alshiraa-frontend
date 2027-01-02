@@ -88,7 +88,8 @@ import { YardInboundPage } from '@/features/yard-entries/components/YardInboundP
 import { YardOutboundPage } from '@/features/yard-entries/components/YardOutboundPage';
 import { YardExitPage } from '@/features/yard-entries/components/YardExitPage';
 import { YardDashboardPage } from '@/features/yards/components/dashboard/YardDashboardPage';
-import { YardServiceRatesPage } from '@/features/yard-service-rates/components/YardServiceRatesPage';
+import { YardReportsPage } from '@/features/yard-reports/components/YardReportsPage';
+import { YARD_CONTAINER_REPORTS } from '@/features/yard-reports/constants';
 import { YardWalkInsPage } from '@/features/yard-entries/components/YardWalkInsPage';
 import { YardExitsListPage } from '@/features/yard-entries/components/YardExitsListPage';
 import { YardServicesPage } from '@/features/yard-services/components/YardServicesPage';
@@ -485,6 +486,9 @@ export function AppRoutes() {
         <Route path="yard-clients" element={<ProtectedRoute requiredAnyPermission={['clients.index', 'yard-clients.index']}>
               <ClientsListPage basePath="/yard-clients" />
             </ProtectedRoute>}/>
+        <Route path="yard-container-reports" element={<ProtectedRoute requiredAnyPermission={YARD_CONTAINER_REPORTS}>
+              <YardReportsPage />
+            </ProtectedRoute>}/>
         <Route path="yard-walk-ins" element={<ProtectedRoute requiredPermission="yard-entries.index">
               <YardWalkInsPage />
             </ProtectedRoute>}/>
@@ -506,10 +510,8 @@ export function AppRoutes() {
         <Route path="yard-services" element={<ProtectedRoute requiredPermission="yard-services.index">
               <YardServicesPage />
             </ProtectedRoute>}/>
-        <Route path="yard-service-rates" element={<ProtectedRoute requiredPermission="yard-service-rates.index">
-              <YardServiceRatesPage />
-            </ProtectedRoute>}/>
-        <Route path="settings/yard-service-rates" element={<Navigate to="/yard-service-rates" replace/>}/>
+        <Route path="yard-service-rates" element={<Navigate to="/yard-services" replace/>}/>
+        <Route path="settings/yard-service-rates" element={<Navigate to="/yard-services" replace/>}/>
         <Route path="notifications" element={<ProtectedRoute requiredAnyPermission={['notifications.index', 'notifications.read']}>
               <NotificationsPage />
             </ProtectedRoute>}/>

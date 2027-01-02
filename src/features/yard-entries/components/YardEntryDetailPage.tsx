@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Can } from '@/components/shared/Can'
 import { ViewDriverIdButton } from './DriverIdImage'
 import { ExitStateBadge } from './ExitStateBadge'
+import { GateOutCardButton } from './GateOutCard'
 import { WaitingExitNotice } from './ReleaseExit'
 import { YardEntryServicesSection } from './YardEntryServicesSection'
 import {
@@ -392,7 +393,9 @@ export function YardEntryDetailPage() {
         <InfoCard
           icon={LogOut}
           title={t('الخروج')}
-          action={exit.is_invoiced ? (
+          action={<div className="flex flex-wrap items-center gap-2">
+            <GateOutCardButton exit={exit} />
+          {exit.is_invoiced ? (
             <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
               {t('صدرت فاتورته؛ لا يُعدَّل إلا بعد إلغائها')}
             </span>
@@ -420,6 +423,7 @@ export function YardEntryDetailPage() {
               </Can>
             </div>
           )}
+          </div>}
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <Tiles
@@ -431,6 +435,13 @@ export function YardEntryDetailPage() {
                 { label: t('المستلم'), value: getExitReceiverName(exit) },
                 { label: t('هاتف المستلم'), value: code(getExitReceiverPhone(exit)) },
                 { label: t('حالة الخروج'), value: exit.condition_on_exit },
+                ...(exit.driver_name || exit.vehicle_plate
+                  ? [
+                      { label: t('سائق الخروج'), value: exit.driver_name },
+                      { label: t('جوال السائق'), value: code(exit.driver_phone) },
+                      { label: t('رقم الشاحنة'), value: exit.vehicle_plate },
+                    ]
+                  : []),
                 ...(exit.payment_type
                   ? [
                       { label: t('الدفع'), value: getExitPaymentLabel(exit) },

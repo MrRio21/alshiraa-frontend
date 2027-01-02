@@ -2,7 +2,7 @@ import { formatDateTime } from '@/lib/formatDate'
 import { usePrintReceiptStore } from '@/store/printReceiptStore'
 import type { ReceiptEntryLine, ReceiptFinancialLine } from '@/features/yards/types/receipt.type'
 import { t } from '@/i18n/t'
-import { BrandLogo } from '@/components/brand/BrandLogo'
+import { PrintLetterhead } from './PrintLetterhead'
 import { getDateLocale } from '@/i18n/locale'
 
 /**
@@ -32,14 +32,9 @@ export function PrintableReceipt() {
 
   return (
     <div className="printable-receipt" dir="rtl">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid #0B1E44', paddingBottom: 16, marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <BrandLogo className="w-40" />
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 18 }}>GS TRANS UNITED</div>
-            <div style={{ fontSize: 12, color: '#666' }}>{t('عقد استلام / تسليم بضائع — ساحة التخزين')}</div>
-          </div>
-        </div>
+      <PrintLetterhead letterhead={data.letterhead} />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+        <div style={{ fontWeight: 700, fontSize: 16 }}>{t('عقد استلام / تسليم بضائع — ساحة التخزين')}</div>
         <div style={{ textAlign: 'left', fontSize: 12 }}>
           <div>{t('التاريخ والوقت:')} {dateLabel}</div>
           <div style={{ fontFamily: 'monospace', fontWeight: 700, marginTop: 4 }} dir="ltr">

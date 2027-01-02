@@ -16,7 +16,7 @@ import { t } from '@/i18n/t'
 
 /**
  * Yard service catalog: each service with its price. With several yards, one
- * may have its own price, set on the rates page.
+ * may have its own price, set in the rates tab of that yard.
  */
 export function YardServicesPage() {
   const [search, setSearch] = useState('')
@@ -60,9 +60,9 @@ export function YardServicesPage() {
             {hasChoice && (
               <>
                 {' '}
-                {t('إذا اختلف سعرها في ساحة معينة، يُرجى تحديده من صفحة')}{' '}
-                <Link to="/yard-service-rates" className="text-navy-700 font-medium hover:underline">
-                  {t('أسعار الساحات')}
+                {t('إذا اختلف سعرها في ساحة معينة، يُرجى تحديده من تبويب «الأسعار والخدمات» في')}{' '}
+                <Link to="/yards/dashboard" className="text-navy-700 font-medium hover:underline">
+                  {t('صفحة الساحة')}
                 </Link>
               </>
             )}

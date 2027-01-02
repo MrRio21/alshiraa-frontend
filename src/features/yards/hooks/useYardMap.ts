@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { yardEntryKeys, yardSlotKeys } from '@/lib/query-keys'
 import { t } from '@/i18n/t'
@@ -10,6 +10,15 @@ export function useYardMap(yardId: number) {
     queryKey: yardSlotKeys.map(yardId),
     queryFn: () => yardMapService.map(yardId),
     enabled: yardId > 0,
+  })
+}
+
+export function useYardMapSearch(yardId: number, term: string, enabled: boolean) {
+  return useQuery({
+    queryKey: yardSlotKeys.mapSearch(yardId, term),
+    queryFn: () => yardMapService.search(yardId, term),
+    enabled,
+    placeholderData: keepPreviousData,
   })
 }
 

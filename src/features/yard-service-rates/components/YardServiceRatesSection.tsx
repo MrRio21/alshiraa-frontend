@@ -5,8 +5,7 @@ import { getPaginatedItems } from '@/lib/normalizePagination'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Can } from '@/components/shared/Can'
 import { YardServiceRateModal } from './YardServiceRateModal'
-import { YardSelect } from '@/features/yards/components/YardSelect'
-import { useYardFilter } from '@/features/yards/hooks/useCurrentYard'
+import { useCurrentYard } from '@/features/yards/hooks/useCurrentYard'
 import { YardServicesPage } from '@/features/yard-services/components/YardServicesPage'
 import { useAuthStore } from '@/store/authStore'
 import {
@@ -17,26 +16,12 @@ import {
 import { t } from '@/i18n/t'
 import { getDateLocale } from '@/i18n/locale'
 
-interface YardServiceRatesSectionProps {
-  yardId?: number
-  embedded?: boolean
-}
-
-export function YardServiceRatesSection({
-  yardId,
-  embedded = false,
-}: YardServiceRatesSectionProps) {
+/** One yard's own prices for the catalog services; a service without one is charged at its catalog price. */
+export function YardServiceRatesSection({ yardId }: { yardId: number }) {
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null)
   const [selectedRate, setSelectedRate] = useState<YardServiceRate | null>(null)
-  const filter = useYardFilter()
-  const showYard = !embedded && filter.spansYards
-  const columns = showYard ? 7 : 6
-
-  const effectiveYardId = yardId ?? filter.yardId
-  const { data, isPending: isLoading } = useYardServiceRates(
-    { per_page: 200, ...(effectiveYardId != null ? { yard_id: effectiveYardId } : {}) },
-    yardId != null || !filter.isLoading
-  )
+  const { hasChoice, isLoading: isLoadingYards } = useCurrentYard()
+  const { data, isPending: isLoading } = useYardServiceRates({ per_page: 200, yard_id: yardId })
   const { mutate: deleteRate } = useDeleteYardServiceRate()
   const rates = getPaginatedItems(data)
   const canSeeServices = useAuthStore((state) => state.hasPermission('yard-services.index'))
@@ -53,62 +38,27 @@ export function YardServiceRatesSection({
   }
 
   // One yard with no rates of its own: the services' own prices are the yard's prices.
-  if (canSeeServices && !filter.isLoading && !filter.hasChoice && data && rates.length === 0) {
+  if (canSeeServices && !isLoadingYards && !hasChoice && data && rates.length === 0) {
     return <YardServicesPage />
   }
 
   return (
     <div className="space-y-4">
-      {!embedded && (
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h2 className="text-lg font-bold text-slate-800">{t('أسعار الساحات')}</h2>
-            <p className="text-slate-500 text-sm mt-0.5">
-              
-              {filter.hasChoice ? t('سعر كل خدمة من الكتالوج في كل ساحة') : t('سعر كل خدمة من الكتالوج في الساحة')}
-            </p>
-          </div>
-          <Can permission="yard-service-rates.store">
-            <button type="button" className="btn-primary" onClick={() => openModal('create')}>
-              <Plus className="w-4 h-4" />
-              
-              {t('إضافة خدمة')}
-            </button>
-          </Can>
-        </div>
-      )}
-
-      {embedded && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-slate-500">{t('أسعار الخدمات لهذه الساحة')}</p>
-          <Can permission="yard-service-rates.store">
-            <button type="button" className="btn-primary text-sm" onClick={() => openModal('create')}>
-              <Plus className="w-4 h-4" />
-              
-              {t('إضافة')}
-            </button>
-          </Can>
-        </div>
-      )}
-
-      {!embedded && filter.hasChoice && (
-        <div className="card px-4 py-3 max-w-sm">
-          <YardSelect
-            label={t('الساحة')}
-            value={filter.yardId}
-            onChange={filter.onChange}
-            allowEmpty
-            emptyLabel={t('كل الساحات')}
-          />
-        </div>
-      )}
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-500">{t('أسعار الخدمات لهذه الساحة')}</p>
+        <Can permission="yard-service-rates.store">
+          <button type="button" className="btn-primary text-sm" onClick={() => openModal('create')}>
+            <Plus className="w-4 h-4" />
+            {t('إضافة')}
+          </button>
+        </Can>
+      </div>
 
       <div className="table-container">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="table-header">
               <tr>
-                {showYard && <th className="table-header-cell">{t('الساحة')}</th>}
                 <th className="table-header-cell">{t('الخدمة')}</th>
                 <th className="table-header-cell">{t('الرمز')}</th>
                 <th className="table-header-cell text-center">{t('السعر')}</th>
@@ -120,7 +70,7 @@ export function YardServiceRatesSection({
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={columns} className="py-12 text-center">
+                  <td colSpan={6} className="py-12 text-center">
                     <Loader2 className="h-6 w-6 animate-spin text-navy-700 mx-auto" />
                   </td>
                 </tr>
@@ -129,17 +79,12 @@ export function YardServiceRatesSection({
                   title={t('لا توجد خدمات تسعير')}
                   description={t('أضف خدمة تسعير جديدة للبدء')}
                   icon={DollarSign}
-                  colSpan={columns}
+                  colSpan={6}
                   action={{ label: t('إضافة خدمة'), onClick: () => openModal('create') }}
                 />
               ) : (
                 rates.map((rate) => (
                   <tr key={rate.id} className="table-row">
-                    {showYard && (
-                      <td className="table-cell text-slate-600">
-                        {rate.yard?.name || rate.yard?.name_ar || '—'}
-                      </td>
-                    )}
                     <td className="table-cell font-medium">{getServiceRateName(rate)}</td>
                     <td className="table-cell font-mono text-sm" dir="ltr">
                       {rate.service_code}
@@ -205,7 +150,7 @@ export function YardServiceRatesSection({
 
       {modalMode && (
         <YardServiceRateModal
-          yardId={effectiveYardId ?? undefined}
+          yardId={yardId}
           rate={selectedRate}
           mode={modalMode}
           onClose={() => {

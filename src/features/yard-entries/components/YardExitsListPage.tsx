@@ -19,6 +19,7 @@ import { EXIT_STATE_LABELS, EXIT_STATES } from '../utils/exitState'
 import { formatYardDateTime, formatYardMoney, formatYardStayDuration } from '../utils/yardStay'
 import { ExitInvoiceState } from './ExitInvoiceState'
 import { ExitStateBadge } from './ExitStateBadge'
+import { GateOutCardButton } from './GateOutCard'
 import { ReleaseExitButton } from './ReleaseExit'
 import { t } from '@/i18n/t'
 
@@ -264,6 +265,7 @@ function ExitRow({ exit, showYard }: { exit: YardExit; showYard: boolean }) {
         <div className="flex items-center gap-1">
           {/* Leaving unpaid is an exception: offered on the entry's own page only. */}
           {exit.state === 'ready' && <ReleaseExitButton entryId={exit.yard_entry_id} yardId={entry?.yard_id} exit={exit} number={number} />}
+          <GateOutCardButton exit={exit} number={number} iconOnly />
           <Can permission="yard-entries.show">
             <Link
               to={`/yard-entries/${exit.yard_entry_id}`}

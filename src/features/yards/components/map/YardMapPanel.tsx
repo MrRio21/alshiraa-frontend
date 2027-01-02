@@ -1,15 +1,18 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Layers, Loader2, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { Button } from '@/components/ui/button'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { getErrorMessage } from '@/lib/axios'
 import { t, useI18nLanguage } from '@/i18n/t'
-import { useYardMap, useYardZones } from '../../hooks/useYardMap'
-import type { YardMapSection, YardMapSlot, YardMapSummary, YardZone } from '../../types/yardMap.type'
+import { useYardMap, useYardMapSearch, useYardZones } from '../../hooks/useYardMap'
+import type { YardMapLevel, YardMapSection, YardMapSlot, YardMapSummary, YardZone } from '../../types/yardMap.type'
 import { YARD_SLOT_STATUSES, YARD_SLOT_STATUS_LABELS, type YardSlotStatus } from '../../types/yardSlot.type'
-import { findPlace } from '../../utils/yardMap'
+import { findPlace, placesNamed, placesOfEntries } from '../../utils/yardMap'
 import { occupancyPercent } from '../../utils/slotStatusStyle'
 import { SlotStatusLegend } from '../OccupancyBar'
+import { MIN_YARD_SEARCH, YardSearchBox } from '../YardSearchBox'
 import { YardSlotModal } from '../YardSlotModal'
 import { PlaceDialog } from './PlaceDialog'
 import { SlotStack } from './SlotStack'
@@ -17,7 +20,7 @@ import { SlotEditor } from './SlotEditor'
 import { ZoneFormDialog } from './ZoneFormDialog'
 
 /** The yard as zones, slots and levels; zones are added and resized from here. */
-export function YardMapPanel({ yardId }: { yardId: number }) {
+export function YardMapPanel({ yardId, initialSearch = '' }: { yardId: number; initialSearch?: string }) {
   const lang = useI18nLanguage()
   const { data: map, isLoading, isFetching, error, refetch } = useYardMap(yardId)
   const { data: zones } = useYardZones(yardId)
@@ -25,6 +28,14 @@ export function YardMapPanel({ yardId }: { yardId: number }) {
   const [slotForm, setSlotForm] = useState<number | 'new' | null>(null)
   const [filter, setFilter] = useState<YardSlotStatus | ''>('')
   const [selected, setSelected] = useState<{ slotId: number; level: number } | null>(null)
+
+  const [query, setQuery] = useState(initialSearch)
+  const typed = query.trim()
+  const term = useDebouncedValue(typed, 300)
+  const searching = typed.length >= MIN_YARD_SEARCH && term.length >= MIN_YARD_SEARCH
+  // A place is found here, empty ones too; anything else is asked for.
+  const named = map && searching ? placesNamed(map, term) : []
+  const search = useYardMapSearch(yardId, term, searching && map !== undefined && named.length === 0)
 
   if (isLoading) {
     return (
@@ -49,9 +60,29 @@ export function YardMapPanel({ yardId }: { yardId: number }) {
   const place = selected ? findPlace(map, selected.slotId, selected.level) : null
   const select = (slot: YardMapSlot, level: number) => setSelected({ slotId: slot.id, level })
 
+  // Null: not searching, or no answer yet, and the whole map stays.
+  const found = !searching
+    ? null
+    : named.length > 0
+      ? named
+      : search.data && !search.error
+        ? placesOfEntries(map, search.data)
+        : null
+  const foundKeys = found && new Set(found.map((hit) => placeKey(hit.slot, hit.level)))
+  const offMap = found && named.length === 0 ? (search.data?.length ?? 0) - found.length : 0
+  const isSearching = typed.length >= MIN_YARD_SEARCH && (typed !== term || (named.length === 0 && search.isFetching))
+
+  const shows = (slot: YardMapSlot, level: YardMapLevel) =>
+    (!filter || level.status === filter) && (!foundKeys || foundKeys.has(placeKey(slot, level)))
+  const narrowed = filter !== '' || foundKeys !== null
   const matching = (section: YardMapSection) =>
-    filter ? section.slots.filter((slot) => slot.levels.some((level) => level.status === filter)) : section.slots
-  const nothingMatches = filter !== '' && [...map.zones, map.unzoned].every((section) => matching(section).length === 0)
+    narrowed ? section.slots.filter((slot) => slot.levels.some((level) => shows(slot, level))) : section.slots
+  const isFound = foundKeys ? shows : undefined
+  const openFirst = () => {
+    const first = isSearching ? undefined : found?.find((hit) => shows(hit.slot, hit.level))
+    if (first) select(first.slot, first.level.level)
+  }
+  const nothingMatches = narrowed && [...map.zones, map.unzoned].every((section) => matching(section).length === 0)
 
   const addButton = (
     <Can permission="yard-slots.store">
@@ -67,6 +98,38 @@ export function YardMapPanel({ yardId }: { yardId: number }) {
 
   return (
     <div className="space-y-5">
+      <div className="card p-4 sm:p-5">
+        <YardSearchBox
+          value={query}
+          onChange={setQuery}
+          onEnter={openFirst}
+          isSearching={isSearching}
+          label={t('البحث على الخريطة')}
+        />
+        {searching && search.error && named.length === 0 ? (
+          <p role="alert" className="mt-3 text-sm text-slate-600">{getErrorMessage(search.error, t('تعذر البحث'))}</p>
+        ) : (
+          found && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+              <span role="status">{t('أماكن مطابقة على الخريطة: {{count}}', { count: found.length })}</span>
+              {offMap > 0 && (
+                <span>
+                  {t('داخل الساحة بلا مكان على الخريطة: {{count}}', { count: offMap })}{' '}
+                  <Can permission="yard-entries.index">
+                    <Link
+                      to={`/yard-entries?search=${encodeURIComponent(term)}`}
+                      className="font-medium text-navy-700 hover:underline"
+                    >
+                      {t('عرض السجلات')}
+                    </Link>
+                  </Can>
+                </span>
+              )}
+            </div>
+          )
+        )}
+      </div>
+
       <div className="card flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
         <dl className="flex flex-wrap gap-x-8 gap-y-3">
           <Figure label={t('إجمالي الأماكن')} value={map.summary.total} />
@@ -122,11 +185,11 @@ export function YardMapPanel({ yardId }: { yardId: number }) {
         </div>
       )}
 
-      {nothingMatches && <p className="card p-8 text-center text-sm text-slate-500">{t('لا توجد مواقع بهذه الحالة')}</p>}
+      {nothingMatches && <p className="card p-8 text-center text-sm text-slate-500">{foundKeys ? t('لا يوجد على الخريطة ما يطابق بحثك') : t('لا توجد مواقع بهذه الحالة')}</p>}
 
       {map.zones.map((zone) => {
         const slots = matching(zone)
-        if (filter && slots.length === 0) return null
+        if (narrowed && slots.length === 0) return null
         const editable = zones?.find((z) => z.id === zone.id)
         return (
           <Section
@@ -135,6 +198,7 @@ export function YardMapPanel({ yardId }: { yardId: number }) {
             title={zoneName(zone)}
             summary={zone.summary}
             slots={slots}
+            isFound={isFound}
             onSelect={select}
             action={
               editable ? (
@@ -151,7 +215,7 @@ export function YardMapPanel({ yardId }: { yardId: number }) {
       })}
 
       {matching(map.unzoned).length > 0 && (
-        <Section title={t('مواقع خارج المناطق')} summary={map.unzoned.summary} slots={matching(map.unzoned)} onSelect={select} />
+        <Section title={t('مواقع خارج المناطق')} summary={map.unzoned.summary} slots={matching(map.unzoned)} isFound={isFound} onSelect={select} />
       )}
 
       {inactive.length > 0 && (
@@ -198,6 +262,8 @@ export function YardMapPanel({ yardId }: { yardId: number }) {
   )
 }
 
+const placeKey = (slot: YardMapSlot, level: YardMapLevel) => `${slot.id}-${level.level}`
+
 function Figure({ label, value }: { label: string; value: number | string }) {
   return (
     <div>
@@ -213,6 +279,7 @@ function Section({
   summary,
   slots,
   action,
+  isFound,
   onSelect,
 }: {
   code?: string
@@ -220,6 +287,7 @@ function Section({
   summary: YardMapSummary
   slots: YardMapSlot[]
   action?: React.ReactNode
+  isFound?: (slot: YardMapSlot, level: YardMapLevel) => boolean
   onSelect: (slot: YardMapSlot, level: number) => void
 }) {
   return (
@@ -245,7 +313,12 @@ function Section({
       </div>
       <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] items-end gap-3">
         {slots.map((slot) => (
-          <SlotStack key={slot.id} slot={slot} onSelect={(level) => onSelect(slot, level)} />
+          <SlotStack
+            key={slot.id}
+            slot={slot}
+            isFound={isFound && ((level) => isFound(slot, level))}
+            onSelect={(level) => onSelect(slot, level)}
+          />
         ))}
       </div>
     </section>

@@ -29,6 +29,9 @@ const map: YardMap = {
   unzoned: { summary: { total: 0, occupied: 0, available: 0 }, slots: [] },
 }
 
+/** A2 is full, so the next levels of A1 are open. */
+const stackingMap: YardMap = { ...map, zones: [{ ...map.zones[0], slots: [slot(10, 'A1', 1), slot(20, 'A2', 3)] }] }
+
 /** Without permissions: a super admin, who has them all. */
 function renderAt(path: string, permissions?: string[]) {
   seedAuthUser(permissions ? { roles: ['employee'], permissions } : { roles: ['super-admin'], permissions: [] })
@@ -65,6 +68,7 @@ describe('yard check-in', () => {
   })
 
   it('checks a container in from the map with the agreed price', async () => {
+    vi.spyOn(yardMapService, 'map').mockResolvedValue(stackingMap)
     const create = vi.spyOn(yardEntryService, 'create').mockResolvedValue({ id: 9, yard_id: 5 } as YardEntry)
     const user = userEvent.setup()
     renderAt('/yard-entries/new?yard_id=5&yard_slot_id=10')
@@ -127,6 +131,7 @@ describe('yard check-in', () => {
   })
 
   it('stays on the form for the next container, keeping the yard and the price', async () => {
+    vi.spyOn(yardMapService, 'map').mockResolvedValue(stackingMap)
     const create = vi.spyOn(yardEntryService, 'create').mockResolvedValue({ id: 9, yard_id: 5, entry_number: '26122609' } as YardEntry)
     const user = userEvent.setup()
     // The only yard is chosen by itself.
@@ -275,6 +280,7 @@ describe('yard check-in', () => {
   })
 
   it('stacks batch rows in one slot and lets a row change its own price', async () => {
+    vi.spyOn(yardMapService, 'map').mockResolvedValue(stackingMap)
     const create = vi.spyOn(yardEntryBatchService, 'create').mockResolvedValue([])
     const user = userEvent.setup()
     renderAt('/yards/inbound')

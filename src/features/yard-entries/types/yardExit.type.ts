@@ -35,7 +35,15 @@ export interface YardExitPayment {
 /** Until the container is released its entry is still active, in its place. */
 export type YardExitState = 'awaiting_invoice' | 'awaiting_payment' | 'ready' | 'released'
 
-export interface YardExit extends YardExitPayment {
+/** Who drove the container out, and in what. */
+export interface YardExitDriver {
+  driver_name: string | null
+  driver_phone: string | null
+  driver_id_number: string | null
+  vehicle_plate: string | null
+}
+
+export interface YardExit extends YardExitPayment, Partial<YardExitDriver> {
   id: number
   yard_entry_id: number
   /** On an issued invoice: the exit cannot change until it is cancelled. */

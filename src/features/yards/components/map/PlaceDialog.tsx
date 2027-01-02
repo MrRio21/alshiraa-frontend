@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeftRight, Loader2, LogIn, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, Loader2, LogIn, LogOut, Pencil, Trash2 } from 'lucide-react'
 import { Can } from '@/components/shared/Can'
 import { SearchableOptionSelect } from '@/components/shared/SearchableOptionSelect'
 import { Button } from '@/components/ui/button'
@@ -15,7 +15,7 @@ import { useDeleteYardSlot, useUpdateYardSlot } from '../../hooks/useYardSlots'
 import { CARGO_TYPE_LABELS, type YardMap, type YardMapEntry, type YardMapSlot } from '../../types/yardMap.type'
 import type { YardSlotStatus } from '../../types/yardSlot.type'
 import { SLOT_STATUS_SHORT_LABEL } from '../../utils/slotStatusStyle'
-import { freePlaces, levelsAbove, type MapPlace } from '../../utils/yardMap'
+import { freePlaces, levelsAbove, placesToMove, type MapPlace } from '../../utils/yardMap'
 import { RefusalNote } from './RefusalNote'
 
 /** What sits in one place of the map, and what can be done with it. */
@@ -54,6 +54,11 @@ export function PlaceDialog({
           <p className="text-sm text-slate-600">{t('هذا المكان مشغول.')}</p>
         ) : (
           <>
+            {!freeHere && level.status === 'available' && (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-slate-700">
+                {t('لا يُستخدم هذا الموقع الآن: املأ أولًا الأدوار الأقل الفارغة في باقي مواقع المنطقة.')}
+              </p>
+            )}
             {freeHere && (
               <Can permission="yard-entries.store">
                 <Button asChild>
@@ -189,6 +194,24 @@ function Occupant({
               {t('نقل إلى مكان آخر')}
             </Button>
           </Can>
+          {/* A recorded exit goes on from the entry's page. */}
+          {!entry.exit_state && (
+            <Can permission="yard-exits.store">
+              {above.length > 0 ? (
+                <Button type="button" className="bg-brand-red" disabled>
+                  <LogOut />
+                  {t('تسجيل خروج')}
+                </Button>
+              ) : (
+                <Button asChild className="bg-brand-red hover:bg-brand-red-dark">
+                  <Link to={`/yards/outbound/${entry.id}`}>
+                    <LogOut />
+                    {t('تسجيل خروج')}
+                  </Link>
+                </Button>
+              )}
+            </Can>
+          )}
         </div>
       )}
     </div>
@@ -214,9 +237,7 @@ function MoveForm({
   const [reason, setReason] = useState('')
   const move = useMoveYardEntry(yardId)
 
-  const options = freePlaces(map)
-    .filter((free) => free.slotId !== place.slot.id)
-    .map((free) => ({ id: free.slotId, name: free.label, level: free.level }))
+  const options = placesToMove(map, place.slot.id).map((free) => ({ id: free.slotId, name: free.label, level: free.level }))
   const chosen = options.find((option) => option.id === target)
 
   const submit = (event: React.FormEvent) => {

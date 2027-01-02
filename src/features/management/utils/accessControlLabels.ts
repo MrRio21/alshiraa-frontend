@@ -178,6 +178,11 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   'carrier-aging': 'أعمار ديون الناقلين',
   'vehicle-report': 'تقرير سيارة',
   'general-expense': 'مصروف عام',
+  'containers-inside': 'الحاويات الموجودة في الساحة',
+  'client-containers': 'حاويات العملاء',
+  'gate-movement': 'حركة الدخول والخروج',
+  'overstayed-containers': 'الحاويات المتأخرة وطويلة البقاء',
+  'unbilled-containers': 'المستحق غير المفوتر',
 }
 
 export const ASSIGNEE_CAPABILITY_LABELS: Record<string, string> = {

@@ -19,7 +19,7 @@ function toAxiosPath(downloadUrl: string): string {
   }
 }
 
-async function blobAsErrorMessage(blob: Blob, fallback: string): Promise<string> {
+export async function blobAsErrorMessage(blob: Blob, fallback: string): Promise<string> {
   try {
     const text = await blob.text()
     const parsed = JSON.parse(text) as { message?: string }

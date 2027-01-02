@@ -111,13 +111,26 @@ describe('yard map', () => {
     await user.click(await screen.findByRole('button', { name: /A1-2/ }))
     await user.click(screen.getByRole('button', { name: 'نقل إلى مكان آخر' }))
     await user.click(screen.getByLabelText('المكان الجديد'))
-    // Its own full slot is not offered; A2 offers its second level.
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['A2-2', 'A3-1'])
-    await user.click(screen.getByRole('option', { name: 'A2-2' }))
+    // Its own slot is not offered, nor A2-2 while A3-1 is empty.
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['A3-1'])
+    await user.click(screen.getByRole('option', { name: 'A3-1' }))
     await user.click(screen.getByRole('button', { name: 'تأكيد النقل' }))
 
-    expect(move).toHaveBeenCalledWith(2, { yard_slot_id: 20, slot_level: 2, reason: undefined })
+    expect(move).toHaveBeenCalledWith(2, { yard_slot_id: 30, slot_level: 1, reason: undefined })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('checks nothing in on a second level while a ground place is empty', async () => {
+    const user = userEvent.setup()
+    renderPanel(['yard-slots.index', 'yard-entries.store'])
+
+    await user.click(await screen.findByRole('button', { name: /A2-2/ }))
+    expect(screen.getByText(/املأ أولًا الأدوار الأقل/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'تسجيل دخول في هذا الموقع' })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    await user.click(await screen.findByRole('button', { name: /A3-1/ }))
+    expect(screen.getByRole('link', { name: 'تسجيل دخول في هذا الموقع' })).toBeInTheDocument()
   })
 
   it('does not move a container with another on top of it', async () => {
@@ -130,9 +143,81 @@ describe('yard map', () => {
     expect(screen.getByText('A1-2')).toBeInTheDocument()
   })
 
+  it('points out what the search finds, and opens it on Enter', async () => {
+    // 99 is inside without a place.
+    const search = vi.spyOn(yardMapService, 'search').mockResolvedValue([3, 99])
+    const user = userEvent.setup()
+    renderPanel()
+
+    await user.type(await screen.findByRole('textbox', { name: 'البحث على الخريطة' }), 'النور')
+    expect(await screen.findByText('أماكن مطابقة على الخريطة: 1')).toBeInTheDocument()
+    expect(search).toHaveBeenCalledTimes(1)
+    expect(search).toHaveBeenCalledWith(5, 'النور')
+    expect(screen.getByText(/بلا مكان على الخريطة: 1/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /A2-1/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /A1-1/ })).not.toBeInTheDocument()
+
+    await user.keyboard('{Enter}')
+    expect(within(screen.getByRole('dialog')).getByText('MSCU3')).toBeInTheDocument()
+  })
+
+  it('finds a place by its name without asking, empty ones too', async () => {
+    const search = vi.spyOn(yardMapService, 'search').mockResolvedValue([])
+    const user = userEvent.setup()
+    renderPanel()
+
+    const box = await screen.findByRole('textbox', { name: 'البحث على الخريطة' })
+    await user.type(box, 'a3')
+    expect(await screen.findByText('أماكن مطابقة على الخريطة: 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /A3-1/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /A2-1/ })).not.toBeInTheDocument()
+    expect(search).not.toHaveBeenCalled()
+
+    await user.keyboard('{Escape}')
+    expect(await screen.findByRole('button', { name: /A2-1/ })).toBeInTheDocument()
+  })
+
+  it('says when nothing matches', async () => {
+    vi.spyOn(yardMapService, 'search').mockResolvedValue([])
+    const user = userEvent.setup()
+    renderPanel()
+
+    await user.type(await screen.findByRole('textbox', { name: 'البحث على الخريطة' }), 'zzz')
+    expect(await screen.findByText('لا يوجد على الخريطة ما يطابق بحثك')).toBeInTheDocument()
+  })
+
+  it('opens the exit page of a container, unless another is on top of it', async () => {
+    const user = userEvent.setup()
+    renderPanel(['yard-slots.index', 'yard-exits.store'])
+
+    await user.click(await screen.findByRole('button', { name: /A1-2/ }))
+    expect(screen.getByRole('link', { name: 'تسجيل خروج' }).getAttribute('href')).toMatch(/\/yards\/outbound\/2$/)
+    await user.keyboard('{Escape}')
+
+    await user.click(await screen.findByRole('button', { name: /A1-1/ }))
+    expect(screen.getByRole('button', { name: 'تسجيل خروج' })).toBeDisabled()
+  })
+
+  it('does not offer an exit already recorded', async () => {
+    const recorded = { ...entry(3, 'MSCU3'), exit_state: 'awaiting_payment' as const }
+    vi.spyOn(yardMapService, 'map').mockResolvedValue({
+      ...map, zones: [{ ...map.zones[0], slots: [slot(1, [entry(1, 'MSCU1')]), slot(2, [recorded])] }],
+    })
+    const user = userEvent.setup()
+    renderPanel(['yard-slots.index', 'yard-exits.store'])
+
+    await user.click(await screen.findByRole('button', { name: /A2-1/ }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'تسجيل خروج' })).not.toBeInTheDocument()
+  })
+
   it('offers no changes to a user who may only look', async () => {
     const user = userEvent.setup()
     renderPanel(['yard-slots.index'])
+
+    await user.click(await screen.findByRole('button', { name: /A2-1/ }))
+    expect(screen.queryByRole('link', { name: 'تسجيل خروج' })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
 
     await user.click(await screen.findByRole('button', { name: /A3-1/ }))
     expect(screen.getByText('المكان فارغ.')).toBeInTheDocument()

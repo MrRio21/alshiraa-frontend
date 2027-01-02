@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { useYardChoice } from '@/features/yards/hooks/useCurrentYard'
+import * as download from '@/lib/authorizedDownload'
 import { axiosInstance } from '@/lib/axios'
 import { seedAuthUser } from '@/test/authFixtures'
 import { YardExitsListPage } from './YardExitsListPage'
@@ -100,6 +101,36 @@ it('tells which exits still wait, filters by it and confirms the ones ready', as
 
   await user.selectOptions(screen.getByLabelText('حالة الخروج'), 'awaiting_payment')
   await waitFor(() => expect(asked[asked.length - 1]).toMatchObject({ state: 'awaiting_payment', page: 1 }))
+})
+
+it('prints the gate-out card of what left, after asking who drove it out', async () => {
+  const user = userEvent.setup()
+  const put = vi.spyOn(axiosInstance, 'put').mockResolvedValue({ data: null })
+  const print = vi.spyOn(download, 'downloadAuthorizedFile').mockResolvedValue(new Blob())
+  vi.spyOn(download, 'openBlobInNewTab').mockReturnValue()
+  const can = ['yard-exits.index', 'yard-exits.show', 'yard-exits.release']
+  const left = { ...exit, state: 'released', released_at: '2026-12-20T10:00:00Z' }
+
+  renderPage(can, { ...exit, state: 'ready' })
+  await screen.findByText('MSCU1')
+  expect(screen.queryByRole('button', { name: /طباعة بطاقة الخروج/ })).not.toBeInTheDocument()
+
+  cleanup()
+  renderPage(can, left)
+  await user.click(await screen.findByRole('button', { name: /طباعة بطاقة الخروج/ }))
+  await user.type(screen.getByLabelText('اسم السائق'), 'AMAN ALI ')
+  await user.type(screen.getByLabelText('رقم الشاحنة'), 'AEA 9165')
+  await user.click(screen.getByRole('button', { name: 'حفظ وطباعة' }))
+  await waitFor(() => expect(print).toHaveBeenCalledWith('/yard-entries/9/exit/gate-card/pdf'))
+  expect(put).toHaveBeenCalledWith('/yard-entries/9/exit/driver', { driver_name: 'AMAN ALI', driver_phone: null, driver_id_number: null, vehicle_plate: 'AEA 9165' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+  // Who may only look prints what is saved.
+  cleanup()
+  renderPage(['yard-exits.index', 'yard-exits.show'], left)
+  await user.click(await screen.findByRole('button', { name: /طباعة بطاقة الخروج/ }))
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(2))
+  expect(put).toHaveBeenCalledTimes(1)
 })
 
 it('opens on what left unpaid when the dashboard asks for it', async () => {

@@ -15,9 +15,20 @@ import { OverviewStat } from './OverviewStat'
 import { RecentEntriesTable } from './RecentEntriesTable'
 import { RecentExitsTable } from './RecentExitsTable'
 import { UnpaidExitsPanel } from './UnpaidExitsPanel'
+import { YardSearch } from './YardSearch'
 
 /** Everything here is about this yard alone. */
-export function YardOverview({ yardId, details, cityName }: { yardId: number; details?: Yard; cityName: string | null }) {
+export function YardOverview({
+  yardId,
+  details,
+  cityName,
+  onShowOnMap,
+}: {
+  yardId: number
+  details?: Yard
+  cityName: string | null
+  onShowOnMap: (place: string) => void
+}) {
   const hasPermission = useAuthStore((state) => state.hasPermission)
   const lang = useI18nLanguage()
   const seesEntries = hasPermission('yard-entries.index')
@@ -51,6 +62,8 @@ export function YardOverview({ yardId, details, cityName }: { yardId: number; de
 
   return (
     <div className="space-y-5">
+      {seesEntries && <YardSearch yardId={yardId} onShowOnMap={seesPlaces ? onShowOnMap : undefined} />}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {seesEntries && (
           <OverviewStat

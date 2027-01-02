@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { YardInvoiceLinesForm } from '@/features/accounting/components/yard-invoices/YardInvoiceLinesForm'
 import { INVOICE_SIDES } from '@/features/accounting/constants/invoiceSides'
 import { YARD_INVOICES_INDEX } from '@/features/accounting/constants/permissions'
@@ -34,7 +35,14 @@ export function ExitInvoiceStep({ entry, exit }: { entry: YardEntry; exit: YardE
       canConfirmExit={exit.state !== 'released' && hasPermission('yard-exits.release')}
       onIssued={(invoice, confirmed) => {
         // Issued only: the page stays, and shows the exit ready to be confirmed.
-        if (confirmed) navigate(hasPermission(YARD_INVOICES_INDEX) ? `${INVOICE_SIDES.yards.path}/${invoice.id}` : '/yards/outbound')
+        if (!confirmed) return
+        if (hasPermission('yard-entries.show')) {
+          toast(t('خرجت الحاوية. يمكنك طباعة بطاقة الخروج.'), {
+            duration: 15_000,
+            action: { label: t('بطاقة الخروج'), onClick: () => navigate(`/yard-entries/${entry.id}`) },
+          })
+        }
+        navigate(hasPermission(YARD_INVOICES_INDEX) ? `${INVOICE_SIDES.yards.path}/${invoice.id}` : '/yards/outbound')
       }}
     />
   )

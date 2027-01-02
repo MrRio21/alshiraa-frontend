@@ -134,6 +134,7 @@ export const yardKeys = createQueryKeys('yards')
 export const yardSlotKeys = {
   all: (yardId: number) => ['yards', yardId, 'yard-slots'] as const,
   map: (yardId: number) => ['yards', yardId, 'yard-slots', 'map'] as const,
+  mapSearch: (yardId: number, term: string) => ['yards', yardId, 'yard-slots', 'map-search', term] as const,
   zones: (yardId: number) => ['yards', yardId, 'yard-slots', 'zones'] as const,
   lists: (yardId: number) => ['yards', yardId, 'yard-slots', 'list'] as const,
   list: (yardId: number, params?: Record<string, unknown>) =>
